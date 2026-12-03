@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { cardFramePath, SuitPixelIcon } from "./pixel-art";
 
 export type DisplayNumberCard = {
   id: string;
@@ -64,6 +65,9 @@ export function ColorCard({
   const enhancementLabel = card.enhancement
     ? ENHANCEMENT_LABELS[card.enhancement]
     : null;
+  const frameStyle = {
+    backgroundImage: `url("${cardFramePath(card.color)}")`,
+  } as CSSProperties;
 
   useEffect(() => () => {
     if (longPressTimer.current !== null) {
@@ -122,10 +126,12 @@ export function ColorCard({
         onClick?.();
       }}
     >
-      <span className="card-pixel-frame" aria-hidden="true" />
-      {shortcut && <kbd className="card-shortcut" aria-hidden="true">{shortcut}</kbd>}
+      <span className="card-pixel-frame" style={frameStyle} aria-hidden="true" />
+      {shortcut !== undefined && <kbd className="card-shortcut" aria-hidden="true">{shortcut}</kbd>}
       <span className="card-corner top">{card.value}</span>
-      <span className={`card-suit card-suit-${card.color}`} aria-hidden="true" />
+      <span className={`card-suit card-suit-${card.color}`} aria-hidden="true">
+        <SuitPixelIcon color={card.color} className="card-suit-svg" />
+      </span>
       <span className="card-number">{card.value}</span>
       <span className="card-corner bottom">{card.value}</span>
       {card.enhancement && (
@@ -133,7 +139,10 @@ export function ColorCard({
           {card.enhancement === "charged" ? "P+" : card.enhancement === "amplified" ? "H+" : card.enhancement === "minted" ? "¢" : "OC"}
         </span>
       )}
-      <span className="card-type-label" aria-hidden="true"><i className={`card-mini-suit card-mini-suit-${card.color}`} />{suit.label}</span>
+      <span className="card-type-label" aria-hidden="true">
+        <SuitPixelIcon color={card.color} className="card-mini-suit-svg" />
+        {suit.label}
+      </span>
       {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">{resolvedChipValue}P</span>}
       <span id={tooltipId} className="card-hover-info" role="tooltip">
         <b>{card.value} · {suit.label}</b>

@@ -1,5 +1,9 @@
 "use client";
 
+import { JOKER_CATALOG } from "../../lib/game/constants";
+import type { JokerId } from "../../lib/game/types";
+import { modArtPath } from "./pixel-art";
+
 export type DisplayJoker = {
   id: string;
   name: string;
@@ -24,10 +28,15 @@ export function JokerCard({
   onAction?: () => void;
 }) {
   const rarity = joker.rarity ?? "common";
+  const hasPixelArt = joker.id in JOKER_CATALOG;
   return (
     <article className={`joker-card rarity-${rarity}${compact ? " is-compact" : ""}`}>
       <div className="joker-art" aria-hidden="true">
-        <span>{joker.name.slice(0, 1)}</span>
+        {hasPixelArt ? (
+          <img src={modArtPath(joker.id as JokerId)} alt="" className="joker-art-img" />
+        ) : (
+          <span>{joker.name.slice(0, 1)}</span>
+        )}
         <i />
       </div>
       <div className="joker-copy">

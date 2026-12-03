@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { UNO_MODULE_CATALOG } from "../../lib/game/constants";
 import type {
   CommunityUnoCard,
   ListCommunityCardsResponse,
@@ -12,18 +13,23 @@ import {
   loadCachedCommunityCards,
 } from "../../lib/offline";
 import { Modal } from "./modal";
+import { MAYHEM_CARD_ART } from "./pixel-art";
 import { UnoCard } from "./uno-card";
 
-const FALLBACK_MODULES: UnoModuleDefinition[] = [
-  { id: "color-burst", kind: "benefit", points: 1, label: "컬러 버스트", description: "호출 색이 2장 이상이면 +8칩" },
-  { id: "steady-mult", kind: "benefit", points: 1, label: "스테디 멀트", description: "+1배수" },
-  { id: "double-call", kind: "benefit", points: 2, label: "더블 콜", description: "Color Call 추가 발동" },
-  { id: "precision-boost", kind: "benefit", points: 2, label: "프리시전 부스트", description: "5장 모두 득점하면 ×1.25" },
-  { id: "signal-loss", kind: "drawback", points: -1, label: "신호 손실", description: "메이헴 칩 -6" },
-  { id: "off-color-tax", kind: "drawback", points: -1, label: "오프 컬러 세금", description: "호출하지 않은 색마다 -2칩" },
-  { id: "glass-output", kind: "drawback", points: -2, label: "글래스 출력", description: "메이헴 적용 결과 ×0.75" },
-  { id: "hard-cap", kind: "drawback", points: -2, label: "하드 캡", description: "메이헴 상승 상한 ×1.30" },
-];
+function formatModuleDescription(text: string): string {
+  return text
+    .replace(/UNO/g, "메이헴")
+    .replace(/칩/g, "POWER")
+    .replace(/배수/g, "HYPE");
+}
+
+const FALLBACK_MODULES: UnoModuleDefinition[] = Object.values(UNO_MODULE_CATALOG).map((module) => ({
+  id: module.id,
+  kind: module.kind === "positive" ? "benefit" : "drawback",
+  points: module.points,
+  label: module.name,
+  description: formatModuleDescription(module.description),
+}));
 
 const FALLBACK_CARDS: CommunityUnoCard[] = [
   {
@@ -61,8 +67,8 @@ const FALLBACK_CARDS: CommunityUnoCard[] = [
 function moduleSummary(card: CommunityUnoCard, modules: UnoModuleDefinition[]) {
   const definitions = card.moduleIds.map((id) => modules.find((module) => module.id === id)).filter(Boolean);
   return {
-    positiveLabel: definitions.find((module) => module?.kind === "benefit")?.description.replace(/UNO/g, "메이헴"),
-    negativeLabel: definitions.find((module) => module?.kind === "drawback")?.description.replace(/UNO/g, "메이헴"),
+    positiveLabel: definitions.find((module) => module?.kind === "benefit")?.description ? formatModuleDescription(definitions.find((module) => module?.kind === "benefit")!.description) : undefined,
+    negativeLabel: definitions.find((module) => module?.kind === "drawback")?.description ? formatModuleDescription(definitions.find((module) => module?.kind === "drawback")!.description) : undefined,
   };
 }
 
@@ -110,7 +116,7 @@ export function CommunityHub({
         <div>
           <span className="kicker">커뮤니티 덱</span>
           <h1>다른 정글러의 한 수</h1>
-          <p>효과와 비용의 합이 0인 메이헴 카드를 만들고, 누군가의 다음 앤티에 등장시키세요.</p>
+          <p>효과와 비용의 합이 0인 메이헴 카드를 만들고, 누군가의 다음 STAGE에 등장시키세요.</p>
         </div>
         <button type="button" className="primary-button" onClick={() => setCreatorOpen(true)}>
           + 메이헴 카드 제작
@@ -171,15 +177,17 @@ function UnoCreator({
     () => selected.map((id) => modules.find((module) => module.id === id)).filter(Boolean) as UnoModuleDefinition[],
     [modules, selected],
   );
+  const benefitCount = chosen.filter((module) => module.kind === "benefit").length;
+  const drawbackCount = chosen.filter((module) => module.kind === "drawback").length;
   const total = chosen.reduce((sum, module) => sum + module.points, 0);
   const valid =
     name.trim().length >= 2 &&
     name.trim().length <= 30 &&
-    selected.length >= 2 &&
-    selected.length <= 4 &&
-    total === 0 &&
-    chosen.some((module) => module.kind === "benefit") &&
-    chosen.some((module) => module.kind === "drawback");
+    benefitCount >= 1 &&
+    benefitCount <= 2 &&
+    drawbackCount >= 1 &&
+    drawbackCount <= 2 &&
+    total === 0;
 
   async function submit() {
     if (!valid || submitting) return;
@@ -228,40 +236,48 @@ function UnoCreator({
           <label>카드 이름<input value={name} maxLength={30} onChange={(event) => setName(event.target.value)} placeholder="예: 컬러 과부하" /></label>
           <label>한 줄 소개<textarea value={description} maxLength={120} onChange={(event) => setDescription(event.target.value)} placeholder="다른 플레이어가 사용법을 떠올릴 수 있게 설명하세요." /></label>
           <div className="module-columns">
-            {(["benefit", "drawback"] as const).map((kind) => (
-              <div key={kind}>
-                <h3>{kind === "benefit" ? "좋은 효과" : "반드시 붙는 비용"}</h3>
-                {modules.filter((module) => module.kind === kind).map((module) => {
-                  const active = selected.includes(module.id);
-                  return (
-                    <button
-                      type="button"
-                      key={module.id}
-                      className={`module-option ${kind}${active ? " active" : ""}`}
-                      onClick={() => setSelected((current) =>
-                        active ? current.filter((id) => id !== module.id) : current.length < 4 ? [...current, module.id] : current,
-                      )}
-                    >
-                      <b>{module.points > 0 ? `+${module.points}` : module.points}</b>
-                      <span><strong>{module.label}</strong><small>{module.description.replace(/UNO/g, "메이헴")}</small></span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+            {(["benefit", "drawback"] as const).map((kind) => {
+              const kindCount = kind === "benefit" ? benefitCount : drawbackCount;
+              return (
+                <div key={kind}>
+                  <h3>{kind === "benefit" ? `좋은 효과 (${benefitCount}/2)` : `반드시 붙는 비용 (${drawbackCount}/2)`}</h3>
+                  {modules.filter((module) => module.kind === kind).map((module) => {
+                    const active = selected.includes(module.id);
+                    const disabled = !active && kindCount >= 2;
+                    return (
+                      <button
+                        type="button"
+                        key={module.id}
+                        disabled={disabled}
+                        className={`module-option ${kind}${active ? " active" : ""}`}
+                        onClick={() => setSelected((current) =>
+                          active ? current.filter((id) => id !== module.id) : kindCount < 2 ? [...current, module.id] : current,
+                        )}
+                      >
+                        <b>{module.points > 0 ? `+${module.points}` : module.points}</b>
+                        <span><strong>{module.label}</strong><small>{formatModuleDescription(module.description)}</small></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </div>
         <aside className="creator-preview">
-          <div className="mini-uno"><span>M</span><strong>{name || "이름 없는 카드"}</strong></div>
-          <div className={`budget-meter${total === 0 ? " balanced" : ""}`}>
+          <div className="mini-uno">
+            <img src={MAYHEM_CARD_ART} alt="" className="mini-uno-art" aria-hidden="true" />
+            <strong>{name || "이름 없는 카드"}</strong>
+          </div>
+          <div className={`budget-meter${total === 0 && benefitCount > 0 && drawbackCount > 0 ? " balanced" : ""}`}>
             <span>밸런스 합계</span><b>{total > 0 ? `+${total}` : total}</b>
           </div>
-          <p>기본 효과: 색 하나를 호출하고, 그 색의 득점 카드마다 +2칩 (최대 +10)</p>
-          <ul>{chosen.map((module) => <li key={module.id}><b>{module.points > 0 ? `+${module.points}` : module.points}</b>{module.description.replace(/UNO/g, "메이헴")}</li>)}</ul>
+          <p>기본 효과: 색 하나를 호출하고, 그 색의 득점 카드마다 +2 POWER (최대 +10)</p>
+          <ul>{chosen.map((module) => <li key={module.id}><b>{module.points > 0 ? `+${module.points}` : module.points}</b>{formatModuleDescription(module.description)}</li>)}</ul>
           {error && <p className="form-error">{error}</p>}
           {!signedIn && <p className="form-note">로그인 전에는 기기에 보관하고 로그인 후 자동 업로드합니다.</p>}
           <button type="button" className="primary-button full" disabled={!valid || submitting} onClick={submit}>
-            {submitting ? "검증 중…" : valid ? "밸런스 검사 후 등록" : "합계를 0으로 맞추세요"}
+            {submitting ? "검증 중…" : valid ? "밸런스 검사 후 등록" : "긍정/비용 각 1~2개 · 합계 0"}
           </button>
         </aside>
       </div>

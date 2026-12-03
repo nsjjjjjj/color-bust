@@ -19,29 +19,7 @@ import type {
   UnoModuleId,
 } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
-
-const JOKER_ICONS: Readonly<Record<JokerId, string>> = {
-  "zero-day": "0",
-  redline: "R",
-  "blue-buffer": "B",
-  "green-loop": "↻",
-  "yellow-ticket": "¢",
-  "odd-signal": "1",
-  "even-signal": "2",
-  "cache-hit": "◆",
-  "splash-mode": "≈",
-  "spectrum-analyzer": "◈",
-  "monochrome-monitor": "▣",
-  "sequence-accelerator": "→",
-  "full-stack": "▤",
-  "spare-battery": "▱",
-  "last-commit": "!",
-  "version-control": "⇄",
-  "cmyk-core": "✦",
-  "combo-compiler": "⌘",
-  "hot-swap": "↔",
-  "null-pointer": "∅",
-};
+import { MAYHEM_CARD_ART, modArtPath } from "./pixel-art";
 
 const RARITY_LABELS = {
   common: "STANDARD",
@@ -84,17 +62,20 @@ function effectValue(effect: AppliedEffect): string {
 }
 
 function mayhemCopy(value: string): string {
-  return value.replace(/UNO/g, "메이헴");
+  return value
+    .replace(/UNO/g, "메이헴")
+    .replace(/칩/g, "POWER")
+    .replace(/배수/g, "HYPE");
 }
 
 function jokerCondition(joker: JokerInstance): string {
   if (joker.selectedColor) return `선택 색상: ${COLOR_LABELS[joker.selectedColor]}`;
-  if (joker.counter !== undefined) return `연속 스택: ${joker.counter}/4`;
+  if (joker.counter !== undefined) return `연속 스택: ${joker.counter}/5`;
   return `획득 라운드: ${joker.acquiredRound}`;
 }
 
 function jokerLevel(joker: JokerInstance): string {
-  if (joker.counter !== undefined) return `연속 ${joker.counter}/4`;
+  if (joker.counter !== undefined) return `연속 ${joker.counter}/5`;
   if (joker.selectedColor) return COLOR_LABELS[joker.selectedColor];
   return "패시브";
 }
@@ -130,7 +111,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
         <span className="modifier-rail-header-icon" aria-hidden="true">✦</span>
         <div className="modifier-rail-header-copy">
           <strong>보유 효과</strong>
-          <small>MOD {run.jokers.length} · MAYHEM {run.communityUno.length}</small>
+          <small>MOD {run.jokers.length} · M {run.communityUno.length}</small>
         </div>
       </header>
 
@@ -192,7 +173,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                   }}
                 >
                   <span className="modifier-rail-slot-icon" aria-hidden="true">
-                    {JOKER_ICONS[joker.jokerId]}
+                    <img src={modArtPath(joker.jokerId)} alt="" className="modifier-rail-slot-sprite" />
                   </span>
                   <span className="modifier-rail-slot-copy">
                     <strong>{definition.name}</strong>
@@ -210,7 +191,9 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                   hidden={!isOpen}
                 >
                   <header className="modifier-rail-tooltip-header">
-                    <span aria-hidden="true">{JOKER_ICONS[joker.jokerId]}</span>
+                    <span aria-hidden="true">
+                      <img src={modArtPath(joker.jokerId)} alt="" className="modifier-rail-slot-sprite" />
+                    </span>
                     <div>
                       <strong>{definition.name}</strong>
                       <small>{RARITY_LABELS[definition.rarity]} MOD</small>
@@ -272,8 +255,8 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
             const isOpen = openTooltip === key;
             const points = unoPointTotal(card);
             const condition = run.unoUsedThisAnte
-              ? "이번 앤티 사용 완료"
-              : "사용 가능 · 앤티당 1회";
+              ? "이번 STAGE 사용 완료"
+              : "사용 가능 · STAGE당 1회";
             const statusLabel = isApplied ? "이번 핸드 적용됨" : "이번 핸드 미적용";
             const appliedModuleIds = new Set(
               isApplied ? appliedUno.appliedEffects.map((effect) => effect.sourceId) : [],
@@ -317,7 +300,9 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     pointerOpenedTooltip.current = null;
                   }}
                 >
-                  <span className="modifier-rail-slot-icon" aria-hidden="true">M</span>
+                  <span className="modifier-rail-slot-icon modifier-rail-slot-icon-mayhem" aria-hidden="true">
+                    <img src={MAYHEM_CARD_ART} alt="" className="modifier-rail-slot-card-art" />
+                  </span>
                   <span className="modifier-rail-slot-copy">
                     <strong>{card.name}</strong>
                     <small>버전 {card.version} · {points > 0 ? "+" : ""}{points}</small>
@@ -334,7 +319,9 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                   hidden={!isOpen}
                 >
                   <header className="modifier-rail-tooltip-header">
-                    <span aria-hidden="true">M</span>
+                    <span className="modifier-rail-slot-icon-mayhem" aria-hidden="true">
+                      <img src={MAYHEM_CARD_ART} alt="" className="modifier-rail-slot-card-art" />
+                    </span>
                     <div>
                       <strong>{card.name}</strong>
                       <small>{card.author} · 버전 {card.version}</small>
@@ -406,7 +393,11 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
           <ul className="modifier-rail-summary-effects">
             {appliedJokerEffects.map((effect, index) => (
               <li key={`joker-effect-${effect.sourceId}-${index}`}>
-                <span className="modifier-rail-summary-effect-icon" aria-hidden="true">J</span>
+                <span className="modifier-rail-summary-effect-icon" aria-hidden="true">
+                  {effect.sourceId in JOKER_CATALOG ? (
+                    <img src={modArtPath(effect.sourceId as JokerId)} alt="" className="modifier-rail-slot-sprite" />
+                  ) : "M"}
+                </span>
                 <span>
                   <b>{effect.sourceName}</b>
                   <small>{mayhemCopy(effect.description)}</small>

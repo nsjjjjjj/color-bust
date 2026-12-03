@@ -26,6 +26,17 @@ import type {
   ShopOffer,
 } from "../../lib/game/types";
 
+import {
+  cardFramePath,
+  DeckWorkPixelArt,
+  EnhancementPixelArt,
+  MAYHEM_CARD_ART,
+  modArtPath,
+  packArtPath,
+  PatternPixelArt,
+  SuitPixelIcon,
+} from "./pixel-art";
+
 const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
   red: "빨강",
   blue: "파랑",
@@ -218,6 +229,40 @@ function targetDisabledReason(
   return null;
 }
 
+function OfferArtwork({ offer }: { readonly offer: ShopOffer }) {
+  if (offer.kind === "joker") {
+    return (
+      <img
+        src={modArtPath(offer.jokerId)}
+        alt=""
+        className="dm-shop-slot__sprite"
+      />
+    );
+  }
+  if (offer.kind === "card-pack") {
+    return (
+      <img
+        src={packArtPath(offer.packKind)}
+        alt=""
+        className="dm-shop-slot__pack-img"
+      />
+    );
+  }
+  if (offer.kind === "deck-work") {
+    return (
+      <DeckWorkPixelArt
+        work={offer.work}
+        targetColor={offer.targetColor}
+        className="dm-shop-slot__work-art"
+      />
+    );
+  }
+  if (offer.kind === "hand-upgrade") {
+    return <PatternPixelArt handType={offer.handType} className="dm-shop-slot__pattern-art" />;
+  }
+  return <img src={MAYHEM_CARD_ART} alt="" className="dm-shop-slot__pack-img" />;
+}
+
 function DeckCard({
   card,
   selected = false,
@@ -232,6 +277,9 @@ function DeckCard({
   const enhancement = card.enhancement
     ? CARD_ENHANCEMENT_CONFIG[card.enhancement]
     : null;
+  const frameStyle = {
+    backgroundImage: `url("${cardFramePath(card.color)}")`,
+  } as CSSProperties;
   return (
     <button
       type="button"
@@ -244,8 +292,11 @@ function DeckCard({
       aria-label={`${COLOR_LABELS[card.color]} ${card.rank}${enhancement ? `, ${enhancement.name}` : ""}${selected ? ", 선택됨" : ""}`}
       onClick={onClick}
     >
-      <span className="dm-deck-card__frame" aria-hidden="true" />
+      <span className="dm-deck-card__frame" style={frameStyle} aria-hidden="true" />
       <span className="dm-deck-card__corner">{card.rank}</span>
+      <span className="dm-deck-card__suit" aria-hidden="true">
+        <SuitPixelIcon color={card.color} />
+      </span>
       <strong>{card.rank}</strong>
       <small>{enhancement?.name ?? COLOR_LABELS[card.color]}</small>
     </button>
@@ -290,8 +341,7 @@ function ShopSlot({
       >
         <span className="dm-shop-slot__rarity">{RARITY_LABELS[item.rarity]}</span>
         <span className="dm-shop-slot__art" aria-hidden="true">
-          <i />
-          <b>{item.symbol}</b>
+          <OfferArtwork offer={offer} />
         </span>
         <span className="dm-shop-slot__copy">
           <small>{item.category}</small>
@@ -313,7 +363,7 @@ function ShopSlot({
           disabled={disabled || !selected || purchasing}
           onClick={onBuy}
         >
-          {sold ? "SOLD" : purchasing ? "CONNECTING…" : offer.kind === "card-pack" ? "OPEN" : offer.kind === "deck-work" ? "SELECT CARD" : "BUY"}
+          {sold ? "SOLD" : purchasing ? "CONNECTING…" : offer.kind === "card-pack" ? "OPEN" : offer.kind === "deck-work" ? "SELECT" : "BUY"}
         </button>
       </footer>
       {sold && <div className="dm-shop-slot__sold" aria-label="판매 완료">SOLD</div>}
@@ -385,7 +435,9 @@ function DeckViewer({
             const refund = Math.max(1, Math.floor(definition.price / 2));
             return (
               <article key={joker.instanceId} data-rarity={modifierRarity(joker.jokerId)}>
-                <i aria-hidden="true">{definition.name.slice(0, 1)}</i>
+                <i aria-hidden="true">
+                  <img src={modArtPath(joker.jokerId)} alt="" className="dm-owned-mods__sprite" />
+                </i>
                 <div><strong>{definition.name}</strong><small>{normalizeTerminology(definition.description)}</small></div>
                 <button type="button" onClick={() => onSell(joker.instanceId)}>판매 +{refund}¢</button>
               </article>
@@ -472,11 +524,20 @@ function PackChoiceCard({
         <small>{RARITY_LABELS[choice.rarity]}</small>
         {choice.kind === "card" ? (
           <span className="dm-pack-choice__number" data-color={choice.card.color}>
-            <i />
+            <i style={{ backgroundImage: `url("${cardFramePath(choice.card.color)}")` }} />
+            <span className="dm-pack-choice__suit" aria-hidden="true">
+              <SuitPixelIcon color={choice.card.color} />
+            </span>
             <b>{copy.symbol}</b>
           </span>
+        ) : choice.kind === "modifier" ? (
+          <span className="dm-pack-choice__icon">
+            <img src={modArtPath(choice.jokerId)} alt="" className="dm-pack-choice__sprite" />
+          </span>
         ) : (
-          <span className="dm-pack-choice__icon"><b>{copy.symbol}</b></span>
+          <span className="dm-pack-choice__icon">
+            <EnhancementPixelArt enhancement={choice.enhancement} className="dm-pack-choice__enh-svg" />
+          </span>
         )}
         <strong>{copy.name}</strong>
         <span>{copy.effect}</span>
@@ -556,7 +617,11 @@ function PackOpeningController({
 
         {phase === "sealed" || phase === "opening" ? (
           <button type="button" className="dm-sealed-pack" data-opening={phase === "opening" || undefined} onClick={openPack}>
-            <span>{config.symbol}</span><strong>{config.name}</strong><small>{phase === "opening" ? "OPENING…" : "CLICK TO OPEN"}</small>
+            <img src={packArtPath(opening.packKind)} alt="" className="dm-sealed-pack__art" />
+            <span className="dm-sealed-pack__label">
+              <strong>{config.name}</strong>
+              <small>{phase === "opening" ? "OPENING…" : "CLICK TO OPEN"}</small>
+            </span>
           </button>
         ) : (
           <div className="dm-pack-choices">
@@ -632,10 +697,15 @@ export function GarageView({
       setTargetOfferId(offer.id);
       return;
     }
+    if (purchaseTimer.current !== null) {
+      window.clearTimeout(purchaseTimer.current);
+      purchaseTimer.current = null;
+    }
     setPurchasingId(offer.id);
     purchaseTimer.current = window.setTimeout(() => {
       onBuy(offer);
       purchaseTimer.current = window.setTimeout(() => {
+        purchaseTimer.current = null;
         setPurchasingId(null);
         setSelectedOfferId(null);
       }, 220);

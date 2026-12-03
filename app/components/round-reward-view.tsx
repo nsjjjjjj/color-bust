@@ -1,6 +1,7 @@
 "use client";
 
 import type { RoundReward, RunState } from "../../lib/game/types";
+import { ClearBadgePixelArt } from "./pixel-art";
 
 const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
   small: "WARM-UP",
@@ -84,9 +85,9 @@ export function RoundRewardView({
       <section className="dm-reward__card">
         <header className="dm-reward__header">
           <div className="dm-reward__clear-mark" aria-hidden="true">
-            <span>✓</span>
+            <ClearBadgePixelArt />
           </div>
-          <div>
+          <div className="dm-reward__header-copy">
             <span>STAGE {run.ante} · {ROUND_LABELS[run.round]}</span>
             <h1 id="dm-reward-title">TARGET CLEARED</h1>
             <p>획득한 코인을 확인하고 직접 지갑에 수령하세요.</p>

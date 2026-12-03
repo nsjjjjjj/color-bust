@@ -270,7 +270,7 @@ export function PlayedCardsView({
               resolving={isSource}
               displayOnly
             />
-            {isSource && feedback && (
+            {isSource && scoreEvent && feedback && (
               <output
                 className={`deck-card-score-popup deck-card-score-popup-${feedback.kind}`}
                 data-feedback-kind={feedback.kind}

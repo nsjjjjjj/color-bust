@@ -42,10 +42,10 @@ const expectedEffects = {
   lose: "/audio/lose.m4a",
 } as const;
 
-const expectedAudioPaths = [
+const expectedAudioPaths: string[] = [
   ...Object.values(expectedTracks),
   ...Object.values(expectedEffects),
-].filter((path): path is string => path !== null).sort();
+].filter((path): path is NonNullable<typeof path> => path !== null).sort();
 
 function sources(definitions: Record<string, { readonly src: string } | null>) {
   return Object.fromEntries(

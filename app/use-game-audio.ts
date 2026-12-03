@@ -628,7 +628,7 @@ export function useGameAudio(scene: AudioScene) {
     const pool = getScorePool();
     if (!pool) return false;
     pool.configure(settingsHydrated && effectsEnabled, effectsVolume);
-    const definition = AUDIO_EFFECTS.score;
+    const definition: AudioAsset = AUDIO_EFFECTS.score;
     const playbackRate = options.playbackRate ?? (
       (definition.playbackRate ?? 1)
       * scoreTickPlaybackRate(

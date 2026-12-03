@@ -72,17 +72,17 @@ export function Lobby({
         <div className="deck-mayhem-lockup">
           <div className="deck-mayhem-card-fan" aria-hidden="true">
             <span className="deck-logo-card-slot deck-logo-red">
-              <ColorCard card={LOBBY_LOGO_CARDS[0]} displayOnly />
+              <ColorCard card={LOBBY_LOGO_CARDS[0]} displayOnly revealScoreDetails={false} />
             </span>
             <span className="deck-logo-card-slot deck-logo-yellow">
-              <ColorCard card={LOBBY_LOGO_CARDS[1]} displayOnly />
+              <ColorCard card={LOBBY_LOGO_CARDS[1]} displayOnly revealScoreDetails={false} />
             </span>
             <span className="deck-logo-card-slot deck-logo-back"><i /></span>
             <span className="deck-logo-card-slot deck-logo-green">
-              <ColorCard card={LOBBY_LOGO_CARDS[2]} displayOnly />
+              <ColorCard card={LOBBY_LOGO_CARDS[2]} displayOnly revealScoreDetails={false} />
             </span>
             <span className="deck-logo-card-slot deck-logo-blue">
-              <ColorCard card={LOBBY_LOGO_CARDS[3]} displayOnly />
+              <ColorCard card={LOBBY_LOGO_CARDS[3]} displayOnly revealScoreDetails={false} />
             </span>
           </div>
           <h1 id="mobile-menu-title"><span>DECK</span><strong>MAYHEM</strong></h1>

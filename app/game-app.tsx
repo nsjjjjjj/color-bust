@@ -62,6 +62,7 @@ import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { ModifierRail } from "./components/modifier-rail";
 import { PileInspector } from "./components/pile-inspector";
+import { MAYHEM_CARD_ART, modArtPath } from "./components/pixel-art";
 import { RoundRewardView } from "./components/round-reward-view";
 import { GuestbookView, LeaderboardView } from "./components/social-views";
 import { audioSceneForBossAnte, useGameAudio, type AudioScene } from "./use-game-audio";
@@ -587,16 +588,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       communityUnoPool: pool,
     });
     cloudRevision.current[mode] = cloudRevision.current[mode] ?? 0;
-    setRun(created);
-    setSelectedIds([]);
-    setLastBreakdown(null);
-    setScorePlayback(null);
-    setDiscardPlayback(null);
-    setSelectedUnoId(null);
-    setHandOrder({
-      scope: `${created.runId}:${created.roundNumber}`,
-      ids: created.hand.map((card) => card.id),
-    });
+    replaceRun(created);
     setView("game");
     audio.playEffect("deck-setup");
     setNotice(mode === "standard" ? "5 STAGE 런을 시작합니다." : "끝없는 신호에 접속했습니다.");
@@ -664,6 +656,19 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     audio.playEffect("card-play", { playbackRate: 1.12, gain: 0.86 });
   }
 
+  const shortcutHandlersRef = useRef({
+    toggleCard: handleToggleCard,
+    play: handlePlay,
+    discard: handleDiscard,
+  });
+  useLayoutEffect(() => {
+    shortcutHandlersRef.current = {
+      toggleCard: handleToggleCard,
+      play: handlePlay,
+      discard: handleDiscard,
+    };
+  });
+
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingSellId || pendingStartMode || syncConflict) return;
@@ -682,18 +687,16 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         const card = displayHand[shortcutIndex];
         if (!card) return;
         event.preventDefault();
-        setSelectedIds((current) => current.includes(card.id)
-          ? current.filter((id) => id !== card.id)
-          : current.length < 5 ? [...current, card.id] : current);
+        shortcutHandlersRef.current.toggleCard(card.id);
         return;
       }
       const key = event.key.toLowerCase();
       if (event.key === "Enter") {
         event.preventDefault();
-        document.getElementById("play-hand-button")?.click();
+        shortcutHandlersRef.current.play();
       } else if (key === "d") {
         event.preventDefault();
-        document.getElementById("discard-button")?.click();
+        shortcutHandlersRef.current.discard();
       } else if (key === "s") {
         event.preventDefault();
         const next = nextShortcutSortRef.current;
@@ -861,7 +864,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         if (!owned) return null;
         const definition = JOKER_CATALOG[owned.jokerId];
         const refund = Math.max(1, Math.floor(definition.price / 2));
-        return <Modal title="조커 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span>{definition.name.slice(0, 1)}</span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 조커를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
+        return <Modal title="MOD 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 MOD를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
       })()}
       {pendingStartMode && run && <Modal title="새 런 시작" onClose={() => setPendingStartMode(null)}><div className="confirm-body"><p>진행 중인 <strong>{run.mode === "standard" ? "5 앤티" : "무한"} 런</strong> 대신 새 {pendingStartMode === "standard" ? "5 앤티" : "무한"} 런을 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>앤티 {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}점</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStartMode(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const mode = pendingStartMode; setPendingStartMode(null); startRun(mode); }}>새 런 시작</button></div></div></Modal>}
       {syncConflict && <Modal title="진행 상황 충돌" onClose={() => setSyncConflict(null)} wide><div className="confirm-body"><p>다른 기기에서 같은 모드의 런이 업데이트되었습니다. 자동으로 덮어쓰지 않고 선택을 기다립니다.</p><div className="conflict-grid"><div className="conflict-card"><span>이 기기</span><b>앤티 {syncConflict.local.ante} · {ROUND_LABEL[syncConflict.local.round]}</b><small>{syncConflict.local.stats.totalScore.toLocaleString()} 누적점</small></div><div className="conflict-card remote"><span>클라우드 · {new Date(syncConflict.remoteUpdatedAt).toLocaleString("ko-KR")}</span><b>앤티 {syncConflict.remote.ante} · {ROUND_LABEL[syncConflict.remote.round]}</b><small>{syncConflict.remote.stats.totalScore.toLocaleString()} 누적점</small></div></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.remote.mode] = conflict.remoteRevision; replaceRun(conflict.remote); setSyncConflict(null); setNotice("클라우드 진행을 불러왔습니다."); }}>클라우드 불러오기</button><button type="button" className="primary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.local.mode] = conflict.remoteRevision; setSyncConflict(null); syncCloudRun(conflict.local).then(() => setNotice("이 기기의 진행으로 클라우드를 갱신했습니다.")).catch((cause) => setNotice(cause instanceof Error ? cause.message : "동기화에 실패했습니다.")); }}>이 기기 진행 유지</button></div></div></Modal>}
@@ -1030,16 +1033,16 @@ function GameTable({
             <PileInspector variant="discard" cards={displayedDiscardPile} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
           </aside>
 
-          {selectedUnoId && !inputLocked && <section className="table-uno-popover deck-color-link" aria-label="특수 카드 호출 색 선택"><div><b>색상 연결</b><small>득점 카드마다 +2칩</small></div><ColorPicker value={calledColor} onChange={onCallColor} /></section>}
+          {selectedUnoId && !inputLocked && <section className="table-uno-popover deck-color-link" aria-label="특수 카드 호출 색 선택"><div><b>색상 연결</b><small>득점 카드마다 +2 POWER</small></div><ColorPicker value={calledColor} onChange={onCallColor} /></section>}
 
           <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
             <div className="deck-hand-meta">
               <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}`} aria-label="사용할 메이헴 카드 선택">
-                <header><span>메이헴 카드</span><b>{run.unoUsedThisAnte ? "사용함" : "앤티당 1회"}</b></header>
+                <header><span>메이헴 카드</span><b>{run.unoUsedThisAnte ? "사용함" : "STAGE당 1회"}</b></header>
                 <div>
                   {run.communityUno.length ? run.communityUno.map((card) => {
                     const modules = [...card.positiveModules, ...card.negativeModules].map((id) => UNO_MODULE_CATALOG[id].name).join(" · ");
-                    return <button type="button" key={card.id} disabled={run.unoUsedThisAnte || inputLocked} className={selectedUnoId === card.id ? "active" : ""} aria-label={`${card.name}, ${card.author} 제작, ${modules}`} aria-pressed={selectedUnoId === card.id} onClick={() => onSelectUno(selectedUnoId === card.id ? null : card.id)}><span aria-hidden="true">M</span><b>{card.name}</b><small>{selectedUnoId === card.id ? ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[calledColor] : "준비"}</small></button>;
+                    return <button type="button" key={card.id} disabled={run.unoUsedThisAnte || inputLocked} className={selectedUnoId === card.id ? "active" : ""} aria-label={`${card.name}, ${card.author} 제작, ${modules}`} aria-pressed={selectedUnoId === card.id} onClick={() => onSelectUno(selectedUnoId === card.id ? null : card.id)}><span className="quickbar-mayhem-icon" aria-hidden="true"><img src={MAYHEM_CARD_ART} alt="" /></span><b>{card.name}</b><small>{selectedUnoId === card.id ? ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[calledColor] : "준비"}</small></button>;
                   }) : <span className="deck-effect-empty">빈 슬롯</span>}
                 </div>
               </section>

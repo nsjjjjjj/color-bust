@@ -11,6 +11,7 @@ import {
 } from "../../lib/game/types";
 import { Modal } from "./modal";
 import { PILE_COLOR_ACCESSIBILITY, summarizePile } from "./pile-inspector";
+import { cardFramePath, SuitPixelIcon } from "./pixel-art";
 
 const bodyStyle: CSSProperties = {
   display: "grid",
@@ -61,23 +62,23 @@ export interface HandGuideProps {
 
 export function HandGuide({ handLevels, onClose }: HandGuideProps) {
   return (
-    <Modal title="족보 가이드" onClose={onClose} wide>
+    <Modal title="패턴 가이드" onClose={onClose} wide>
       <div style={bodyStyle}>
         <p style={{ margin: 0, color: "var(--muted)", fontSize: 11, lineHeight: 1.6 }}>
-          족보의 기본 능력치와 이번 런에서 적용되는 현재 레벨을 확인하세요.
+          패턴의 기본 능력치와 이번 런에서 적용되는 현재 레벨을 확인하세요.
         </p>
         <div style={tableWrapStyle}>
           <table style={tableStyle}>
             <caption style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-              족보별 기본 칩, 기본 배수, 현재 레벨과 현재 능력치
+              패턴별 기본 POWER, 기본 HYPE, 현재 레벨과 현재 능력치
             </caption>
             <thead>
               <tr>
-                <th scope="col" style={headerCellStyle}>족보</th>
-                <th scope="col" style={headerCellStyle}>기본 칩</th>
-                <th scope="col" style={headerCellStyle}>기본 배수</th>
+                <th scope="col" style={headerCellStyle}>패턴</th>
+                <th scope="col" style={headerCellStyle}>기본 POWER</th>
+                <th scope="col" style={headerCellStyle}>기본 HYPE</th>
                 <th scope="col" style={headerCellStyle}>현재 레벨</th>
-                <th scope="col" style={headerCellStyle}>현재 칩 × 배수</th>
+                <th scope="col" style={headerCellStyle}>현재 POWER × HYPE</th>
               </tr>
             </thead>
             <tbody>
@@ -145,7 +146,7 @@ export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInsp
     <Modal title="덱 인스펙터" onClose={onClose} wide>
       <div className="deck-inspector-layout">
         <p className="deck-inspector-summary">
-          현재 숫자 덱 <strong>{deckSize}장</strong>의 위치와 구성을 보여줍니다. 커뮤니티 효과 카드는 숫자 덱과 분리되어 오른쪽 효과 슬롯에 보관됩니다.
+          현재 숫자 덱 <strong>{deckSize}장</strong>의 위치와 구성을 보여줍니다. 커뮤니티 효과 카드는 숫자 덱과 분리되어 상단 효과 슬롯에 보관됩니다.
         </p>
 
         <section className="deck-inspector-piles" aria-label="위치별 카드 분포">
@@ -159,7 +160,7 @@ export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInsp
                     title={`${PILE_COLOR_ACCESSIBILITY[color].koreanLabel} ${COLOR_LABELS[color]} ${pile.summary.byColor[color]}장`}
                     aria-label={`${PILE_COLOR_ACCESSIBILITY[color].koreanLabel} ${COLOR_LABELS[color]} ${pile.summary.byColor[color]}장`}
                   >
-                    <b aria-hidden="true">{PILE_COLOR_ACCESSIBILITY[color].symbol}</b>
+                    <SuitPixelIcon color={color} className="deck-inspector-suit-svg" />
                     {pile.summary.byColor[color]}
                   </span>
                 ))}
@@ -169,7 +170,7 @@ export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInsp
         </section>
 
         <section className="deck-inspector-ranks" aria-labelledby="deck-inspector-ranks-title">
-          <header><span id="deck-inspector-ranks-title">숫자별 전체 구성</span><small>0은 10칩</small></header>
+          <header><span id="deck-inspector-ranks-title">숫자별 전체 구성</span><small>0은 10 POWER</small></header>
           <div className="deck-inspector-rank-grid">
             {ranks.map((rank) => <span key={rank}><b>{rank}</b><small>×{totalSummary.byRank[rank]}</small></span>)}
           </div>
@@ -183,6 +184,7 @@ export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInsp
                 {pile.sortedCards.map((card) => (
                   <span
                     className={`deck-inspector-card card-${card.color}`}
+                    style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
                     key={card.id}
                     title={`${PILE_COLOR_ACCESSIBILITY[card.color].koreanLabel} ${COLOR_LABELS[card.color]} ${card.rank}`}
                     aria-label={`${PILE_COLOR_ACCESSIBILITY[card.color].koreanLabel} ${COLOR_LABELS[card.color]} ${card.rank} 카드`}

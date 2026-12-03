@@ -1,5 +1,7 @@
 "use client";
 
+import { MAYHEM_CARD_ART } from "./pixel-art";
+
 export type DisplayUnoCard = {
   id: string;
   name: string;
@@ -31,7 +33,7 @@ export function UnoCard({
   return (
     <article className={`uno-card${selected ? " is-selected" : ""}`}>
       <div className="uno-orbit" aria-hidden="true">
-        <span>M</span>
+        <img src={MAYHEM_CARD_ART} alt="" className="uno-orbit-art" />
       </div>
       <div className="uno-copy">
         <span className="uno-author">제작 {card.creatorName ?? "커뮤니티"}</span>

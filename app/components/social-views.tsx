@@ -13,6 +13,9 @@ const SAMPLE_RANKS: LeaderboardEntry[] = [
   { rank: 1, userId: "sample-1", displayName: "JUNGLE_17", mode: "endless", score: 248320, ante: 14, runRevision: 0, rulesetVersion: 1, updatedAt: new Date(0).toISOString() },
   { rank: 2, userId: "sample-2", displayName: "NULL_POINTER", mode: "endless", score: 196410, ante: 12, runRevision: 0, rulesetVersion: 1, updatedAt: new Date(0).toISOString() },
   { rank: 3, userId: "sample-3", displayName: "RED_STACK", mode: "endless", score: 151770, ante: 11, runRevision: 0, rulesetVersion: 1, updatedAt: new Date(0).toISOString() },
+  { rank: 1, userId: "sample-s1", displayName: "ZERO_DAY_KR", mode: "standard", score: 68420, ante: 5, runRevision: 0, rulesetVersion: 1, updatedAt: new Date(0).toISOString() },
+  { rank: 2, userId: "sample-s2", displayName: "CMYK_OVERLOAD", mode: "standard", score: 54910, ante: 5, runRevision: 0, rulesetVersion: 1, updatedAt: new Date(0).toISOString() },
+  { rank: 3, userId: "sample-s3", displayName: "HOT_SWAP", mode: "standard", score: 42380, ante: 5, runRevision: 0, rulesetVersion: 1, updatedAt: new Date(0).toISOString() },
 ];
 
 const SAMPLE_GUESTBOOK: GuestbookEntry[] = [
@@ -22,7 +25,7 @@ const SAMPLE_GUESTBOOK: GuestbookEntry[] = [
 
 export function LeaderboardView() {
   const [mode, setMode] = useState<"standard" | "endless">("endless");
-  const [entries, setEntries] = useState<LeaderboardEntry[]>(SAMPLE_RANKS);
+  const [entries, setEntries] = useState<LeaderboardEntry[]>(() => SAMPLE_RANKS.filter((entry) => entry.mode === "endless"));
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -50,23 +53,29 @@ export function LeaderboardView() {
   return (
     <section className="content-view leaderboard-view">
       <div className="view-heading">
-        <div><span className="kicker">전체 기록</span><h1>무한 모드 랭킹</h1><p>동일 규칙 버전에서 서버가 검증한 기록만 올라갑니다.</p></div>
+        <div>
+          <span className="kicker">전체 기록</span>
+          <h1>{mode === "endless" ? "무한 모드 랭킹" : "5 STAGE 랭킹"}</h1>
+          <p>동일 규칙 버전에서 서버가 검증한 기록만 올라갑니다.</p>
+        </div>
         <div className="segmented">
-          <button className={mode === "endless" ? "active" : ""} onClick={() => setMode("endless")}>무한</button>
-          <button className={mode === "standard" ? "active" : ""} onClick={() => setMode("standard")}>5 앤티</button>
+          <button type="button" className={mode === "endless" ? "active" : ""} onClick={() => setMode("endless")}>무한</button>
+          <button type="button" className={mode === "standard" ? "active" : ""} onClick={() => setMode("standard")}>5 STAGE</button>
         </div>
       </div>
       {offline && <div className="status-strip">오프라인 예시 기록을 표시하고 있습니다.</div>}
       <div className="leaderboard-table" role="table" aria-label="랭킹">
         <div className="leaderboard-row table-head" role="row"><span>순위</span><span>플레이어</span><span>도달</span><span>점수</span></div>
-        {entries.map((entry, index) => (
+        {entries.length > 0 ? entries.map((entry, index) => (
           <div className={`leaderboard-row rank-${index + 1}`} role="row" key={`${entry.userId}-${entry.mode}`}>
             <span className="rank-number">{String(entry.rank ?? index + 1).padStart(2, "0")}</span>
             <span><i className="player-avatar">{entry.displayName.slice(0, 1)}</i><b>{entry.displayName}</b></span>
-            <span>앤티 {entry.ante}</span>
+            <span>STAGE {entry.ante}</span>
             <strong>{entry.score.toLocaleString()}</strong>
           </div>
-        ))}
+        )) : (
+          <div className="leaderboard-row" role="row"><span>—</span><span>등록된 기록이 아직 없습니다.</span><span>—</span><strong>0</strong></div>
+        )}
       </div>
       <div className="rank-rule"><b>랭킹 규칙</b><p>오프라인 런은 계속 플레이할 수 있지만, 연결 후 전체 행동 기록을 검증한 경우에만 공식 랭킹으로 전환됩니다.</p></div>
     </section>
