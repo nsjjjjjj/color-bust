@@ -13,7 +13,7 @@ import type {
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
 export const HANDS_PER_ROUND = 4;
-export const DISCARDS_PER_ROUND = 2;
+export const DISCARDS_PER_ROUND = 3;
 export const JOKER_SLOT_LIMIT = 4;
 export const UNO_SLOT_LIMIT = 3;
 export const UNO_SCORE_CAP = 1.6;
@@ -26,7 +26,7 @@ export const ROUND_ORDER: readonly RoundType[] = ["small", "big", "boss"];
 export const ROUND_REWARDS: Readonly<Record<RoundType, number>> = {
   small: 4,
   big: 5,
-  boss: 7,
+  boss: 8,
 };
 
 export const CARD_COLORS: readonly CardColor[] = [
@@ -50,7 +50,7 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
     name: "페어",
     baseChips: 10,
     baseMultiplier: 2,
-    chipsPerLevel: 10,
+    chipsPerLevel: 15,
     multiplierPerLevel: 1,
   },
   "two-pair": {
@@ -58,15 +58,15 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
     name: "투 페어",
     baseChips: 20,
     baseMultiplier: 2,
-    chipsPerLevel: 15,
-    multiplierPerLevel: 1,
+    chipsPerLevel: 20,
+    multiplierPerLevel: 2,
   },
   "three-of-a-kind": {
     type: "three-of-a-kind",
     name: "트리플",
     baseChips: 30,
     baseMultiplier: 3,
-    chipsPerLevel: 20,
+    chipsPerLevel: 25,
     multiplierPerLevel: 2,
   },
   straight: {
@@ -74,8 +74,8 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
     name: "스트레이트",
     baseChips: 45,
     baseMultiplier: 4,
-    chipsPerLevel: 25,
-    multiplierPerLevel: 2,
+    chipsPerLevel: 30,
+    multiplierPerLevel: 3,
   },
   flush: {
     type: "flush",
@@ -90,43 +90,125 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
     name: "풀 하우스",
     baseChips: 55,
     baseMultiplier: 5,
-    chipsPerLevel: 30,
-    multiplierPerLevel: 2,
+    chipsPerLevel: 35,
+    multiplierPerLevel: 3,
   },
   "four-of-a-kind": {
     type: "four-of-a-kind",
     name: "포 카드",
     baseChips: 75,
     baseMultiplier: 7,
-    chipsPerLevel: 35,
-    multiplierPerLevel: 3,
+    chipsPerLevel: 40,
+    multiplierPerLevel: 4,
   },
   "straight-flush": {
     type: "straight-flush",
     name: "스트레이트 플러시",
     baseChips: 120,
     baseMultiplier: 9,
-    chipsPerLevel: 45,
-    multiplierPerLevel: 4,
+    chipsPerLevel: 55,
+    multiplierPerLevel: 5,
   },
 };
 
-/** Ante 1-5 targets. Endless mode scales the fifth row for later Antes. */
+/** Balatro-inspired smooth exponential target curve for Stage 1-5 (and Endless scaling). */
 export const ROUND_TARGETS: Readonly<
   Record<number, Readonly<Record<RoundType, number>>>
 > = {
-  1: { small: 475, big: 625, boss: 800 },
-  2: { small: 900, big: 1150, boss: 1475 },
-  3: { small: 1625, big: 2100, boss: 2750 },
-  4: { small: 3000, big: 3900, boss: 5100 },
-  5: { small: 5600, big: 7300, boss: 9600 },
+  1: { small: 300, big: 450, boss: 650 },
+  2: { small: 850, big: 1200, boss: 1650 },
+  3: { small: 1900, big: 2600, boss: 3500 },
+  4: { small: 3800, big: 5200, boss: 7000 },
+  5: { small: 7500, big: 10000, boss: 13500 },
 };
+
+export type BossDebuffKind =
+  | "suit-mute"
+  | "repeat-tax"
+  | "discard-cut"
+  | "base-halve"
+  | "final-overclock";
+
+export interface BossDebuffInfo {
+  readonly kind: BossDebuffKind;
+  readonly title: string;
+  readonly description: string;
+  readonly mutedColor?: CardColor;
+  readonly repeatPenaltyFactor?: number;
+  readonly discardDelta?: number;
+  readonly halveBaseHype?: boolean;
+}
+
+const BOSS_COLOR_NAMES: Readonly<Record<CardColor, string>> = {
+  red: "빨강(불꽃)",
+  yellow: "노랑(불티)",
+  green: "초록(잎사귀)",
+  blue: "파랑(물방울)",
+};
+
+function deterministicColorForBoss(ante: number, seed: string): CardColor {
+  let acc = ante * 31 + 17;
+  for (let i = 0; i < seed.length; i += 1) {
+    acc = (acc * 33 + seed.charCodeAt(i)) >>> 0;
+  }
+  return CARD_COLORS[acc % CARD_COLORS.length];
+}
+
+export function bossDebuffForRun(
+  ante: number,
+  round: RoundType,
+  seed: string,
+): BossDebuffInfo | null {
+  if (round !== "boss") return null;
+  const stageSlot = ((Math.max(1, ante) - 1) % 5) + 1;
+  if (stageSlot === 1) {
+    const mutedColor = deterministicColorForBoss(ante, seed);
+    return {
+      kind: "suit-mute",
+      title: `채널 차단 · ${BOSS_COLOR_NAMES[mutedColor]}`,
+      description: `${BOSS_COLOR_NAMES[mutedColor]} 카드의 숫자 POWER와 강화 효과가 무력화됩니다. 패턴 구성은 유지됩니다.`,
+      mutedColor,
+    };
+  }
+  if (stageSlot === 2) {
+    return {
+      kind: "repeat-tax",
+      title: "패턴 중첩 제한",
+      description: "이번 라운드에 이미 낸 패턴을 다시 내면 최종 점수가 35% 감소합니다.",
+      repeatPenaltyFactor: 0.65,
+    };
+  }
+  if (stageSlot === 3) {
+    return {
+      kind: "discard-cut",
+      title: "버리기 동결",
+      description: "라운드 시작 시 버리기 횟수가 1회 감소합니다.",
+      discardDelta: -1,
+    };
+  }
+  if (stageSlot === 4) {
+    return {
+      kind: "base-halve",
+      title: "신호 감쇠",
+      description: "모든 패턴의 기본 HYPE가 절반(올림)으로 줄어듭니다. MOD와 강화로 보완하세요.",
+      halveBaseHype: true,
+    };
+  }
+  const mutedColor = deterministicColorForBoss(ante + 2, seed);
+  return {
+    kind: "final-overclock",
+    title: `MAYHEM 간섭 · ${BOSS_COLOR_NAMES[mutedColor]}`,
+    description: `${BOSS_COLOR_NAMES[mutedColor]} 카드 무력화 + 같은 패턴 반복 시 점수 25% 감소.`,
+    mutedColor,
+    repeatPenaltyFactor: 0.75,
+  };
+}
 
 export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "zero-day": {
     id: "zero-day",
     name: "제로 데이",
-    description: "득점 카드에 0이 있으면 +4 HYPE",
+    description: "득점 카드에 0이 있으면 +5 HYPE",
     rarity: "common",
     price: 4,
   },
@@ -154,28 +236,28 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "yellow-ticket": {
     id: "yellow-ticket",
     name: "옐로 티켓",
-    description: "라운드 첫 핸드에 노랑 득점 카드가 있으면 2코인 획득",
+    description: "라운드 첫 핸드에 노랑 득점 카드가 있으면 3코인 획득",
     rarity: "common",
     price: 4,
   },
   "odd-signal": {
     id: "odd-signal",
     name: "홀수 신호",
-    description: "득점한 홀수 카드마다 +8 POWER (최대 +40)",
+    description: "득점한 홀수 카드마다 +12 POWER (최대 +60)",
     rarity: "common",
     price: 4,
   },
   "even-signal": {
     id: "even-signal",
     name: "짝수 신호",
-    description: "득점한 짝수 카드마다 +8 POWER (최대 +40, 0 포함)",
+    description: "득점한 짝수 카드마다 +12 POWER (최대 +60, 0 포함)",
     rarity: "common",
     price: 4,
   },
   "cache-hit": {
     id: "cache-hit",
     name: "캐시 히트",
-    description: "이번 라운드에 이미 사용한 패턴이라면 +4 HYPE",
+    description: "이번 라운드에 이미 사용한 패턴이라면 +5 HYPE",
     rarity: "common",
     price: 4,
   },
@@ -203,21 +285,21 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "sequence-accelerator": {
     id: "sequence-accelerator",
     name: "시퀀스 가속기",
-    description: "스트레이트 계열 패턴에 +7 HYPE",
+    description: "스트레이트 계열 패턴에 +9 HYPE",
     rarity: "uncommon",
     price: 6,
   },
   "full-stack": {
     id: "full-stack",
     name: "풀 스택",
-    description: "풀 하우스에 +120 POWER",
+    description: "풀 하우스에 +120 POWER, +4 HYPE",
     rarity: "uncommon",
     price: 6,
   },
   "spare-battery": {
     id: "spare-battery",
     name: "예비 배터리",
-    description: "남은 버리기마다 +25 POWER (최대 +75)",
+    description: "남은 버리기마다 +30 POWER (최대 +90)",
     rarity: "uncommon",
     price: 6,
   },
@@ -238,14 +320,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "cmyk-core": {
     id: "cmyk-core",
     name: "CMYK 코어",
-    description: "득점 카드에 4색이 모두 있으면 MAYHEM ×1.75",
+    description: "득점 카드에 4색이 모두 있으면 MAYHEM ×2.0",
     rarity: "rare",
     price: 8,
   },
   "combo-compiler": {
     id: "combo-compiler",
     name: "콤보 컴파일러",
-    description: "서로 다른 패턴 연속 사용마다 MAYHEM +×0.15 (최대 ×1.75)",
+    description: "서로 다른 패턴 연속 사용마다 MAYHEM +×0.25 (최대 ×2.25)",
     rarity: "rare",
     price: 8,
   },
@@ -259,7 +341,7 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "null-pointer": {
     id: "null-pointer",
     name: "널 포인터",
-    description: "0이 2장 이상 득점하면 MAYHEM ×2.25",
+    description: "0이 2장 이상 득점하면 MAYHEM ×2.5",
     rarity: "rare",
     price: 8,
   },
@@ -275,91 +357,91 @@ export const UNO_MODULE_CATALOG: Readonly<
   "color-burst": {
     id: "color-burst",
     name: "컬러 버스트",
-    description: "호출한 색이 2장 이상 득점하면 +8 칩",
+    description: "호출한 색이 2장 이상 득점하면 +8 POWER",
     kind: "positive",
     points: 1,
   },
   "number-echo": {
     id: "number-echo",
     name: "넘버 에코",
-    description: "가장 높은 숫자 칩을 한 번 더 획득 (최대 +10)",
+    description: "가장 높은 숫자 POWER를 한 번 더 획득 (최대 +10)",
     kind: "positive",
     points: 1,
   },
   "steady-mult": {
     id: "steady-mult",
     name: "스테디 멀트",
-    description: "+1 배수",
+    description: "+1 HYPE",
     kind: "positive",
     points: 1,
   },
   "low-frequency": {
     id: "low-frequency",
     name: "저주파 증폭",
-    description: "득점한 0~3 카드마다 +3 칩 (최대 +12)",
+    description: "득점한 0~3 카드마다 +3 POWER (최대 +12)",
     kind: "positive",
     points: 1,
   },
   "double-call": {
     id: "double-call",
     name: "더블 콜",
-    description: "호출한 색마다 추가 +2 칩 (최대 +10)",
+    description: "호출한 색마다 추가 +2 POWER (최대 +10)",
     kind: "positive",
     points: 2,
   },
   "spectrum-drive": {
     id: "spectrum-drive",
     name: "스펙트럼 드라이브",
-    description: "득점 카드가 3색 이상이면 +2 배수",
+    description: "득점 카드가 3색 이상이면 +2 HYPE",
     kind: "positive",
     points: 2,
   },
   "precision-boost": {
     id: "precision-boost",
     name: "프리시전 부스트",
-    description: "정확히 5장이 득점하면 UNO 적용 점수 ×1.25",
+    description: "정확히 5장이 득점하면 메이헴 적용 점수 ×1.25",
     kind: "positive",
     points: 2,
   },
   "last-signal": {
     id: "last-signal",
     name: "라스트 시그널",
-    description: "마지막 핸드면 UNO 적용 점수 ×1.30",
+    description: "마지막 핸드면 메이헴 적용 점수 ×1.30",
     kind: "positive",
     points: 2,
   },
   "off-color-tax": {
     id: "off-color-tax",
     name: "오프 컬러 세금",
-    description: "호출하지 않은 색마다 UNO 칩 -2 (최대 -8)",
+    description: "호출하지 않은 색마다 메이헴 POWER -2 (최대 -8)",
     kind: "negative",
     points: -1,
   },
   "signal-loss": {
     id: "signal-loss",
     name: "신호 손실",
-    description: "UNO 칩 -6",
+    description: "메이헴 POWER -6",
     kind: "negative",
     points: -1,
   },
   "mult-drain": {
     id: "mult-drain",
     name: "배수 누수",
-    description: "UNO 배수 -1",
+    description: "메이헴 HYPE -1",
     kind: "negative",
     points: -1,
   },
   "narrow-band": {
     id: "narrow-band",
     name: "협대역",
-    description: "Color Call의 최대 보너스가 +6 칩으로 감소",
+    description: "Color Call의 최대 보너스가 +6 POWER로 감소",
     kind: "negative",
     points: -1,
   },
   "glass-output": {
     id: "glass-output",
     name: "글래스 출력",
-    description: "UNO 적용 결과 ×0.75",
+    description: "메이헴 적용 결과 ×0.75",
     kind: "negative",
     points: -2,
   },
@@ -373,14 +455,14 @@ export const UNO_MODULE_CATALOG: Readonly<
   "weak-start": {
     id: "weak-start",
     name: "약한 출력",
-    description: "긍정 모듈로 얻는 추가 칩이 절반으로 감소",
+    description: "긍정 모듈로 얻는 추가 POWER가 절반으로 감소",
     kind: "negative",
     points: -2,
   },
   "hard-cap": {
     id: "hard-cap",
     name: "하드 캡",
-    description: "UNO 점수 상한이 ×1.60에서 ×1.30으로 감소",
+    description: "메이헴 점수 상한이 ×1.60에서 ×1.30으로 감소",
     kind: "negative",
     points: -2,
   },
@@ -392,8 +474,8 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
     name: "첫 번째 신호",
     author: "DECK MAYHEM",
     version: 1,
-    positiveModules: ["steady-mult"],
-    negativeModules: ["mult-drain"],
+    positiveModules: ["color-burst"],
+    negativeModules: ["off-color-tax"],
   },
   {
     id: "community-color-overdrive",
@@ -430,6 +512,6 @@ export function targetForRound(ante: number, round: RoundType): number {
   if (fixed) return fixed[round];
 
   const base = ROUND_TARGETS[5][round];
-  const scaled = base * 1.8 ** (ante - 5);
-  return Math.round(scaled / 25) * 25;
+  const scaled = base * 1.85 ** (ante - 5);
+  return Math.round(scaled / 50) * 50;
 }

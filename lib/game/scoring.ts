@@ -1,4 +1,4 @@
-import { HAND_RULES } from "./constants";
+import { HAND_RULES, bossDebuffForRun } from "./constants";
 import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
 import { evaluateHand } from "./hands";
 import { applyJokers } from "./jokers";
@@ -38,13 +38,18 @@ export function calculateHandScore(
   const evaluated = evaluateHand(selectedCards);
   const scoringIds = new Set(evaluated.scoringCardIds);
   const scoringCards = selectedCards.filter((card) => scoringIds.has(card.id));
+  const bossDebuff = bossDebuffForRun(state.ante, state.round, state.seed);
+  const mutedColor = bossDebuff?.mutedColor;
   const handRule = HAND_RULES[evaluated.type];
   const handLevel = state.handLevels[evaluated.type];
   const baseChips =
     handRule.baseChips + handRule.chipsPerLevel * Math.max(0, handLevel - 1);
-  const baseMultiplier =
+  const rawBaseMultiplier =
     handRule.baseMultiplier +
     handRule.multiplierPerLevel * Math.max(0, handLevel - 1);
+  const baseMultiplier = bossDebuff?.halveBaseHype
+    ? Math.max(1, Math.ceil(rawBaseMultiplier / 2))
+    : rawBaseMultiplier;
 
   const jokerResult = applyJokers({
     jokers: state.jokers,
@@ -54,6 +59,7 @@ export function calculateHandScore(
     handHistory: state.handHistory,
     handsLeftBeforePlay: state.handsLeft,
     discardsLeft: state.discardsLeft,
+    mutedColor,
   });
 
   let cardChipBonus = 0;
@@ -61,6 +67,7 @@ export function calculateHandScore(
   let cardCoinGain = 0;
   const appliedCardEffects = scoringCards.flatMap((card) => {
     if (!card.enhancement) return [];
+    if (mutedColor && card.color === mutedColor) return [];
     const enhancement = CARD_ENHANCEMENT_CONFIG[card.enhancement];
     cardChipBonus += enhancement.power ?? 0;
     cardMultiplierBonus += enhancement.hype ?? 0;
@@ -77,12 +84,18 @@ export function calculateHandScore(
     }];
   });
 
+  const repeatPenalty =
+    bossDebuff?.repeatPenaltyFactor && state.handHistory.includes(evaluated.type)
+      ? bossDebuff.repeatPenaltyFactor
+      : 1;
   const chipsBeforeUno =
     baseChips + jokerResult.numericChips + cardChipBonus + jokerResult.jokerChipBonus;
   const multiplierBeforeUno =
     baseMultiplier + cardMultiplierBonus + jokerResult.multiplierBonus;
-  const scoreBeforeUno = Math.floor(
-    chipsBeforeUno * multiplierBeforeUno * jokerResult.xMultiplier,
+  const effectiveXMultiplier = jokerResult.xMultiplier * repeatPenalty;
+  const scoreBeforeUno = Math.max(
+    1,
+    Math.floor(chipsBeforeUno * multiplierBeforeUno * effectiveXMultiplier),
   );
 
   let uno;
@@ -110,11 +123,11 @@ export function calculateHandScore(
       scoringCards,
       chipsBeforeUno,
       multiplierBeforeUno,
-      jokerXMultiplier: jokerResult.xMultiplier,
+      jokerXMultiplier: effectiveXMultiplier,
       scoreBeforeUno,
       handsLeftBeforePlay: state.handsLeft,
     });
-    total = uno.scoreAfterUno;
+    total = Math.max(1, uno.scoreAfterUno);
     usedUnoCardId = card.id;
   } else if (options.calledColor) {
     throw new GameRuleError(
@@ -135,7 +148,7 @@ export function calculateHandScore(
       jokerChipBonus: jokerResult.jokerChipBonus,
       baseMultiplier,
       jokerMultiplierBonus: jokerResult.multiplierBonus,
-      jokerXMultiplier: jokerResult.xMultiplier,
+      jokerXMultiplier: effectiveXMultiplier,
       chipsBeforeUno,
       multiplierBeforeUno,
       scoreBeforeUno,

@@ -55,13 +55,13 @@ export const DECK_WORK_CONFIG: Readonly<
   },
   charge: {
     name: "POWER 셀",
-    description: "선택한 카드에 득점 시 +18 POWER를 부여합니다.",
+    description: "선택한 카드에 득점 시 +25 POWER를 부여합니다.",
     price: 4,
     symbol: "P",
   },
   amplify: {
     name: "HYPE 앰프",
-    description: "선택한 카드에 득점 시 +2 HYPE를 부여합니다.",
+    description: "선택한 카드에 득점 시 +4 HYPE를 부여합니다.",
     price: 5,
     symbol: "H",
   },
@@ -81,24 +81,24 @@ export const CARD_ENHANCEMENT_CONFIG: Readonly<
 > = {
   charged: {
     name: "충전",
-    description: "득점 시 +18 POWER",
-    power: 18,
+    description: "득점 시 +25 POWER",
+    power: 25,
   },
   amplified: {
     name: "증폭",
-    description: "득점 시 +2 HYPE",
-    hype: 2,
+    description: "득점 시 +4 HYPE",
+    hype: 4,
   },
   minted: {
     name: "민트",
-    description: "득점 시 +1¢",
-    coins: 1,
+    description: "득점 시 +2¢",
+    coins: 2,
   },
   overclocked: {
     name: "오버클럭",
-    description: "득점 시 +30 POWER, +3 HYPE",
-    power: 30,
-    hype: 3,
+    description: "득점 시 +35 POWER, +5 HYPE",
+    power: 35,
+    hype: 5,
   },
 };
 
@@ -122,25 +122,25 @@ export const CARD_PACK_CONFIG: Readonly<
   large: {
     name: "LARGE PACK",
     description: "숫자 카드 5장을 공개하고 2장을 선택합니다.",
-    price: 7,
+    price: 6,
     symbol: "LG",
   },
   premium: {
     name: "PREMIUM PACK",
     description: "희귀 개조 카드 5장을 공개하고 2장을 선택합니다.",
-    price: 9,
+    price: 8,
     symbol: "PR",
   },
   modifier: {
     name: "MODIFIER PACK",
     description: "MOD 3개를 공개하고 1개를 장착합니다.",
-    price: 7,
+    price: 6,
     symbol: "MD",
   },
   upgrade: {
     name: "UPGRADE PACK",
     description: "강화 효과 3개 중 1개를 골라 덱 카드에 부여합니다.",
-    price: 6,
+    price: 5,
     symbol: "UP",
   },
   supply: {
@@ -152,7 +152,7 @@ export const CARD_PACK_CONFIG: Readonly<
   glitch: {
     name: "PREMIUM PACK",
     description: "희귀 개조 카드 5장을 공개하고 2장을 선택합니다.",
-    price: 9,
+    price: 8,
     symbol: "PR",
   },
 };
@@ -161,5 +161,5 @@ export const CARD_PACK_CONFIG: Readonly<
 // immediately run dry now that discarded cards never recycle mid-round.
 export const MINIMUM_RUN_DECK_SIZE = 20;
 export const RESERVE_BONUS_STEP = 5;
-export const RESERVE_BONUS_CAP = 3;
-export const UNUSED_HAND_BONUS_CAP = 2;
+export const RESERVE_BONUS_CAP = 5;
+export const UNUSED_HAND_BONUS_CAP = 3;

@@ -9,6 +9,7 @@ import {
   ROUND_REWARDS,
   STARTING_HAND_SIZE,
   UNO_SLOT_LIMIT,
+  bossDebuffForRun,
   targetForRound,
 } from "./constants";
 import { drawCards, shuffledDeck } from "./deck";
@@ -943,6 +944,11 @@ export function nextRound(state: RunState): RunState {
     shuffled.nextState,
   );
   const defaultHotSwapColor = CARD_COLORS[(roundNumber - 1) % CARD_COLORS.length];
+  const nextBossDebuff = bossDebuffForRun(ante, round, state.seed);
+  const startingDiscards = Math.max(
+    1,
+    DISCARDS_PER_ROUND + (nextBossDebuff?.discardDelta ?? 0),
+  );
 
   return addAction(
     {
@@ -959,7 +965,7 @@ export function nextRound(state: RunState): RunState {
       score: 0,
       target: targetForRound(ante, round),
       handsLeft: HANDS_PER_ROUND,
-      discardsLeft: DISCARDS_PER_ROUND,
+      discardsLeft: startingDiscards,
       roundIncome: 0,
       jokers: state.jokers.map((joker) => ({
         ...joker,

@@ -16,6 +16,7 @@ export interface ApplyJokersInput {
   readonly handHistory: readonly HandType[];
   readonly handsLeftBeforePlay: number;
   readonly discardsLeft: number;
+  readonly mutedColor?: GameCard["color"];
 }
 
 export interface JokerScoreResult {
@@ -46,8 +47,11 @@ function applied(
   };
 }
 
-function sumNumericChips(cards: readonly GameCard[]): number {
-  return cards.reduce((total, card) => total + rankChipValue(card.rank), 0);
+function sumNumericChips(cards: readonly GameCard[], mutedColor?: GameCard["color"]): number {
+  return cards.reduce(
+    (total, card) => total + (mutedColor && card.color === mutedColor ? 0 : rankChipValue(card.rank)),
+    0,
+  );
 }
 
 export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
@@ -55,8 +59,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     (joker) => joker.jokerId === "splash-mode",
   );
   const numericCards = splashActive ? input.selectedCards : input.scoringCards;
-  const normalNumericChips = sumNumericChips(input.scoringCards);
-  const numericChips = sumNumericChips(numericCards);
+  const normalNumericChips = sumNumericChips(input.scoringCards, input.mutedColor);
+  const numericChips = sumNumericChips(numericCards, input.mutedColor);
   const appliedEffects: AppliedEffect[] = [];
 
   if (splashActive && numericChips > normalNumericChips) {
@@ -66,6 +70,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     const scoringIds = new Set(input.scoringCards.map((card) => card.id));
     for (const card of input.selectedCards) {
       if (scoringIds.has(card.id)) continue;
+      if (input.mutedColor && card.color === input.mutedColor) continue;
       const chips = rankChipValue(card.rank);
       appliedEffects.push(
         applied(joker, "비득점 제출 카드도 숫자 POWER 계산", { chips }, card.id),
@@ -91,8 +96,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         {
           const zero = input.scoringCards.find((card) => card.rank === 0);
           if (!zero) break;
-          multiplierBonus += 4;
-          appliedEffects.push(applied(joker, "0 신호 증폭", { multiplier: 4 }, zero.id));
+          multiplierBonus += 5;
+          appliedEffects.push(applied(joker, "0 신호 증폭", { multiplier: 5 }, zero.id));
         }
         break;
       case "redline": {
@@ -128,30 +133,30 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         {
           const yellow = input.scoringCards.find((card) => card.color === "yellow");
           if (input.handHistory.length !== 0 || !yellow) break;
-          coinGain += 2;
+          coinGain += 3;
           appliedEffects.push(
-            applied(joker, "첫 핸드 노랑 티켓", { coins: 2 }, yellow.id),
+            applied(joker, "첫 핸드 노랑 티켓", { coins: 3 }, yellow.id),
           );
         }
         break;
       case "odd-signal": {
         for (const card of input.scoringCards.filter(({ rank }) => rank % 2 === 1)) {
-          jokerChipBonus += 8;
-          appliedEffects.push(applied(joker, "홀수 신호", { chips: 8 }, card.id));
+          jokerChipBonus += 12;
+          appliedEffects.push(applied(joker, "홀수 신호", { chips: 12 }, card.id));
         }
         break;
       }
       case "even-signal": {
         for (const card of input.scoringCards.filter(({ rank }) => rank % 2 === 0)) {
-          jokerChipBonus += 8;
-          appliedEffects.push(applied(joker, "짝수 신호", { chips: 8 }, card.id));
+          jokerChipBonus += 12;
+          appliedEffects.push(applied(joker, "짝수 신호", { chips: 12 }, card.id));
         }
         break;
       }
       case "cache-hit":
         if (input.handHistory.includes(input.evaluatedHand.type)) {
-          multiplierBonus += 4;
-          appliedEffects.push(applied(joker, "재사용 패턴 캐시", { multiplier: 4 }));
+          multiplierBonus += 5;
+          appliedEffects.push(applied(joker, "재사용 패턴 캐시", { multiplier: 5 }));
         }
         break;
       case "splash-mode":
@@ -176,18 +181,19 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "sequence-accelerator":
         if (isStraightType(input.evaluatedHand.type)) {
-          multiplierBonus += 7;
-          appliedEffects.push(applied(joker, "연속 신호 가속", { multiplier: 7 }));
+          multiplierBonus += 9;
+          appliedEffects.push(applied(joker, "연속 신호 가속", { multiplier: 9 }));
         }
         break;
       case "full-stack":
         if (input.evaluatedHand.type === "full-house") {
           jokerChipBonus += 120;
-          appliedEffects.push(applied(joker, "풀 스택 완성", { chips: 120 }));
+          multiplierBonus += 4;
+          appliedEffects.push(applied(joker, "풀 스택 완성", { chips: 120, multiplier: 4 }));
         }
         break;
       case "spare-battery": {
-        const chips = Math.min(75, input.discardsLeft * 25);
+        const chips = Math.min(90, input.discardsLeft * 30);
         jokerChipBonus += chips;
         if (chips) appliedEffects.push(applied(joker, "남은 버리기 충전", { chips }));
         break;
@@ -206,8 +212,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "cmyk-core":
         if (scoringColors.size === 4) {
-          xMultiplier *= 1.75;
-          appliedEffects.push(applied(joker, "CMYK 4색 완성", { xMultiplier: 1.75 }));
+          xMultiplier *= 2.0;
+          appliedEffects.push(applied(joker, "CMYK 4색 완성", { xMultiplier: 2.0 }));
         }
         break;
       case "combo-compiler": {
@@ -217,7 +223,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         }
 
         const counter = Math.min(5, (joker.counter ?? 0) + 1);
-        const factor = 1 + counter * 0.15;
+        const factor = 1 + counter * 0.25;
         xMultiplier *= factor;
         appliedEffects.push(
           applied(joker, `서로 다른 족보 ${counter}연속`, { xMultiplier: factor }),
@@ -246,8 +252,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "null-pointer":
         if (input.scoringCards.filter((card) => card.rank === 0).length >= 2) {
-          xMultiplier *= 2.25;
-          appliedEffects.push(applied(joker, "0 두 장 이상 득점", { xMultiplier: 2.25 }));
+          xMultiplier *= 2.5;
+          appliedEffects.push(applied(joker, "0 두 장 이상 득점", { xMultiplier: 2.5 }));
         }
         break;
     }

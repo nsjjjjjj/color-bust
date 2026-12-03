@@ -195,13 +195,13 @@
 }
 
 :root {
-  --ink: #f4f0e6;
-  --muted: #9ea4b6;
-  --dim: #6d7385;
+  --ink: #f6f2e8;
+  --muted: #bcc8d8;
+  --dim: #95a5ba;
   --panel: #121620;
   --panel-2: #191e2a;
   --panel-3: #202635;
-  --line: #303748;
+  --line: #343d52;
   --black: #080a0f;
   --red: #ff4f3a;
   --red-dark: #b92e24;
@@ -225,6 +225,7 @@ body {
     var(--black);
   color: var(--ink);
   font-family: "Galmuri11", ui-monospace, monospace;
+  font-synthesis: none;
   -webkit-font-smoothing: none;
 }
 
@@ -1004,12 +1005,12 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 }
 .mobile-menu-button:not(:disabled):active,
 .mobile-menu-utility button:not(:disabled):active { transform: translate(3px, 3px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), 2px 2px 0 rgba(0,0,0,.65); }
-.mobile-menu-button span { display: block; font: 950 18px/1 ui-monospace, monospace; }.mobile-menu-button small { display: block; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; font-weight: 800; opacity: .78; }
+.mobile-menu-button span { display: block; font: 950 18px/1.1 "Galmuri11", ui-monospace, monospace; }.mobile-menu-button small { display: block; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; opacity: .92; }
 .mobile-menu-play { background: #238cd2; }.mobile-menu-options { color: #221900; background: #efb92f; text-shadow: none; }.mobile-menu-collection { background: #37ae79; }
 .mobile-menu-utility { z-index: 3; grid-column: 2; grid-row: 4; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: min(680px, 100%); justify-self: center; }
-.mobile-menu-utility button { min-height: 37px; padding: 5px 7px; border-width: 2px; background: rgba(20,29,34,.9); }
+.mobile-menu-utility button { min-height: 44px; padding: 6px 4px; border-width: 2px; background: rgba(20,29,34,.92); }
 .mobile-menu-utility b,
-.mobile-menu-utility span { display: block; }.mobile-menu-utility b { font-size: 10px; }.mobile-menu-utility span { margin-top: 3px; color: #8d9ba0; font: 700 6px/1 ui-monospace, monospace; }
+.mobile-menu-utility span { display: block; }.mobile-menu-utility b { font-size: 11px; }.mobile-menu-utility span { margin-top: 3px; color: #b7c8ce; font: 700 9px/1.1 "Galmuri11", ui-monospace, monospace; }
 .mobile-menu-uno { z-index: 2; grid-column: 1; grid-row: 3 / 5; align-self: end; min-height: 104px; padding: 12px; border: 3px solid #e3b32d; border-radius: 2px; color: white; background: rgba(13,18,22,.88); box-shadow: 5px 5px 0 rgba(0,0,0,.65); text-align: left; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%, 0 6px); }
 .mobile-menu-uno strong { display: block; margin: 8px 0 4px; font-size: 13px; }.mobile-menu-uno p { display: -webkit-box; margin: 0; overflow: hidden; color: #aeb5b6; font-size: 9px; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }.mobile-menu-uno small { display: block; margin-top: 7px; color: #edc542; font-size: 8px; }
 .mobile-menu-support { z-index: 2; grid-column: 3; grid-row: 2 / 5; align-self: end; display: grid; gap: 8px; }
@@ -1344,9 +1345,9 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 .install-toast button,
 .account-card a {
   border-radius: 0 !important;
-  font-family: ui-monospace, "Courier New", monospace;
+  font-family: "Galmuri11", ui-monospace, monospace;
   image-rendering: pixelated;
-  transition: none !important;
+  transition: transform 110ms cubic-bezier(.2, .85, .25, 1), filter 110ms ease, box-shadow 110ms ease;
   box-shadow:
     inset 2px 2px 0 rgba(255,255,255,.2),
     inset -3px -4px 0 rgba(0,0,0,.28),
@@ -1357,8 +1358,8 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 .app-shell button:not(.number-card):not(.toggle):not(.brand):not(:disabled):hover,
 .install-toast button:not(:disabled):hover,
 .account-card a:hover {
-  filter: brightness(1.1) saturate(1.05);
-  transform: translate(-1px, -1px);
+  filter: brightness(1.12) saturate(1.06);
+  transform: translate(-1px, -2px);
 }
 .app-shell button:not(.number-card):not(.toggle):not(.brand):not(:disabled):active,
 .install-toast button:not(:disabled):active,
@@ -1386,11 +1387,11 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
   box-shadow: inset 0 0 0 2px #020506, 3px 3px 0 #050708;
   clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
 }
-.toggle i { width: 16px; height: 16px; border-radius: 0; box-shadow: inset -3px -3px rgba(0,0,0,.25); transition: none; }
+.toggle i { width: 16px; height: 16px; border-radius: 0; box-shadow: inset -3px -3px rgba(0,0,0,.25); transition: transform 140ms ease; }
 .toggle.on i { transform: translateX(20px); }
 .color-call button { border-radius: 0; }
 .color-call button.active { box-shadow: 0 0 0 3px #fff, 4px 4px 0 #050708 !important; }
-.joker-sell { min-height: 26px; border-width: 2px; padding: 5px 7px; font-size: 8px; }
+.joker-sell { min-height: 26px; border-width: 2px; padding: 5px 7px; font-size: 11px; }
 
 /* PC stage proportions based on 16:9 desktop gameplay and shop references. */
 @media (min-width: 1001px) {
@@ -1400,28 +1401,28 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
     padding: clamp(18px, 2.4vh, 30px) clamp(24px, 3vw, 58px);
   }
   .mobile-menu-brand h1 { font-size: clamp(94px, 8vw, 154px); }
-  .mobile-menu-brand > p { max-width: 680px; margin-top: 24px; font-size: clamp(13px, .9vw, 17px); }
-  .mobile-menu-brand .kicker { font-size: clamp(9px, .65vw, 12px); }
+  .mobile-menu-brand > p { max-width: 680px; margin-top: 22px; font-size: clamp(14px, 1vw, 18px); }
+  .mobile-menu-brand .kicker { font-size: clamp(11px, .8vw, 14px); }
   .mobile-menu-logo-pips { right: -42px; grid-template-columns: repeat(2, 17px); padding: 7px; border-width: 4px; }
   .mobile-menu-logo-pips i { width: 17px; height: 17px; }
-  .mobile-menu-primary { width: min(780px, 63vw); gap: 11px; }
-  .mobile-menu-button { min-height: clamp(68px, 8vh, 86px); padding: 12px 18px; border-width: 4px; }
-  .mobile-menu-button span { font-size: clamp(20px, 1.35vw, 27px); }
-  .mobile-menu-button small { margin-top: 8px; font-size: clamp(8px, .58vw, 11px); }
-  .mobile-menu-utility { width: min(720px, 58vw); gap: 7px; }
-  .mobile-menu-utility button { min-height: clamp(42px, 5vh, 54px); border-width: 3px; }
-  .mobile-menu-utility b { font-size: clamp(11px, .75vw, 14px); }
-  .mobile-menu-utility span { font-size: clamp(6px, .45vw, 9px); }
-  .mobile-menu-profile { left: clamp(22px, 3vw, 58px); bottom: clamp(28px, 4vh, 48px); min-width: 126px; min-height: 62px; padding: 8px 11px; border-width: 4px; }
+  .mobile-menu-primary { width: min(800px, 64vw); gap: 11px; }
+  .mobile-menu-button { min-height: clamp(72px, 8.2vh, 90px); padding: 12px 18px; border-width: 4px; }
+  .mobile-menu-button span { font-size: clamp(20px, 1.4vw, 27px); }
+  .mobile-menu-button small { margin-top: 7px; font-size: clamp(11px, .75vw, 13px); opacity: .92; }
+  .mobile-menu-utility { width: min(760px, 60vw); gap: 8px; }
+  .mobile-menu-utility button { min-height: clamp(48px, 5.5vh, 58px); border-width: 3px; padding: 6px 8px; }
+  .mobile-menu-utility b { font-size: clamp(12px, .85vw, 15px); }
+  .mobile-menu-utility span { margin-top: 4px; color: #b5c6cb; font-size: clamp(10px, .68vw, 12px); }
+  .mobile-menu-profile { left: clamp(22px, 3vw, 58px); bottom: clamp(28px, 4vh, 48px); min-width: 132px; min-height: 62px; padding: 8px 12px; border-width: 4px; }
   .mobile-menu-profile-avatar { width: 39px; height: 39px; border-width: 3px; }
   .mobile-menu-profile-avatar::before { left: 12px; top: 6px; width: 9px; height: 9px; box-shadow: -6px 12px #ef5b50, 0 12px #efc541, 6px 12px #63c582; }
-  .mobile-menu-profile b { font-size: 11px; }
-  .mobile-menu-profile small { font-size: 8px; }
+  .mobile-menu-profile b { font-size: 13px; }
+  .mobile-menu-profile small { color: #a7bac0; font-size: 11px; }
   .mobile-menu-side-controls { right: clamp(22px, 3vw, 58px); bottom: clamp(28px, 4vh, 48px); gap: 8px; }
-  .mobile-menu-side-controls button { width: 92px; min-height: 44px; grid-template-columns: 31px 1fr; border-width: 3px; }
-  .mobile-menu-side-controls b { font-size: 19px; }
-  .mobile-menu-side-controls small { font-size: 7px; }
-  .mobile-menu-cloud { top: clamp(14px, 2vh, 25px); right: clamp(18px, 2.5vw, 48px); padding: 9px 12px; border-width: 3px; font-size: clamp(8px, .55vw, 11px); }
+  .mobile-menu-side-controls button { width: 102px; min-height: 46px; grid-template-columns: 32px 1fr; border-width: 3px; }
+  .mobile-menu-side-controls b { font-size: 18px; }
+  .mobile-menu-side-controls small { color: #b8c9ce; font-size: 11px; }
+  .mobile-menu-cloud { top: clamp(14px, 2vh, 25px); right: clamp(18px, 2.5vw, 48px); padding: 9px 13px; border-width: 3px; font-size: 12px; color: #eceae0; }
 
   .mobile-game-shell,
   .mobile-shop-shell { grid-template-columns: clamp(240px, 17.5vw, 340px) minmax(0, 1fr); }

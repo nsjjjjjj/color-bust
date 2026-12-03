@@ -21,6 +21,7 @@ import {
   HAND_RULES,
   JOKER_CATALOG,
   UNO_MODULE_CATALOG,
+  bossDebuffForRun,
 } from "../lib/game/constants";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
 import { validateCommunityUnoCard } from "../lib/game/uno";
@@ -1051,7 +1052,7 @@ function GameTable({
                 <output>{selectedIds.length}/5</output>
               </div>
             </div>
-            <HandView cards={displayHand} selectedIds={selectedIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} onToggleCard={onToggleCard} />
+            <HandView cards={displayHand} selectedIds={selectedIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} mutedColor={bossDebuffForRun(run.ante, run.round, run.seed)?.mutedColor} onToggleCard={onToggleCard} />
             <div className="table-action-dock">
               <button id="play-hand-button" type="button" className="table-action play-action" disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "점수 계산" : "내기"}</span></button>
               <SortControl disabled={inputLocked} onChange={onSort} />

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { ROUND_ORDER, ROUND_REWARDS } from "../../lib/game/constants";
+import { ROUND_ORDER, ROUND_REWARDS, bossDebuffForRun } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
 
@@ -21,13 +21,13 @@ const ROUND_NAMES: Readonly<Record<RunState["round"], string>> = {
 const ROUND_RULES: Readonly<Record<RunState["round"], string>> = {
   small: "덱의 흐름을 확인하며 목표 점수를 넘기세요.",
   big: "더 높은 목표 점수로 현재 빌드를 검증합니다.",
-  boss: "STAGE의 마지막 관문입니다. 강화된 목표를 넘기세요.",
+  boss: "STAGE의 마지막 관문입니다. 보스 디버프에 대응해 목표를 넘기세요.",
 };
 
 const ROUND_DEBUFFS: Readonly<Record<RunState["round"], string>> = {
   small: "추가 디버프 없음",
   big: "추가 디버프 없음",
-  boss: "추가 디버프 없음",
+  boss: "보스 간섭 활성",
 };
 
 function formatMultiplier(value: number): string {
@@ -74,6 +74,7 @@ export function GameLeftRail({
   onOpenSettings,
   children,
 }: GameLeftRailProps) {
+  const bossDebuff = bossDebuffForRun(run.ante, run.round, run.seed);
   const visibleRoundScore = displayRoundScore ?? run.score;
   const progress = run.target > 0 ? Math.min(100, (visibleRoundScore / run.target) * 100) : 0;
   const roundIndex = ROUND_ORDER.indexOf(run.round) + 1;
@@ -152,9 +153,9 @@ export function GameLeftRail({
             <span>현재 라운드 · {ROUND_LABELS[run.round]}</span>
             <h2 id="mobile-run-rail-title">{ROUND_NAMES[run.round]}</h2>
             <div className="mobile-run-rail-round-effect">
-              <b>현재 라운드 규칙</b>
-              <strong>{ROUND_DEBUFFS[run.round]}</strong>
-              <p>{ROUND_RULES[run.round]}</p>
+              <b>{bossDebuff ? "보스 디버프" : "현재 라운드 규칙"}</b>
+              <strong>{bossDebuff ? bossDebuff.title : ROUND_DEBUFFS[run.round]}</strong>
+              <p>{bossDebuff ? bossDebuff.description : ROUND_RULES[run.round]}</p>
             </div>
           </div>
         </header>

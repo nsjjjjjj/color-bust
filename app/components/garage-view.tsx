@@ -7,12 +7,16 @@ import {
   JOKER_CATALOG,
   JOKER_SLOT_LIMIT,
   UNO_SLOT_LIMIT,
+  bossDebuffForRun,
+  targetForRound,
 } from "../../lib/game/constants";
 import {
   CARD_ENHANCEMENT_CONFIG,
   CARD_PACK_CONFIG,
   DECK_WORK_CONFIG,
   MINIMUM_RUN_DECK_SIZE,
+  RESERVE_BONUS_CAP,
+  RESERVE_BONUS_STEP,
 } from "../../lib/game/garage-config";
 import { PACK_DEFINITIONS } from "../../lib/game/packs";
 import type {
@@ -360,10 +364,10 @@ function ShopSlot({
         <button
           type="button"
           className="dm-shop-slot__buy"
-          disabled={disabled || !selected || purchasing}
+          disabled={disabled || purchasing}
           onClick={onBuy}
         >
-          {sold ? "SOLD" : purchasing ? "CONNECTING…" : offer.kind === "card-pack" ? "OPEN" : offer.kind === "deck-work" ? "SELECT" : "BUY"}
+          {sold ? "SOLD" : purchasing ? "적용 중…" : offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "선택" : "구매"}
         </button>
       </footer>
       {sold && <div className="dm-shop-slot__sold" aria-label="판매 완료">SOLD</div>}
@@ -661,6 +665,15 @@ function PackOpeningController({
   );
 }
 
+function upcomingRoundInfo(run: RunState) {
+  const nextRound: RunState["round"] =
+    run.round === "small" ? "big" : run.round === "big" ? "boss" : "small";
+  const nextAnte = run.round === "boss" ? run.ante + 1 : run.ante;
+  const nextTarget = targetForRound(nextAnte, nextRound);
+  const nextBoss = bossDebuffForRun(nextAnte, nextRound, run.seed);
+  return { nextAnte, nextRound, nextTarget, nextBoss };
+}
+
 export function GarageView({
   run,
   notice = "",
@@ -686,6 +699,23 @@ export function GarageView({
   const visibleSelectedOfferId = offers.some((offer) => offer.id === selectedOfferId)
     ? selectedOfferId
     : null;
+
+  const mainOffers = useMemo(
+    () => offers.filter((offer) => offer.kind !== "deck-work" && offer.kind !== "card-pack"),
+    [offers],
+  );
+  const deckLabOffers = useMemo(
+    () => offers.filter((offer) => offer.kind === "deck-work"),
+    [offers],
+  );
+  const packOffers = useMemo(
+    () => offers.filter((offer) => offer.kind === "card-pack"),
+    [offers],
+  );
+  const upcoming = useMemo(() => upcomingRoundInfo(run), [run]);
+  const reservePreview = Math.min(RESERVE_BONUS_CAP, Math.floor(run.coins / RESERVE_BONUS_STEP));
+  const emptyModSlots = Math.max(0, JOKER_SLOT_LIMIT - run.jokers.length);
+  const emptyUnoSlots = Math.max(0, UNO_SLOT_LIMIT - run.communityUno.length);
 
   useEffect(() => () => {
     if (purchaseTimer.current !== null) window.clearTimeout(purchaseTimer.current);
@@ -713,47 +743,186 @@ export function GarageView({
   }
 
   return (
-    <main className="dm-garage" aria-labelledby="dm-garage-title">
+    <main className="dm-garage dm-balatro-shop" aria-labelledby="dm-garage-title">
       <div className="dm-garage__backdrop" aria-hidden="true"><i /><i /><i /></div>
-      <header className="dm-garage-bar">
-        <div className="dm-garage-brand">
-          <span>DECK MAYHEM</span><h1 id="dm-garage-title">GARAGE</h1><small>카드를 골라 런 회로를 개조하세요.</small>
+
+      <aside className="dm-balatro-sidebar" aria-label="상점 상태 및 진행">
+        <div className="dm-shop-marquee">
+          <span>DECK MAYHEM</span>
+          <h1 id="dm-garage-title">SHOP</h1>
+          <small>카드를 모아 빌드를 강화하세요</small>
         </div>
-        <dl className="dm-garage-stats">
-          <div><dt>STAGE</dt><dd>{run.ante}</dd></div>
-          <div><dt>LAST</dt><dd>{ROUND_LABELS[run.round]}</dd></div>
-          <div className="is-wallet" key={run.coins}><dt>WALLET</dt><dd>{run.coins}¢</dd></div>
-        </dl>
-        <nav className="dm-garage-actions" aria-label="Garage 도구">
-          <button type="button" onClick={() => setDeckOpen(true)}>VIEW DECK <b>{uniqueDeckCards(run).length}</b></button>
-          <button type="button" disabled={!run.shop || run.coins < run.shop.rerollCost || Boolean(run.packOpening)} onClick={() => { setSelectedOfferId(null); onReroll(); }}>
-            REROLL <b>{run.shop?.rerollCost ?? 0}¢</b>
+
+        <section className={`dm-shop-upcoming${upcoming.nextBoss ? " is-boss" : ""}`} aria-label="다음 라운드 정보">
+          <div className="dm-shop-upcoming__head">
+            <span>STAGE {upcoming.nextAnte} · 다음 라운드</span>
+            <strong>{ROUND_LABELS[upcoming.nextRound]}</strong>
+          </div>
+          <div className="dm-shop-upcoming__target">
+            <span>목표 점수</span>
+            <b>✦ {upcoming.nextTarget.toLocaleString()}</b>
+          </div>
+          {upcoming.nextBoss && (
+            <div className="dm-shop-upcoming__debuff">
+              <span>보스 디버프 예고</span>
+              <b>{upcoming.nextBoss.title}</b>
+              <small>{upcoming.nextBoss.description}</small>
+            </div>
+          )}
+        </section>
+
+        <section className="dm-shop-wallet-card" aria-label="보유 자금" key={run.coins}>
+          <div>
+            <span>보유 금액</span>
+            <strong>{run.coins}¢</strong>
+          </div>
+          <small>예비금 이자 +{reservePreview}¢ (최대 +{RESERVE_BONUS_CAP}¢)</small>
+        </section>
+
+        <nav className="dm-garage-actions dm-balatro-actions" aria-label="Garage 도구">
+          <button type="button" className="is-next" disabled={Boolean(run.packOpening)} onClick={onNext}>
+            <span>다음 라운드</span>
+            <b>{nextTargetLabel(run)} →</b>
           </button>
-          <button type="button" className="is-next" disabled={Boolean(run.packOpening)} onClick={onNext}>NEXT <b>{nextTargetLabel(run)} →</b></button>
+          <button
+            type="button"
+            className="is-reroll"
+            disabled={!run.shop || run.coins < run.shop.rerollCost || Boolean(run.packOpening)}
+            onClick={() => { setSelectedOfferId(null); onReroll(); }}
+          >
+            <span>리롤 REROLL</span>
+            <b>{run.shop?.rerollCost ?? 0}¢</b>
+          </button>
+          <button type="button" className="is-deck" onClick={() => setDeckOpen(true)}>
+            <span>VIEW DECK</span>
+            <b>{uniqueDeckCards(run).length}장</b>
+          </button>
         </nav>
-      </header>
+      </aside>
 
-      <p className="dm-garage-notice" role="status" aria-live="polite">
-        {notice || "상품을 선택하면 상세 효과와 BUY 버튼이 열립니다. 구매한 슬롯은 Reroll 전까지 SOLD로 유지됩니다."}
-      </p>
+      <div className="dm-balatro-main">
+        <section className="dm-balatro-tray" aria-label="보유 중인 MOD와 메이헴 카드">
+          <div className="dm-balatro-tray__group dm-balatro-tray__mods">
+            <header>
+              <span>보유 MOD</span>
+              <b>{run.jokers.length}/{JOKER_SLOT_LIMIT}</b>
+            </header>
+            <div className="dm-balatro-tray__slots">
+              {run.jokers.map((joker) => {
+                const def = JOKER_CATALOG[joker.jokerId];
+                const refund = Math.max(1, Math.floor(def.price / 2));
+                return (
+                  <article className="dm-tray-mod" key={joker.instanceId} data-rarity={modifierRarity(joker.jokerId)} title={normalizeTerminology(def.description)}>
+                    <span className="dm-tray-mod__art" aria-hidden="true">
+                      <img src={modArtPath(joker.jokerId)} alt="" />
+                    </span>
+                    <div className="dm-tray-mod__info">
+                      <strong>{def.name}</strong>
+                      <small>{normalizeTerminology(def.description)}</small>
+                    </div>
+                    <button type="button" className="dm-tray-mod__sell" onClick={() => onSell(joker.instanceId)}>
+                      판매 +{refund}¢
+                    </button>
+                  </article>
+                );
+              })}
+              {Array.from({ length: emptyModSlots }).map((_, idx) => (
+                <div className="dm-tray-slot-empty" key={`empty-mod-${idx}`} aria-hidden="true">
+                  <span>MOD 빈 슬롯</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
-      <section className="dm-shop-floor" aria-label="Garage 판매 상품">
-        <header><div><span>AVAILABLE HARDWARE</span><h2>오늘의 진열</h2></div><p>{offers.length - soldIds.size} AVAILABLE · {soldIds.size} SOLD</p></header>
-        <div className="dm-shop-grid">
-          {offers.map((offer) => (
-            <ShopSlot
-              offer={offer}
-              run={run}
-              sold={soldIds.has(offer.id)}
-              selected={visibleSelectedOfferId === offer.id}
-              purchasing={purchasingId === offer.id}
-              key={offer.id}
-              onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
-              onBuy={() => purchase(offer)}
-            />
-          ))}
+          <div className="dm-balatro-tray__group dm-balatro-tray__mayhem">
+            <header>
+              <span>메이헴 카드</span>
+              <b>{run.communityUno.length}/{UNO_SLOT_LIMIT}</b>
+            </header>
+            <div className="dm-balatro-tray__slots">
+              {run.communityUno.map((card) => (
+                <article className="dm-tray-mayhem" key={card.id} title={`${card.name} · ${card.author}`}>
+                  <img src={MAYHEM_CARD_ART} alt="" />
+                  <strong>{card.name}</strong>
+                </article>
+              ))}
+              {Array.from({ length: emptyUnoSlots }).map((_, idx) => (
+                <div className="dm-tray-slot-empty is-mayhem" key={`empty-uno-${idx}`} aria-hidden="true">
+                  <span>M</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <p className="dm-garage-notice" role="status" aria-live="polite">
+          {notice || "카드를 클릭해 상세 정보를 보거나 바로 구매/열기 할 수 있습니다. 보유 MOD는 상단에서 즉시 판매 가능합니다."}
+        </p>
+
+        <section className="dm-shop-floor" aria-label="메인 진열대">
+          <header>
+            <div><span>MAIN HARDWARE</span><h2>오늘의 진열</h2></div>
+            <p>{offers.length - soldIds.size} AVAILABLE · {soldIds.size} SOLD</p>
+          </header>
+          <div className="dm-shop-grid dm-shop-grid--main">
+            {mainOffers.map((offer) => (
+              <ShopSlot
+                offer={offer}
+                run={run}
+                sold={soldIds.has(offer.id)}
+                selected={visibleSelectedOfferId === offer.id}
+                purchasing={purchasingId === offer.id}
+                key={offer.id}
+                onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
+                onBuy={() => purchase(offer)}
+              />
+            ))}
+          </div>
+        </section>
+
+        <div className="dm-shop-bottom-row">
+          <section className="dm-shop-floor dm-shop-floor--voucher" aria-label="덱 개조 작업">
+            <header>
+              <div><span>DECK LAB</span><h2>덱 개조</h2></div>
+            </header>
+            <div className="dm-shop-grid dm-shop-grid--voucher">
+              {deckLabOffers.map((offer) => (
+                <ShopSlot
+                  offer={offer}
+                  run={run}
+                  sold={soldIds.has(offer.id)}
+                  selected={visibleSelectedOfferId === offer.id}
+                  purchasing={purchasingId === offer.id}
+                  key={offer.id}
+                  onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
+                  onBuy={() => purchase(offer)}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className="dm-shop-floor dm-shop-floor--packs" aria-label="부스터 팩">
+            <header>
+              <div><span>BOOSTER PACKS</span><h2>부스터 팩</h2></div>
+              <p>개봉 후 카드·MOD·강화 선택</p>
+            </header>
+            <div className="dm-shop-grid dm-shop-grid--packs">
+              {packOffers.map((offer) => (
+                <ShopSlot
+                  offer={offer}
+                  run={run}
+                  sold={soldIds.has(offer.id)}
+                  selected={visibleSelectedOfferId === offer.id}
+                  purchasing={purchasingId === offer.id}
+                  key={offer.id}
+                  onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
+                  onBuy={() => purchase(offer)}
+                />
+              ))}
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
 
       {targetOffer && (
         <DeckTargetOverlay

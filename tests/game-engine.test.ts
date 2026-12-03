@@ -255,3 +255,81 @@ test("takes modifier and upgrade pack rewards through their own acquisition path
   shop = takePackChoices(shop, [upgrade.id], target.id);
   assert.ok(shop.deck!.find((card) => card.id === target.id)?.enhancement);
 });
+
+test("enforces Balatro balance curve and Boss Blind debuff mechanics", async () => {
+  const {
+    DISCARDS_PER_ROUND,
+    ROUND_TARGETS,
+    bossDebuffForRun,
+  } = await import("../lib/game/index");
+
+  assert.equal(DISCARDS_PER_ROUND, 3);
+  assert.equal(ROUND_TARGETS[1].small, 300);
+  assert.equal(bossDebuffForRun(1, "small", "seed-a"), null);
+
+  // Stage 1 Boss: suit-mute zeroes numeric POWER and enhancement of muted color
+  const boss1 = bossDebuffForRun(1, "boss", "boss-mute-seed");
+  assert.equal(boss1?.kind, "suit-mute");
+  assert.ok(boss1?.mutedColor);
+  const mutedColor = boss1!.mutedColor!;
+  const otherColor = mutedColor === "red" ? "blue" : "red";
+  const baseRun = createRun({ seed: "boss-mute-seed" });
+  const mutedCard: GameCard = { id: "m-9", rank: 9, color: mutedColor, enhancement: "charged" };
+  const activeCard: GameCard = { id: "a-9", rank: 9, color: otherColor, enhancement: "charged" };
+  const bossRun1: RunState = {
+    ...baseRun,
+    ante: 1,
+    round: "boss",
+    hand: [mutedCard, activeCard],
+  };
+  const mutedPreview = previewHand(bossRun1, [mutedCard.id]);
+  const activePreview = previewHand(bossRun1, [activeCard.id]);
+  assert.equal(mutedPreview.numericChips, 0);
+  assert.ok(activePreview.total > mutedPreview.total);
+
+  // Stage 2 Boss: repeat-tax penalizes replaying an already-used pattern in the same round
+  const boss2 = bossDebuffForRun(2, "boss", "boss-repeat-seed");
+  assert.equal(boss2?.kind, "repeat-tax");
+  const pairRun: RunState = {
+    ...createRun({ seed: "boss-repeat-seed" }),
+    ante: 2,
+    round: "boss",
+    hand: [card("p1", 7, "red"), card("p2", 7, "blue")],
+    handHistory: [],
+  };
+  const firstPair = previewHand(pairRun, ["p1", "p2"]);
+  const repeatedPair = previewHand({ ...pairRun, handHistory: ["pair"] }, ["p1", "p2"]);
+  assert.ok(repeatedPair.total < firstPair.total);
+  assert.equal(repeatedPair.jokerXMultiplier, 0.65);
+
+  // Stage 3 Boss: discard-cut reduces discards by 1 when entering the boss round
+  const boss3 = bossDebuffForRun(3, "boss", "boss-discard-seed");
+  assert.equal(boss3?.kind, "discard-cut");
+  assert.equal(boss3?.discardDelta, -1);
+  const preBoss3: RunState = {
+    ...createRun({ seed: "boss-discard-seed" }),
+    ante: 3,
+    round: "big",
+    phase: "shop",
+  };
+  const enteredBoss3 = nextRound(preBoss3);
+  assert.equal(enteredBoss3.round, "boss");
+  assert.equal(enteredBoss3.discardsLeft, DISCARDS_PER_ROUND - 1);
+
+  // Stage 4 Boss: base-halve halves base HYPE (rounded up)
+  const boss4 = bossDebuffForRun(4, "boss", "boss-halve-seed");
+  assert.equal(boss4?.kind, "base-halve");
+  const flushCards = [1, 3, 5, 7, 9].map((r) => card(`f-${r}`, r as GameCard["rank"], "blue"));
+  const normalFlush = previewHand({ ...createRun({ seed: "boss-halve-seed" }), ante: 4, round: "big", hand: flushCards }, flushCards.map((c) => c.id));
+  const bossFlush = previewHand({ ...createRun({ seed: "boss-halve-seed" }), ante: 4, round: "boss", hand: flushCards }, flushCards.map((c) => c.id));
+  assert.equal(normalFlush.baseMultiplier, 4);
+  assert.equal(bossFlush.baseMultiplier, 2);
+  assert.ok(bossFlush.total < normalFlush.total);
+
+  // Stage 5 Boss: final-overclock combines suit-mute and repeat-tax
+  const boss5 = bossDebuffForRun(5, "boss", "boss-final-seed");
+  assert.equal(boss5?.kind, "final-overclock");
+  assert.ok(boss5?.mutedColor);
+  assert.equal(boss5?.repeatPenaltyFactor, 0.75);
+});
+

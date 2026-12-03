@@ -25,10 +25,10 @@ const COLOR_SUITS = {
 } as const;
 
 const ENHANCEMENT_LABELS = {
-  charged: "충전 · 득점 시 +18 POWER",
-  amplified: "증폭 · 득점 시 +2 HYPE",
-  minted: "민트 · 득점 시 +1¢",
-  overclocked: "오버클럭 · 득점 시 +30 POWER, +3 HYPE",
+  charged: "충전 · 득점 시 +25 POWER",
+  amplified: "증폭 · 득점 시 +4 HYPE",
+  minted: "민트 · 득점 시 +2¢",
+  overclocked: "오버클럭 · 득점 시 +35 POWER, +5 HYPE",
 } as const;
 
 export function ColorCard({
@@ -41,6 +41,7 @@ export function ColorCard({
   displayOnly = false,
   revealScoreDetails,
   disabled = false,
+  muted = false,
   onClick,
 }: {
   card: DisplayNumberCard;
@@ -53,6 +54,7 @@ export function ColorCard({
   /** Score contribution is hidden in the hand and revealed only after play. */
   revealScoreDetails?: boolean;
   disabled?: boolean;
+  muted?: boolean;
   onClick?: () => void;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
@@ -94,9 +96,9 @@ export function ColorCard({
   return (
     <button
       type="button"
-      className={`number-card card-${card.color}${card.enhancement ? ` enhancement-${card.enhancement}` : ""}${selected ? " is-selected" : ""}${scoreDetailsVisible && scoring === true ? " is-scoring" : ""}${scoreDetailsVisible && scoring === false ? " is-kicker" : ""}${resolving ? " is-resolving" : ""}${infoOpen ? " is-info-open" : ""}${displayOnly ? " is-display-only" : ""}`}
+      className={`number-card card-${card.color}${card.enhancement ? ` enhancement-${card.enhancement}` : ""}${selected ? " is-selected" : ""}${scoreDetailsVisible && scoring === true ? " is-scoring" : ""}${scoreDetailsVisible && scoring === false ? " is-kicker" : ""}${resolving ? " is-resolving" : ""}${muted ? " is-boss-muted" : ""}${infoOpen ? " is-info-open" : ""}${displayOnly ? " is-display-only" : ""}`}
       aria-pressed={selected}
-      aria-label={`${suit.label} ${COLOR_LABELS[card.color]} ${card.value} 카드${enhancementLabel ? `, ${enhancementLabel}` : ""}${scoreDetailsVisible ? `, ${resolvedChipValue} 파워` : ""}${selected ? ", 선택됨" : ""}${scoreDetailsVisible && scoring === false ? ", 패턴 비기여 카드" : ""}`}
+      aria-label={`${suit.label} ${COLOR_LABELS[card.color]} ${card.value} 카드${enhancementLabel ? `, ${enhancementLabel}` : ""}${muted ? ", 보스 디버프로 무력화됨" : ""}${scoreDetailsVisible ? `, ${resolvedChipValue} 파워` : ""}${selected ? ", 선택됨" : ""}${scoreDetailsVisible && scoring === false ? ", 패턴 비기여 카드" : ""}`}
       aria-describedby={tooltipId}
       disabled={disabled}
       tabIndex={displayOnly ? -1 : undefined}
@@ -134,9 +136,10 @@ export function ColorCard({
       </span>
       <span className="card-number">{card.value}</span>
       <span className="card-corner bottom">{card.value}</span>
+      {muted && <span className="card-muted-badge" aria-hidden="true">간섭</span>}
       {card.enhancement && (
         <span className="card-enhancement-badge" aria-hidden="true">
-          {card.enhancement === "charged" ? "P+" : card.enhancement === "amplified" ? "H+" : card.enhancement === "minted" ? "¢" : "OC"}
+          {card.enhancement === "charged" ? "⚡" : card.enhancement === "amplified" ? "★" : card.enhancement === "minted" ? "¢" : "◈"}
         </span>
       )}
       <span className="card-type-label" aria-hidden="true">
@@ -148,6 +151,7 @@ export function ColorCard({
         <b>{card.value} · {suit.label}</b>
         <small>
           {suit.label} {COLOR_LABELS[card.color]}
+          {muted ? " · 보스 간섭(POWER/강화 무효)" : ""}
           {scoreDetailsVisible ? ` · ${resolvedChipValue} POWER` : ""}
           {enhancementLabel ? ` · ${enhancementLabel}` : ""}
         </small>
