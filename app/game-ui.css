@@ -4883,16 +4883,19 @@
   font-weight: 900;
 }
 .dm-starter-card__art {
-  height: 92px;
+  height: 146px;
   display: grid;
   place-items: center;
-  border: 2px solid rgba(110, 175, 184, 0.35);
-  background: radial-gradient(circle at 50% 45%, rgba(77, 224, 238, 0.16), rgba(6, 15, 18, 0.96) 72%);
+  border: 2px solid rgba(110, 175, 184, 0.28);
+  background: radial-gradient(circle at 50% 48%, rgba(77, 224, 238, 0.16), rgba(6, 15, 18, 0.96) 72%);
 }
 .dm-starter-card__art img {
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
+  width: auto;
+  height: 132px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.72);
   image-rendering: pixelated;
 }
 .dm-starter-card__body {

@@ -307,13 +307,37 @@ function DeckCard({
   );
 }
 
+function HighlightEffect({ text }: { readonly text: string }) {
+  const parts = text.split(/([+]\d+\s*POWER|[+]\d+\s*HYPE|[+×x]\d+(?:\.\d+)?(?:\s*MAYHEM)?|\d+코인|[+]\d+¢|Lv\.\d+\s*→\s*Lv\.\d+)/g);
+  return (
+    <>
+      {parts.map((part, idx) => {
+        if (!part) return null;
+        if (/POWER/.test(part)) {
+          return <b key={idx} className="dm-hl-chips">{part}</b>;
+        }
+        if (/HYPE/.test(part)) {
+          return <b key={idx} className="dm-hl-mult">{part}</b>;
+        }
+        if (/[×x]\d|MAYHEM/.test(part)) {
+          return <b key={idx} className="dm-hl-xmult">{part}</b>;
+        }
+        if (/코인|¢|Lv\./.test(part)) {
+          return <b key={idx} className="dm-hl-gold">{part}</b>;
+        }
+        return <span key={idx}>{part}</span>;
+      })}
+    </>
+  );
+}
+
 function ShopSlot({
   offer,
   run,
   sold,
   selected,
   purchasing,
-  compact = false,
+  shelf = "top",
   onSelect,
   onBuy,
 }: {
@@ -322,7 +346,7 @@ function ShopSlot({
   readonly sold: boolean;
   readonly selected: boolean;
   readonly purchasing: boolean;
-  readonly compact?: boolean;
+  readonly shelf?: "top" | "bottom";
   readonly onSelect: () => void;
   readonly onBuy: () => void;
 }) {
@@ -330,46 +354,70 @@ function ShopSlot({
   const disabled = Boolean(item.disabledReason) || sold;
   return (
     <article
-      className={`dm-shop-slot${compact ? " is-compact" : ""}`}
+      className="dm-shop-slot dm-balatro-card-slot"
+      data-shelf={shelf}
       data-kind={offer.kind}
       data-rarity={item.rarity}
       data-selected={selected || undefined}
       data-sold={sold || undefined}
       data-purchasing={purchasing || undefined}
     >
-      <button
-        type="button"
-        className="dm-shop-slot__select"
-        disabled={sold}
-        aria-pressed={selected}
-        aria-label={`${item.name}, ${item.effect}, ${offer.price}코인${sold ? ", 판매 완료" : ""}`}
-        onClick={onSelect}
-      >
-        <span className="dm-shop-slot__rarity">{RARITY_LABELS[item.rarity]}</span>
-        <span className="dm-shop-slot__art" aria-hidden="true">
-          <OfferArtwork offer={offer} />
+      <div className="dm-shop-card-stage">
+        <span className={`dm-shop-price-tag${item.disabledReason ? " is-disabled" : ""}`}>
+          {sold ? "SOLD" : `${offer.price}¢`}
         </span>
-        <span className="dm-shop-slot__copy">
-          <small>{item.category}</small>
-          <strong>{item.name}</strong>
-          <span>{item.effect}</span>
-        </span>
-        <span className="dm-shop-slot__detail">
-          <b>{item.meta}</b>
-          <span>{item.detail}</span>
-        </span>
-      </button>
-      <footer>
-        <span className={item.disabledReason ? "is-disabled" : ""}>
-          {item.disabledReason ?? `${offer.price}¢`}
-        </span>
+        <button
+          type="button"
+          className="dm-shop-slot__select"
+          disabled={sold}
+          aria-pressed={selected}
+          aria-label={`${item.name}, ${item.effect}, ${offer.price}코인${sold ? ", 판매 완료" : ""}`}
+          onClick={onSelect}
+        >
+          <span className="dm-shop-slot__art" aria-hidden="true">
+            <OfferArtwork offer={offer} />
+          </span>
+        </button>
+
+        {!sold && (
+          <div className="dm-shop-tooltip" role="tooltip">
+            <div className="dm-shop-tooltip__head">
+              <span className="dm-shop-tooltip__rarity" data-rarity={item.rarity}>
+                {RARITY_LABELS[item.rarity]}
+              </span>
+              <small>{item.category}</small>
+            </div>
+            <strong className="dm-shop-tooltip__name">{item.name}</strong>
+            <p className="dm-shop-tooltip__effect">
+              <HighlightEffect text={item.effect} />
+            </p>
+            <span className="dm-shop-tooltip__detail">{item.detail}</span>
+            {item.disabledReason && (
+              <em className="dm-shop-tooltip__warn">{item.disabledReason}</em>
+            )}
+          </div>
+        )}
+      </div>
+
+      <footer className="dm-shop-slot__foot">
+        <strong className="dm-shop-slot__title">{item.name}</strong>
         <button
           type="button"
           className="dm-shop-slot__buy"
           disabled={disabled || purchasing}
           onClick={onBuy}
         >
-          {sold ? "SOLD" : purchasing ? "적용 중…" : offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "선택" : "구매"}
+          {sold
+            ? "SOLD"
+            : purchasing
+              ? "적용 중…"
+              : item.disabledReason
+                ? item.disabledReason
+                : offer.kind === "card-pack"
+                  ? "열기"
+                  : offer.kind === "deck-work"
+                    ? "선택"
+                    : "구매"}
         </button>
       </footer>
       {sold && <div className="dm-shop-slot__sold" aria-label="판매 완료">SOLD</div>}
@@ -762,11 +810,11 @@ export function GarageView({
       <aside className="dm-balatro-sidebar" aria-label="상점 상태 및 진행">
         <div className="dm-shop-signboard">
           <div className="dm-shop-awning" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
+          <em className="dm-shop-open-pill" aria-label="영업 중">OPEN</em>
           <div className="dm-shop-marquee">
             <div className="dm-shop-marquee__top">
               <span className="dm-shop-lantern" aria-hidden="true" />
               <span className="dm-shop-marquee__sub">ARCADE EMPORIUM</span>
-              <em className="dm-shop-open-pill">OPEN</em>
               <span className="dm-shop-lantern" aria-hidden="true" />
             </div>
             <h1 id="dm-garage-title">SHOP</h1>
@@ -846,19 +894,32 @@ export function GarageView({
             <div className="dm-balatro-tray__slots">
               {run.jokers.map((joker) => {
                 const def = JOKER_CATALOG[joker.jokerId];
+                const rarity = modifierRarity(joker.jokerId);
                 const refund = Math.max(1, Math.floor(def.price / 2));
+                const effectText = normalizeTerminology(def.description);
                 return (
-                  <article className="dm-tray-mod" key={joker.instanceId} data-rarity={modifierRarity(joker.jokerId)} title={normalizeTerminology(def.description)}>
+                  <article className="dm-tray-mod" key={joker.instanceId} data-rarity={rarity}>
                     <span className="dm-tray-mod__art" aria-hidden="true">
                       <img src={modArtPath(joker.jokerId)} alt="" />
                     </span>
                     <div className="dm-tray-mod__info">
                       <strong>{def.name}</strong>
-                      <small>{normalizeTerminology(def.description)}</small>
+                      <button type="button" className="dm-tray-mod__sell" onClick={() => onSell(joker.instanceId)}>
+                        판매 +{refund}¢
+                      </button>
                     </div>
-                    <button type="button" className="dm-tray-mod__sell" onClick={() => onSell(joker.instanceId)}>
-                      판매 +{refund}¢
-                    </button>
+                    <div className="dm-shop-tooltip dm-tray-tooltip" role="tooltip">
+                      <div className="dm-shop-tooltip__head">
+                        <span className="dm-shop-tooltip__rarity" data-rarity={rarity}>
+                          {RARITY_LABELS[rarity]}
+                        </span>
+                        <small>보유 MOD</small>
+                      </div>
+                      <strong className="dm-shop-tooltip__name">{def.name}</strong>
+                      <p className="dm-shop-tooltip__effect">
+                        <HighlightEffect text={effectText} />
+                      </p>
+                    </div>
                   </article>
                 );
               })}
@@ -892,7 +953,7 @@ export function GarageView({
         </section>
 
         <p className="dm-garage-notice" role="status" aria-live="polite">
-          {notice || "카드를 클릭해 상세 정보를 보거나 바로 구매/열기 할 수 있습니다. 보유 MOD는 상단에서 즉시 판매 가능합니다."}
+          {notice || "카드에 마우스를 올리면 상세 효과가 표시됩니다 · 클릭으로 정보 고정, 버튼으로 바로 구매/열기"}
         </p>
 
         <section className="dm-shop-floor dm-shop-floor--main" aria-label="메인 진열대">
@@ -912,6 +973,7 @@ export function GarageView({
                 sold={soldIds.has(offer.id)}
                 selected={visibleSelectedOfferId === offer.id}
                 purchasing={purchasingId === offer.id}
+                shelf="top"
                 key={offer.id}
                 onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
                 onBuy={() => purchase(offer)}
@@ -933,7 +995,7 @@ export function GarageView({
                   sold={soldIds.has(offer.id)}
                   selected={visibleSelectedOfferId === offer.id}
                   purchasing={purchasingId === offer.id}
-                  compact
+                  shelf="bottom"
                   key={offer.id}
                   onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
                   onBuy={() => purchase(offer)}
@@ -955,7 +1017,7 @@ export function GarageView({
                   sold={soldIds.has(offer.id)}
                   selected={visibleSelectedOfferId === offer.id}
                   purchasing={purchasingId === offer.id}
-                  compact
+                  shelf="bottom"
                   key={offer.id}
                   onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
                   onBuy={() => purchase(offer)}
