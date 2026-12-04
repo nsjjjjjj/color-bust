@@ -5432,4 +5432,417 @@
   }
 }
 
+/* ── Wave 4: Pure Balatro Selection, Gothic Velvet Felt Table, Balatro Scoring Pops & Color Link UX ── */
+
+/* 1. Pure Balatro Card Selection (NO yellow box outline — clean decisive lift + deep floating shadow + subtle bottom pip!) */
+.deck-hand-card[data-selected="true"] {
+  --hand-card-lift: -38px;
+  --hand-card-scale: 1.07;
+  --hand-card-tilt-mult: 0.08;
+  --hand-card-active-z: 108;
+}
+.deck-hand-card[data-selected="true"] .number-card {
+  box-shadow:
+    0 24px 28px rgba(0, 0, 0, 0.76),
+    0 8px 14px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.32) !important;
+  filter: brightness(1.13) saturate(1.08);
+  outline: none !important;
+}
+.deck-hand-card[data-selected="true"]::after {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 7px solid rgba(255, 240, 198, 0.9);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+  content: "";
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .deck-hand-card:hover .number-card {
+    box-shadow:
+      0 18px 24px rgba(0, 0, 0, 0.65),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.25) !important;
+    filter: brightness(1.1);
+  }
+  .deck-hand-card[data-selected="true"]:hover {
+    --hand-card-lift: -44px;
+    --hand-card-scale: 1.09;
+    --hand-card-tilt-mult: 0.04;
+  }
+}
+
+/* 2. Gorgeous Balatro × Gothic Velvet Casino Play Table Background */
+.felt-table.play-felt.deck-play-table {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(28, 92, 76, 0.52) 0%, rgba(14, 52, 46, 0.42) 48%, rgba(6, 20, 22, 0.85) 84%, #040b0e 100%),
+    radial-gradient(circle at 12% 18%, rgba(186, 44, 52, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 88% 22%, rgba(44, 114, 214, 0.24) 0%, transparent 44%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.014) 0 2px,
+      transparent 2px 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.08) 0 2px,
+      transparent 2px 6px
+    ),
+    #061416 !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(212, 174, 102, 0.22),
+    inset 0 0 60px rgba(0, 0, 0, 0.58) !important;
+}
+.felt-table.play-felt.deck-play-table::before {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(214, 178, 108, 0.14);
+  pointer-events: none;
+  content: "";
+  z-index: 0;
+}
+.felt-table.play-felt.deck-play-table .felt-watermark {
+  opacity: 0.22;
+  filter: drop-shadow(0 0 18px rgba(214, 176, 104, 0.22));
+}
+
+/* 3. True Balatro Scoring Presentation: Color-Coded Card Pop Pills + Physical Bounce + Flame Equation */
+.deck-resolve-card.deck-played-card.is-source {
+  z-index: 16;
+  animation: dm-balatro-card-bounce 320ms cubic-bezier(0.18, 0.96, 0.26, 1.32) both;
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="chips"] {
+  filter: brightness(1.18) drop-shadow(0 0 18px rgba(52, 148, 255, 0.72));
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="mult"] {
+  filter: brightness(1.2) drop-shadow(0 0 20px rgba(255, 76, 86, 0.78));
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="xmult"] {
+  filter: brightness(1.25) drop-shadow(0 0 24px rgba(255, 168, 42, 0.88));
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="coins"] {
+  filter: brightness(1.2) drop-shadow(0 0 20px rgba(255, 212, 64, 0.82));
+}
+@keyframes dm-balatro-card-bounce {
+  0% { transform: translate3d(var(--hand-card-x, 0px), var(--hand-card-y, 0px), 0) rotate(0deg) scale(1); }
+  45% { transform: translate3d(var(--hand-card-x, 0px), calc(var(--hand-card-y, 0px) - 22px), 0) rotate(-4.5deg) scale(1.13); }
+  100% { transform: translate3d(var(--hand-card-x, 0px), calc(var(--hand-card-y, 0px) - 14px), 0) rotate(-1.5deg) scale(1.08); }
+}
+
+.deck-card-score-popup {
+  position: absolute;
+  top: -36px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 2px solid #ffffff;
+  border-radius: 3px;
+  color: #ffffff;
+  font-family: "Galmuri11", monospace;
+  white-space: nowrap;
+  box-shadow: 3px 4px 0 #04070b, 0 0 16px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: dm-balatro-pill-pop 280ms cubic-bezier(0.18, 0.98, 0.25, 1.35) both;
+}
+.deck-card-score-popup b {
+  font-size: 16px;
+  font-weight: 900;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.55);
+}
+.deck-card-score-popup small {
+  font-size: 9px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+.deck-card-score-popup.balatro-pop-chips {
+  background: linear-gradient(180deg, #3b96ff 0%, #1659d6 100%) !important;
+  border-color: #bfe0ff !important;
+  box-shadow: 3px 4px 0 #071940, 0 0 18px rgba(59, 150, 255, 0.72) !important;
+}
+.deck-card-score-popup.balatro-pop-mult {
+  background: linear-gradient(180deg, #ff545e 0%, #c81e2b 100%) !important;
+  border-color: #ffd0d3 !important;
+  box-shadow: 3px 4px 0 #3f070c, 0 0 20px rgba(255, 76, 86, 0.78) !important;
+}
+.deck-card-score-popup.balatro-pop-xmult {
+  background: linear-gradient(180deg, #ff4757 0%, #b31238 55%, #ff9f1a 100%) !important;
+  border-color: #ffe885 !important;
+  box-shadow: 3px 4px 0 #380710, 0 0 24px rgba(255, 159, 26, 0.88) !important;
+}
+.deck-card-score-popup.balatro-pop-coins {
+  background: linear-gradient(180deg, #ffd447 0%, #d48806 100%) !important;
+  border-color: #fff6c2 !important;
+  color: #1f1200 !important;
+  box-shadow: 3px 4px 0 #3b2200, 0 0 18px rgba(255, 212, 71, 0.78) !important;
+}
+@keyframes dm-balatro-pill-pop {
+  0% { opacity: 0; transform: translate(-50%, 14px) rotate(-6deg) scale(0.6); }
+  65% { opacity: 1; transform: translate(-50%, -6px) rotate(2.5deg) scale(1.16); }
+  100% { opacity: 1; transform: translate(-50%, 0) rotate(0deg) scale(1); }
+}
+
+/* Balatro Left Rail POWER × HYPE Blue/Red Boxes + Hit Bounce + Flame Glow */
+.mobile-run-rail-chips {
+  border-color: #2f7ae5 !important;
+  background: linear-gradient(180deg, #133c82 0%, #0b224f 100%) !important;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.mobile-run-rail-chips span {
+  color: #9ed0ff !important;
+}
+.mobile-run-rail-chips strong {
+  color: #ffffff !important;
+  text-shadow: 2px 2px 0 #071940;
+}
+.mobile-run-rail-chips.is-hit {
+  animation: dm-balatro-chip-hit 240ms cubic-bezier(0.18, 0.95, 0.26, 1.32) both;
+  box-shadow: 0 0 22px rgba(59, 150, 255, 0.85), inset 0 0 0 2px #bfe0ff !important;
+}
+@keyframes dm-balatro-chip-hit {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.14) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.mobile-run-rail-mult {
+  border-color: #e6414b !important;
+  background: linear-gradient(180deg, #8f1822 0%, #520c13 100%) !important;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.mobile-run-rail-mult span {
+  color: #ffb8be !important;
+}
+.mobile-run-rail-mult strong {
+  color: #ffffff !important;
+  text-shadow: 2px 2px 0 #3a060b;
+}
+.mobile-run-rail-mult.is-hit {
+  animation: dm-balatro-mult-hit 260ms cubic-bezier(0.18, 0.95, 0.26, 1.32) both;
+  box-shadow: 0 0 24px rgba(255, 76, 86, 0.88), inset 0 0 0 2px #ffd0d3 !important;
+}
+.mobile-run-rail-mult.is-xmult {
+  background: linear-gradient(180deg, #ff4757 0%, #b31238 60%, #ff9f1a 100%) !important;
+  box-shadow: 0 0 28px rgba(255, 162, 32, 0.92), inset 0 0 0 2px #fff0a8 !important;
+}
+@keyframes dm-balatro-mult-hit {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.18) rotate(3.5deg); }
+  70% { transform: scale(1.06) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.mobile-run-rail-equation.is-flaming {
+  position: relative;
+  filter: drop-shadow(0 0 14px rgba(255, 128, 36, 0.55));
+}
+.mobile-run-rail-preview-total.is-final-pop strong {
+  color: #ffe866 !important;
+  animation: dm-balatro-chip-hit 280ms cubic-bezier(0.18, 0.95, 0.26, 1.32) both;
+}
+
+/* 4. Color Link Auto-Close Popover + Clear Selected Color Pill on Quickbar */
+.deck-game-view .deck-effect-quickbar {
+  max-width: min(520px, 100%) !important;
+}
+.deck-game-view .deck-effect-quickbar > div {
+  overflow-x: visible;
+  flex-wrap: wrap;
+}
+.quickbar-mayhem-group {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+  max-width: 100%;
+}
+.deck-game-view .deck-effect-quickbar button {
+  grid-template-columns: 22px minmax(0, auto) auto !important;
+  gap: 8px !important;
+  padding: 5px 10px !important;
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  padding: 3px 9px !important;
+  gap: 5px !important;
+  border-radius: 3px !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-red {
+  background: #d62d39 !important;
+  border: 1px solid #ff9fa6 !important;
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-blue {
+  background: #1d6be3 !important;
+  border: 1px solid #9ccbff !important;
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-green {
+  background: #1b9450 !important;
+  border: 1px solid #96f5be !important;
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-yellow {
+  background: #d99b0e !important;
+  border: 1px solid #ffec94 !important;
+  color: #1c1000 !important;
+}
+.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-yellow i {
+  background: #1c1000;
+}
+
+.deck-effect-quickbar button.active[data-called-color="red"] {
+  border-color: #ff6b74 !important;
+  box-shadow: 0 0 14px rgba(255, 86, 98, 0.45) !important;
+}
+.deck-effect-quickbar button.active[data-called-color="blue"] {
+  border-color: #5ca8ff !important;
+  box-shadow: 0 0 14px rgba(72, 156, 255, 0.45) !important;
+}
+.deck-effect-quickbar button.active[data-called-color="green"] {
+  border-color: #52dc8b !important;
+  box-shadow: 0 0 14px rgba(64, 214, 126, 0.45) !important;
+}
+.deck-effect-quickbar button.active[data-called-color="yellow"] {
+  border-color: #ffd84d !important;
+  box-shadow: 0 0 14px rgba(255, 212, 64, 0.45) !important;
+}
+
+.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 64px !important;
+  width: auto !important;
+  padding: 5px 10px !important;
+  border: 2px solid #597b82;
+  background: #10252a;
+  color: #e6f6f8;
+  font-size: 11px !important;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn:hover {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-red { border-color: #e35b64; }
+.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-blue { border-color: #4f9cf5; }
+.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-green { border-color: #49cc7f; }
+.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-yellow { border-color: #e6bf3e; }
+
+/* Centered sleek horizontal Color Link popover (never covers hand cards!) */
+.table-uno-popover.deck-color-link {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: clamp(270px, 37vh, 340px) !important;
+  transform: translateX(-50%) !important;
+  z-index: 65 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: auto !important;
+  min-width: 340px !important;
+  max-width: min(92vw, 460px) !important;
+  padding: 12px 16px !important;
+  border: 2px solid #a87bf0 !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(28, 19, 44, 0.97), rgba(16, 12, 26, 0.98)) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(154, 102, 240, 0.3) !important;
+}
+.table-uno-popover.deck-color-link > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.table-uno-popover.deck-color-link > div b {
+  font-size: 13px !important;
+  letter-spacing: 0.04em;
+  color: #e0ccff !important;
+}
+.table-uno-popover.deck-color-link > div small {
+  font-size: 11px !important;
+  color: #b7c9c7 !important;
+}
+.table-uno-popover.deck-color-link .color-call {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(76px, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.color-call button {
+  min-width: 72px;
+  min-height: 36px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px !important;
+  font-weight: 900;
+  border-radius: 4px;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.color-call button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.14);
+}
+.color-call button.active {
+  box-shadow: 0 0 0 2px #ffffff, 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.color-call__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+.color-call button.red .color-call__dot { background: #ff5964; }
+.color-call button.blue .color-call__dot { background: #4da3ff; }
+.color-call button.green .color-call__dot { background: #48db84; }
+.color-call button.yellow .color-call__dot { background: #ffd84d; }
+
+@media (max-width: 760px) {
+  .table-uno-popover.deck-color-link {
+    min-width: 0 !important;
+    width: min(92vw, 340px) !important;
+    bottom: 260px !important;
+  }
+  .table-uno-popover.deck-color-link .color-call {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+
+
 

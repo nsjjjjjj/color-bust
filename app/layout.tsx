@@ -46,6 +46,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" suppressHydrationWarning>
+      <head>
+        <link rel="preload" as="image" href="/art/card-frame-red.png" />
+        <link rel="preload" as="image" href="/art/card-frame-yellow.png" />
+        <link rel="preload" as="image" href="/art/card-frame-green.png" />
+        <link rel="preload" as="image" href="/art/card-frame-blue.png" />
+        <link rel="preload" as="image" href="/art/card-back.png" />
+        <link rel="preload" as="image" href="/art/mayhem-card.png" />
+      </head>
       <body>
         {children}
         <PwaRegister />

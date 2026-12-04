@@ -212,18 +212,43 @@ export function GameLeftRail({
           <small>{handNameLabel}</small>
           {handName}
         </strong>
-        <div className="mobile-run-rail-equation">
-          <div className="mobile-run-rail-chips">
-            <span>POWER</span>
-            <strong key={`${scoreEvent?.id ?? "result"}-chips`}>{calculationStarted ? chips.toLocaleString() : "—"}</strong>
-          </div>
-          <b className="mobile-run-rail-equation-sign" aria-hidden="true">×</b>
-          <div className="mobile-run-rail-mult">
-            <span>HYPE</span>
-            <strong key={`${scoreEvent?.id ?? "result"}-mult`}>{calculationStarted ? formatMultiplier(multiplier) : "—"}</strong>
-          </div>
-        </div>
-        <output className={`mobile-run-rail-preview-total${isTransferring ? " is-transferring" : ""}`}>
+        {(() => {
+          const activeStat = !isResolving || !scoreEvent
+            ? "idle"
+            : scoreEvent.operation === "multiply-score" || scoreEvent.type === "uno-result"
+              ? "xmult"
+              : scoreEvent.operation === "add-multiplier"
+                ? "mult"
+                : scoreEvent.operation === "add-chips"
+                  ? "chips"
+                  : scoreEvent.type === "final-score"
+                    ? "final"
+                    : "base";
+          const bigFlame = calculationStarted && (activeStat === "xmult" || activeStat === "final" || multiplier >= 8);
+          return (
+            <div
+              className={`mobile-run-rail-equation${bigFlame ? " is-flaming" : ""}`}
+              data-active-stat={activeStat}
+            >
+              <div
+                className={`mobile-run-rail-chips${activeStat === "chips" ? " is-hit" : ""}`}
+                key={activeStat === "chips" ? `chips-${scoreEvent?.id}` : "chips-rest"}
+              >
+                <span>POWER</span>
+                <strong>{calculationStarted ? chips.toLocaleString() : "—"}</strong>
+              </div>
+              <b className="mobile-run-rail-equation-sign" aria-hidden="true">×</b>
+              <div
+                className={`mobile-run-rail-mult${activeStat === "mult" || activeStat === "xmult" ? " is-hit" : ""}${activeStat === "xmult" ? " is-xmult" : ""}`}
+                key={activeStat === "mult" || activeStat === "xmult" ? `mult-${scoreEvent?.id}` : "mult-rest"}
+              >
+                <span>HYPE</span>
+                <strong>{calculationStarted ? formatMultiplier(multiplier) : "—"}</strong>
+              </div>
+            </div>
+          );
+        })()}
+        <output className={`mobile-run-rail-preview-total${isTransferring ? " is-transferring" : ""}${finalScoreRevealed && isResolving ? " is-final-pop" : ""}`}>
           <span>{totalLabel}</span>
           <strong>{finalScoreRevealed ? visibleHandScore.toLocaleString() : "—"}</strong>
         </output>

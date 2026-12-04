@@ -126,6 +126,7 @@ type CardFeedback = {
   readonly value: string;
   readonly unit: string;
   readonly kind: "card" | "enhancement" | "mod" | "mayhem";
+  readonly tone: "chips" | "mult" | "xmult" | "coins";
 };
 
 function signed(value: number): string {
@@ -141,23 +142,28 @@ function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
 
   const values: string[] = [];
   const units: string[] = [];
+  let tone: CardFeedback["tone"] = "chips";
   if (event.value !== undefined && event.operation !== "set-score") {
     values.push(signed(event.value));
     units.push("POWER");
+    tone = "chips";
   }
   if (event.multiplierMode === "additive" && event.multiplier !== undefined) {
     values.push(signed(event.multiplier));
     units.push("HYPE");
+    tone = "mult";
   } else if (
     event.multiplierMode === "multiplicative"
     && event.multiplier !== undefined
   ) {
     values.push(`×${compactMultiplier(event.multiplier)}`);
     units.push("MAYHEM");
+    tone = "xmult";
   }
   if (event.reward !== undefined) {
     values.push(`${signed(event.reward)}¢`);
     units.push("MONEY");
+    if (values.length === 1) tone = "coins";
   }
   if (values.length === 0) return null;
 
@@ -169,6 +175,7 @@ function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
       : event.sourceKind === "mayhem"
         ? "mayhem"
         : event.type === "card-effect" ? "enhancement" : "card",
+    tone,
   };
 }
 
@@ -261,6 +268,7 @@ export function PlayedCardsView({
             data-scoring={isSource || undefined}
             data-card-score-state={cardScoreState}
             data-hit-kind={hitKind}
+            data-balatro-tone={isSource ? feedback?.tone : undefined}
             data-source-kind={isSource ? scoreEvent?.sourceKind : undefined}
             data-score-order={scorePosition ? scorePosition.order + 1 : undefined}
             style={cardStyle}
@@ -275,11 +283,12 @@ export function PlayedCardsView({
             />
             {isSource && scoreEvent && feedback && (
               <output
-                className={`deck-card-score-popup deck-card-score-popup-${feedback.kind}`}
+                className={`deck-card-score-popup deck-card-score-popup-${feedback.kind} balatro-pop-${feedback.tone}`}
                 data-feedback-kind={feedback.kind}
+                data-balatro-tone={feedback.tone}
                 key={scoreEvent.id}
               >
-                {feedback.value}
+                <b>{feedback.value}</b>
                 <small>{feedback.unit}</small>
               </output>
             )}

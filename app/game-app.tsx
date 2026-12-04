@@ -21,6 +21,7 @@ import {
   DEFAULT_COMMUNITY_UNO_CARDS,
   HAND_RULES,
   JOKER_CATALOG,
+  JOKER_IDS,
   UNO_MODULE_CATALOG,
   bossDebuffForRun,
 } from "../lib/game/constants";
@@ -67,7 +68,7 @@ import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { ModifierRail } from "./components/modifier-rail";
 import { PileInspector } from "./components/pile-inspector";
-import { MAYHEM_CARD_ART, modArtPath } from "./components/pixel-art";
+import { MAYHEM_CARD_ART, cardFramePath, modArtPath, packArtPath } from "./components/pixel-art";
 import { RoundRewardView } from "./components/round-reward-view";
 import { GuestbookView, LeaderboardView } from "./components/social-views";
 import { StarterDraftModal } from "./components/starter-draft-modal";
@@ -239,6 +240,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedUnoId, setSelectedUnoId] = useState<string | null>(null);
   const [calledColor, setCalledColor] = useState<CardColor>("red");
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [lastBreakdown, setLastBreakdown] = useState<ScoreBreakdown | null>(null);
   const [equippedUno, setEquippedUno] = useState<CommunityUnoCard | undefined>();
   const [cachedCommunityCards, setCachedCommunityCards] = useState<readonly EngineUnoCard[]>([]);
@@ -266,10 +268,31 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const displayRoundScoreRef = useRef(0);
   const nextShortcutSortRef = useRef<HandSort>("rank");
 
+  // Warm browser image cache immediately so cards, MODs, and packs render instantaneously.
+  useEffect(() => {
+    const urls = [
+      ...CARD_COLORS.map((color) => cardFramePath(color)),
+      "/art/card-back.png",
+      MAYHEM_CARD_ART,
+      ...JOKER_IDS.map((id) => modArtPath(id)),
+      ...(["standard", "large", "premium", "modifier", "upgrade"] as const).map((kind) => packArtPath(kind)),
+    ];
+    const imgs = urls.map((src) => {
+      const img = new window.Image();
+      img.decoding = "async";
+      img.src = src;
+      return img;
+    });
+    return () => {
+      imgs.length = 0;
+    };
+  }, []);
+
   const replaceRun = useCallback((state: RunState) => {
     setRun(state);
     setSelectedIds([]);
     setSelectedUnoId(null);
+    setColorPickerOpen(false);
     setLastBreakdown(null);
     setScorePlayback(null);
     setDiscardPlayback(null);
@@ -742,6 +765,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       if (selectedUnoId) audio.playEffect("uno", { maxVoices: 1 });
       audio.playEffect("card-play");
       setSelectedUnoId(null);
+      setColorPickerOpen(false);
       setNotice("카드를 제출했습니다. 점수를 계산합니다.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "핸드를 제출할 수 없습니다.");
@@ -827,20 +851,28 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         nextShortcutSortRef.current = next === "rank" ? "color" : "rank";
       } else if (key === "u" && !run.unoUsedThisAnte && run.communityUno.length > 0) {
         event.preventDefault();
-        setSelectedUnoId((current) => current ? null : run.communityUno[0].id);
+        setSelectedUnoId((current) => {
+          const next = current ? null : run.communityUno[0].id;
+          setColorPickerOpen(Boolean(next));
+          return next;
+        });
       } else if (key === "h") {
         event.preventDefault();
         setUtilityModal("hands");
       } else if (key === "k") {
         event.preventDefault();
         setUtilityModal("deck");
-      } else if (event.key === "Escape" && selectedIds.length > 0) {
-        setSelectedIds([]);
+      } else if (event.key === "Escape") {
+        if (colorPickerOpen) {
+          setColorPickerOpen(false);
+        } else if (selectedIds.length > 0) {
+          setSelectedIds([]);
+        }
       }
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handOrder, pendingSellId, pendingStartMode, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
+  }, [colorPickerOpen, discardPlayback, handOrder, pendingSellId, pendingStartMode, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run || !signedIn || !navigator.onLine) {
@@ -910,6 +942,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             selectedIds={selectedIds}
             selectedUnoId={selectedUnoId}
             calledColor={calledColor}
+            colorPickerOpen={colorPickerOpen}
             lastBreakdown={lastBreakdown}
             scorePlayback={scorePlayback}
             discardPlayback={discardPlayback}
@@ -920,8 +953,19 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             mayhemSpotlight={!scorePlayback ? mayhemSpotlight : null}
             thankedMomentIds={thankedMomentIds}
             onToggleCard={handleToggleCard}
-            onSelectUno={setSelectedUnoId}
-            onCallColor={setCalledColor}
+            onSelectUno={(id) => {
+              setSelectedUnoId(id);
+              setColorPickerOpen(Boolean(id));
+              audio.playEffect("card-select");
+            }}
+            onCallColor={(color) => {
+              setCalledColor(color);
+              setColorPickerOpen(false);
+              audio.playEffect("card-select", { playbackRate: 1.15 });
+              const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[color];
+              setNotice(`메이헴 색상 연결: ${colorName} 선택 완료`);
+            }}
+            onToggleColorPicker={() => setColorPickerOpen((open) => !open)}
             onSort={changeSort}
             onClear={() => setSelectedIds([])}
             onSkipPlayback={skipScorePlayback}
@@ -1038,6 +1082,7 @@ function GameTable({
   selectedIds,
   selectedUnoId,
   calledColor,
+  colorPickerOpen,
   lastBreakdown,
   scorePlayback,
   discardPlayback,
@@ -1050,6 +1095,7 @@ function GameTable({
   onToggleCard,
   onSelectUno,
   onCallColor,
+  onToggleColorPicker,
   onSort,
   onClear,
   onSkipPlayback,
@@ -1068,6 +1114,7 @@ function GameTable({
   selectedIds: string[];
   selectedUnoId: string | null;
   calledColor: CardColor;
+  colorPickerOpen: boolean;
   lastBreakdown: ScoreBreakdown | null;
   scorePlayback: ScorePlayback | null;
   discardPlayback: DiscardPlayback | null;
@@ -1080,6 +1127,7 @@ function GameTable({
   onToggleCard: (id: string) => void;
   onSelectUno: (id: string | null) => void;
   onCallColor: (color: CardColor) => void;
+  onToggleColorPicker: () => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;
   onSkipPlayback: () => void;
@@ -1255,16 +1303,63 @@ function GameTable({
             <PileInspector variant="discard" cards={displayedDiscardPile} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
           </aside>
 
-          {selectedUnoId && !inputLocked && <section className="table-uno-popover deck-color-link" aria-label="특수 카드 호출 색 선택"><div><b>색상 연결</b><small>득점 카드마다 +2 POWER</small></div><ColorPicker value={calledColor} onChange={onCallColor} /></section>}
+          {selectedUnoId && colorPickerOpen && !inputLocked && (
+            <section className="table-uno-popover deck-color-link" aria-label="특수 카드 호출 색 선택">
+              <div>
+                <b>색상 연결</b>
+                <small>연결할 색을 고르면 자동 닫힘 · 득점 카드마다 +2 POWER</small>
+              </div>
+              <ColorPicker value={calledColor} onChange={onCallColor} />
+            </section>
+          )}
 
           <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
             <div className="deck-hand-meta">
-              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}`} aria-label="사용할 메이헴 카드 선택">
-                <header><span>메이헴 카드</span><b>{run.unoUsedThisAnte ? "사용함" : "STAGE당 1회"}</b></header>
+              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}`} aria-label="사용할 메이헴 카드 선택">
+                <header>
+                  <span>메이헴 카드</span>
+                  <b>{run.unoUsedThisAnte ? "사용함" : selectedUnoId ? "발동 대기" : "STAGE당 1회"}</b>
+                </header>
                 <div>
                   {run.communityUno.length ? run.communityUno.map((card) => {
                     const modules = [...card.positiveModules, ...card.negativeModules].map((id) => UNO_MODULE_CATALOG[id].name).join(" · ");
-                    return <button type="button" key={card.id} disabled={run.unoUsedThisAnte || inputLocked} className={selectedUnoId === card.id ? "active" : ""} aria-label={`${card.name}, ${card.author} 제작, ${modules}`} aria-pressed={selectedUnoId === card.id} onClick={() => onSelectUno(selectedUnoId === card.id ? null : card.id)}><span className="quickbar-mayhem-icon" aria-hidden="true"><img src={MAYHEM_CARD_ART} alt="" /></span><b>{card.name}</b><small>{selectedUnoId === card.id ? ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[calledColor] : "준비"}</small></button>;
+                    const isActive = selectedUnoId === card.id;
+                    const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[calledColor];
+                    return (
+                      <div className={`quickbar-mayhem-group${isActive ? " is-active" : ""}`} key={card.id} data-called-color={isActive ? calledColor : undefined}>
+                        <button
+                          type="button"
+                          disabled={run.unoUsedThisAnte || inputLocked}
+                          className={isActive ? "active" : ""}
+                          data-called-color={isActive ? calledColor : undefined}
+                          aria-label={`${card.name}, ${card.author} 제작, ${modules}`}
+                          aria-pressed={isActive}
+                          onClick={() => onSelectUno(isActive ? null : card.id)}
+                        >
+                          <span className="quickbar-mayhem-icon" aria-hidden="true"><img src={MAYHEM_CARD_ART} alt="" /></span>
+                          <b>{card.name}</b>
+                          {isActive ? (
+                            <span className={`quickbar-color-pill is-${calledColor}`}>
+                              <i aria-hidden="true" />
+                              {colorName} 연결
+                            </span>
+                          ) : (
+                            <small>준비</small>
+                          )}
+                        </button>
+                        {isActive && !inputLocked && (
+                          <button
+                            type="button"
+                            className={`quickbar-recolor-btn is-${calledColor}`}
+                            onClick={onToggleColorPicker}
+                            aria-label={`연결 색상 변경 (현재 ${colorName})`}
+                            title="연결 색상 변경"
+                          >
+                            {colorPickerOpen ? "닫기" : "색 변경"}
+                          </button>
+                        )}
+                      </div>
+                    );
                   }) : <span className="deck-effect-empty">빈 슬롯</span>}
                 </div>
               </section>
@@ -1298,12 +1393,29 @@ function SortControl({ disabled, onChange }: { disabled: boolean; onChange: (sor
 
 function ColorPicker({ value, disabled = false, onChange }: { value: CardColor; disabled?: boolean; onChange: (color: CardColor) => void }) {
   const labels: Record<CardColor, { name: string; short: string }> = {
-    red: { name: "빨강", short: "R" },
-    blue: { name: "파랑", short: "B" },
-    green: { name: "초록", short: "G" },
-    yellow: { name: "노랑", short: "Y" },
+    red: { name: "빨강", short: "빨강" },
+    blue: { name: "파랑", short: "파랑" },
+    green: { name: "초록", short: "초록" },
+    yellow: { name: "노랑", short: "노랑" },
   };
-  return <div className="color-call" role="group" aria-label="호출할 색">{CARD_COLORS.map((color) => <button type="button" key={color} disabled={disabled} className={`${color}${value === color ? " active" : ""}`} aria-label={`${labels[color].name} 선택`} aria-pressed={value === color} onClick={() => onChange(color)}><span>{labels[color].short}</span></button>)}</div>;
+  return (
+    <div className="color-call" role="group" aria-label="호출할 색">
+      {CARD_COLORS.map((color) => (
+        <button
+          type="button"
+          key={color}
+          disabled={disabled}
+          className={`${color}${value === color ? " active" : ""}`}
+          aria-label={`${labels[color].name} 선택`}
+          aria-pressed={value === color}
+          onClick={() => onChange(color)}
+        >
+          <i className="color-call__dot" aria-hidden="true" />
+          <span>{labels[color].short}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function ResultView({
