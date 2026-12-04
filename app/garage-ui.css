@@ -3068,6 +3068,133 @@
   }
 }
 
+/* ── Wave 6: Snug Card-Fitted Shop Layout + Steady Hover Glow + Unified Buy+Price Button ── */
+
+/* Steady zero-jump hover: card NEVER shifts upward or clips the top edge */
+.dm-shop-card-stage {
+  padding-top: 2px !important;
+}
+.dm-balatro-card-slot:hover:not([data-sold]) .dm-shop-slot__art,
+.dm-balatro-card-slot[data-selected] .dm-shop-slot__art {
+  transform: none !important;
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 2px rgba(255, 224, 124, 0.85),
+    0 12px 24px rgba(0, 0, 0, 0.78),
+    0 0 18px rgba(255, 212, 92, 0.32) !important;
+}
+.dm-balatro-card-slot[data-rarity="uncommon"]:hover:not([data-sold]) .dm-shop-slot__art {
+  box-shadow: 0 0 0 2px #6ce8b2, 0 12px 24px rgba(0, 0, 0, 0.78), 0 0 16px rgba(92, 232, 168, 0.3) !important;
+}
+.dm-balatro-card-slot[data-rarity="rare"]:hover:not([data-sold]) .dm-shop-slot__art {
+  box-shadow: 0 0 0 2px #6cc2ff, 0 12px 24px rgba(0, 0, 0, 0.78), 0 0 16px rgba(96, 186, 255, 0.34) !important;
+}
+.dm-balatro-card-slot[data-rarity="legendary"]:hover:not([data-sold]) .dm-shop-slot__art {
+  box-shadow: 0 0 0 2px #ffe066, 0 12px 24px rgba(0, 0, 0, 0.78), 0 0 20px rgba(255, 216, 86, 0.42) !important;
+}
+
+/* Unified dual-tone Buy + Price button */
+.dm-balatro-card-slot .dm-shop-slot__buy {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 8px !important;
+  border: 1.5px solid #4fb484 !important;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #1b543b 0%, #103726 100%) !important;
+  color: #effcf5 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.dm-balatro-card-slot .dm-shop-slot__buy:hover:not(:disabled) {
+  transform: none !important;
+  filter: brightness(1.16);
+  border-color: #82f0ba !important;
+  box-shadow: 0 0 12px rgba(82, 224, 152, 0.35);
+}
+.dm-balatro-card-slot .dm-shop-slot__buy.is-unaffordable,
+.dm-balatro-card-slot .dm-shop-slot__buy:disabled {
+  border-color: #6a3d3f !important;
+  background: linear-gradient(180deg, #2b181b 0%, #1a0f11 100%) !important;
+  color: #caa4a6 !important;
+}
+.dm-shop-slot__buy-label {
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-shop-slot__buy-price {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(12, 18, 16, 0.65);
+  border: 1px solid rgba(255, 224, 114, 0.55);
+  color: #ffe878;
+  font-size: 11px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.dm-shop-slot__buy.is-unaffordable .dm-shop-slot__buy-price,
+.dm-shop-slot__buy:disabled .dm-shop-slot__buy-price {
+  border-color: rgba(255, 134, 134, 0.4);
+  color: #ff9c9c;
+}
+
+/* Snug Card-Fitted Desktop & Laptop Grid: generous breathing room around each card! */
+@media (min-width: 1025px) {
+  .dm-shop-grid {
+    justify-content: center !important;
+    align-content: center !important;
+    padding: 6px 8px 4px !important;
+  }
+  .dm-shop-grid--main {
+    grid-template-columns: repeat(4, minmax(126px, 164px)) !important;
+    gap: clamp(14px, 2vw, 28px) !important;
+  }
+  .dm-shop-bottom-row {
+    grid-template-columns: minmax(196px, 0.72fr) minmax(0, 1.55fr) !important;
+    gap: 12px !important;
+  }
+  .dm-shop-grid--voucher {
+    grid-template-columns: minmax(126px, 164px) !important;
+  }
+  .dm-shop-grid--packs {
+    grid-template-columns: repeat(2, minmax(126px, 164px)) !important;
+    gap: clamp(16px, 2.4vw, 32px) !important;
+  }
+  .dm-balatro-card-slot {
+    width: 100%;
+    padding: 8px 8px 8px !important;
+    gap: 6px !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__art {
+    max-height: clamp(146px, 22vh, 196px) !important;
+  }
+}
+
+@media (min-width: 1025px) and (max-height: 760px) {
+  .dm-shop-grid--main {
+    grid-template-columns: repeat(4, minmax(108px, 138px)) !important;
+    gap: 14px !important;
+  }
+  .dm-shop-grid--voucher {
+    grid-template-columns: minmax(108px, 138px) !important;
+  }
+  .dm-shop-grid--packs {
+    grid-template-columns: repeat(2, minmax(108px, 138px)) !important;
+    gap: 18px !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__art {
+    max-height: clamp(118px, 19vh, 146px) !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__buy {
+    min-height: 26px;
+    padding: 3px 6px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dm-garage *,
   .dm-reward * {

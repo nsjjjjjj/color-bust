@@ -112,7 +112,7 @@ function nextTargetLabel(run: RunState): string {
 }
 
 function modifierRarity(jokerId: Extract<ShopOffer, { kind: "joker" }>["jokerId"]): CardRarity {
-  if (jokerId === "null-pointer") return "legendary";
+  if (jokerId === "null-pointer" || jokerId === "ace-of-zeros") return "legendary";
   return JOKER_CATALOG[jokerId].rarity;
 }
 
@@ -363,9 +363,6 @@ function ShopSlot({
       data-purchasing={purchasing || undefined}
     >
       <div className="dm-shop-card-stage">
-        <span className={`dm-shop-price-tag${item.disabledReason ? " is-disabled" : ""}`}>
-          {sold ? "SOLD" : `${offer.price}¢`}
-        </span>
         <button
           type="button"
           className="dm-shop-slot__select"
@@ -403,21 +400,28 @@ function ShopSlot({
         <strong className="dm-shop-slot__title">{item.name}</strong>
         <button
           type="button"
-          className="dm-shop-slot__buy"
+          className={`dm-shop-slot__buy${item.disabledReason ? " is-unaffordable" : ""}`}
           disabled={disabled || purchasing}
           onClick={onBuy}
         >
-          {sold
-            ? "SOLD"
-            : purchasing
-              ? "적용 중…"
-              : item.disabledReason
-                ? item.disabledReason
-                : offer.kind === "card-pack"
-                  ? "열기"
-                  : offer.kind === "deck-work"
-                    ? "선택"
-                    : "구매"}
+          {sold ? (
+            <span className="dm-shop-slot__buy-label">SOLD</span>
+          ) : purchasing ? (
+            <span className="dm-shop-slot__buy-label">적용 중…</span>
+          ) : (
+            <>
+              <span className="dm-shop-slot__buy-label">
+                {item.disabledReason
+                  ? item.disabledReason
+                  : offer.kind === "card-pack"
+                    ? "열기"
+                    : offer.kind === "deck-work"
+                      ? "선택"
+                      : "구매"}
+              </span>
+              <span className="dm-shop-slot__buy-price">{offer.price}¢</span>
+            </>
+          )}
         </button>
       </footer>
       {sold && <div className="dm-shop-slot__sold" aria-label="판매 완료">SOLD</div>}

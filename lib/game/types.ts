@@ -69,7 +69,23 @@ export type JokerId =
   | "cmyk-core"
   | "combo-compiler"
   | "hot-swap"
-  | "null-pointer";
+  | "null-pointer"
+  | "pattern-archive"
+  | "discard-furnace"
+  | "deck-sculptor"
+  | "growth-ledger"
+  | "gold-bullion"
+  | "mint-press"
+  | "flush-dividend"
+  | "high-roller"
+  | "crimson-prism"
+  | "straight-reactor"
+  | "overload-forge"
+  | "minimalist-blade"
+  | "chromatic-lens"
+  | "shortcut-bridge"
+  | "pocket-baron"
+  | "ace-of-zeros";
 
 export interface JokerDefinition {
   readonly id: JokerId;

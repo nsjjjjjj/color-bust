@@ -187,16 +187,16 @@ function isMultiplierSpikeEvent(event: ScoreEvent | null | undefined): boolean {
 function scoreCountUpDuration(event: ScoreEvent, scoreDelta: number): number {
   const magnitude = Math.abs(scoreDelta);
   const byMagnitude = magnitude <= 75
-    ? 100
+    ? 95
     : magnitude <= 350
-      ? 160
+      ? 145
       : magnitude <= 1_500
-        ? 240
+        ? 200
         : magnitude <= 6_000
-          ? 320
-          : 400;
-  if (event.emphasis === "final") return Math.max(280, byMagnitude);
-  if (event.emphasis === "strong") return Math.max(240, byMagnitude);
+          ? 260
+          : 320;
+  if (event.emphasis === "final") return Math.max(240, byMagnitude);
+  if (event.emphasis === "strong") return Math.max(200, byMagnitude);
   return byMagnitude;
 }
 
@@ -205,33 +205,33 @@ function scoreEventPlaybackDelay(
   previousTotal: number,
   reducedMotion: boolean,
 ): number {
-  if (reducedMotion) return 70;
-  if (!event) return 220;
+  if (reducedMotion) return 60;
+  if (!event) return 180;
   const baseHold = event.emphasis === "final"
-    ? 560
+    ? 440
     : event.emphasis === "strong"
-      ? 400
+      ? 310
       : event.emphasis === "subtle"
-        ? 140
-        : 230;
-  // Brief Balatro-style impact freeze when a multiplier or MAYHEM spike lands!
-  const impactPause = event.operation === "multiply-score" || event.type === "uno-result"
-    ? 190
+        ? 115
+        : 195;
+  // Crisp Balatro-style rhythmic beat on multiplier / MAYHEM surges without feeling frozen
+  const impactBeat = event.operation === "multiply-score" || event.type === "uno-result"
+    ? 120
     : isMultiplierSpikeEvent(event)
-      ? 110
+      ? 70
       : 0;
   return Math.max(
-    baseHold + impactPause,
-    scoreCountUpDuration(event, event.currentTotal - previousTotal) + 55 + impactPause,
+    baseHold + impactBeat,
+    scoreCountUpDuration(event, event.currentTotal - previousTotal) + 40 + impactBeat,
   );
 }
 
 function scoreTransferDuration(total: number): number {
   const magnitude = Math.abs(total);
-  if (magnitude <= 250) return 520;
-  if (magnitude <= 1_500) return 650;
-  if (magnitude <= 8_000) return 780;
-  return 900;
+  if (magnitude <= 250) return 440;
+  if (magnitude <= 1_500) return 560;
+  if (magnitude <= 8_000) return 680;
+  return 780;
 }
 
 export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
@@ -1149,8 +1149,10 @@ function GameTable({
   const selectedCards = selectedIds
     .map((id) => run.hand.find((card) => card.id === id))
     .filter((card): card is GameCard => Boolean(card));
+  const allowShortcut = run.jokers.some((joker) => joker.jokerId === "shortcut-bridge");
+  const mergeColorPairs = run.jokers.some((joker) => joker.jokerId === "chromatic-lens");
   const selectedHandName = selectedCards.length > 0
-    ? HAND_RULES[evaluateHand(selectedCards).type].name
+    ? HAND_RULES[evaluateHand(selectedCards, { allowShortcut, mergeColorPairs }).type].name
     : null;
   const shown = selectedHandName
     ? null

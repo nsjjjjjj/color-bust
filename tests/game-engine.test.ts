@@ -58,8 +58,8 @@ test("scores zero as 10 chips and does not mutate previews", () => {
   assert.equal(JSON.stringify(original), before);
 });
 
-test("ships 20 jokers and balanced one-turn UNO modules", () => {
-  assert.equal(JOKER_IDS.length, 20);
+test("ships 36 jokers and balanced one-turn UNO modules", () => {
+  assert.equal(JOKER_IDS.length, 36);
   assert.equal(Object.keys(UNO_MODULE_CATALOG).length, 16);
   for (const card of DEFAULT_COMMUNITY_UNO_CARDS) {
     const validation = validateCommunityUnoCard(card);
@@ -390,5 +390,52 @@ test("drafts 3 orthogonal Starter MODs, ships 8 balanced MAYHEM cards, and recor
   assert.equal(played.state.stats.mayhemMoments?.[0].author, "DECK MAYHEM");
   assert.equal(played.state.stats.mayhemMoments?.[0].wasBoss, true);
 });
+
+test("supports new scaling, economy, x-mult, and rule-breaker MOD mechanics", () => {
+  const base = createRun({ seed: "mod-expansion-36", startingCoins: 25 });
+
+  // shortcut-bridge (1-rank gaps) + chromatic-lens (red/yellow merged) -> straight-flush!
+  const ruleBreakerRun: RunState = {
+    ...base,
+    jokers: [
+      { instanceId: "j-sb", jokerId: "shortcut-bridge", acquiredRound: 1 },
+      { instanceId: "j-cl", jokerId: "chromatic-lens", acquiredRound: 1 },
+    ],
+    hand: [
+      { id: "rb-1", rank: 1, color: "red" },
+      { id: "rb-2", rank: 3, color: "yellow" },
+      { id: "rb-3", rank: 4, color: "red" },
+      { id: "rb-4", rank: 6, color: "yellow" },
+      { id: "rb-5", rank: 7, color: "red" },
+    ],
+  };
+  const rbPreview = previewHand(ruleBreakerRun, ["rb-1", "rb-2", "rb-3", "rb-4", "rb-5"]);
+  assert.equal(rbPreview.handType, "straight-flush");
+
+  // pocket-baron (remaining 7-9) + ace-of-zeros (remaining 0) + gold-bullion (coins*4) + mint-press (+4c on clear)
+  const scalingRun: RunState = {
+    ...base,
+    coins: 25,
+    target: 50,
+    jokers: [
+      { instanceId: "j-pb", jokerId: "pocket-baron", acquiredRound: 1 },
+      { instanceId: "j-az", jokerId: "ace-of-zeros", acquiredRound: 1 },
+      { instanceId: "j-gb", jokerId: "gold-bullion", acquiredRound: 1 },
+      { instanceId: "j-mp", jokerId: "mint-press", acquiredRound: 1 },
+    ],
+    hand: [
+      { id: "sc-play", rank: 5, color: "blue" },
+      { id: "sc-hold-9", rank: 9, color: "red" },
+      { id: "sc-hold-0", rank: 0, color: "green" },
+    ],
+  };
+  const res = playHand(scalingRun, ["sc-play"]);
+  assert.ok(res.breakdown.jokerChipBonus >= 118); // gold-bullion (100) + pocket-baron (18)
+  assert.ok(res.breakdown.jokerMultiplierBonus >= 3); // pocket-baron (+3)
+  assert.equal(res.breakdown.jokerXMultiplier, 1.35); // ace-of-zeros (1 held zero)
+  assert.equal(res.roundCleared, true);
+  assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
+});
+
 
 

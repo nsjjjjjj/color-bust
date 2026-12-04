@@ -17,6 +17,12 @@ export interface ApplyJokersInput {
   readonly handsLeftBeforePlay: number;
   readonly discardsLeft: number;
   readonly mutedColor?: GameCard["color"];
+  readonly remainingHand?: readonly GameCard[];
+  readonly coins?: number;
+  readonly deck?: readonly GameCard[];
+  readonly handTypeCounts?: Readonly<Partial<Record<HandType, number>>>;
+  readonly cardsDiscarded?: number;
+  readonly roundsCleared?: number;
 }
 
 export interface JokerScoreResult {
@@ -256,6 +262,141 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
           appliedEffects.push(applied(joker, "0 두 장 이상 득점", { xMultiplier: 2.5 }));
         }
         break;
+      case "pattern-archive": {
+        const uses = (input.handTypeCounts?.[input.evaluatedHand.type] ?? 0) + 1;
+        const mult = uses * 3;
+        multiplierBonus += mult;
+        appliedEffects.push(
+          applied(joker, `패턴 누적 ${uses}회 기록`, { multiplier: mult }),
+        );
+        break;
+      }
+      case "discard-furnace": {
+        const mult = Math.min(24, Math.floor((input.cardsDiscarded ?? 0) / 2));
+        if (mult > 0) {
+          multiplierBonus += mult;
+          appliedEffects.push(
+            applied(joker, `누적 버리기 연소 (+${mult} HYPE)`, { multiplier: mult }),
+          );
+        }
+        break;
+      }
+      case "deck-sculptor": {
+        const deckSize = input.deck?.length ?? 40;
+        const trimmed = Math.max(0, 40 - deckSize);
+        if (trimmed > 0) {
+          const factor = Number((1 + Math.min(12, trimmed) * 0.15).toFixed(2));
+          xMultiplier *= factor;
+          appliedEffects.push(
+            applied(joker, `덱 ${trimmed}장 압축 증폭`, { xMultiplier: factor }),
+          );
+        }
+        break;
+      }
+      case "growth-ledger": {
+        const clears = Math.max(1, (input.roundsCleared ?? 0) + 1);
+        const chips = clears * 22;
+        const mult = clears * 2;
+        jokerChipBonus += chips;
+        multiplierBonus += mult;
+        appliedEffects.push(
+          applied(joker, `복리 성장 (${clears}단계)`, { chips, multiplier: mult }),
+        );
+        break;
+      }
+      case "gold-bullion": {
+        const chips = Math.max(0, (input.coins ?? 0) * 4);
+        if (chips > 0) {
+          jokerChipBonus += chips;
+          appliedEffects.push(
+            applied(joker, `보유 자금 ${input.coins ?? 0}¢ 비례 POWER`, { chips }),
+          );
+        }
+        break;
+      }
+      case "mint-press":
+        break;
+      case "flush-dividend":
+        if (isFlushType(input.evaluatedHand.type) || isStraightType(input.evaluatedHand.type)) {
+          coinGain += 3;
+          appliedEffects.push(
+            applied(joker, "플러시/스트레이트 배당금", { coins: 3 }),
+          );
+        }
+        break;
+      case "high-roller": {
+        const bank = input.coins ?? 0;
+        if (bank >= 40) {
+          xMultiplier *= 2.1;
+          appliedEffects.push(applied(joker, "하이 롤러 40¢+ 잭팟", { xMultiplier: 2.1 }));
+        } else if (bank >= 20) {
+          xMultiplier *= 1.65;
+          appliedEffects.push(applied(joker, "하이 롤러 20¢+ 배율", { xMultiplier: 1.65 }));
+        }
+        break;
+      }
+      case "crimson-prism":
+        if (isFlushType(input.evaluatedHand.type)) {
+          xMultiplier *= 1.85;
+          appliedEffects.push(applied(joker, "플러시 프리즘 증폭", { xMultiplier: 1.85 }));
+        }
+        break;
+      case "straight-reactor":
+        if (isStraightType(input.evaluatedHand.type)) {
+          xMultiplier *= 1.95;
+          appliedEffects.push(applied(joker, "스트레이트 리액터 폭주", { xMultiplier: 1.95 }));
+        }
+        break;
+      case "overload-forge": {
+        const enhancedCount = (input.deck ?? []).filter((card) => Boolean(card.enhancement)).length;
+        if (enhancedCount > 0) {
+          const factor = Number(Math.min(2.6, 1 + enhancedCount * 0.2).toFixed(2));
+          xMultiplier *= factor;
+          appliedEffects.push(
+            applied(joker, `강화 카드 ${enhancedCount}장 공명`, { xMultiplier: factor }),
+          );
+        }
+        break;
+      }
+      case "minimalist-blade":
+        if (input.selectedCards.length <= 3) {
+          xMultiplier *= 1.6;
+          appliedEffects.push(applied(joker, "3장 이하 정밀 타격", { xMultiplier: 1.6 }));
+        }
+        break;
+      case "chromatic-lens":
+        break;
+      case "shortcut-bridge":
+        break;
+      case "pocket-baron": {
+        const heldHigh = (input.remainingHand ?? []).filter(
+          (card) => card.rank >= 7 && card.rank <= 9 && !(input.mutedColor && card.color === input.mutedColor),
+        );
+        if (heldHigh.length > 0) {
+          const chips = heldHigh.length * 18;
+          const mult = heldHigh.length * 3;
+          jokerChipBonus += chips;
+          multiplierBonus += mult;
+          appliedEffects.push(
+            applied(joker, `손패 보유 7·8·9 (${heldHigh.length}장)`, { chips, multiplier: mult }),
+          );
+        }
+        break;
+      }
+      case "ace-of-zeros": {
+        const heldZeros = (input.remainingHand ?? []).filter(
+          (card) => card.rank === 0 && !(input.mutedColor && card.color === input.mutedColor),
+        );
+        const triggers = Math.min(2, heldZeros.length);
+        if (triggers > 0) {
+          const factor = Number((1.35 ** triggers).toFixed(2));
+          xMultiplier *= factor;
+          appliedEffects.push(
+            applied(joker, `손패 보유 0 카드 ${triggers}장 공명`, { xMultiplier: factor }),
+          );
+        }
+        break;
+      }
     }
 
     return joker;

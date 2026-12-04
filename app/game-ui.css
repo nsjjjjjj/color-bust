@@ -5846,6 +5846,124 @@
   }
 }
 
+/* ── Wave 6: Scenic Play-Table Backdrop + Subculture Card Polish + Silky Scoring Juice ── */
+
+/* 1. Moonlit Gothic Conservatory scenic background with calm dark-velvet center readability */
+.deck-game-view .felt-table.play-felt.deck-play-table {
+  background-color: #07111a !important;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 50% 58%, rgba(6, 15, 22, 0.56) 0%, rgba(6, 15, 22, 0.34) 55%, rgba(5, 10, 18, 0.52) 100%),
+    linear-gradient(180deg, rgba(6, 12, 22, 0.42) 0%, rgba(6, 14, 22, 0.16) 44%, rgba(5, 12, 18, 0.62) 100%),
+    url("/art/play-table-bg.jpg") !important;
+  background-size: cover !important;
+  background-position: center 42% !important;
+  background-repeat: no-repeat !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 188, 114, 0.28),
+    inset 0 0 80px rgba(3, 8, 15, 0.55) !important;
+}
+.deck-game-view .felt-table.play-felt.deck-play-table .felt-watermark {
+  opacity: 0.14 !important;
+}
+
+/* 2. Subculture Anime-Fantasy Number Cards: crisp anti-aliased rendering & harmonious jewel glow */
+.number-card-frame,
+.dm-deck-card__frame {
+  image-rendering: auto !important;
+}
+.deck-hand-card .number-card {
+  border-radius: 7px !important;
+}
+
+/* 3. Smooth Animated Round Score Progress Meter */
+.mobile-run-rail-progress-wrap {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border: 1.5px solid rgba(110, 166, 178, 0.45);
+  border-radius: 3px;
+  background: rgba(6, 14, 20, 0.9);
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.mobile-run-rail-progress-fill {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #2e84ff 0%, #58d8ff 65%, #ffe066 100%);
+  box-shadow: 0 0 12px rgba(96, 214, 255, 0.6);
+  transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mobile-run-rail-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+  animation: dm-progress-sheen 1.8s ease-in-out infinite;
+}
+.mobile-run-rail-progress-fill.is-cleared {
+  background: linear-gradient(90deg, #32d682 0%, #98ff98 55%, #ffe866 100%);
+  box-shadow: 0 0 16px rgba(102, 255, 168, 0.78);
+}
+@keyframes dm-progress-sheen {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* 4. Silky-Smooth Non-Flickering Balatro Scoring Juice */
+@keyframes dm-smooth-num-tick {
+  0% { transform: scale(1); filter: brightness(1); }
+  32% { transform: scale(1.24) translateY(-2px); filter: brightness(1.32); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@keyframes dm-smooth-xmult-tick {
+  0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  28% { transform: scale(1.36) rotate(-3deg); filter: brightness(1.45); }
+  62% { transform: scale(1.12) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+@keyframes dm-smooth-card-spring {
+  0% { transform: translateY(0) scale(1) rotate(0deg); }
+  30% { transform: translateY(-20px) scale(1.11) rotate(-3deg); }
+  65% { transform: translateY(-6px) scale(1.03) rotate(1deg); }
+  100% { transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes dm-smooth-pill-float {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.68); }
+  26% { opacity: 1; transform: translate(-50%, -12px) scale(1.12); }
+  58% { opacity: 1; transform: translate(-50%, -18px) scale(1.0); }
+  100% { opacity: 0.96; transform: translate(-50%, -22px) scale(0.98); }
+}
+
+.mobile-run-rail-chips,
+.mobile-run-rail-mult {
+  transition: box-shadow 220ms ease, filter 220ms ease, border-color 220ms ease !important;
+  animation: none !important;
+}
+.mobile-run-rail-chips strong.is-tick,
+.mobile-run-rail-mult strong.is-tick {
+  display: inline-block;
+  animation: dm-smooth-num-tick 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mobile-run-rail-mult strong.is-xmult-tick {
+  display: inline-block;
+  animation: dm-smooth-xmult-tick 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.deck-resolve-card {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease, opacity 240ms ease !important;
+}
+.deck-resolve-card.is-scoring-active {
+  animation: dm-smooth-card-spring 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.deck-card-score-popup {
+  animation: dm-smooth-pill-float 460ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.deck-score-event {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
+}
+
+
 
 
 

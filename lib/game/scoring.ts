@@ -35,9 +35,16 @@ export function calculateHandScore(
   selectedCards: readonly GameCard[],
   options: PlayHandOptions = {},
 ): CalculatedHandScore {
-  const evaluated = evaluateHand(selectedCards);
+  const allowShortcut = state.jokers.some((joker) => joker.jokerId === "shortcut-bridge");
+  const mergeColorPairs = state.jokers.some((joker) => joker.jokerId === "chromatic-lens");
+  const evaluated = evaluateHand(selectedCards, { allowShortcut, mergeColorPairs });
   const scoringIds = new Set(evaluated.scoringCardIds);
   const scoringCards = selectedCards.filter((card) => scoringIds.has(card.id));
+  const selectedIdSet = new Set(selectedCards.map((card) => card.id));
+  const remainingHand = state.hand.filter((card) => !selectedIdSet.has(card.id));
+  const fullDeck = state.deck?.length
+    ? state.deck
+    : [...state.hand, ...state.drawPile, ...state.discardPile];
   const bossDebuff = bossDebuffForRun(state.ante, state.round, state.seed);
   const mutedColor = bossDebuff?.mutedColor;
   const handRule = HAND_RULES[evaluated.type];
@@ -51,7 +58,7 @@ export function calculateHandScore(
     ? Math.max(1, Math.ceil(rawBaseMultiplier / 2))
     : rawBaseMultiplier;
 
-  const jokerResult = applyJokers({
+  const sharedJokerContext = {
     jokers: state.jokers,
     selectedCards,
     scoringCards,
@@ -59,6 +66,16 @@ export function calculateHandScore(
     handHistory: state.handHistory,
     handsLeftBeforePlay: state.handsLeft,
     discardsLeft: state.discardsLeft,
+    remainingHand,
+    coins: state.coins,
+    deck: fullDeck,
+    handTypeCounts: state.stats.handTypeCounts,
+    cardsDiscarded: state.stats.cardsDiscarded,
+    roundsCleared: state.stats.roundsCleared,
+  };
+
+  const jokerResult = applyJokers({
+    ...sharedJokerContext,
     mutedColor,
   });
 
@@ -103,13 +120,7 @@ export function calculateHandScore(
   if (bossDebuff) {
     const unmutedJokerResult = mutedColor
       ? applyJokers({
-          jokers: state.jokers,
-          selectedCards,
-          scoringCards,
-          evaluatedHand: evaluated,
-          handHistory: state.handHistory,
-          handsLeftBeforePlay: state.handsLeft,
-          discardsLeft: state.discardsLeft,
+          ...sharedJokerContext,
           mutedColor: undefined,
         })
       : jokerResult;

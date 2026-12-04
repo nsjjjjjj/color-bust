@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   ROUND_ORDER,
@@ -10,6 +10,37 @@ import {
 } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
+
+function useRollingNumber(target: number, active: boolean, durationMs = 170): number {
+  const [display, setDisplay] = useState(target);
+  const currentRef = useRef(target);
+
+  useEffect(() => {
+    if (!active) {
+      currentRef.current = target;
+      return;
+    }
+    const start = currentRef.current;
+    if (start === target) return;
+    let frameId = 0;
+    let startedAt: number | null = null;
+    const step = (now: number) => {
+      startedAt ??= now;
+      const t = Math.min(1, (now - startedAt) / durationMs);
+      const eased = 1 - (1 - t) ** 3;
+      const next = t === 1 ? target : start + (target - start) * eased;
+      currentRef.current = next;
+      setDisplay(next);
+      if (t < 1) frameId = window.requestAnimationFrame(step);
+    };
+    frameId = window.requestAnimationFrame(step);
+    return () => {
+      if (frameId) window.cancelAnimationFrame(frameId);
+    };
+  }, [active, durationMs, target]);
+
+  return active ? display : target;
+}
 
 const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
   small: "첫 번째 TARGET",
@@ -36,9 +67,10 @@ const ROUND_DEBUFFS: Readonly<Record<RunState["round"], string>> = {
 };
 
 function formatMultiplier(value: number): string {
-  return Number.isInteger(value)
-    ? value.toLocaleString()
-    : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded)
+    ? rounded.toLocaleString()
+    : rounded.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
 export interface GameLeftRailProps {
@@ -104,6 +136,8 @@ export function GameLeftRail({
   const multiplier = isResolving
     ? (scoreEvent?.currentMultiplier ?? 0) * (scoreEvent?.currentXMultiplier ?? 1)
     : resolvedMultiplier;
+  const animatedChips = Math.round(useRollingNumber(chips, isResolving && calculationStarted, 165));
+  const animatedMultiplier = useRollingNumber(multiplier, isResolving && calculationStarted, 165);
   const finalScoreRevealed = !isSelecting && (
     showingLastHand
     || scoreEvent?.type === "final-score"
@@ -197,8 +231,14 @@ export function GameLeftRail({
             목표 {run.target.toLocaleString()}
           </small>
         </div>
+        <div className="mobile-run-rail-progress-wrap" aria-hidden="true">
+          <div
+            className={`mobile-run-rail-progress-fill${progress >= 100 ? " is-cleared" : ""}`}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
         <progress
-          className="mobile-run-rail-progress"
+          className="mobile-run-rail-progress dm-sr-only"
           max={100}
           value={progress}
           aria-label={`목표 점수 진행률 ${Math.floor(progress)}%`}
@@ -230,20 +270,18 @@ export function GameLeftRail({
               className={`mobile-run-rail-equation${bigFlame ? " is-flaming" : ""}`}
               data-active-stat={activeStat}
             >
-              <div
-                className={`mobile-run-rail-chips${activeStat === "chips" ? " is-hit" : ""}`}
-                key={activeStat === "chips" ? `chips-${scoreEvent?.id}` : "chips-rest"}
-              >
+              <div className={`mobile-run-rail-chips${activeStat === "chips" ? " is-hit" : ""}`}>
                 <span>POWER</span>
-                <strong>{calculationStarted ? chips.toLocaleString() : "—"}</strong>
+                <strong key={activeStat === "chips" ? `chips-${scoreEvent?.id}` : "chips-steady"} className={activeStat === "chips" ? "is-tick" : undefined}>
+                  {calculationStarted ? animatedChips.toLocaleString() : "—"}
+                </strong>
               </div>
               <b className="mobile-run-rail-equation-sign" aria-hidden="true">×</b>
-              <div
-                className={`mobile-run-rail-mult${activeStat === "mult" || activeStat === "xmult" ? " is-hit" : ""}${activeStat === "xmult" ? " is-xmult" : ""}`}
-                key={activeStat === "mult" || activeStat === "xmult" ? `mult-${scoreEvent?.id}` : "mult-rest"}
-              >
+              <div className={`mobile-run-rail-mult${activeStat === "mult" || activeStat === "xmult" ? " is-hit" : ""}${activeStat === "xmult" ? " is-xmult" : ""}`}>
                 <span>HYPE</span>
-                <strong>{calculationStarted ? formatMultiplier(multiplier) : "—"}</strong>
+                <strong key={activeStat === "mult" || activeStat === "xmult" ? `mult-${scoreEvent?.id}` : "mult-steady"} className={activeStat === "xmult" ? "is-xmult-tick" : activeStat === "mult" ? "is-tick" : undefined}>
+                  {calculationStarted ? formatMultiplier(animatedMultiplier) : "—"}
+                </strong>
               </div>
             </div>
           );

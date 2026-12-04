@@ -343,9 +343,11 @@ export function playHand(
   const roundCleared = newScore >= state.target;
   const isStandardFinalBoss =
     state.mode === "standard" && state.ante === 5 && state.round === "boss";
+  const mintPressBonus =
+    state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain;
   const pendingReward = roundCleared
-    ? roundRewardFor(state, handsLeft, roundIncome, isStandardFinalBoss)
+    ? roundRewardFor(state, handsLeft, roundIncome + mintPressBonus, isStandardFinalBoss)
     : null;
   const roundReward = pendingReward?.total ?? 0;
 

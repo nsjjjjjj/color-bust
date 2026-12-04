@@ -7,25 +7,54 @@ function cardsWithRanks(
   return cards.filter((card) => ranks.has(card.rank));
 }
 
-export function isStraight(cards: readonly GameCard[]): boolean {
+export interface HandEvaluationOptions {
+  /** Allows 1-rank gaps in 5-card straights (e.g., 1-3-4-6-7) for shortcut-bridge. */
+  readonly allowShortcut?: boolean;
+  /** Treats red/yellow as one warm channel and blue/green as one cool channel for chromatic-lens. */
+  readonly mergeColorPairs?: boolean;
+}
+
+export function isStraight(
+  cards: readonly GameCard[],
+  options: HandEvaluationOptions = {},
+): boolean {
   if (cards.length !== 5) return false;
   const ranks = [...new Set(cards.map((card) => card.rank))].sort(
     (left, right) => left - right,
   );
   if (ranks.length !== 5) return false;
 
+  if (options.allowShortcut) {
+    for (let i = 1; i < ranks.length; i += 1) {
+      const gap = ranks[i] - ranks[i - 1];
+      if (gap < 1 || gap > 2) return false;
+    }
+    return true;
+  }
+
   // Only 0-4 through 5-9 are valid; 8-9-0-1-2 style wrapping is forbidden.
   return ranks[4] - ranks[0] === 4;
 }
 
-export function isFlush(cards: readonly GameCard[]): boolean {
-  return (
-    cards.length === 5 &&
-    cards.every((card) => card.color === cards[0]?.color)
-  );
+function flushBucket(color: GameCard["color"], mergeColorPairs: boolean): string {
+  if (!mergeColorPairs) return color;
+  return color === "red" || color === "yellow" ? "warm" : "cool";
 }
 
-export function evaluateHand(cards: readonly GameCard[]): EvaluatedHand {
+export function isFlush(
+  cards: readonly GameCard[],
+  options: HandEvaluationOptions = {},
+): boolean {
+  if (cards.length !== 5) return false;
+  const merge = Boolean(options.mergeColorPairs);
+  const first = flushBucket(cards[0]!.color, merge);
+  return cards.every((card) => flushBucket(card.color, merge) === first);
+}
+
+export function evaluateHand(
+  cards: readonly GameCard[],
+  options: HandEvaluationOptions = {},
+): EvaluatedHand {
   if (cards.length < 1 || cards.length > 5) {
     throw new RangeError("A hand must contain between 1 and 5 cards");
   }
@@ -46,8 +75,8 @@ export function evaluateHand(cards: readonly GameCard[]): EvaluatedHand {
     const countDifference = right[1].length - left[1].length;
     return countDifference || right[0] - left[0];
   });
-  const straight = isStraight(cards);
-  const flush = isFlush(cards);
+  const straight = isStraight(cards, options);
+  const flush = isFlush(cards, options);
 
   let type: HandType;
   let scoringCards: readonly GameCard[];
