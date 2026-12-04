@@ -38,6 +38,8 @@ export { calculateHandScore } from "./scoring";
 export { applyJokers } from "./jokers";
 export {
   applyCommunityUno,
+  pickOptimalMayhemColor,
+  previewMayhemActivation,
   validateCommunityUnoCard,
   assertValidCommunityUnoCard,
   describeUnoModule,

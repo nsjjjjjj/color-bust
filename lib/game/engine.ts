@@ -1042,7 +1042,8 @@ export function nextRound(state: RunState): RunState {
 
   let ante = state.ante;
   let round: RunState["round"];
-  let unoUsedThisAnte = state.unoUsedThisAnte;
+  // MAYHEM cards recharge every single round so players can actively weave them into every fight!
+  const unoUsedThisAnte = false;
   if (state.round === "small") {
     round = "big";
   } else if (state.round === "big") {
@@ -1050,7 +1051,6 @@ export function nextRound(state: RunState): RunState {
   } else {
     ante += 1;
     round = "small";
-    unoUsedThisAnte = false;
   }
 
   const roundNumber = state.roundNumber + 1;

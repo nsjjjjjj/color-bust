@@ -5963,6 +5963,224 @@
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
 }
 
+/* ── Wave 7: Zero-Friction 1-Click Live MAYHEM HUD ── */
+.mayhem-live-hud {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(354px, 42.5vh, 405px);
+  transform: translateX(-50%);
+  z-index: 48;
+  width: min(560px, calc(100% - 24px));
+  padding: 9px 13px;
+  border: 1.5px solid rgba(176, 126, 255, 0.72);
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(22, 15, 40, 0.94) 0%, rgba(12, 10, 26, 0.96) 100%);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.68),
+    0 0 22px rgba(154, 96, 248, 0.24),
+    inset 0 1px 0 rgba(232, 206, 255, 0.16);
+  display: grid;
+  gap: 7px;
+  animation: dm-mayhem-hud-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes dm-mayhem-hud-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@keyframes dm-mayhem-hud-in-mobile {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mayhem-live-hud__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.mayhem-live-hud__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.mayhem-live-hud__title b {
+  color: #f4e8ff;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.mayhem-live-hud__title small {
+  color: #a998c9;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.mayhem-live-hud__status {
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid rgba(164, 136, 232, 0.55);
+  background: rgba(96, 62, 178, 0.32);
+  color: #dfd0ff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mayhem-live-hud__status.is-optimal {
+  border-color: #66f0a2;
+  background: rgba(24, 128, 72, 0.42);
+  color: #b4ffd4;
+}
+
+.mayhem-live-hud__colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mayhem-color-auto {
+  padding: 3px 7px;
+  border: 1px solid rgba(168, 148, 224, 0.45);
+  border-radius: 4px;
+  background: rgba(34, 24, 58, 0.85);
+  color: #cbbbe8;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.mayhem-color-auto.is-active {
+  border-color: #d6b6ff;
+  background: #5b38a8;
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(176, 124, 255, 0.45);
+}
+
+.mayhem-color-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: rgba(16, 16, 28, 0.85);
+  color: #c8d2de;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.mayhem-color-dot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.mayhem-color-dot.is-red i { background: #ff5964; }
+.mayhem-color-dot.is-blue i { background: #4da3ff; }
+.mayhem-color-dot.is-green i { background: #48db84; }
+.mayhem-color-dot.is-yellow i { background: #ffd84d; }
+
+.mayhem-color-dot.is-current {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.mayhem-color-dot.is-red.is-current { border-color: #ff7a84; box-shadow: 0 0 8px rgba(255, 89, 100, 0.45); }
+.mayhem-color-dot.is-blue.is-current { border-color: #74b8ff; box-shadow: 0 0 8px rgba(77, 163, 255, 0.45); }
+.mayhem-color-dot.is-green.is-current { border-color: #6ce89e; box-shadow: 0 0 8px rgba(72, 219, 132, 0.45); }
+.mayhem-color-dot.is-yellow.is-current { border-color: #ffe374; box-shadow: 0 0 8px rgba(255, 216, 77, 0.45); }
+
+.mayhem-live-hud__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.mayhem-live-hud__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.mayhem-mod-chip {
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mayhem-mod-chip.is-pos {
+  border: 1px solid rgba(130, 174, 164, 0.35);
+  background: rgba(20, 34, 34, 0.65);
+  color: #8ca8a4;
+}
+.mayhem-mod-chip.is-pos.is-lit {
+  border-color: #5ee69c;
+  background: rgba(20, 104, 62, 0.45);
+  color: #c2ffdc;
+}
+.mayhem-mod-chip.is-neg {
+  border: 1px solid rgba(226, 152, 86, 0.35);
+  background: rgba(54, 32, 18, 0.55);
+  color: #e6ba8a;
+}
+.mayhem-mod-chip.is-neg.is-lit {
+  border-color: rgba(255, 132, 106, 0.65);
+  color: #ffb8a8;
+}
+
+.mayhem-live-hud__estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.mayhem-live-hud__estimate b {
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.mayhem-live-hud__estimate b.is-power {
+  background: #1857c2;
+  border: 1px solid #88c2ff;
+  color: #eef7ff;
+}
+.mayhem-live-hud__estimate b.is-hype {
+  background: #c62839;
+  border: 1px solid #ff9aa4;
+  color: #fff2f4;
+}
+.mayhem-live-hud__estimate b.is-xmult {
+  background: linear-gradient(135deg, #c91e4a, #d97614);
+  border: 1px solid #ffe47a;
+  color: #fffbe6;
+}
+.mayhem-live-hud__estimate small {
+  color: #9cb4be;
+  font-size: 10.5px;
+}
+
+@media (max-width: 760px) {
+  .mayhem-live-hud {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 8px 10px;
+    animation: dm-mayhem-hud-in-mobile 180ms ease-out both;
+  }
+  .mayhem-color-dot span {
+    display: none;
+  }
+  .mayhem-color-dot {
+    padding: 4px 6px;
+  }
+}
+
+
 
 
 

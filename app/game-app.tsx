@@ -26,7 +26,11 @@ import {
   bossDebuffForRun,
 } from "../lib/game/constants";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
-import { validateCommunityUnoCard } from "../lib/game/uno";
+import {
+  pickOptimalMayhemColor,
+  previewMayhemActivation,
+  validateCommunityUnoCard,
+} from "../lib/game/uno";
 import type {
   CardColor,
   CommunityUnoCard as EngineUnoCard,
@@ -239,8 +243,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [run, setRun] = useState<RunState | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedUnoId, setSelectedUnoId] = useState<string | null>(null);
-  const [calledColor, setCalledColor] = useState<CardColor>("red");
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const [manualMayhemColor, setManualMayhemColor] = useState<CardColor | null>(null);
   const [lastBreakdown, setLastBreakdown] = useState<ScoreBreakdown | null>(null);
   const [equippedUno, setEquippedUno] = useState<CommunityUnoCard | undefined>();
   const [cachedCommunityCards, setCachedCommunityCards] = useState<readonly EngineUnoCard[]>([]);
@@ -292,7 +295,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     setRun(state);
     setSelectedIds([]);
     setSelectedUnoId(null);
-    setColorPickerOpen(false);
+    setManualMayhemColor(null);
     setLastBreakdown(null);
     setScorePlayback(null);
     setDiscardPlayback(null);
@@ -739,7 +742,12 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       const playedCards = selectedIds
         .map((id) => run.hand.find((card) => card.id === id))
         .filter((card): card is GameCard => Boolean(card));
-      const result = playHand(run, selectedIds, selectedUnoId ? { unoCardId: selectedUnoId, calledColor } : {});
+      const resolvedMayhemColor = manualMayhemColor ?? pickOptimalMayhemColor(playedCards);
+      const result = playHand(
+        run,
+        selectedIds,
+        selectedUnoId ? { unoCardId: selectedUnoId, calledColor: resolvedMayhemColor } : {},
+      );
       const scoreEvents = buildScoreEvents(result.breakdown, playedCards);
       setRun(result.state);
       setLastBreakdown(result.breakdown);
@@ -765,7 +773,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       if (selectedUnoId) audio.playEffect("uno", { maxVoices: 1 });
       audio.playEffect("card-play");
       setSelectedUnoId(null);
-      setColorPickerOpen(false);
+      setManualMayhemColor(null);
       setNotice("카드를 제출했습니다. 점수를 계산합니다.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "핸드를 제출할 수 없습니다.");
@@ -853,7 +861,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         event.preventDefault();
         setSelectedUnoId((current) => {
           const next = current ? null : run.communityUno[0].id;
-          setColorPickerOpen(Boolean(next));
+          if (!next) setManualMayhemColor(null);
           return next;
         });
       } else if (key === "h") {
@@ -863,16 +871,17 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         event.preventDefault();
         setUtilityModal("deck");
       } else if (event.key === "Escape") {
-        if (colorPickerOpen) {
-          setColorPickerOpen(false);
-        } else if (selectedIds.length > 0) {
+        if (selectedIds.length > 0) {
           setSelectedIds([]);
+        } else if (selectedUnoId) {
+          setSelectedUnoId(null);
+          setManualMayhemColor(null);
         }
       }
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [colorPickerOpen, discardPlayback, handOrder, pendingSellId, pendingStartMode, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handOrder, pendingSellId, pendingStartMode, run, scorePlayback, selectedIds.length, selectedUnoId, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run || !signedIn || !navigator.onLine) {
@@ -941,8 +950,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             run={run}
             selectedIds={selectedIds}
             selectedUnoId={selectedUnoId}
-            calledColor={calledColor}
-            colorPickerOpen={colorPickerOpen}
+            manualMayhemColor={manualMayhemColor}
             lastBreakdown={lastBreakdown}
             scorePlayback={scorePlayback}
             discardPlayback={discardPlayback}
@@ -955,17 +963,23 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             onToggleCard={handleToggleCard}
             onSelectUno={(id) => {
               setSelectedUnoId(id);
-              setColorPickerOpen(Boolean(id));
+              setManualMayhemColor(null);
               audio.playEffect("card-select");
+              if (id) {
+                const picked = run.communityUno.find((c) => c.id === id);
+                if (picked) setNotice(`메이헴 "${picked.name}" 장전 완료 · 최적 색상이 자동 연결됩니다!`);
+              }
             }}
-            onCallColor={(color) => {
-              setCalledColor(color);
-              setColorPickerOpen(false);
+            onManualMayhemColor={(color) => {
+              setManualMayhemColor(color);
               audio.playEffect("card-select", { playbackRate: 1.15 });
-              const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[color];
-              setNotice(`메이헴 색상 연결: ${colorName} 선택 완료`);
+              if (color === null) {
+                setNotice("메이헴 색상 연결: 자동 최적화 모드");
+              } else {
+                const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[color];
+                setNotice(`메이헴 색상 연결: ${colorName} 고정`);
+              }
             }}
-            onToggleColorPicker={() => setColorPickerOpen((open) => !open)}
             onSort={changeSort}
             onClear={() => setSelectedIds([])}
             onSkipPlayback={skipScorePlayback}
@@ -1081,8 +1095,7 @@ function GameTable({
   run,
   selectedIds,
   selectedUnoId,
-  calledColor,
-  colorPickerOpen,
+  manualMayhemColor,
   lastBreakdown,
   scorePlayback,
   discardPlayback,
@@ -1094,8 +1107,7 @@ function GameTable({
   thankedMomentIds,
   onToggleCard,
   onSelectUno,
-  onCallColor,
-  onToggleColorPicker,
+  onManualMayhemColor,
   onSort,
   onClear,
   onSkipPlayback,
@@ -1113,8 +1125,7 @@ function GameTable({
   run: RunState;
   selectedIds: string[];
   selectedUnoId: string | null;
-  calledColor: CardColor;
-  colorPickerOpen: boolean;
+  manualMayhemColor: CardColor | null;
   lastBreakdown: ScoreBreakdown | null;
   scorePlayback: ScorePlayback | null;
   discardPlayback: DiscardPlayback | null;
@@ -1126,8 +1137,7 @@ function GameTable({
   thankedMomentIds: readonly string[];
   onToggleCard: (id: string) => void;
   onSelectUno: (id: string | null) => void;
-  onCallColor: (color: CardColor) => void;
-  onToggleColorPicker: () => void;
+  onManualMayhemColor: (color: CardColor | null) => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;
   onSkipPlayback: () => void;
@@ -1149,6 +1159,12 @@ function GameTable({
   const selectedCards = selectedIds
     .map((id) => run.hand.find((card) => card.id === id))
     .filter((card): card is GameCard => Boolean(card));
+  const activeMayhemCard = selectedUnoId
+    ? run.communityUno.find((card) => card.id === selectedUnoId) ?? null
+    : null;
+  const mayhemPreview = activeMayhemCard
+    ? previewMayhemActivation(activeMayhemCard, selectedCards, run.handsLeft, manualMayhemColor)
+    : null;
   const allowShortcut = run.jokers.some((joker) => joker.jokerId === "shortcut-bridge");
   const mergeColorPairs = run.jokers.some((joker) => joker.jokerId === "chromatic-lens");
   const selectedHandName = selectedCards.length > 0
@@ -1305,13 +1321,91 @@ function GameTable({
             <PileInspector variant="discard" cards={displayedDiscardPile} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
           </aside>
 
-          {selectedUnoId && colorPickerOpen && !inputLocked && (
-            <section className="table-uno-popover deck-color-link" aria-label="특수 카드 호출 색 선택">
-              <div>
-                <b>색상 연결</b>
-                <small>연결할 색을 고르면 자동 닫힘 · 득점 카드마다 +2 POWER</small>
+          {activeMayhemCard && mayhemPreview && !inputLocked && (
+            <section className="mayhem-live-hud" aria-label="장전된 메이헴 카드 실시간 효과">
+              <div className="mayhem-live-hud__head">
+                <div className="mayhem-live-hud__title">
+                  <b>{activeMayhemCard.name}</b>
+                  <small>by {activeMayhemCard.author}</small>
+                  <em className={`mayhem-live-hud__status${mayhemPreview.readyLabel.includes("최적") ? " is-optimal" : ""}`}>
+                    {mayhemPreview.readyLabel}
+                  </em>
+                </div>
+                <div className="mayhem-live-hud__colors" role="group" aria-label="연결 색상 빠른 변경">
+                  <button
+                    type="button"
+                    className={`mayhem-color-auto${mayhemPreview.isAutoColor ? " is-active" : ""}`}
+                    onClick={() => onManualMayhemColor(null)}
+                    title="선택한 카드에 맞춰 가장 유리한 색을 자동 연결"
+                  >
+                    자동
+                  </button>
+                  {CARD_COLORS.map((c) => {
+                    const label = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[c];
+                    const isCurrent = mayhemPreview.color === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`mayhem-color-dot is-${c}${isCurrent ? " is-current" : ""}${!mayhemPreview.isAutoColor && isCurrent ? " is-locked" : ""}`}
+                        aria-label={`${label} 색상 연결`}
+                        aria-pressed={isCurrent}
+                        title={`${label} 연결`}
+                        onClick={() => onManualMayhemColor(c)}
+                      >
+                        <i aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <ColorPicker value={calledColor} onChange={onCallColor} />
+              <div className="mayhem-live-hud__body">
+                <div className="mayhem-live-hud__chips">
+                  {mayhemPreview.positiveStatuses.map((mod) => (
+                    <span
+                      key={mod.id}
+                      className={`mayhem-mod-chip is-pos${mod.triggered ? " is-lit" : ""}`}
+                      title={mod.description}
+                    >
+                      {mod.triggered ? "✓" : "○"} {mod.name}
+                    </span>
+                  ))}
+                  {mayhemPreview.negativeStatuses.map((mod) => (
+                    <span
+                      key={mod.id}
+                      className={`mayhem-mod-chip is-neg${mod.triggered ? " is-lit" : ""}`}
+                      title={mod.description}
+                    >
+                      △ {mod.name}
+                    </span>
+                  ))}
+                </div>
+                <div className="mayhem-live-hud__estimate" aria-live="polite">
+                  {selectedCards.length > 0 ? (
+                    <>
+                      {mayhemPreview.estimatedPowerDelta !== 0 && (
+                        <b className="is-power">
+                          {mayhemPreview.estimatedPowerDelta > 0 ? "+" : ""}{mayhemPreview.estimatedPowerDelta}P
+                        </b>
+                      )}
+                      {mayhemPreview.estimatedHypeDelta !== 0 && (
+                        <b className="is-hype">
+                          {mayhemPreview.estimatedHypeDelta > 0 ? "+" : ""}{mayhemPreview.estimatedHypeDelta}H
+                        </b>
+                      )}
+                      {mayhemPreview.estimatedXMultiplier !== 1 && (
+                        <b className="is-xmult">×{mayhemPreview.estimatedXMultiplier}</b>
+                      )}
+                      {mayhemPreview.estimatedPowerDelta === 0 && mayhemPreview.estimatedHypeDelta === 0 && mayhemPreview.estimatedXMultiplier === 1 && (
+                        <small>기본 안전 보장</small>
+                      )}
+                    </>
+                  ) : (
+                    <small>손패 선택 시 예상치 표시</small>
+                  )}
+                </div>
+              </div>
             </section>
           )}
 
@@ -1320,20 +1414,23 @@ function GameTable({
               <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}`} aria-label="사용할 메이헴 카드 선택">
                 <header>
                   <span>메이헴 카드</span>
-                  <b>{run.unoUsedThisAnte ? "사용함" : selectedUnoId ? "발동 대기" : "STAGE당 1회"}</b>
+                  <b>{run.unoUsedThisAnte ? "이번 라운드 사용함" : selectedUnoId ? "발동 대기 · 1클릭 해제" : "라운드당 1회 · 1클릭 장전"}</b>
                 </header>
                 <div>
                   {run.communityUno.length ? run.communityUno.map((card) => {
                     const modules = [...card.positiveModules, ...card.negativeModules].map((id) => UNO_MODULE_CATALOG[id].name).join(" · ");
                     const isActive = selectedUnoId === card.id;
-                    const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[calledColor];
+                    const resolvedColor = isActive && mayhemPreview
+                      ? mayhemPreview.color
+                      : pickOptimalMayhemColor(selectedCards, "red");
+                    const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[resolvedColor];
                     return (
-                      <div className={`quickbar-mayhem-group${isActive ? " is-active" : ""}`} key={card.id} data-called-color={isActive ? calledColor : undefined}>
+                      <div className={`quickbar-mayhem-group${isActive ? " is-active" : ""}`} key={card.id} data-called-color={isActive ? resolvedColor : undefined}>
                         <button
                           type="button"
                           disabled={run.unoUsedThisAnte || inputLocked}
                           className={isActive ? "active" : ""}
-                          data-called-color={isActive ? calledColor : undefined}
+                          data-called-color={isActive ? resolvedColor : undefined}
                           aria-label={`${card.name}, ${card.author} 제작, ${modules}`}
                           aria-pressed={isActive}
                           onClick={() => onSelectUno(isActive ? null : card.id)}
@@ -1341,25 +1438,14 @@ function GameTable({
                           <span className="quickbar-mayhem-icon" aria-hidden="true"><img src={MAYHEM_CARD_ART} alt="" /></span>
                           <b>{card.name}</b>
                           {isActive ? (
-                            <span className={`quickbar-color-pill is-${calledColor}`}>
+                            <span className={`quickbar-color-pill is-${resolvedColor}`}>
                               <i aria-hidden="true" />
-                              {colorName} 연결
+                              {colorName}{mayhemPreview?.isAutoColor ? " 자동" : " 고정"}
                             </span>
                           ) : (
-                            <small>준비</small>
+                            <small>장전</small>
                           )}
                         </button>
-                        {isActive && !inputLocked && (
-                          <button
-                            type="button"
-                            className={`quickbar-recolor-btn is-${calledColor}`}
-                            onClick={onToggleColorPicker}
-                            aria-label={`연결 색상 변경 (현재 ${colorName})`}
-                            title="연결 색상 변경"
-                          >
-                            {colorPickerOpen ? "닫기" : "색 변경"}
-                          </button>
-                        )}
                       </div>
                     );
                   }) : <span className="deck-effect-empty">빈 슬롯</span>}
@@ -1485,7 +1571,7 @@ function ResultView({
       tips.push(`${HAND_RULES[topPatternEntry[0]].name} 비중이 높았습니다. 버리기(3회)로 플러시·스트레이트를 만들거나 패턴 코어로 주력 족보 레벨을 올려보세요.`);
     }
     if (run.stats.unoUses === 0 && tips.length < 3) {
-      tips.push("STAGE당 1회 무료인 메이헴 카드를 아직 사용하지 않았습니다. 목표가 아슬아슬한 라운드에 승부수로 활용해 보세요.");
+      tips.push("라운드마다 1회 무료인 메이헴 카드를 아직 사용하지 않았습니다. 클릭 한 번으로 최적 색이 자동 연결되니 승부수로 적극 활용해 보세요.");
     }
     if (tips.length === 0) {
       tips.push("초반 스타터 MOD 방향에 맞춰 덱 개조(강화·색상 변경·제거)로 덱을 압축하면 중후반 폭발력이 크게 올라갑니다.");

@@ -437,5 +437,32 @@ test("supports new scaling, economy, x-mult, and rule-breaker MOD mechanics", ()
   assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
 });
 
+test("auto-picks optimal MAYHEM color, previews live boosts, and recharges every round", () => {
+  const uno = DEFAULT_COMMUNITY_UNO_CARDS[0];
+  const run = createRun({ seed: "mayhem-revamp", starterUno: uno });
+  const testRun: RunState = {
+    ...run,
+    target: 50,
+    hand: [
+      { id: "m-1", rank: 7, color: "blue" },
+      { id: "m-2", rank: 7, color: "blue" },
+      { id: "m-3", rank: 2, color: "red" },
+    ],
+  };
+
+  // Play MAYHEM card WITHOUT manually specifying calledColor -> engine auto-selects blue!
+  const result = playHand(testRun, ["m-1", "m-2"], { unoCardId: uno.id });
+  assert.equal(result.breakdown.uno?.calledColor, "blue");
+  assert.ok((result.breakdown.uno?.scoreAfterUno ?? 0) > (result.breakdown.scoreBeforeUno ?? 0));
+  assert.equal(result.state.unoUsedThisAnte, true);
+
+  // Claim reward & move to next round (small -> big) -> MAYHEM recharges immediately!
+  const shop = claimRoundReward(result.state);
+  const next = nextRound(shop);
+  assert.equal(next.round, "big");
+  assert.equal(next.unoUsedThisAnte, false);
+});
+
+
 
 

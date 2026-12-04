@@ -268,8 +268,8 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
             const isOpen = openTooltip === key;
             const points = unoPointTotal(card);
             const condition = run.unoUsedThisAnte
-              ? "이번 STAGE 사용 완료"
-              : "사용 가능 · STAGE당 1회";
+              ? "이번 라운드 사용 완료"
+              : "사용 가능 · 라운드당 1회";
             const statusLabel = isApplied ? "이번 핸드 적용됨" : "이번 핸드 미적용";
             const appliedModuleIds = new Set(
               isApplied ? appliedUno.appliedEffects.map((effect) => effect.sourceId) : [],

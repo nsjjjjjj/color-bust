@@ -6,6 +6,7 @@ import {
   HAND_RULES,
   JOKER_CATALOG,
   JOKER_SLOT_LIMIT,
+  UNO_MODULE_CATALOG,
   UNO_SLOT_LIMIT,
   bossDebuffForRun,
   targetForRound,
@@ -208,12 +209,18 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
   const alreadyOwned = run.communityUno.some((card) => card.id === offer.card.id);
   if (alreadyOwned) disabledReason = "이미 보유한 규칙";
   else if (run.communityUno.length >= UNO_SLOT_LIMIT) disabledReason = "MAYHEM 슬롯 가득 참";
+  const posSummary = offer.card.positiveModules
+    .map((id) => UNO_MODULE_CATALOG[id]?.description ?? id)
+    .join(" · ");
+  const negSummary = offer.card.negativeModules
+    .map((id) => UNO_MODULE_CATALOG[id]?.name ?? id)
+    .join(", ");
   return {
-    category: "COMMUNITY MAYHEM",
+    category: "MAYHEM · 라운드당 1회",
     rarity: "rare",
     name: offer.card.name,
-    effect: `${offer.card.author} 제작 · 긍정/결함 예산 0의 한 턴 규칙`,
-    detail: `긍정 ${offer.card.positiveModules.length} · 결함 ${offer.card.negativeModules.length} · 버전 ${offer.card.version}`,
+    effect: posSummary || `${offer.card.author} 제작 · 라운드당 1회 비장의 카드`,
+    detail: `제작 ${offer.card.author} · 제약: ${negSummary} · 클릭 한 번으로 최적 색 자동 연결`,
     symbol: "M",
     meta: `MAYHEM SLOT ${run.communityUno.length}/${UNO_SLOT_LIMIT}`,
     disabledReason,

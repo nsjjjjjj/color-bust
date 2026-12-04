@@ -11,7 +11,7 @@ import type {
   ScoreBreakdown,
 } from "./types";
 import { GameRuleError } from "./types";
-import { applyCommunityUno } from "./uno";
+import { applyCommunityUno, pickOptimalMayhemColor } from "./uno";
 
 export interface CalculatedHandScore {
   readonly breakdown: ScoreBreakdown;
@@ -154,20 +154,17 @@ export function calculateHandScore(
     if (state.unoUsedThisAnte) {
       throw new GameRuleError(
         "UNO_ALREADY_USED",
-        "커뮤니티 UNO 카드는 앤티마다 한 번만 사용할 수 있습니다.",
-      );
-    }
-    if (!options.calledColor) {
-      throw new GameRuleError(
-        "UNO_COLOR_REQUIRED",
-        "UNO 카드를 사용할 때 호출할 색을 선택해야 합니다.",
+        "메이헴 카드는 라운드마다 한 번만 사용할 수 있습니다.",
       );
     }
 
     const card = findUnoCard(state, options.unoCardId);
+    const resolvedColor =
+      (options.calledColor as CardColor | undefined) ??
+      pickOptimalMayhemColor(scoringCards);
     uno = applyCommunityUno({
       card,
-      calledColor: options.calledColor as CardColor,
+      calledColor: resolvedColor,
       scoringCards,
       chipsBeforeUno,
       multiplierBeforeUno,
@@ -180,7 +177,7 @@ export function calculateHandScore(
   } else if (options.calledColor) {
     throw new GameRuleError(
       "UNO_CARD_REQUIRED",
-      "호출 색을 사용하려면 UNO 카드도 선택해야 합니다.",
+      "호출 색을 사용하려면 메이헴 카드도 선택해야 합니다.",
     );
   }
 
