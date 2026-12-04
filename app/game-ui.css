@@ -131,7 +131,7 @@
 
 .deck-game-view .mobile-run-rail-current strong {
   color: var(--dm-score);
-  animation: dm-score-settle 180ms steps(2, end);
+  animation: dm-score-settle 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-game-view .mobile-run-rail-progress {
@@ -211,7 +211,7 @@
 .deck-game-view .mobile-run-rail-preview-total strong {
   color: var(--dm-score);
   font-size: 24px;
-  animation: dm-score-bump 210ms steps(3, end);
+  animation: dm-score-bump 210ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-run-rail-score-event {
@@ -222,7 +222,7 @@
   border-left: 4px solid var(--dm-info);
   color: var(--dm-muted);
   background: #080d10;
-  animation: dm-event-in 180ms steps(3, end);
+  animation: dm-event-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-run-rail-score-event span {
@@ -379,7 +379,7 @@
 
 .deck-resolve-card {
   transform: translateY(0);
-  transition: transform 120ms steps(3, end), filter 120ms steps(2, end);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-resolve-card .number-card {
@@ -395,11 +395,11 @@
 
 .deck-resolve-card.is-source .number-card {
   box-shadow: 0 0 0 4px var(--dm-score), 8px 12px var(--dm-shadow);
-  animation: dm-card-hit 220ms steps(4, end);
+  animation: dm-card-hit 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-resolve-zone.is-discarding .deck-resolve-card {
-  animation: dm-card-discard 420ms steps(7, end) both;
+  animation: dm-card-discard 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--card-index) * 35ms);
 }
 
@@ -417,7 +417,7 @@
   color: var(--dm-text);
   background: rgba(8,14,17,.95);
   box-shadow: 5px 5px var(--dm-shadow);
-  animation: dm-score-fly-left 210ms steps(4, end);
+  animation: dm-score-fly-left 210ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-score-event span {
@@ -446,7 +446,7 @@
 .deck-score-event-strong,
 .deck-score-event-final {
   border-color: var(--dm-score);
-  animation: dm-score-major 360ms steps(6, end);
+  animation: dm-score-major 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-score-particles {
@@ -469,7 +469,7 @@
 
 .deck-score-particles-strong i,
 .deck-score-particles-final i {
-  animation: dm-particle 380ms steps(5, end) both;
+  animation: dm-particle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .deck-score-particles i:nth-child(1) { --px: -90px; --py: -54px; }
@@ -1704,7 +1704,7 @@
 
 .deck-game-view .mobile-run-rail-equation strong {
   font-size: clamp(23px, 1.9vw, 34px);
-  animation: dm-score-bump 180ms steps(3, end);
+  animation: dm-score-bump 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-game-view .mobile-run-rail-preview-total {
@@ -1911,7 +1911,7 @@
     translate3d(var(--hand-card-x), calc(var(--hand-card-y) + var(--hand-card-lift, 0px)), 0)
     rotate(var(--hand-card-rotation))
     scale(var(--hand-card-scale, 1));
-  transition: transform var(--hand-score-duration) steps(5, end), filter 120ms steps(2, end);
+  transition: transform var(--hand-score-duration) cubic-bezier(0.22, 1, 0.36, 1), filter 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-resolve-card.deck-played-card.is-source {
@@ -1925,7 +1925,7 @@
 .deck-resolve-card.deck-played-card .number-card {
   width: 100%;
   height: 100%;
-  transform: none !important;
+  transform: none;
 }
 
 .deck-resolve-zone.is-discarding .deck-played-card {
@@ -1947,7 +1947,7 @@
   background: #091114;
   box-shadow: 3px 3px var(--dm-shadow);
   font-size: 17px;
-  animation: dm-card-feedback 360ms steps(5, end);
+  animation: dm-card-feedback 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deck-card-score-popup small { color: var(--dm-muted); font-size: 5px; }
@@ -5055,19 +5055,30 @@
   100% { transform: scale(1); }
 }
 
+@keyframes dm-combo-summary-in {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.95); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
 .deck-combo-summary {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 28;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px 8px;
-  margin-top: 6px;
-  padding: 6px 12px;
+  gap: 5px 8px;
+  padding: 5px 12px;
   border: 2px solid #f4c64b;
-  background: rgba(14, 24, 27, 0.95);
-  box-shadow: 3px 3px 0 #020708;
-  font-size: 12px;
-  animation: dm-mod-pop 220ms ease-out both;
+  border-radius: 5px;
+  background: rgba(10, 18, 22, 0.96);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+  font-size: 11px;
+  animation: dm-combo-summary-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .deck-combo-summary span {
   padding: 2px 6px;
@@ -5846,27 +5857,128 @@
   }
 }
 
-/* ── Wave 6: Scenic Play-Table Backdrop + Subculture Card Polish + Silky Scoring Juice ── */
+/* ── Wave 8: Yu-Gi-Oh! × Balatro Tactical Duel Playmat + 60fps Chip Juice + Big Score Fireworks ── */
 
-/* 1. Moonlit Gothic Conservatory scenic background with calm dark-velvet center readability */
+/* 1. Tournament-Grade TCG Card Playmat (NO landscape painting — pure casino baize & inlaid duel lines!) */
 .deck-game-view .felt-table.play-felt.deck-play-table {
-  background-color: #07111a !important;
+  position: relative;
+  background-color: #071919 !important;
   background-image:
-    radial-gradient(ellipse 68% 58% at 50% 58%, rgba(6, 15, 22, 0.56) 0%, rgba(6, 15, 22, 0.34) 55%, rgba(5, 10, 18, 0.52) 100%),
-    linear-gradient(180deg, rgba(6, 12, 22, 0.42) 0%, rgba(6, 14, 22, 0.16) 44%, rgba(5, 12, 18, 0.62) 100%),
-    url("/art/play-table-bg.jpg") !important;
-  background-size: cover !important;
-  background-position: center 42% !important;
-  background-repeat: no-repeat !important;
+    /* Subtle Balatro ambient crimson & sapphire edge aura */
+    radial-gradient(ellipse 46% 42% at 12% 16%, rgba(196, 46, 68, 0.14), transparent 72%),
+    radial-gradient(ellipse 48% 44% at 88% 18%, rgba(42, 126, 224, 0.15), transparent 72%),
+    radial-gradient(ellipse 68% 54% at 50% 46%, rgba(18, 68, 62, 0.56) 0%, rgba(10, 34, 34, 0.72) 55%, rgba(5, 16, 18, 0.94) 100%),
+    /* Tactile neoprene / woven casino baize micro-weave */
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 6px) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 8px 8px, 8px 8px !important;
   box-shadow:
-    inset 0 0 0 1px rgba(224, 188, 114, 0.28),
-    inset 0 0 80px rgba(3, 8, 15, 0.55) !important;
+    inset 0 0 0 2px rgba(212, 174, 98, 0.32),
+    inset 0 0 0 7px rgba(6, 18, 18, 0.86),
+    inset 0 0 0 8px rgba(104, 198, 184, 0.22),
+    inset 0 0 72px rgba(2, 8, 10, 0.72) !important;
+  transition: box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.deck-game-view .felt-table.play-felt.deck-play-table .felt-watermark {
-  opacity: 0.14 !important;
+.deck-game-view .felt-table.play-felt.deck-play-table.is-tier-great {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 214, 96, 0.62),
+    inset 0 0 0 7px rgba(16, 22, 14, 0.84),
+    inset 0 0 56px rgba(255, 206, 72, 0.16) !important;
+}
+.deck-game-view .felt-table.play-felt.deck-play-table.is-tier-mega {
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 114, 72, 0.82),
+    inset 0 0 0 7px rgba(24, 12, 16, 0.84),
+    inset 0 0 76px rgba(255, 92, 62, 0.22) !important;
+}
+.deck-game-view .felt-table.play-felt.deck-play-table.is-tier-overkill {
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 226, 102, 0.95),
+    inset 0 0 0 8px rgba(28, 12, 34, 0.84),
+    inset 0 0 96px rgba(255, 186, 62, 0.28) !important;
 }
 
-/* 2. Subculture Anime-Fantasy Number Cards: crisp anti-aliased rendering & harmonious jewel glow */
+.deck-game-view .felt-table.play-felt.deck-play-table .felt-watermark {
+  opacity: 0.08 !important;
+}
+
+/* Yu-Gi-Oh! Master Duel inlaid playmat geometry: corner clasps + etched center duel arena ring */
+.playmat-duel-surface {
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.playmat-duel-surface::before {
+  content: "";
+  position: absolute;
+  inset: 8% 12% 38% 12%;
+  border: 1px solid rgba(214, 178, 106, 0.14);
+  border-radius: 10px;
+  background:
+    linear-gradient(90deg, transparent 49.8%, rgba(124, 212, 200, 0.08) 50%, transparent 50.2%),
+    linear-gradient(0deg, transparent 49.6%, rgba(124, 212, 200, 0.08) 50%, transparent 50.4%);
+}
+.playmat-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: rgba(230, 194, 116, 0.52);
+  border-style: solid;
+  border-width: 0;
+}
+.playmat-corner.is-tl { top: 4px; left: 4px; border-top-width: 2px; border-left-width: 2px; }
+.playmat-corner.is-tr { top: 4px; right: 4px; border-top-width: 2px; border-right-width: 2px; }
+.playmat-corner.is-bl { bottom: 4px; left: 4px; border-bottom-width: 2px; border-left-width: 2px; }
+.playmat-corner.is-br { bottom: 4px; right: 4px; border-bottom-width: 2px; border-right-width: 2px; }
+
+.playmat-arena-ring {
+  position: absolute;
+  left: 50%;
+  top: 39%;
+  width: clamp(230px, 31vw, 370px);
+  height: clamp(230px, 31vw, 370px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(224, 186, 108, 0.24);
+  box-shadow:
+    inset 0 0 0 12px rgba(8, 28, 28, 0.18),
+    inset 0 0 0 13px rgba(102, 212, 198, 0.16),
+    0 0 40px rgba(48, 178, 166, 0.08);
+  transition: border-color 320ms ease, box-shadow 320ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.playmat-arena-ring::before {
+  content: "";
+  position: absolute;
+  inset: 22px;
+  border: 1px dashed rgba(224, 186, 108, 0.22);
+  border-radius: 50%;
+}
+.playmat-arena-ring::after {
+  content: "";
+  position: absolute;
+  inset: 42px;
+  border: 1px solid rgba(110, 224, 210, 0.15);
+  transform: rotate(45deg);
+}
+.deck-play-table.is-tier-great .playmat-arena-ring {
+  border-color: rgba(255, 218, 92, 0.56);
+  box-shadow: 0 0 56px rgba(255, 206, 72, 0.26), inset 0 0 28px rgba(255, 206, 72, 0.14);
+}
+.deck-play-table.is-tier-mega .playmat-arena-ring {
+  border-color: rgba(255, 114, 72, 0.78);
+  transform: translate(-50%, -50%) scale(1.06);
+  box-shadow: 0 0 72px rgba(255, 92, 62, 0.38), inset 0 0 36px rgba(255, 146, 62, 0.2);
+}
+.deck-play-table.is-tier-overkill .playmat-arena-ring {
+  border-color: rgba(255, 234, 120, 0.95);
+  transform: translate(-50%, -50%) scale(1.1);
+  box-shadow: 0 0 92px rgba(255, 208, 72, 0.5), inset 0 0 46px rgba(210, 112, 255, 0.28);
+}
+
+/* 2. Subculture Anime-Fantasy Number Cards: crisp anti-aliased rendering */
 .number-card-frame,
 .dm-deck-card__frame {
   image-rendering: auto !important;
@@ -5911,29 +6023,37 @@
   100% { transform: translateX(100%); }
 }
 
-/* 4. Silky-Smooth Non-Flickering Balatro Scoring Juice */
+/* 4. 60FPS Silky-Smooth Chip Scoring Springs, Hit Rings & Trailing Float-Out Popups */
 @keyframes dm-smooth-num-tick {
   0% { transform: scale(1); filter: brightness(1); }
-  32% { transform: scale(1.24) translateY(-2px); filter: brightness(1.32); }
+  30% { transform: scale(1.22) translateY(-2px); filter: brightness(1.3); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 @keyframes dm-smooth-xmult-tick {
   0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-  28% { transform: scale(1.36) rotate(-3deg); filter: brightness(1.45); }
-  62% { transform: scale(1.12) rotate(2deg); }
+  26% { transform: scale(1.36) rotate(-3deg); filter: brightness(1.45); }
+  60% { transform: scale(1.1) rotate(1.5deg); }
   100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
 }
-@keyframes dm-smooth-card-spring {
-  0% { transform: translateY(0) scale(1) rotate(0deg); }
-  30% { transform: translateY(-20px) scale(1.11) rotate(-3deg); }
-  65% { transform: translateY(-6px) scale(1.03) rotate(1deg); }
-  100% { transform: translateY(0) scale(1) rotate(0deg); }
+@keyframes dm-balatro-chip-hop {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  28% { transform: translate3d(0, -14px, 0) scale(1.075) rotate(-2.4deg); }
+  62% { transform: translate3d(0, -4px, 0) scale(1.02) rotate(0.9deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
 }
-@keyframes dm-smooth-pill-float {
-  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.68); }
-  26% { opacity: 1; transform: translate(-50%, -12px) scale(1.12); }
-  58% { opacity: 1; transform: translate(-50%, -18px) scale(1.0); }
-  100% { opacity: 0.96; transform: translate(-50%, -22px) scale(0.98); }
+@keyframes dm-card-hit-ring-expand {
+  0% { opacity: 0.92; transform: translate(-50%, -50%) scale(0.76); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.42); }
+}
+@keyframes dm-smooth-pill-fresh {
+  0% { opacity: 0; transform: translate3d(-50%, 10px, 0) scale(0.72); }
+  28% { opacity: 1; transform: translate3d(-50%, -10px, 0) scale(1.1); }
+  65% { opacity: 1; transform: translate3d(-50%, -15px, 0) scale(1); }
+  100% { opacity: 1; transform: translate3d(-50%, -17px, 0) scale(1); }
+}
+@keyframes dm-smooth-pill-trail {
+  0% { opacity: 0.94; transform: translate3d(-50%, -17px, 0) scale(0.98); }
+  100% { opacity: 0; transform: translate3d(-50%, -38px, 0) scale(0.9); }
 }
 
 .mobile-run-rail-chips,
@@ -5950,17 +6070,210 @@
   display: inline-block;
   animation: dm-smooth-xmult-tick 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.deck-resolve-card {
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease, opacity 240ms ease !important;
+
+/* Smooth 60fps card slot transitions & elastic inner card hop on chip hits (NO steps!) */
+.deck-resolve-card.deck-played-card {
+  will-change: transform, opacity;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease,
+    opacity 240ms ease !important;
 }
-.deck-resolve-card.is-scoring-active {
-  animation: dm-smooth-card-spring 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+.deck-resolve-card.deck-played-card.is-source {
+  animation: none !important;
 }
+.deck-resolve-card.deck-played-card.is-source .number-card {
+  transform: none;
+  animation: dm-balatro-chip-hop 320ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(102, 198, 255, 0.45) !important;
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="mult"] .number-card {
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 92, 108, 0.55) !important;
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="xmult"] .number-card {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7), 0 0 26px rgba(255, 192, 66, 0.72) !important;
+}
+.deck-resolve-card.deck-played-card.is-source[data-balatro-tone="coins"] .number-card {
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 224, 96, 0.6) !important;
+}
+
+.dm-card-hit-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112%;
+  height: 108%;
+  border-radius: 10px;
+  border: 2.5px solid #66b8ff;
+  pointer-events: none;
+  z-index: 2;
+  animation: dm-card-hit-ring-expand 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.dm-card-hit-ring.is-mult { border-color: #ff6674; }
+.dm-card-hit-ring.is-xmult { border-color: #ffd859; border-width: 3px; }
+.dm-card-hit-ring.is-coins { border-color: #ffe474; }
+
 .deck-card-score-popup {
-  animation: dm-smooth-pill-float 460ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.deck-card-score-popup.is-fresh {
+  animation: dm-smooth-pill-fresh 360ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.deck-card-score-popup.is-trailing {
+  animation: dm-smooth-pill-trail 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 .deck-score-event {
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
+}
+
+/* 5. 3-Tier Big Score Celebration Effects (GREAT / MEGA / OVERKILL) + Balatro Dual Flames */
+.mobile-run-rail-equation.is-tier-mega {
+  filter: drop-shadow(0 0 18px rgba(255, 118, 42, 0.75)) !important;
+}
+.mobile-run-rail-equation.is-tier-overkill {
+  filter: drop-shadow(0 0 24px rgba(255, 212, 72, 0.92)) !important;
+}
+.mobile-run-rail-equation.is-tier-mega .mobile-run-rail-chips,
+.mobile-run-rail-equation.is-tier-overkill .mobile-run-rail-chips {
+  box-shadow: 0 0 22px rgba(68, 172, 255, 0.8), inset 0 0 12px rgba(146, 224, 255, 0.45) !important;
+}
+.mobile-run-rail-equation.is-tier-mega .mobile-run-rail-mult,
+.mobile-run-rail-equation.is-tier-overkill .mobile-run-rail-mult {
+  box-shadow: 0 0 24px rgba(255, 86, 56, 0.88), inset 0 0 14px rgba(255, 214, 96, 0.5) !important;
+}
+
+.dm-bigscore-celebration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+.dm-bigscore-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 224, 102, 0.88);
+  box-shadow: 0 0 28px rgba(255, 206, 72, 0.65);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.38);
+  animation: dm-bigscore-shockwave 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dm-bigscore-ring.is-secondary {
+  border-width: 2px;
+  border-color: rgba(96, 224, 255, 0.72);
+  animation-delay: 110ms;
+}
+.dm-bigscore-celebration.is-mega .dm-bigscore-ring {
+  border-color: rgba(255, 114, 68, 0.92);
+  box-shadow: 0 0 38px rgba(255, 92, 56, 0.75);
+}
+.dm-bigscore-celebration.is-overkill .dm-bigscore-ring {
+  border-width: 4px;
+  border-color: rgba(255, 236, 118, 0.98);
+  box-shadow: 0 0 52px rgba(255, 198, 62, 0.9), 0 0 80px rgba(196, 98, 255, 0.55);
+}
+@keyframes dm-bigscore-shockwave {
+  0% { opacity: 0.96; transform: translate(-50%, -50%) scale(0.38); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.85); }
+}
+
+.dm-bigscore-banner {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  z-index: 32;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-radius: 99px;
+  border: 2px solid #ffe47a;
+  background: linear-gradient(135deg, rgba(64, 42, 8, 0.95), rgba(26, 18, 8, 0.97));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), 0 0 22px rgba(255, 212, 72, 0.5);
+  white-space: nowrap;
+  animation: dm-bigscore-banner-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dm-bigscore-banner span {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff2a6;
+}
+.dm-bigscore-banner b {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.dm-bigscore-celebration.is-mega .dm-bigscore-banner {
+  border-color: #ff9c5c;
+  background: linear-gradient(135deg, rgba(132, 22, 34, 0.96), rgba(62, 16, 14, 0.98));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 30px rgba(255, 96, 56, 0.68);
+}
+.dm-bigscore-celebration.is-overkill .dm-bigscore-banner {
+  border-color: #fff08c;
+  background: linear-gradient(135deg, rgba(162, 22, 68, 0.96) 0%, rgba(116, 36, 186, 0.96) 55%, rgba(186, 108, 12, 0.96) 100%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78), 0 0 38px rgba(255, 214, 72, 0.82);
+}
+@keyframes dm-bigscore-banner-in {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.74); }
+  55% { opacity: 1; transform: translate(-50%, -3px) scale(1.06); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.dm-bigscore-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+}
+.dm-bigscore-sparks i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #ffe878;
+  box-shadow: 0 0 10px rgba(255, 226, 98, 0.9);
+  --ang: calc(var(--spark-i) * 20deg);
+  --dist: 135px;
+  animation: dm-bigscore-spark-fly 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dm-bigscore-sparks i:nth-child(3n) {
+  background: #66d8ff;
+  box-shadow: 0 0 10px rgba(96, 214, 255, 0.9);
+  --dist: 165px;
+}
+.dm-bigscore-sparks i:nth-child(3n + 1) {
+  background: #ff6e7e;
+  box-shadow: 0 0 10px rgba(255, 104, 122, 0.9);
+  --dist: 150px;
+}
+.dm-bigscore-celebration.is-overkill .dm-bigscore-sparks i {
+  width: 10px;
+  height: 10px;
+  --dist: 195px;
+}
+@keyframes dm-bigscore-spark-fly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--ang)) translateY(0) scale(1.1) rotate(45deg);
+  }
+  70% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--ang)) translateY(calc(var(--dist) * -1)) scale(0.25) rotate(225deg);
+  }
 }
 
 /* ── Wave 7: Zero-Friction 1-Click Live MAYHEM HUD ── */

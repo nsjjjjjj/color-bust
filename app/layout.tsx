@@ -53,7 +53,6 @@ export default function RootLayout({
         <link rel="preload" as="image" href="/art/card-frame-blue.png" />
         <link rel="preload" as="image" href="/art/card-back.png" />
         <link rel="preload" as="image" href="/art/mayhem-card.png" />
-        <link rel="preload" as="image" href="/art/play-table-bg.jpg" />
       </head>
       <body>
         {children}

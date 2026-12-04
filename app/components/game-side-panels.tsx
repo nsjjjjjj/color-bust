@@ -73,10 +73,13 @@ function formatMultiplier(value: number): string {
     : rounded.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
+export type ScoreCelebrationTier = "normal" | "great" | "mega" | "overkill";
+
 export interface GameLeftRailProps {
   run: RunState;
   breakdown?: ScoreBreakdown | null;
   scoreEvent?: ScoreEvent | null;
+  scoreTier?: ScoreCelebrationTier;
   displayRoundScore?: number;
   transferRemainingScore?: number;
   isResolving?: boolean;
@@ -97,6 +100,7 @@ export function GameLeftRail({
   run,
   breakdown,
   scoreEvent,
+  scoreTier = "normal",
   displayRoundScore,
   transferRemainingScore,
   isResolving = false,
@@ -264,11 +268,18 @@ export function GameLeftRail({
                   : scoreEvent.type === "final-score"
                     ? "final"
                     : "base";
-          const bigFlame = calculationStarted && (activeStat === "xmult" || activeStat === "final" || multiplier >= 8);
+          const bigFlame = calculationStarted && (
+            scoreTier === "mega"
+            || scoreTier === "overkill"
+            || activeStat === "xmult"
+            || activeStat === "final"
+            || multiplier >= 8
+          );
           return (
             <div
-              className={`mobile-run-rail-equation${bigFlame ? " is-flaming" : ""}`}
+              className={`mobile-run-rail-equation${bigFlame ? " is-flaming" : ""}${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
               data-active-stat={activeStat}
+              data-score-tier={scoreTier}
             >
               <div className={`mobile-run-rail-chips${activeStat === "chips" ? " is-hit" : ""}`}>
                 <span>POWER</span>

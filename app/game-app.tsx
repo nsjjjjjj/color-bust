@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   buyDeckWork,
   buyShopOffer,
@@ -1197,12 +1197,45 @@ function GameTable({
     && scorePlayback.breakdown.comboRecipe
     && scorePlayback.breakdown.comboRecipe.length > 1,
   );
+  const scoreTier: "normal" | "great" | "mega" | "overkill" = (() => {
+    if (!scorePlayback || scorePlayback.phase === "moving" || scorePlayback.phase === "discarding") {
+      return "normal";
+    }
+    const isPeakPhase =
+      currentScoreEvent?.type === "final-score"
+      || scorePlayback.phase === "transferring";
+    const liveTotal = isPeakPhase
+      ? scorePlayback.breakdown.total
+      : (currentScoreEvent?.currentTotal ?? 0);
+    const willClear = scorePlayback.roundScoreBefore + scorePlayback.breakdown.total >= run.target;
+    if (
+      (isPeakPhase && willClear && liveTotal >= run.target * 0.72)
+      || liveTotal >= run.target
+      || liveTotal >= 1200
+    ) {
+      return "overkill";
+    }
+    if (liveTotal >= run.target * 0.6 || liveTotal >= 550) return "mega";
+    if (liveTotal >= run.target * 0.35 || liveTotal >= 200) return "great";
+    return "normal";
+  })();
+  const showBigScoreCelebration = Boolean(
+    scorePlayback
+    && scoreTier !== "normal"
+    && (currentScoreEvent?.type === "final-score" || scorePlayback.phase === "transferring"),
+  );
+  const bigScoreBannerText = scoreTier === "overkill"
+    ? "♛ TARGET SHATTERED!! ♛"
+    : scoreTier === "mega"
+      ? "★ MEGA BURST! ★"
+      : "✦ BIG SCORE! ✦";
   const spotlightThanked = mayhemSpotlight ? thankedMomentIds.includes(mayhemSpotlight.id) : false;
 
   return (
     <main
       className={`game-view balatro-mobile-game deck-game-view${resolvingScore ? " is-resolving-score" : ""}${discardPlayback ? " is-discarding-hand" : ""}`}
       data-score-phase={scorePhase}
+      data-score-tier={scoreTier}
       aria-busy={inputLocked}
     >
       <div className="rotate-hint" role="note"><span aria-hidden="true">↻</span> 가로 화면에서 카드 테이블을 더 넓게 볼 수 있어요.</div>
@@ -1211,6 +1244,7 @@ function GameTable({
           run={run}
           breakdown={shown}
           scoreEvent={currentScoreEvent}
+          scoreTier={scoreTier}
           displayRoundScore={displayRoundScore}
           transferRemainingScore={transferRemainingScore}
           isResolving={resolvingScore}
@@ -1227,7 +1261,18 @@ function GameTable({
           {hotSwap && run.handHistory.length === 0 ? <ColorPicker value={hotSwap.selectedColor ?? "red"} disabled={inputLocked} onChange={onHotSwap} /> : null}
         </GameLeftRail>
 
-        <section className="felt-table play-felt deck-play-table" aria-label="카드 플레이 테이블">
+        <section
+          className={`felt-table play-felt deck-play-table${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
+          data-score-tier={scoreTier}
+          aria-label="카드 플레이 테이블"
+        >
+          <div className="playmat-duel-surface" aria-hidden="true">
+            <span className="playmat-corner is-tl" />
+            <span className="playmat-corner is-tr" />
+            <span className="playmat-corner is-bl" />
+            <span className="playmat-corner is-br" />
+            <div className="playmat-arena-ring" />
+          </div>
           <div className="felt-watermark" aria-hidden="true"><i /><i /><i /><i /></div>
 
           <header className="deck-stage-header">
@@ -1238,10 +1283,11 @@ function GameTable({
           <ModifierRail run={run} breakdown={shown} scoreEvent={currentScoreEvent} className="deck-modifier-rail" />
 
           <section
-            className={`deck-resolve-zone${scorePlayback ? " has-played-cards" : ""}${scorePlayback?.phase === "discarding" ? " is-discarding" : ""}${multiplierSpike ? " is-multiplier-spike" : ""}`}
+            className={`deck-resolve-zone${scorePlayback ? " has-played-cards" : ""}${scorePlayback?.phase === "discarding" ? " is-discarding" : ""}${multiplierSpike ? " is-multiplier-spike" : ""}${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
             aria-label="제출 카드와 점수 계산 영역"
             data-score-phase={scorePhase}
             data-score-event={currentScoreEvent?.type}
+            data-score-tier={scoreTier}
             data-multiplier-spike={multiplierSpike || undefined}
           >
             {scorePlayback ? (
@@ -1255,6 +1301,21 @@ function GameTable({
                   <span>빠르게 넘기기</span>
                   <kbd>Space</kbd>
                 </button>
+                {showBigScoreCelebration && (
+                  <div className={`dm-bigscore-celebration is-${scoreTier}`} key={`big-${scorePlayback.key}-${scoreTier}`} aria-hidden="true">
+                    <div className="dm-bigscore-ring" />
+                    <div className="dm-bigscore-ring is-secondary" />
+                    <div className="dm-bigscore-banner">
+                      <span>{bigScoreBannerText}</span>
+                      <b>+{scorePlayback.breakdown.total.toLocaleString()}</b>
+                    </div>
+                    <div className="dm-bigscore-sparks">
+                      {Array.from({ length: 18 }, (_, index) => (
+                        <i key={index} style={{ "--spark-i": index } as CSSProperties} />
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <PlayedCardsView
                   cards={scorePlayback.cards}
                   breakdown={scorePlayback.breakdown}

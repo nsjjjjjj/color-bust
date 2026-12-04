@@ -253,6 +253,19 @@ export function PlayedCardsView({
                   ? "scored"
                   : "pending";
         const isSource = cardScoreState === "active";
+        // Find the most recent scoring event for this card within the last 2 steps so popups smoothly float & fade!
+        let trailingEvent: ScoreEvent | null = null;
+        if (!isSource && playbackPhase === "scoring") {
+          for (let lookback = 1; lookback <= 2; lookback += 1) {
+            const candidate = scoreEvents[scoreEventIndex - lookback];
+            if (candidate?.sourceCardId === card.id) {
+              trailingEvent = candidate;
+              break;
+            }
+          }
+        }
+        const activePopupEvent = isSource ? scoreEvent : trailingEvent;
+        const activePopupFeedback = isSource ? feedback : cardFeedback(trailingEvent);
         const hitKind = isSource ? feedback?.kind : undefined;
         const slot = layout.cards[index];
         if (!slot) return null;
@@ -281,15 +294,22 @@ export function PlayedCardsView({
               resolving={isSource}
               displayOnly
             />
-            {isSource && scoreEvent && feedback && (
+            {isSource && (
+              <span
+                className={`dm-card-hit-ring is-${feedback?.tone ?? "chips"}`}
+                key={`ring-${scoreEvent?.id ?? card.id}`}
+                aria-hidden="true"
+              />
+            )}
+            {activePopupEvent && activePopupFeedback && (
               <output
-                className={`deck-card-score-popup deck-card-score-popup-${feedback.kind} balatro-pop-${feedback.tone}`}
-                data-feedback-kind={feedback.kind}
-                data-balatro-tone={feedback.tone}
-                key={scoreEvent.id}
+                className={`deck-card-score-popup deck-card-score-popup-${activePopupFeedback.kind} balatro-pop-${activePopupFeedback.tone}${isSource ? " is-fresh" : " is-trailing"}`}
+                data-feedback-kind={activePopupFeedback.kind}
+                data-balatro-tone={activePopupFeedback.tone}
+                key={activePopupEvent.id}
               >
-                <b>{feedback.value}</b>
-                <small>{feedback.unit}</small>
+                <b>{activePopupFeedback.value}</b>
+                <small>{activePopupFeedback.unit}</small>
               </output>
             )}
           </div>
