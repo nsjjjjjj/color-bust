@@ -183,6 +183,10 @@ export interface ScoreBreakdown {
   readonly roundReward: number;
   readonly appliedJokers: readonly AppliedEffect[];
   readonly appliedCardEffects?: readonly AppliedEffect[];
+  /** Exact score reduced by the active Boss Blind debuff on this hand, if any. */
+  readonly bossScoreLost?: number;
+  /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "레드라인", "CMYK 코어"]). */
+  readonly comboRecipe?: readonly string[];
 }
 
 export interface JokerShopOffer {
@@ -298,6 +302,31 @@ export interface RoundReward {
   readonly nextPhase: "shop" | "won";
 }
 
+export interface BestHandRecord {
+  readonly handType: HandType;
+  readonly handName: string;
+  readonly total: number;
+  readonly recipe: readonly string[];
+  readonly ante: number;
+  readonly round: RoundType;
+}
+
+export interface MayhemMoment {
+  readonly id: string;
+  readonly cardId: string;
+  readonly cardName: string;
+  readonly author: string;
+  readonly calledColor: CardColor;
+  readonly scoreBefore: number;
+  readonly scoreAfter: number;
+  readonly scoreGain: number;
+  readonly clearedRound: boolean;
+  readonly wasBoss: boolean;
+  readonly ante: number;
+  readonly round: RoundType;
+  readonly handName: string;
+}
+
 export interface RunStats {
   readonly handsPlayed: number;
   readonly cardsDiscarded: number;
@@ -305,9 +334,15 @@ export interface RunStats {
   readonly highestHandScore: number;
   readonly totalScore: number;
   readonly unoUses: number;
+  readonly handTypeCounts?: Readonly<Partial<Record<HandType, number>>>;
+  readonly bestHand?: BestHandRecord | null;
+  readonly bossScoreLost?: number;
+  readonly roundBossScoreLost?: number;
+  readonly mayhemMoments?: readonly MayhemMoment[];
 }
 
 export type RunActionType =
+  | "choose-starter-mod"
   | "play-hand"
   | "discard"
   | "buy-joker"
@@ -353,6 +388,8 @@ export interface RunState {
   /** Economy effects earned during this round and paid on reward claim. */
   readonly roundIncome?: number;
   readonly jokers: readonly JokerInstance[];
+  /** Three orthogonal build-defining Starter MODs offered at the start of Stage 1. */
+  readonly starterModChoices?: readonly JokerId[];
   readonly communityUno: readonly CommunityUnoCard[];
   readonly communityUnoPool: readonly CommunityUnoCard[];
   readonly unoUsedThisAnte: boolean;

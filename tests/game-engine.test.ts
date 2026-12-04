@@ -333,3 +333,62 @@ test("enforces Balatro balance curve and Boss Blind debuff mechanics", async () 
   assert.equal(boss5?.repeatPenaltyFactor, 0.75);
 });
 
+test("drafts 3 orthogonal Starter MODs, ships 8 balanced MAYHEM cards, and records combo & post-mortem telemetry", async () => {
+  const {
+    chooseStarterMod,
+    STARTER_MOD_META,
+    bossDebuffForRun,
+  } = await import("../lib/game/index");
+
+  assert.ok(DEFAULT_COMMUNITY_UNO_CARDS.length >= 8);
+  for (const uno of DEFAULT_COMMUNITY_UNO_CARDS) {
+    const check = validateCommunityUnoCard(uno);
+    assert.equal(check.valid, true);
+    assert.equal(check.pointTotal, 0);
+  }
+
+  const fresh = createRun({
+    seed: "starter-draft-test",
+    starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0],
+  });
+  assert.equal(fresh.starterModChoices?.length, 3);
+  const archetypes = new Set(
+    fresh.starterModChoices!.map((id) => STARTER_MOD_META[id]?.archetype),
+  );
+  assert.equal(archetypes.size, 3);
+
+  const drafted = chooseStarterMod(fresh, fresh.starterModChoices![0]);
+  assert.equal(drafted.jokers.length, 1);
+  assert.equal(drafted.jokers[0].jokerId, fresh.starterModChoices![0]);
+  assert.equal(drafted.starterModChoices?.length, 0);
+  assert.throws(() => chooseStarterMod(drafted, fresh.starterModChoices![1]), /이미 완료/);
+
+  // Boss hand tracks exact bossScoreLost, comboRecipe, bestHand, handTypeCounts, and MayhemMoment
+  const boss1 = bossDebuffForRun(1, "boss", "starter-draft-test")!;
+  const mutedColor = boss1.mutedColor!;
+  const safeColor = mutedColor === "red" ? "blue" : "red";
+  const bossRun: RunState = {
+    ...drafted,
+    ante: 1,
+    round: "boss",
+    target: 50,
+    hand: [
+      { id: "bm-1", rank: 8, color: mutedColor, enhancement: "charged" },
+      { id: "bm-2", rank: 8, color: safeColor },
+    ],
+  };
+  const played = playHand(bossRun, ["bm-1", "bm-2"], {
+    unoCardId: DEFAULT_COMMUNITY_UNO_CARDS[0].id,
+    calledColor: safeColor,
+  });
+  assert.ok((played.breakdown.bossScoreLost ?? 0) > 0);
+  assert.ok((played.breakdown.comboRecipe?.length ?? 0) >= 2);
+  assert.equal(played.state.stats.handTypeCounts?.pair, 1);
+  assert.equal(played.state.stats.bestHand?.handType, "pair");
+  assert.ok((played.state.stats.bossScoreLost ?? 0) > 0);
+  assert.equal(played.state.stats.mayhemMoments?.length, 1);
+  assert.equal(played.state.stats.mayhemMoments?.[0].author, "DECK MAYHEM");
+  assert.equal(played.state.stats.mayhemMoments?.[0].wasBoss, true);
+});
+
+

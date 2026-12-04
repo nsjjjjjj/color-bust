@@ -5,6 +5,7 @@ export * from "./garage-config";
 
 export {
   createRun,
+  chooseStarterMod,
   playHand,
   previewHand,
   discardCards,

@@ -10,6 +10,7 @@ import {
   STARTING_HAND_SIZE,
   UNO_SLOT_LIMIT,
   bossDebuffForRun,
+  pickStarterModChoices,
   targetForRound,
 } from "./constants";
 import { drawCards, shuffledDeck } from "./deck";
@@ -31,7 +32,9 @@ import {
   type CreateRunOptions,
   type GameCard,
   type HandType,
+  type JokerId,
   type JokerInstance,
+  type MayhemMoment,
   type PlayHandOptions,
   type PlayHandResult,
   type PackChoice,
@@ -244,6 +247,7 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     coins: Math.max(0, Math.floor(options.startingCoins ?? 10)),
     roundIncome: 0,
     jokers: [],
+    starterModChoices: pickStarterModChoices(seed),
     communityUno,
     communityUnoPool: pool,
     unoUsedThisAnte: false,
@@ -259,9 +263,66 @@ export function createRun(options: CreateRunOptions = {}): RunState {
       highestHandScore: 0,
       totalScore: 0,
       unoUses: 0,
+      handTypeCounts: {},
+      bestHand: null,
+      bossScoreLost: 0,
+      roundBossScoreLost: 0,
+      mayhemMoments: [],
     },
     actionLog: [],
   };
+}
+
+/** Equips one of the 3 Stage-1 Starter MODs for free (or skips if jokerId is null). */
+export function chooseStarterMod(
+  state: RunState,
+  jokerId: JokerId | null,
+): RunState {
+  ensurePhase(state, "playing");
+  const choices = state.starterModChoices ?? [];
+  if (choices.length === 0) {
+    throw new GameRuleError(
+      "STARTER_DRAFT_CLOSED",
+      "스타터 MOD 선택이 이미 완료되었습니다.",
+    );
+  }
+  if (jokerId === null) {
+    return addAction(
+      { ...state, starterModChoices: [] },
+      "choose-starter-mod",
+      { skipped: true },
+    );
+  }
+  if (!choices.includes(jokerId)) {
+    throw new GameRuleError(
+      "STARTER_MOD_INVALID",
+      "선택할 수 없는 스타터 MOD입니다.",
+    );
+  }
+  if (state.jokers.length >= JOKER_SLOT_LIMIT) {
+    throw new GameRuleError(
+      "JOKER_SLOTS_FULL",
+      `MOD 슬롯(${JOKER_SLOT_LIMIT}개)이 가득 찼습니다.`,
+    );
+  }
+
+  const instance: JokerInstance = {
+    instanceId: `starter-mod-${state.actionLog.length + 1}`,
+    jokerId,
+    acquiredRound: state.roundNumber,
+    ...(jokerId === "combo-compiler" ? { counter: 0 } : {}),
+    ...(jokerId === "hot-swap" ? { selectedColor: "red" } : {}),
+  };
+
+  return addAction(
+    {
+      ...state,
+      jokers: [...state.jokers, instance],
+      starterModChoices: [],
+    },
+    "choose-starter-mod",
+    { jokerId },
+  );
 }
 
 export function playHand(
@@ -288,6 +349,54 @@ export function playHand(
     : null;
   const roundReward = pendingReward?.total ?? 0;
 
+  const prevCounts = state.stats.handTypeCounts ?? {};
+  const handType = calculated.breakdown.handType;
+  const handTypeCounts = {
+    ...prevCounts,
+    [handType]: (prevCounts[handType] ?? 0) + 1,
+  };
+  const previousBest = state.stats.bestHand ?? null;
+  const bestHand =
+    !previousBest || calculated.breakdown.total >= previousBest.total
+      ? {
+          handType,
+          handName: calculated.breakdown.handName,
+          total: calculated.breakdown.total,
+          recipe: calculated.breakdown.comboRecipe ?? [calculated.breakdown.handName],
+          ante: state.ante,
+          round: state.round,
+        }
+      : previousBest;
+  const lostThisHand = calculated.breakdown.bossScoreLost ?? 0;
+  const bossScoreLost = (state.stats.bossScoreLost ?? 0) + lostThisHand;
+  const roundBossScoreLost = (state.stats.roundBossScoreLost ?? 0) + lostThisHand;
+
+  const existingMoments = state.stats.mayhemMoments ?? [];
+  let mayhemMoments = existingMoments;
+  if (calculated.breakdown.uno) {
+    const unoCard = state.communityUno.find(
+      (candidate) => candidate.id === calculated.breakdown.uno!.cardId,
+    );
+    const moment: MayhemMoment = {
+      id: `mayhem-${state.actionLog.length + 1}-${calculated.breakdown.uno.cardId}`,
+      cardId: calculated.breakdown.uno.cardId,
+      cardName: calculated.breakdown.uno.cardName,
+      author: unoCard?.author ?? "DECK MAYHEM",
+      calledColor: calculated.breakdown.uno.calledColor,
+      scoreBefore: calculated.breakdown.uno.scoreBeforeUno,
+      scoreAfter: calculated.breakdown.uno.scoreAfterUno,
+      scoreGain:
+        calculated.breakdown.uno.scoreAfterUno -
+        calculated.breakdown.uno.scoreBeforeUno,
+      clearedRound: roundCleared,
+      wasBoss: state.round === "boss",
+      ante: state.ante,
+      round: state.round,
+      handName: calculated.breakdown.handName,
+    };
+    mayhemMoments = [...existingMoments, moment];
+  }
+
   let nextState: RunState = {
     ...state,
     ...replacement,
@@ -301,6 +410,7 @@ export function playHand(
     coins: state.coins,
     roundIncome: roundCleared ? 0 : roundIncome,
     jokers: calculated.updatedJokers,
+    starterModChoices: [],
     unoUsedThisAnte:
       state.unoUsedThisAnte || calculated.usedUnoCardId !== undefined,
     handHistory: [...state.handHistory, calculated.breakdown.handType],
@@ -318,6 +428,11 @@ export function playHand(
       totalScore: state.stats.totalScore + calculated.breakdown.total,
       unoUses:
         state.stats.unoUses + (calculated.usedUnoCardId !== undefined ? 1 : 0),
+      handTypeCounts,
+      bestHand,
+      bossScoreLost,
+      roundBossScoreLost,
+      mayhemMoments,
     },
   };
 
@@ -405,6 +520,7 @@ export function discardCards(
     {
       ...state,
       ...replacement,
+      starterModChoices: [],
       discardsLeft: state.discardsLeft - 1,
       stats: {
         ...state.stats,
@@ -979,6 +1095,10 @@ export function nextRound(state: RunState): RunState {
       shop: null,
       packOpening: null,
       pendingReward: null,
+      stats: {
+        ...state.stats,
+        roundBossScoreLost: 0,
+      },
     },
     "next-round",
     { ante, round, roundNumber },

@@ -183,6 +183,19 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     {isApplied ? "적용" : "—"}
                   </i>
                 </button>
+                {isCurrent && scoreEvent && (
+                  <span className="modifier-rail-fire-pop" aria-hidden="true">
+                    {scoreEvent.multiplierMode === "multiplicative" && scoreEvent.multiplier
+                      ? `×${scoreEvent.multiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`
+                      : scoreEvent.multiplierMode === "additive" && scoreEvent.multiplier
+                        ? `+${scoreEvent.multiplier} HYPE`
+                        : scoreEvent.value
+                          ? `+${scoreEvent.value} POWER`
+                          : scoreEvent.reward
+                            ? `+${scoreEvent.reward}¢`
+                            : "발동!"}
+                  </span>
+                )}
 
                 <div
                   className="modifier-rail-tooltip"

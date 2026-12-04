@@ -2,7 +2,12 @@
 
 import type { ReactNode } from "react";
 
-import { ROUND_ORDER, ROUND_REWARDS, bossDebuffForRun } from "../../lib/game/constants";
+import {
+  ROUND_ORDER,
+  ROUND_REWARDS,
+  bossDebuffForRun,
+  targetForRound,
+} from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
 
@@ -75,6 +80,9 @@ export function GameLeftRail({
   children,
 }: GameLeftRailProps) {
   const bossDebuff = bossDebuffForRun(run.ante, run.round, run.seed);
+  const stageBoss = bossDebuffForRun(run.ante, "boss", run.seed);
+  const stageBossTarget = targetForRound(run.ante, "boss");
+  const roundsUntilBoss = run.round === "small" ? 2 : run.round === "big" ? 1 : 0;
   const visibleRoundScore = displayRoundScore ?? run.score;
   const progress = run.target > 0 ? Math.min(100, (visibleRoundScore / run.target) * 100) : 0;
   const roundIndex = ROUND_ORDER.indexOf(run.round) + 1;
@@ -153,7 +161,7 @@ export function GameLeftRail({
             <span>현재 라운드 · {ROUND_LABELS[run.round]}</span>
             <h2 id="mobile-run-rail-title">{ROUND_NAMES[run.round]}</h2>
             <div className="mobile-run-rail-round-effect">
-              <b>{bossDebuff ? "보스 디버프" : "현재 라운드 규칙"}</b>
+              <b>{bossDebuff ? "보스 디버프 발동 중" : "현재 라운드 규칙"}</b>
               <strong>{bossDebuff ? bossDebuff.title : ROUND_DEBUFFS[run.round]}</strong>
               <p>{bossDebuff ? bossDebuff.description : ROUND_RULES[run.round]}</p>
             </div>
@@ -169,6 +177,16 @@ export function GameLeftRail({
             <strong>{ROUND_REWARDS[run.round]}¢ <small>+ 남은 핸드</small></strong>
           </div>
         </div>
+        {!bossDebuff && stageBoss && (
+          <div className="rail-boss-forecast" aria-label="이번 스테이지 보스 예고">
+            <div className="rail-boss-forecast__head">
+              <span>STAGE {run.ante} 보스 예고</span>
+              <em>{roundsUntilBoss === 1 ? "다음 라운드!" : `${roundsUntilBoss}R 뒤 · ✦${stageBossTarget.toLocaleString()}`}</em>
+            </div>
+            <strong>{stageBoss.title}</strong>
+            <small>{stageBoss.counterTip}</small>
+          </div>
+        )}
       </section>
 
       <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 점수" data-score-receiving={isTransferring || undefined}>
@@ -209,6 +227,12 @@ export function GameLeftRail({
           <span>{totalLabel}</span>
           <strong>{finalScoreRevealed ? visibleHandScore.toLocaleString() : "—"}</strong>
         </output>
+        {finalScoreRevealed && visibleBreakdown?.comboRecipe && visibleBreakdown.comboRecipe.length > 1 && (
+          <div className="rail-combo-recipe" aria-label="점수 핵심 조합">
+            <span>핵심 원인</span>
+            <b>{visibleBreakdown.comboRecipe.join(" × ")}</b>
+          </div>
+        )}
         <span className="dm-sr-only" role="status" aria-live="polite">{previewAnnouncement}</span>
         {scoreEvent && (
           <div className={`mobile-run-rail-score-event event-${scoreEvent.emphasis}`} key={scoreEvent.id} aria-live="assertive">

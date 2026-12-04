@@ -1758,6 +1758,598 @@
   .dm-reward__line output { font-size: 1.05rem; }
   .dm-reward__claim { align-items: flex-start; flex-direction: column; gap: 4px; }
   .dm-reward__claim strong { text-align: left; }
+  .dm-reward__mayhem-spotlight {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.dm-shop-upcoming__debuff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.dm-shop-upcoming__debuff-head em {
+  padding: 1px 6px;
+  border: 1px solid #d1814d;
+  background: rgba(14, 7, 7, 0.72);
+  color: #ffd773;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.dm-shop-upcoming__debuff.is-forecast {
+  border-color: #9e6a32;
+  background: rgba(48, 30, 12, 0.78);
+}
+.dm-shop-upcoming__debuff.is-forecast .dm-shop-upcoming__debuff-head span {
+  color: #ffcf7d;
+}
+.dm-shop-upcoming__debuff.is-imminent {
+  border-color: #d94f43;
+  background: rgba(68, 18, 17, 0.88);
+}
+.dm-shop-upcoming__tip {
+  margin: 5px 0 0;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 200, 166, 0.24);
+  color: #e9d4c4;
+  font-size: 11px;
+  line-height: 1.38;
+}
+
+.dm-reward__mayhem-spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 2px solid #a461ed;
+  background: linear-gradient(135deg, rgba(35, 16, 62, 0.92), rgba(14, 17, 30, 0.95));
+  box-shadow: 3px 3px 0 #020708;
+}
+.dm-reward__mayhem-copy {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.dm-reward__mayhem-copy span {
+  color: #d6a4ff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.dm-reward__mayhem-copy strong {
+  color: #fff;
+  font-size: 13px;
+}
+.dm-reward__mayhem-copy small {
+  color: #cabce0;
+  font-size: 11px;
+}
+.dm-reward__mayhem-thank {
+  padding: 8px 12px;
+  border: 2px solid #ff7cb2;
+  background: #511534;
+  color: #ffd6e8;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #020708;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.dm-reward__mayhem-thank:hover:not(:disabled) {
+  filter: brightness(1.16);
+  transform: translateY(-1px);
+}
+.dm-reward__mayhem-thank.is-sent {
+  border-color: #59be7e;
+  background: #143f29;
+  color: #9bffbe;
+  cursor: default;
+}
+
+/* ── Gothic-Balatro Arcade Shop Atmosphere & Zero-Scroll Desktop Layout ──── */
+
+.dm-shop-signboard {
+  display: grid;
+  gap: 0;
+  box-shadow: 0 5px 0 #020608;
+}
+.dm-shop-awning {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: 12px;
+  border: 2px solid #c59b49;
+  border-bottom: 0;
+  background: #3d1212;
+  overflow: hidden;
+}
+.dm-shop-awning i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #a62b26 0%, #681715 100%);
+  border-right: 1px solid rgba(255, 220, 152, 0.25);
+}
+.dm-shop-awning i:nth-child(even) {
+  background: linear-gradient(180deg, #e0c896 0%, #9b7d48 100%);
+}
+.dm-shop-signboard .dm-shop-marquee {
+  padding: 8px 10px 7px;
+  border: 3px solid #c59b49;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(212, 68, 52, 0.28), transparent 72%),
+    repeating-linear-gradient(90deg, rgba(255, 198, 128, 0.05) 0 10px, rgba(0, 0, 0, 0.22) 10px 20px),
+    linear-gradient(180deg, #3c1416 0%, #1d090b 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 234, 178, 0.22);
+}
+.dm-shop-marquee__top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.dm-shop-marquee__sub {
+  color: #f3d28e;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.dm-shop-open-pill {
+  padding: 1px 5px;
+  border: 1px solid #6bf09c;
+  background: #0d3a22;
+  color: #93ffb6;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 8px rgba(107, 240, 156, 0.45);
+}
+.dm-shop-signboard .dm-shop-marquee h1 {
+  margin: 2px 0 0;
+  font-size: 32px;
+  letter-spacing: 0.12em;
+  color: #fff2cb;
+  text-shadow: 3px 3px 0 #180709, 0 0 14px rgba(255, 198, 88, 0.52);
+}
+.dm-shop-signboard .dm-shop-marquee small {
+  margin-top: 2px;
+  color: #e4c7a0;
+  font-size: 10px;
+}
+.dm-shop-bulbs {
+  margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.dm-shop-bulbs i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid #6b4915;
+  background: #ffe285;
+  box-shadow: 0 0 6px rgba(255, 218, 102, 0.85);
+}
+.dm-shop-bulbs i:nth-child(even) {
+  background: #ffb957;
+  opacity: 0.78;
+}
+
+.dm-shop-lantern {
+  position: relative;
+  display: inline-block;
+  width: 11px;
+  height: 15px;
+  border: 2px solid #c99e4b;
+  background: radial-gradient(circle at 50% 50%, #fff4b8 0%, #f5a623 55%, #8f3b0d 100%);
+  box-shadow: 0 0 10px rgba(255, 190, 68, 0.72);
+  flex-shrink: 0;
+}
+.dm-shop-lantern::before {
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  right: 2px;
+  height: 2px;
+  background: #d8b467;
+  content: "";
+}
+.dm-shop-lantern.is-sm {
+  width: 10px;
+  height: 13px;
+}
+
+.dm-shop-floor {
+  position: relative;
+  border: 2px solid #59462c;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(196, 148, 66, 0.1), transparent 55%),
+    linear-gradient(180deg, rgba(13, 24, 24, 0.96) 0%, rgba(7, 16, 17, 0.98) 100%);
+  box-shadow: inset 0 0 0 1px rgba(236, 206, 144, 0.12), 5px 5px 0 #020708;
+}
+.dm-shop-shelf-awning {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    #8f2421 0 18px,
+    #bfa065 18px 36px
+  );
+  border-bottom: 1px solid #4a3519;
+  pointer-events: none;
+}
+.dm-shop-floor__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Gothic-Fantasy brass filigree framing on shop cards */
+.dm-shop-slot {
+  border: 2px solid #6b5636;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(214, 176, 104, 0.08), transparent 62%),
+    linear-gradient(180deg, #131c1e 0%, #091214 100%);
+  box-shadow: inset 0 0 0 1px rgba(242, 220, 170, 0.14), 3px 3px 0 #020708;
+}
+.dm-shop-slot::after {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid #d6b268;
+  border-right: 2px solid #d6b268;
+  content: "";
+  pointer-events: none;
+}
+.dm-shop-slot[data-rarity="uncommon"] { border-color: #4f9e71; }
+.dm-shop-slot[data-rarity="rare"] { border-color: #539ee0; }
+.dm-shop-slot[data-rarity="legendary"] { border-color: #c278f0; }
+
+/* Zero-Scroll Single-Screen Desktop & Laptop Shop (1280x720 and 1440x900+) */
+@media (min-width: 1025px) {
+  .dm-balatro-shop {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 8px 12px;
+    gap: 10px;
+    grid-template-columns: clamp(236px, 19vw, 272px) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .dm-balatro-sidebar {
+    position: static;
+    height: 100%;
+    min-height: 0;
+    padding: 9px;
+    gap: 7px;
+    display: flex;
+    flex-direction: column;
+    border-color: #6b5332;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(188, 72, 54, 0.12), transparent 40%),
+      linear-gradient(180deg, #0d181a 0%, #071012 100%);
+  }
+  .dm-shop-upcoming {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  .dm-shop-upcoming__head strong {
+    font-size: 16px;
+  }
+  .dm-shop-upcoming__target b {
+    font-size: 18px;
+  }
+  .dm-shop-upcoming__debuff {
+    padding: 6px 7px;
+    gap: 2px;
+  }
+  .dm-shop-upcoming__debuff b {
+    font-size: 12px;
+  }
+  .dm-shop-upcoming__debuff small {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+  .dm-shop-upcoming__tip {
+    margin-top: 3px;
+    padding-top: 3px;
+    font-size: 10px;
+    line-height: 1.28;
+  }
+  .dm-shop-wallet-card {
+    padding: 7px 9px;
+    gap: 2px;
+  }
+  .dm-shop-wallet-card strong {
+    font-size: 24px;
+  }
+  .dm-balatro-actions {
+    margin-top: auto;
+    gap: 6px;
+  }
+  .dm-balatro-actions button {
+    min-height: 38px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .dm-balatro-actions button.is-next {
+    min-height: 48px;
+    padding: 7px 11px;
+  }
+  .dm-balatro-actions button.is-next b {
+    font-size: 14px;
+  }
+
+  .dm-balatro-main {
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: 7px;
+  }
+
+  /* Compact top owned MOD + Mayhem bar */
+  .dm-balatro-tray {
+    gap: 8px;
+  }
+  .dm-balatro-tray__group {
+    padding: 6px 9px;
+    border-color: #5c492e;
+  }
+  .dm-balatro-tray__mayhem {
+    border-color: #774fb0;
+  }
+  .dm-balatro-tray__group > header {
+    margin-bottom: 5px;
+  }
+  .dm-balatro-tray__group > header span,
+  .dm-balatro-tray__group > header b {
+    font-size: 11px;
+  }
+  .dm-tray-mod {
+    padding: 5px 6px;
+    gap: 4px 6px;
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .dm-tray-mod__art {
+    width: 32px;
+    height: 32px;
+  }
+  .dm-tray-mod__art img {
+    width: 26px;
+    height: 26px;
+  }
+  .dm-tray-mod__sell {
+    min-height: 22px;
+    padding: 2px 5px;
+    font-size: 10px;
+  }
+  .dm-tray-slot-empty {
+    min-height: 58px;
+    font-size: 10px;
+  }
+  .dm-tray-mayhem {
+    padding: 4px 5px;
+    gap: 3px;
+  }
+  .dm-tray-mayhem img {
+    width: 26px;
+  }
+  .dm-tray-mayhem strong {
+    font-size: 10px;
+  }
+
+  .dm-garage-notice {
+    min-height: 0;
+    padding: 5px 10px;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Main Counter Shelf */
+  .dm-shop-floor {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 8px 10px 8px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .dm-shop-floor--main {
+    padding-top: 11px;
+  }
+  .dm-shop-floor > header {
+    min-height: 28px;
+    margin-bottom: 4px;
+  }
+  .dm-shop-floor > header span {
+    font-size: 10px;
+    color: #e6c478;
+  }
+  .dm-shop-floor > header h2 {
+    font-size: 16px;
+    margin: 0;
+  }
+  .dm-shop-floor > header p {
+    font-size: 11px;
+  }
+  .dm-shop-grid {
+    padding-top: 4px;
+    padding-bottom: 2px;
+    gap: 9px;
+    min-height: 0;
+    height: 100%;
+  }
+  .dm-shop-grid--main {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .dm-shop-slot {
+    min-height: 0;
+    height: 100%;
+    padding: 6px;
+    grid-template-rows: minmax(0, 1fr) 34px;
+    gap: 5px;
+  }
+  .dm-shop-slot__select {
+    padding: 16px 5px 4px;
+    gap: 4px;
+    grid-template-rows: minmax(52px, 1fr) auto;
+  }
+  .dm-shop-slot__rarity {
+    top: 3px;
+    font-size: 9px;
+  }
+  .dm-shop-slot__art {
+    width: auto;
+    height: 100%;
+    max-height: clamp(74px, 12.5vh, 112px);
+    aspect-ratio: 0.72;
+  }
+  .dm-shop-slot__copy > small {
+    font-size: 10px;
+  }
+  .dm-shop-slot__copy > strong {
+    font-size: 13px;
+    margin-top: 1px;
+  }
+  .dm-shop-slot__copy > span {
+    font-size: 11px;
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+  }
+  .dm-shop-slot > footer {
+    gap: 5px;
+  }
+  .dm-shop-slot > footer > span {
+    font-size: 13px;
+    color: #ffe072;
+  }
+  .dm-shop-slot__buy {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .dm-shop-slot:hover:not([data-sold]),
+  .dm-shop-slot[data-selected] {
+    transform: translateY(-4px) scale(1.015);
+  }
+
+  /* Bottom Counter Row (Deck Lab + Booster Packs): compact horizontal cards so ZERO scroll! */
+  .dm-shop-bottom-row {
+    min-height: 0;
+    height: 100%;
+    grid-template-columns: minmax(250px, 0.95fr) minmax(0, 2.05fr);
+    gap: 9px;
+  }
+  .dm-shop-slot.is-compact {
+    padding: 6px 8px;
+    grid-template-rows: minmax(0, 1fr) 32px;
+  }
+  .dm-shop-slot.is-compact .dm-shop-slot__select {
+    display: grid;
+    grid-template-columns: clamp(58px, 6.2vw, 80px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    justify-items: start;
+    gap: 3px 11px;
+    padding: 4px 6px;
+    text-align: left;
+  }
+  .dm-shop-slot.is-compact .dm-shop-slot__art {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 100%;
+    height: auto;
+    max-height: clamp(72px, 13vh, 108px);
+    aspect-ratio: 0.72;
+    align-self: center;
+    justify-self: center;
+  }
+  .dm-shop-slot.is-compact .dm-shop-slot__rarity {
+    grid-column: 2;
+    grid-row: 1;
+    position: static;
+    transform: none;
+    justify-self: start;
+    align-self: end;
+    font-size: 10px;
+  }
+  .dm-shop-slot.is-compact .dm-shop-slot__copy {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    justify-items: start;
+    text-align: left;
+  }
+  .dm-shop-slot.is-compact .dm-shop-slot__copy > strong {
+    font-size: 14px;
+  }
+  .dm-shop-slot.is-compact .dm-shop-slot__copy > span {
+    -webkit-line-clamp: 2;
+    font-size: 11px;
+  }
+}
+
+/* Extra-compact tune for 1280x720 short laptop screens */
+@media (min-width: 1025px) and (max-height: 760px) {
+  .dm-balatro-shop {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .dm-shop-awning { height: 9px; }
+  .dm-shop-signboard .dm-shop-marquee { padding: 5px 8px; }
+  .dm-shop-signboard .dm-shop-marquee h1 { font-size: 25px; }
+  .dm-shop-signboard .dm-shop-marquee small { display: none; }
+  .dm-shop-bulbs { margin-top: 4px; }
+  .dm-shop-upcoming__debuff small { display: none; }
+  .dm-shop-wallet-card strong { font-size: 21px; }
+  .dm-shop-wallet-card small { font-size: 10px; }
+  .dm-balatro-actions button { min-height: 33px; padding: 5px 9px; }
+  .dm-balatro-actions button.is-next { min-height: 42px; }
+  .dm-tray-slot-empty { min-height: 48px; }
+  .dm-shop-floor > header { min-height: 22px; margin-bottom: 2px; }
+  .dm-shop-floor > header h2 { font-size: 14px; }
+  .dm-shop-slot__art { max-height: 78px; }
+  .dm-shop-slot__pattern { transform: scale(0.84); }
+  .dm-shop-slot.is-compact .dm-shop-slot__art { max-height: 74px; }
+  .dm-shop-slot.is-compact .dm-shop-slot__copy > strong { font-size: 13px; }
+}
+
+@media (max-width: 1024px) {
+  .dm-balatro-shop {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .dm-shop-signboard {
+    grid-column: 1 / -1;
+  }
+  .dm-shop-signboard .dm-shop-marquee {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 11px;
+  }
+  .dm-shop-signboard .dm-shop-marquee h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+  .dm-shop-bulbs {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

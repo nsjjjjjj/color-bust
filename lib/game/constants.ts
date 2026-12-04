@@ -133,6 +133,7 @@ export interface BossDebuffInfo {
   readonly kind: BossDebuffKind;
   readonly title: string;
   readonly description: string;
+  readonly counterTip: string;
   readonly mutedColor?: CardColor;
   readonly repeatPenaltyFactor?: number;
   readonly discardDelta?: number;
@@ -167,6 +168,7 @@ export function bossDebuffForRun(
       kind: "suit-mute",
       title: `채널 차단 · ${BOSS_COLOR_NAMES[mutedColor]}`,
       description: `${BOSS_COLOR_NAMES[mutedColor]} 카드의 숫자 POWER와 강화 효과가 무력화됩니다. 패턴 구성은 유지됩니다.`,
+      counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 외 색상을 강화하거나 상점 덱 개조로 색상을 분산하세요.`,
       mutedColor,
     };
   }
@@ -175,6 +177,7 @@ export function bossDebuffForRun(
       kind: "repeat-tax",
       title: "패턴 중첩 제한",
       description: "이번 라운드에 이미 낸 패턴을 다시 내면 최종 점수가 35% 감소합니다.",
+      counterTip: "최소 2~3종류의 서로 다른 패턴을 번갈아 낼 수 있게 손패를 설계하세요.",
       repeatPenaltyFactor: 0.65,
     };
   }
@@ -183,6 +186,7 @@ export function bossDebuffForRun(
       kind: "discard-cut",
       title: "버리기 동결",
       description: "라운드 시작 시 버리기 횟수가 1회 감소합니다.",
+      counterTip: "버리기 의존도를 줄이고 페어·투페어처럼 안정적인 패턴 레벨을 올려두세요.",
       discardDelta: -1,
     };
   }
@@ -191,6 +195,7 @@ export function bossDebuffForRun(
       kind: "base-halve",
       title: "신호 감쇠",
       description: "모든 패턴의 기본 HYPE가 절반(올림)으로 줄어듭니다. MOD와 강화로 보완하세요.",
+      counterTip: "기본 배수가 절반이 되니 +HYPE MOD나 증폭/오버클럭 카드를 확보하세요.",
       halveBaseHype: true,
     };
   }
@@ -199,6 +204,7 @@ export function bossDebuffForRun(
     kind: "final-overclock",
     title: `MAYHEM 간섭 · ${BOSS_COLOR_NAMES[mutedColor]}`,
     description: `${BOSS_COLOR_NAMES[mutedColor]} 카드 무력화 + 같은 패턴 반복 시 점수 25% 감소.`,
+    counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 비중을 줄이고 매 핸드 다른 패턴과 메이헴 카드로 돌파하세요.`,
     mutedColor,
     repeatPenaltyFactor: 0.75,
   };
@@ -468,6 +474,84 @@ export const UNO_MODULE_CATALOG: Readonly<
   },
 };
 
+export interface StarterModMeta {
+  readonly archetype: "색상 집중" | "숫자 · 패턴" | "운영 · 변주";
+  readonly headline: string;
+  readonly goal: string;
+}
+
+const STARTER_ARCHETYPE_POOLS: readonly (readonly JokerId[])[] = [
+  ["redline", "blue-buffer", "yellow-ticket"],
+  ["green-loop", "zero-day", "odd-signal", "even-signal"],
+  ["version-control", "cache-hit", "spare-battery"],
+];
+
+export const STARTER_MOD_META: Readonly<Partial<Record<JokerId, StarterModMeta>>> = {
+  redline: {
+    archetype: "색상 집중",
+    headline: "빨강 카드 화력 집중",
+    goal: "빨강 카드 비중을 늘려 매 핸드 POWER를 폭발시키세요.",
+  },
+  "blue-buffer": {
+    archetype: "색상 집중",
+    headline: "파랑 2장 이상 안정 화력",
+    goal: "파랑 카드를 2장 이상 섞어 안정적으로 +45 POWER를 챙기세요.",
+  },
+  "yellow-ticket": {
+    archetype: "색상 집중",
+    headline: "노랑 첫 핸드 경제 빌드",
+    goal: "매 라운드 첫 핸드에 노랑 카드를 내 코인을 빠르게 불리세요.",
+  },
+  "green-loop": {
+    archetype: "숫자 · 패턴",
+    headline: "같은 숫자 집중 빌드",
+    goal: "페어·트리플·풀하우스 위주로 덱을 압축해 +40 POWER를 반복하세요.",
+  },
+  "zero-day": {
+    archetype: "숫자 · 패턴",
+    headline: "0 카드 HYPE 폭주",
+    goal: "0 카드를 복제·강화해 매 핸드 +5 HYPE 배수를 쌓으세요.",
+  },
+  "odd-signal": {
+    archetype: "숫자 · 패턴",
+    headline: "홀수 덱 개조 빌드",
+    goal: "짝수를 정리하고 홀수 숫자 중심으로 높은 POWER를 노리세요.",
+  },
+  "even-signal": {
+    archetype: "숫자 · 패턴",
+    headline: "짝수·0 연쇄 빌드",
+    goal: "0과 짝수 카드로 덱을 정렬해 안정적으로 점수를 끌어올리세요.",
+  },
+  "version-control": {
+    archetype: "운영 · 변주",
+    headline: "매번 다른 패턴 사용",
+    goal: "직전과 다른 족보를 번갈아 내며 +60 POWER 보너스를 챙기세요.",
+  },
+  "cache-hit": {
+    archetype: "운영 · 변주",
+    headline: "주력 패턴 반복 연타",
+    goal: "한 가지 주력 패턴을 레벨업하고 반복 사용해 +5 HYPE를 얻으세요.",
+  },
+  "spare-battery": {
+    archetype: "운영 · 변주",
+    headline: "버리기 보존 POWER",
+    goal: "버리기를 아끼며 최대 +90 POWER를 유지하는 묵직한 운영을 해보세요.",
+  },
+};
+
+/** Deterministically drafts 3 distinct build-defining Starter MODs (one per archetype). */
+export function pickStarterModChoices(seed: string): readonly JokerId[] {
+  let acc = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    acc ^= seed.charCodeAt(i);
+    acc = Math.imul(acc, 16777619) >>> 0;
+  }
+  return STARTER_ARCHETYPE_POOLS.map((pool, poolIndex) => {
+    acc = (Math.imul(acc ^ (poolIndex * 97 + 13), 1664525) + 1013904223) >>> 0;
+    return pool[acc % pool.length];
+  });
+}
+
 export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   {
     id: "community-first-signal",
@@ -500,6 +584,38 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
     version: 1,
     positiveModules: ["low-frequency", "number-echo"],
     negativeModules: ["signal-loss", "off-color-tax"],
+  },
+  {
+    id: "community-prism-surge",
+    name: "프리즘 서지",
+    author: "DECK MAYHEM",
+    version: 1,
+    positiveModules: ["spectrum-drive"],
+    negativeModules: ["single-channel"],
+  },
+  {
+    id: "community-final-spark",
+    name: "라스트 스파크",
+    author: "DECK MAYHEM",
+    version: 1,
+    positiveModules: ["last-signal"],
+    negativeModules: ["hard-cap"],
+  },
+  {
+    id: "community-echo-chamber",
+    name: "에코 챔버",
+    author: "DECK MAYHEM",
+    version: 1,
+    positiveModules: ["number-echo", "steady-mult"],
+    negativeModules: ["narrow-band", "signal-loss"],
+  },
+  {
+    id: "community-crimson-focus",
+    name: "집중 송신",
+    author: "DECK MAYHEM",
+    version: 1,
+    positiveModules: ["color-burst", "steady-mult"],
+    negativeModules: ["weak-start"],
   },
 ];
 

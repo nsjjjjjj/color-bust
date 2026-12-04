@@ -98,6 +98,43 @@ export function calculateHandScore(
     Math.floor(chipsBeforeUno * multiplierBeforeUno * effectiveXMultiplier),
   );
 
+  // Compute exact score lost due to the active Boss Blind debuff (if any).
+  let bossScoreLost = 0;
+  if (bossDebuff) {
+    const unmutedJokerResult = mutedColor
+      ? applyJokers({
+          jokers: state.jokers,
+          selectedCards,
+          scoringCards,
+          evaluatedHand: evaluated,
+          handHistory: state.handHistory,
+          handsLeftBeforePlay: state.handsLeft,
+          discardsLeft: state.discardsLeft,
+          mutedColor: undefined,
+        })
+      : jokerResult;
+    let unmutedCardChipBonus = 0;
+    let unmutedCardMultiplierBonus = 0;
+    for (const card of scoringCards) {
+      if (!card.enhancement) continue;
+      const enhancement = CARD_ENHANCEMENT_CONFIG[card.enhancement];
+      unmutedCardChipBonus += enhancement.power ?? 0;
+      unmutedCardMultiplierBonus += enhancement.hype ?? 0;
+    }
+    const unmitigatedChips =
+      baseChips +
+      unmutedJokerResult.numericChips +
+      unmutedCardChipBonus +
+      unmutedJokerResult.jokerChipBonus;
+    const unmitigatedMult =
+      rawBaseMultiplier + unmutedCardMultiplierBonus + unmutedJokerResult.multiplierBonus;
+    const unmitigatedScore = Math.max(
+      1,
+      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier),
+    );
+    bossScoreLost = Math.max(0, unmitigatedScore - scoreBeforeUno);
+  }
+
   let uno;
   let total = scoreBeforeUno;
   let usedUnoCardId: string | undefined;
@@ -136,6 +173,38 @@ export function calculateHandScore(
     );
   }
 
+  // Build concise combo recipe explaining WHY the score popped.
+  const colorLabelMap: Readonly<Record<CardColor, string>> = {
+    red: "빨강 카드",
+    blue: "파랑 카드",
+    green: "초록 카드",
+    yellow: "노랑 카드",
+  };
+  const colorCounts = new Map<CardColor, number>();
+  for (const card of scoringCards) {
+    colorCounts.set(card.color, (colorCounts.get(card.color) ?? 0) + 1);
+  }
+  const topColorEntry = [...colorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+  const recipe: string[] = [];
+  if (topColorEntry && topColorEntry[1] >= 2 && colorCounts.size <= 2) {
+    recipe.push(`${colorLabelMap[topColorEntry[0]]}(${handRule.name})`);
+  } else {
+    recipe.push(handRule.name);
+  }
+  if (appliedCardEffects.length > 0) {
+    recipe.push(`강화 카드 ×${appliedCardEffects.length}`);
+  }
+  const seenModNames = new Set<string>();
+  for (const effect of jokerResult.appliedEffects) {
+    if (seenModNames.has(effect.sourceName)) continue;
+    seenModNames.add(effect.sourceName);
+    recipe.push(effect.sourceName);
+    if (seenModNames.size >= 3) break;
+  }
+  if (uno) {
+    recipe.push(uno.cardName);
+  }
+
   return {
     breakdown: {
       handType: evaluated.type,
@@ -158,6 +227,8 @@ export function calculateHandScore(
       roundReward: 0,
       appliedJokers: jokerResult.appliedEffects,
       appliedCardEffects,
+      ...(bossScoreLost > 0 ? { bossScoreLost } : {}),
+      comboRecipe: recipe,
     },
     updatedJokers: jokerResult.updatedJokers,
     usedUnoCardId,

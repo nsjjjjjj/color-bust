@@ -313,6 +313,7 @@ function ShopSlot({
   sold,
   selected,
   purchasing,
+  compact = false,
   onSelect,
   onBuy,
 }: {
@@ -321,6 +322,7 @@ function ShopSlot({
   readonly sold: boolean;
   readonly selected: boolean;
   readonly purchasing: boolean;
+  readonly compact?: boolean;
   readonly onSelect: () => void;
   readonly onBuy: () => void;
 }) {
@@ -328,7 +330,7 @@ function ShopSlot({
   const disabled = Boolean(item.disabledReason) || sold;
   return (
     <article
-      className="dm-shop-slot"
+      className={`dm-shop-slot${compact ? " is-compact" : ""}`}
       data-kind={offer.kind}
       data-rarity={item.rarity}
       data-selected={selected || undefined}
@@ -671,7 +673,18 @@ function upcomingRoundInfo(run: RunState) {
   const nextAnte = run.round === "boss" ? run.ante + 1 : run.ante;
   const nextTarget = targetForRound(nextAnte, nextRound);
   const nextBoss = bossDebuffForRun(nextAnte, nextRound, run.seed);
-  return { nextAnte, nextRound, nextTarget, nextBoss };
+  const stageBoss = bossDebuffForRun(nextAnte, "boss", run.seed);
+  const stageBossTarget = targetForRound(nextAnte, "boss");
+  const roundsUntilBoss = nextRound === "boss" ? 0 : nextRound === "big" ? 1 : 2;
+  return {
+    nextAnte,
+    nextRound,
+    nextTarget,
+    nextBoss,
+    stageBoss,
+    stageBossTarget,
+    roundsUntilBoss,
+  };
 }
 
 export function GarageView({
@@ -747,10 +760,21 @@ export function GarageView({
       <div className="dm-garage__backdrop" aria-hidden="true"><i /><i /><i /></div>
 
       <aside className="dm-balatro-sidebar" aria-label="상점 상태 및 진행">
-        <div className="dm-shop-marquee">
-          <span>DECK MAYHEM</span>
-          <h1 id="dm-garage-title">SHOP</h1>
-          <small>카드를 모아 빌드를 강화하세요</small>
+        <div className="dm-shop-signboard">
+          <div className="dm-shop-awning" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
+          <div className="dm-shop-marquee">
+            <div className="dm-shop-marquee__top">
+              <span className="dm-shop-lantern" aria-hidden="true" />
+              <span className="dm-shop-marquee__sub">ARCADE EMPORIUM</span>
+              <em className="dm-shop-open-pill">OPEN</em>
+              <span className="dm-shop-lantern" aria-hidden="true" />
+            </div>
+            <h1 id="dm-garage-title">SHOP</h1>
+            <small>고딕 아케이드 상점 · 빌드 강화</small>
+            <div className="dm-shop-bulbs" aria-hidden="true">
+              <i /><i /><i /><i /><i /><i /><i /><i />
+            </div>
+          </div>
         </div>
 
         <section className={`dm-shop-upcoming${upcoming.nextBoss ? " is-boss" : ""}`} aria-label="다음 라운드 정보">
@@ -762,11 +786,23 @@ export function GarageView({
             <span>목표 점수</span>
             <b>✦ {upcoming.nextTarget.toLocaleString()}</b>
           </div>
-          {upcoming.nextBoss && (
-            <div className="dm-shop-upcoming__debuff">
-              <span>보스 디버프 예고</span>
-              <b>{upcoming.nextBoss.title}</b>
-              <small>{upcoming.nextBoss.description}</small>
+          {upcoming.stageBoss && (
+            <div className={`dm-shop-upcoming__debuff${upcoming.roundsUntilBoss === 0 ? " is-imminent" : " is-forecast"}`}>
+              <div className="dm-shop-upcoming__debuff-head">
+                <span>
+                  {upcoming.roundsUntilBoss === 0
+                    ? "다음 라운드 보스 디버프!"
+                    : `STAGE ${upcoming.nextAnte} 보스 예고`}
+                </span>
+                <em>
+                  {upcoming.roundsUntilBoss === 0
+                    ? "BOSS"
+                    : `✦${upcoming.stageBossTarget.toLocaleString()} · ${upcoming.roundsUntilBoss}R 뒤`}
+                </em>
+              </div>
+              <b>{upcoming.stageBoss.title}</b>
+              <small>{upcoming.stageBoss.description}</small>
+              <p className="dm-shop-upcoming__tip">대비: {upcoming.stageBoss.counterTip}</p>
             </div>
           )}
         </section>
@@ -859,9 +895,13 @@ export function GarageView({
           {notice || "카드를 클릭해 상세 정보를 보거나 바로 구매/열기 할 수 있습니다. 보유 MOD는 상단에서 즉시 판매 가능합니다."}
         </p>
 
-        <section className="dm-shop-floor" aria-label="메인 진열대">
+        <section className="dm-shop-floor dm-shop-floor--main" aria-label="메인 진열대">
+          <div className="dm-shop-shelf-awning" aria-hidden="true" />
           <header>
-            <div><span>MAIN HARDWARE</span><h2>오늘의 진열</h2></div>
+            <div className="dm-shop-floor__title">
+              <span className="dm-shop-lantern is-sm" aria-hidden="true" />
+              <div><span>MAIN COUNTER · 오늘의 진열</span><h2>진열대</h2></div>
+            </div>
             <p>{offers.length - soldIds.size} AVAILABLE · {soldIds.size} SOLD</p>
           </header>
           <div className="dm-shop-grid dm-shop-grid--main">
@@ -893,6 +933,7 @@ export function GarageView({
                   sold={soldIds.has(offer.id)}
                   selected={visibleSelectedOfferId === offer.id}
                   purchasing={purchasingId === offer.id}
+                  compact
                   key={offer.id}
                   onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
                   onBuy={() => purchase(offer)}
@@ -914,6 +955,7 @@ export function GarageView({
                   sold={soldIds.has(offer.id)}
                   selected={visibleSelectedOfferId === offer.id}
                   purchasing={purchasingId === offer.id}
+                  compact
                   key={offer.id}
                   onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
                   onBuy={() => purchase(offer)}

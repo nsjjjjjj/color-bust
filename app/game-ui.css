@@ -4695,3 +4695,741 @@
   }
 }
 
+/* ── Wave 3: Balatro 5-Pillar Upgrades (Starter Draft, Boss Forecast, Combo Explosion, MAYHEM Spotlight, Post-Mortem) ── */
+
+/* 1. Stage Boss Forecast inside Left Rail */
+.rail-boss-forecast {
+  margin-top: 6px;
+  padding: 7px 8px;
+  border: 2px solid #944038;
+  background: linear-gradient(180deg, rgba(64, 20, 18, 0.92), rgba(30, 11, 12, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(255, 166, 138, 0.14);
+  display: grid;
+  gap: 3px;
+}
+.rail-boss-forecast__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.rail-boss-forecast__head span {
+  color: #ff9c8a;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.rail-boss-forecast__head em {
+  padding: 1px 5px;
+  border: 1px solid #d1744e;
+  background: rgba(15, 7, 8, 0.72);
+  color: #ffd57a;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.rail-boss-forecast strong {
+  color: #ffe3d8;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.rail-boss-forecast small {
+  color: #d6b6ae;
+  font-size: 10px;
+  line-height: 1.32;
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
+  .rail-boss-forecast {
+    margin-top: 3px;
+    padding: 4px 5px;
+    border-width: 1px;
+    gap: 1px;
+  }
+  .rail-boss-forecast__head span,
+  .rail-boss-forecast__head em {
+    font-size: 9px;
+  }
+  .rail-boss-forecast strong {
+    font-size: 10px;
+  }
+  .rail-boss-forecast small {
+    display: none;
+  }
+}
+
+/* 2. Starter Build Draft Modal (Stage 1 Round 1) */
+.dm-starter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 2.5vw, 24px);
+  background: rgba(4, 10, 12, 0.84);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+}
+.dm-starter-panel {
+  width: min(980px, 100%);
+  padding: clamp(14px, 2.4vw, 24px);
+  border: 3px solid #488087;
+  background: linear-gradient(180deg, #0b1c20 0%, #071316 100%);
+  box-shadow: 8px 8px 0 #020708, 0 0 36px rgba(67, 216, 229, 0.14);
+  display: grid;
+  gap: 16px;
+}
+.dm-starter-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.95fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.dm-starter-kicker {
+  display: inline-block;
+  color: #56e3f0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.dm-starter-header__copy h2 {
+  margin: 4px 0 6px;
+  color: #f4fbf9;
+  font-size: clamp(20px, 2.4vw, 28px);
+}
+.dm-starter-header__copy p {
+  margin: 0;
+  color: #bdd4d1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.dm-starter-boss-forecast {
+  padding: 10px 12px;
+  border: 2px solid #c94e43;
+  background: linear-gradient(180deg, rgba(72, 20, 18, 0.92), rgba(34, 11, 12, 0.96));
+  display: grid;
+  gap: 4px;
+  align-content: center;
+}
+.dm-starter-boss-forecast__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dm-starter-boss-forecast__head span {
+  color: #ff9c8a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.dm-starter-boss-forecast__head b {
+  color: #ffd95e;
+  font-size: 13px;
+}
+.dm-starter-boss-forecast strong {
+  color: #fff0ea;
+  font-size: 14px;
+}
+.dm-starter-boss-forecast small {
+  color: #e4c1b8;
+  font-size: 11px;
+  line-height: 1.38;
+}
+
+.dm-starter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.dm-starter-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid #3c676e;
+  background: linear-gradient(180deg, #102429 0%, #09171a 100%);
+  box-shadow: 5px 5px 0 #020708;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1.15), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.dm-starter-card:hover {
+  transform: translateY(-6px);
+  border-color: #ffd76a;
+  box-shadow: 5px 11px 0 #020708, 0 0 22px rgba(255, 215, 106, 0.22);
+}
+.dm-starter-card[data-rarity="uncommon"] {
+  border-color: #49b879;
+}
+.dm-starter-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dm-starter-card__tag {
+  padding: 3px 7px;
+  border: 1px solid #4cc8d6;
+  background: rgba(16, 56, 64, 0.8);
+  color: #8bf0fa;
+  font-size: 11px;
+  font-weight: 800;
+}
+.dm-starter-card__free {
+  padding: 3px 7px;
+  border: 1px solid #59be7e;
+  background: #143f29;
+  color: #96ffb8;
+  font-size: 11px;
+  font-weight: 900;
+}
+.dm-starter-card__art {
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(110, 175, 184, 0.35);
+  background: radial-gradient(circle at 50% 45%, rgba(77, 224, 238, 0.16), rgba(6, 15, 18, 0.96) 72%);
+}
+.dm-starter-card__art img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.dm-starter-card__body {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.dm-starter-card__body h3 {
+  margin: 0;
+  color: #f7fcfb;
+  font-size: 17px;
+}
+.dm-starter-card__body > b {
+  color: #ffd966;
+  font-size: 12px;
+}
+.dm-starter-card__desc {
+  margin: 0;
+  color: #d7e7e4;
+  font-size: 12px;
+  line-height: 1.42;
+}
+.dm-starter-card__goal {
+  margin-top: 4px;
+  padding: 7px 8px;
+  border-left: 3px solid #4cd5e3;
+  background: rgba(7, 22, 26, 0.85);
+  display: grid;
+  gap: 2px;
+}
+.dm-starter-card__goal span {
+  color: #7eeaf5;
+  font-size: 10px;
+  font-weight: 800;
+}
+.dm-starter-card__goal small {
+  color: #c2d9d6;
+  font-size: 11px;
+  line-height: 1.38;
+}
+.dm-starter-card__pick {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 2px solid #59be7e;
+  background: linear-gradient(180deg, #1f603f 0%, #134029 100%);
+  color: #eefcf3;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #020708;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.dm-starter-card__pick:hover {
+  filter: brightness(1.16);
+  transform: translateY(-2px);
+}
+.dm-starter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #2c4a50;
+}
+.dm-starter-footer span {
+  color: #9cb6b2;
+  font-size: 12px;
+}
+.dm-starter-skip {
+  padding: 7px 12px;
+  border: 1px solid #4b6c71;
+  background: #0d1f23;
+  color: #c7dad7;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dm-starter-skip:hover {
+  border-color: #82aeb4;
+  color: #fff;
+}
+
+/* 3. Sequential MOD Firing Pop-Badge, Multiplier Spike & Fast-Skip */
+.modifier-rail-slot {
+  position: relative;
+}
+.modifier-rail-slot-current {
+  z-index: 12;
+  transform: translateY(-5px) scale(1.06);
+  border-color: #ffd75e !important;
+  box-shadow: 0 0 18px rgba(255, 215, 94, 0.55), 3px 6px 0 #020708 !important;
+  transition: transform 0.16s cubic-bezier(0.2, 0.92, 0.28, 1.25), box-shadow 0.16s ease;
+}
+.modifier-rail-fire-pop {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  z-index: 25;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border: 2px solid #fff0a8;
+  background: linear-gradient(180deg, #ffbe3b 0%, #e07b16 100%);
+  color: #1c0f00;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 2px 3px 0 #020708;
+  pointer-events: none;
+  animation: dm-mod-pop 260ms cubic-bezier(0.2, 0.92, 0.3, 1.28) both;
+}
+@keyframes dm-mod-pop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.72); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.deck-skip-playback {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 2px solid #59a8b5;
+  background: rgba(8, 22, 26, 0.94);
+  color: #d9f6fa;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 #020708;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.deck-skip-playback kbd {
+  padding: 1px 5px;
+  border: 1px solid #76c5d1;
+  background: #102f36;
+  color: #95f2fc;
+  font-size: 10px;
+}
+.deck-skip-playback:hover {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+
+.deck-resolve-zone.is-multiplier-spike {
+  box-shadow: inset 0 0 38px rgba(255, 196, 61, 0.22);
+}
+.deck-score-event.is-spike {
+  border-color: #ffd859 !important;
+  box-shadow: 0 0 24px rgba(255, 200, 64, 0.45), 4px 4px 0 #020708 !important;
+  animation: dm-spike-impact 240ms cubic-bezier(0.18, 0.95, 0.25, 1.3) both;
+}
+@keyframes dm-spike-impact {
+  0% { transform: scale(0.86); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.deck-combo-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 2px solid #f4c64b;
+  background: rgba(14, 24, 27, 0.95);
+  box-shadow: 3px 3px 0 #020708;
+  font-size: 12px;
+  animation: dm-mod-pop 220ms ease-out both;
+}
+.deck-combo-summary span {
+  padding: 2px 6px;
+  background: #40300a;
+  color: #ffd966;
+  font-size: 10px;
+  font-weight: 800;
+}
+.deck-combo-summary strong {
+  color: #f4fbf9;
+  font-size: 12px;
+}
+.deck-combo-summary em {
+  color: #82ffa8;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.rail-combo-recipe {
+  margin-top: 5px;
+  padding: 5px 7px;
+  border-left: 3px solid #f4c64b;
+  background: rgba(10, 22, 24, 0.85);
+  display: grid;
+  gap: 2px;
+}
+.rail-combo-recipe span {
+  color: #ffd86b;
+  font-size: 10px;
+  font-weight: 800;
+}
+.rail-combo-recipe b {
+  color: #e4f3f0;
+  font-size: 11px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+/* 4. Community MAYHEM Post-Trigger Spotlight (in-table) */
+.deck-mayhem-spotlight {
+  width: min(560px, 100%);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2px solid #b46cff;
+  background: linear-gradient(135deg, rgba(35, 16, 62, 0.95), rgba(14, 15, 29, 0.96));
+  box-shadow: 5px 5px 0 #020708, 0 0 24px rgba(180, 108, 255, 0.28);
+}
+.deck-mayhem-spotlight__art {
+  width: 44px;
+  aspect-ratio: 0.69;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 1px solid #d7a6ff;
+}
+.deck-mayhem-spotlight__copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+.deck-mayhem-spotlight__copy span {
+  color: #d6a4ff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.deck-mayhem-spotlight__copy strong {
+  color: #fff;
+  font-size: 13px;
+}
+.deck-mayhem-spotlight__copy small {
+  color: #cbbfe0;
+  font-size: 11px;
+}
+.deck-mayhem-spotlight__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.deck-mayhem-spotlight__thank {
+  padding: 7px 10px;
+  border: 2px solid #ff79b0;
+  background: #4e1532;
+  color: #ffd2e6;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.deck-mayhem-spotlight__thank.is-sent {
+  border-color: #59be7e;
+  background: #143f29;
+  color: #9bffbe;
+  cursor: default;
+}
+.deck-mayhem-spotlight__close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #6b5494;
+  background: rgba(15, 10, 26, 0.85);
+  color: #d7c9f0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* 5. Post-Mortem ResultView (Game Over & Victory Recap) */
+.result-card--postmortem {
+  width: min(760px, 100%) !important;
+  text-align: left !important;
+  display: grid;
+  gap: 16px;
+}
+.result-top {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.result-card--postmortem .result-symbol {
+  margin: 0 !important;
+  width: 60px !important;
+  height: 60px !important;
+  min-width: 60px;
+  font-size: 28px !important;
+}
+.result-top h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.result-top p {
+  margin: 0;
+  color: #c2d4d2;
+  font-size: 13px;
+}
+.result-shortfall-bar {
+  padding: 10px 12px;
+  border: 2px solid #8a3a35;
+  background: rgba(45, 14, 15, 0.72);
+  display: grid;
+  gap: 7px;
+}
+.result-shortfall-bar__track {
+  height: 14px;
+  border: 2px solid #3c5459;
+  background: #071214;
+  overflow: hidden;
+}
+.result-shortfall-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff7b54 0%, #ffd452 100%);
+}
+.result-shortfall-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.result-shortfall-bar__meta span {
+  color: #cfe0dd;
+}
+.result-shortfall-bar__meta strong {
+  color: #ff9c8a;
+}
+.result-postmortem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.result-metric {
+  padding: 11px 12px;
+  border: 2px solid #2e4e54;
+  background: rgba(9, 22, 25, 0.9);
+  display: grid;
+  gap: 4px;
+}
+.result-metric.is-highlight {
+  border-color: #d6a93a;
+  background: rgba(34, 26, 9, 0.72);
+}
+.result-metric.is-danger {
+  border-color: #c74b42;
+  background: rgba(48, 16, 16, 0.75);
+}
+.result-metric span {
+  color: #9dc0bc;
+  font-size: 11px;
+  font-weight: 800;
+}
+.result-metric b {
+  color: #f4fbf9;
+  font-size: 18px;
+}
+.result-metric.is-highlight b {
+  color: #ffe066;
+}
+.result-metric.is-danger b {
+  color: #ff9688;
+}
+.result-metric small {
+  color: #c2d4d1;
+  font-size: 11px;
+  line-height: 1.38;
+  word-break: keep-all;
+}
+.result-mayhem-recap {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 2px solid #9e5ce6;
+  background: rgba(29, 14, 52, 0.9);
+}
+.result-mayhem-recap img {
+  width: 44px;
+  aspect-ratio: 0.69;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.result-mayhem-recap__copy {
+  display: grid;
+  gap: 3px;
+}
+.result-mayhem-recap__copy span {
+  color: #d7a6ff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.result-mayhem-recap__copy strong {
+  color: #fff;
+  font-size: 13px;
+}
+.result-mayhem-recap__copy small {
+  color: #c7b8df;
+  font-size: 11px;
+}
+.result-tips {
+  padding: 12px 14px;
+  border: 2px solid #3c7c85;
+  background: rgba(9, 28, 33, 0.92);
+  display: grid;
+  gap: 8px;
+}
+.result-tips h2 {
+  margin: 0;
+  color: #7eeaf5;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.result-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.result-tips li {
+  color: #e0f0ee;
+  font-size: 12px;
+  line-height: 1.48;
+  word-break: keep-all;
+}
+
+@media (max-width: 760px) {
+  .dm-starter-overlay {
+    place-items: start center;
+    padding: 8px;
+  }
+  .dm-starter-header {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .dm-starter-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .dm-starter-card__art {
+    height: 68px;
+  }
+  .dm-starter-card__art img {
+    width: 52px;
+    height: 52px;
+  }
+  .dm-starter-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .deck-mayhem-spotlight {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .deck-mayhem-spotlight__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .result-top {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .result-card--postmortem .result-symbol {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px;
+    font-size: 22px !important;
+  }
+  .result-postmortem-grid {
+    grid-template-columns: 1fr;
+  }
+  .result-mayhem-recap {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .result-mayhem-recap > button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .dm-starter-panel {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .dm-starter-header {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .dm-starter-header__copy h2 {
+    font-size: 16px;
+    margin: 2px 0;
+  }
+  .dm-starter-header__copy p,
+  .dm-starter-card__goal {
+    display: none;
+  }
+  .dm-starter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dm-starter-card {
+    padding: 8px;
+    gap: 6px;
+  }
+  .dm-starter-card__art {
+    height: 46px;
+  }
+  .dm-starter-card__art img {
+    width: 38px;
+    height: 38px;
+  }
+  .dm-starter-card__body h3 {
+    font-size: 13px;
+  }
+  .dm-starter-card__desc {
+    font-size: 10px;
+  }
+  .dm-starter-card__pick {
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .dm-starter-footer span {
+    display: none;
+  }
+}
+
+
