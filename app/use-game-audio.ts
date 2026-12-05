@@ -59,11 +59,11 @@ export const SCORE_EFFECT_MAX_DURATION_MS = 220;
 export const SCORE_EFFECT_FADE_DURATION_MS = 36;
 
 export const AUDIO_TRACKS = {
-  menu: { src: "/audio/bgm-menu.m4a", gain: 0.82 },
-  run: { src: "/audio/bgm-run.m4a", gain: 0.74 },
-  shop: { src: "/audio/bgm-shop.mp3", gain: 0.76 },
-  boss: { src: "/audio/bgm-boss.mp3", gain: 0.86 },
-  "final-boss": { src: "/audio/bgm-final-boss.mp3", gain: 0.92 },
+  menu: { src: "/audio/bgm-menu.m4a", gain: 0.9 },
+  run: { src: "/audio/bgm-run.m4a", gain: 0.86 },
+  shop: { src: "/audio/bgm-shop.mp3", gain: 0.88 },
+  boss: { src: "/audio/bgm-boss.mp3", gain: 0.92 },
+  "final-boss": { src: "/audio/bgm-final-boss.mp3", gain: 0.96 },
   silent: null,
 } as const satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
@@ -292,8 +292,33 @@ export class BgmManager {
   private current: ManagedBgmTrack | null = null;
   private outgoing: ManagedBgmTrack | null = null;
   private enabled = false;
-  private masterVolume = 0.35;
+  private masterVolume = 0.48;
   private readonly fadeFrames = new Map<HTMLAudioElement, number>();
+  private readonly listeners = new Set<() => void>();
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  private attemptPlay(track: ManagedBgmTrack, targetVolume: number, fadeMs: number): void {
+    track.audio.play().then(() => {
+      if (this.current !== track || !this.enabled) return;
+      if (fadeMs > 0) this.fade(track.audio, targetVolume, fadeMs);
+      else track.audio.volume = targetVolume;
+      this.notify();
+    }).catch(() => {
+      this.cancelFade(track.audio);
+      track.audio.volume = 0;
+      this.notify();
+    });
+  }
 
   setScene(scene: AudioScene): void {
     const definition: AudioAsset | null = AUDIO_TRACKS[scene];
@@ -313,6 +338,7 @@ export class BgmManager {
 
     if (!this.enabled) {
       if (previous) this.stopTrack(previous);
+      this.notify();
       return;
     }
 
@@ -327,8 +353,9 @@ export class BgmManager {
     if (this.current) {
       const next = this.current;
       next.audio.volume = 0;
-      next.audio.play().catch(() => undefined);
-      this.fade(next.audio, this.trackVolume(next), BGM_CROSSFADE_MS);
+      this.attemptPlay(next, this.trackVolume(next), BGM_CROSSFADE_MS);
+    } else {
+      this.notify();
     }
   }
 
@@ -347,21 +374,29 @@ export class BgmManager {
         this.current.audio.volume = 0;
         this.current.audio.pause();
       }
+      this.notify();
       return;
     }
 
-    if (!this.current) return;
+    if (!this.current) {
+      this.notify();
+      return;
+    }
     const target = this.trackVolume(this.current);
     if (!wasEnabled) {
       this.current.audio.volume = 0;
-      this.current.audio.play().catch(() => undefined);
-      this.fade(this.current.audio, target, 350);
+      this.attemptPlay(this.current, target, 350);
       return;
     }
 
     this.cancelFade(this.current.audio);
-    this.current.audio.volume = target;
-    if (this.current.audio.paused) this.current.audio.play().catch(() => undefined);
+    if (this.current.audio.paused) {
+      this.current.audio.volume = 0;
+      this.attemptPlay(this.current, target, 300);
+    } else {
+      this.current.audio.volume = target;
+      this.notify();
+    }
   }
 
   needsResume(): boolean {
@@ -371,10 +406,20 @@ export class BgmManager {
   resume(): Promise<boolean> {
     const track = this.current;
     if (!this.enabled || !track) return Promise.resolve(true);
+    const target = this.trackVolume(track);
+    if (track.audio.volume <= 0.01) {
+      track.audio.volume = Math.min(target, 0.08);
+    }
     return track.audio.play().then(() => {
-      if (track.audio.volume === 0) this.fade(track.audio, this.trackVolume(track), 350);
+      if (this.current === track && this.enabled) {
+        this.fade(track.audio, target, 300);
+      }
+      this.notify();
       return true;
-    }).catch(() => false);
+    }).catch(() => {
+      this.notify();
+      return false;
+    });
   }
 
   private createTrack(definition: AudioAsset): ManagedBgmTrack {
@@ -388,8 +433,18 @@ export class BgmManager {
   private syncCurrentTrack(): void {
     const track = this.current;
     if (!track) return;
-    track.audio.volume = this.enabled ? this.trackVolume(track) : 0;
-    if (this.enabled && track.audio.paused) track.audio.play().catch(() => undefined);
+    if (!this.enabled) {
+      track.audio.volume = 0;
+      this.notify();
+      return;
+    }
+    const target = this.trackVolume(track);
+    if (track.audio.paused) {
+      this.attemptPlay(track, target, 300);
+    } else {
+      track.audio.volume = target;
+      this.notify();
+    }
   }
 
   private trackVolume(track: ManagedBgmTrack): number {
@@ -438,9 +493,10 @@ function getBgmManager(): BgmManager | null {
 export function useGameAudio(scene: AudioScene) {
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [effectsEnabled, setEffectsEnabled] = useState(true);
-  const [musicVolume, setMusicVolume] = useState(0.35);
+  const [musicVolume, setMusicVolume] = useState(0.48);
   const [effectsVolume, setEffectsVolume] = useState(0.65);
   const [settingsHydrated, setSettingsHydrated] = useState(false);
+  const [musicBlocked, setMusicBlocked] = useState(false);
   const activeEffectsRef = useRef(new Map<SoundEffect, Set<HTMLAudioElement>>());
   const preloadedEffectsRef = useRef<HTMLAudioElement[]>([]);
   const effectGainsRef = useRef(new WeakMap<HTMLAudioElement, number>());
@@ -474,11 +530,19 @@ export function useGameAudio(scene: AudioScene) {
   }, []);
 
   useEffect(() => {
+    const manager = getBgmManager();
+    if (!manager) return;
+    const sync = () => setMusicBlocked(manager.needsResume());
+    sync();
+    return manager.subscribe(sync);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     Promise.all([
       getLocalSetting("musicEnabled", true),
       getLocalSetting("effectsEnabled", true),
-      getLocalSetting("musicVolume", 0.35),
+      getLocalSetting("musicVolume", 0.48),
       getLocalSetting("effectsVolume", 0.65),
     ]).then(([music, effects, musicLevel, effectsLevel]) => {
       if (cancelled) return;
@@ -490,7 +554,7 @@ export function useGameAudio(scene: AudioScene) {
         setEffectsEnabled(typeof effects === "boolean" ? effects : true);
       }
       if (!changed.has("musicVolume")) {
-        setMusicVolume(Number.isFinite(musicLevel) ? clampVolume(musicLevel) : 0.35);
+        setMusicVolume(Number.isFinite(musicLevel) ? clampVolume(musicLevel) : 0.48);
       }
       if (!changed.has("effectsVolume")) {
         setEffectsVolume(Number.isFinite(effectsLevel) ? clampVolume(effectsLevel) : 0.65);
@@ -575,8 +639,9 @@ export function useGameAudio(scene: AudioScene) {
       if (!listening) return;
       listening = false;
       window.removeEventListener("pointerdown", resumeMusic, true);
+      window.removeEventListener("click", resumeMusic, true);
       window.removeEventListener("keydown", resumeMusic, true);
-      window.removeEventListener("touchstart", resumeMusic, true);
+      window.removeEventListener("touchend", resumeMusic, true);
     };
     const resumeMusic = () => {
       const manager = getBgmManager();
@@ -585,22 +650,28 @@ export function useGameAudio(scene: AudioScene) {
         return;
       }
       manager.resume().then((started) => {
-        if (started) removeResumeListeners();
+        if (started && !manager.needsResume()) removeResumeListeners();
       });
     };
 
     window.addEventListener("pointerdown", resumeMusic, true);
+    window.addEventListener("click", resumeMusic, true);
     window.addEventListener("keydown", resumeMusic, true);
-    window.addEventListener("touchstart", resumeMusic, { capture: true, passive: true });
+    window.addEventListener("touchend", resumeMusic, { capture: true, passive: true });
     return removeResumeListeners;
-  }, [musicEnabled, scene, settingsHydrated]);
+  }, [musicBlocked, musicEnabled, scene, settingsHydrated]);
 
   const toggleMusic = useCallback(() => {
+    const manager = getBgmManager();
+    if (musicEnabled && manager?.needsResume()) {
+      manager.resume().catch(() => undefined);
+      return;
+    }
     const next = !musicEnabled;
     markChangedBeforeHydration("musicEnabled");
     setMusicEnabled(next);
     // Keep the play request in the click stack for Safari's autoplay policy.
-    getBgmManager()?.configure(next, musicVolume);
+    manager?.configure(next, musicVolume);
   }, [markChangedBeforeHydration, musicEnabled, musicVolume]);
 
   const toggleEffects = useCallback(() => {
@@ -737,6 +808,7 @@ export function useGameAudio(scene: AudioScene) {
 
   return {
     musicEnabled,
+    musicBlocked,
     effectsEnabled,
     musicVolume,
     effectsVolume,

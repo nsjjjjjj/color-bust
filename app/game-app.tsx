@@ -933,7 +933,15 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         </nav>
         <div className="top-actions">
           <span className={`online-pill${online ? "" : " offline"}`}><i />{online ? "온라인" : "오프라인"}</span>
-          <button type="button" className="icon-button" aria-label={audio.musicEnabled ? "음악 끄기" : "음악 켜기"} onClick={audio.toggleMusic}>{audio.musicEnabled ? "♪" : "♩"}</button>
+          <button
+            type="button"
+            className={`icon-button${audio.musicBlocked ? " is-music-waiting" : ""}`}
+            aria-label={audio.musicBlocked ? "배경 음악 재생" : audio.musicEnabled ? "음악 끄기" : "음악 켜기"}
+            title={audio.musicBlocked ? "클릭하여 배경 음악 시작" : audio.musicEnabled ? "배경 음악 끄기" : "배경 음악 켜기"}
+            onClick={audio.toggleMusic}
+          >
+            {audio.musicEnabled ? "♪" : "♩"}
+          </button>
           <button type="button" className="icon-button" aria-label="키보드 단축키" onClick={() => setUtilityModal("shortcuts")}>?</button>
           <button type="button" className="icon-button profile-button" onClick={() => setSettingsOpen(true)}><i>{initialUser?.displayName.slice(0, 1) ?? "게"}</i><span>{initialUser?.displayName ?? "게스트"}</span></button>
         </div>
@@ -1229,6 +1237,35 @@ function GameTable({
     : scoreTier === "mega"
       ? "★ MEGA BURST! ★"
       : "✦ BIG SCORE! ✦";
+  const hitIntensity: "none" | "light" | "medium" | "heavy" = (() => {
+    if (!scorePlayback || scorePlayback.phase === "moving" || scorePlayback.phase === "discarding") {
+      return "none";
+    }
+    if (
+      (showBigScoreCelebration && (scoreTier === "overkill" || scoreTier === "mega"))
+      || (multiplierSpike && scoreTier !== "normal")
+      || currentScoreEvent?.type === "uno-effect"
+    ) {
+      return "heavy";
+    }
+    if (
+      multiplierSpike
+      || showBigScoreCelebration
+      || currentScoreEvent?.operation === "multiply-score"
+      || currentScoreEvent?.operation === "add-multiplier"
+    ) {
+      return "medium";
+    }
+    if (
+      currentScoreEvent?.operation === "add-chips"
+      || currentScoreEvent?.type === "base-score"
+      || currentScoreEvent?.type === "final-score"
+    ) {
+      return "light";
+    }
+    return "none";
+  })();
+  const hitParity: "a" | "b" = scorePlayback && scorePlayback.eventIndex % 2 === 1 ? "b" : "a";
   const spotlightThanked = mayhemSpotlight ? thankedMomentIds.includes(mayhemSpotlight.id) : false;
 
   return (
@@ -1239,7 +1276,11 @@ function GameTable({
       aria-busy={inputLocked}
     >
       <div className="rotate-hint" role="note"><span aria-hidden="true">↻</span> 가로 화면에서 카드 테이블을 더 넓게 볼 수 있어요.</div>
-      <div className="mobile-game-shell deck-game-shell">
+      <div
+        className="mobile-game-shell deck-game-shell"
+        data-hit-intensity={hitIntensity}
+        data-hit-parity={hitParity}
+      >
         <GameLeftRail
           run={run}
           breakdown={shown}
@@ -1264,6 +1305,8 @@ function GameTable({
         <section
           className={`felt-table play-felt deck-play-table${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
           data-score-tier={scoreTier}
+          data-hit-intensity={hitIntensity}
+          data-hit-parity={hitParity}
           aria-label="카드 플레이 테이블"
         >
           <div className="playmat-duel-surface" aria-hidden="true">
