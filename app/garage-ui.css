@@ -3242,3 +3242,69 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* ── Wave 10: iPhone Dynamic Island Safe-Area & Mobile Landscape Polish for Shop & Reward ── */
+@media (max-width: 1024px) {
+  .dm-balatro-shop {
+    min-height: 100dvh;
+    padding: calc(var(--safe-top) + 8px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 12px) max(10px, var(--safe-left)) !important;
+  }
+  .dm-reward {
+    min-height: 100dvh;
+    padding: calc(var(--safe-top) + 10px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 14px) max(12px, var(--safe-left)) !important;
+  }
+  .dm-garage-overlay,
+  .dm-pack-overlay {
+    padding: calc(var(--safe-top) + 8px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 12px) max(10px, var(--safe-left)) !important;
+  }
+}
+
+/* Phone Landscape Shop (e.g. iPhone 852x320 with Safari bar + Dynamic Island): crisp 2-column side-by-side layout */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
+  .dm-balatro-shop {
+    grid-template-columns: clamp(190px, 26vw, 236px) minmax(0, 1fr) !important;
+    align-items: start;
+    gap: 8px !important;
+    height: auto !important;
+    overflow-y: auto !important;
+  }
+  .dm-balatro-sidebar {
+    grid-template-columns: 1fr !important;
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+  .dm-balatro-actions {
+    grid-template-columns: 1fr !important;
+    gap: 5px !important;
+  }
+  .dm-balatro-actions button,
+  .dm-balatro-actions button.is-next {
+    min-height: 36px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    padding: 6px 10px !important;
+  }
+  .dm-shop-grid--main {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .dm-shop-bottom-row {
+    grid-template-columns: minmax(120px, 0.36fr) minmax(0, 0.64fr) !important;
+    gap: 6px !important;
+  }
+  .dm-shop-grid--voucher {
+    grid-template-columns: 1fr !important;
+  }
+  .dm-shop-grid--packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .dm-balatro-card-slot {
+    padding: 5px !important;
+    gap: 4px !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__art {
+    max-height: 112px !important;
+  }
+}
+

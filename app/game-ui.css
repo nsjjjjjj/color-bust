@@ -6585,6 +6585,181 @@
   }
 }
 
+/* ── Wave 10: iPhone Dynamic Island Safe-Area & Mobile Browser-Bar Proportions ── */
+
+/* Starter draft modal & post-mortem screen: clear Dynamic Island + Home Indicator */
+.dm-starter-overlay {
+  padding: calc(var(--safe-top) + 10px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 12px) max(12px, var(--safe-left)) !important;
+}
+
+/* Mobile Landscape (iPhone 14/15/16 Pro with Dynamic Island on left/right AND Safari top bar visible) */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
+  /* Put Dynamic Island safe-area gutter OUTSIDE the shell so Left Rail & Deck Pile keep full usable width! */
+  .deck-game-view {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important;
+    background: #04080b;
+    box-sizing: border-box;
+    overflow: hidden !important;
+  }
+  .deck-game-shell {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: clamp(138px, 22vw, 178px) minmax(0, 1fr) !important;
+  }
+  .deck-game-view .mobile-run-rail.pixel-panel {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 5px 6px !important;
+    gap: 3px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  /* Keep HUD text legible in phone landscape instead of microscopic 3px overrides */
+  .deck-game-view .mobile-run-rail-blind-copy > span,
+  .mobile-run-rail-round-goal span,
+  .deck-game-view .mobile-run-rail-current span,
+  .deck-game-view .mobile-run-rail-hand-name small,
+  .deck-game-view .mobile-run-rail-preview-total span,
+  .deck-game-view .mobile-run-rail-resources dt,
+  .mobile-run-rail-wallet span {
+    font-size: 8px !important;
+  }
+  .deck-game-view .mobile-run-rail-blind-copy h2,
+  .mobile-run-rail-round-goal strong {
+    font-size: 10px !important;
+  }
+  .deck-game-view .mobile-run-rail-hand-name {
+    font-size: 10px !important;
+  }
+  .deck-game-view .mobile-run-rail-equation span {
+    font-size: 7px !important;
+  }
+  .deck-game-view .mobile-run-rail-equation strong {
+    font-size: 13px !important;
+  }
+  .deck-game-view .mobile-run-rail-preview-total strong {
+    font-size: 12px !important;
+  }
+  .deck-game-view .mobile-run-rail-resources dd,
+  .mobile-run-rail-wallet strong {
+    font-size: 11px !important;
+  }
+
+  /* Play table: reclaim vertical room so Safari's unhidden URL bar (~310–350px height) NEVER clips cards or buttons */
+  .deck-play-table {
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+    gap: 2px !important;
+    padding: 3px 70px 4px 6px !important;
+  }
+  .deck-resolve-zone {
+    min-height: 0 !important;
+  }
+  .deck-stage-header {
+    display: none !important;
+  }
+  .deck-play-table .modifier-rail-root {
+    min-height: 30px !important;
+    grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
+    gap: 3px !important;
+  }
+  .deck-play-table .modifier-rail-header {
+    min-height: 28px !important;
+  }
+  .deck-play-table .modifier-rail-section-header h2,
+  .deck-play-table .modifier-rail-section-header span {
+    font-size: 7px !important;
+  }
+  .deck-play-table .modifier-rail-slot-copy strong {
+    font-size: 7.5px !important;
+  }
+  .deck-hand-stage {
+    grid-template-rows: auto auto auto !important;
+    gap: 3px !important;
+    align-content: end !important;
+  }
+  .deck-hand-stage .table-action-dock {
+    width: min(350px, 100%) !important;
+    min-width: 0 !important;
+    margin-top: 2px !important;
+    padding-top: 2px !important;
+    gap: 4px !important;
+    grid-template-columns: minmax(90px, 1.2fr) minmax(84px, 0.85fr) minmax(82px, 1fr) !important;
+  }
+  .deck-hand-stage .table-action {
+    min-height: 32px !important;
+    font-size: 10px !important;
+  }
+  .deck-hand-stage .discard-action {
+    min-height: 32px !important;
+  }
+  .deck-sort-control {
+    padding: 2px !important;
+  }
+  .deck-sort-control span {
+    font-size: 7px !important;
+  }
+  .deck-sort-control button {
+    min-height: 20px !important;
+    font-size: 8.5px !important;
+  }
+  .deck-effect-quickbar {
+    min-width: 112px !important;
+    max-width: 220px !important;
+  }
+  .deck-effect-quickbar > header {
+    font-size: 7px !important;
+  }
+  .deck-effect-quickbar button b {
+    font-size: 8.5px !important;
+  }
+  .deck-pile-dock {
+    top: auto !important;
+    right: 6px !important;
+    bottom: 6px !important;
+    width: 62px !important;
+    gap: 4px !important;
+  }
+  .deck-pile-draw .deck-pile-card {
+    width: 32px !important;
+  }
+  .deck-pile-discard .deck-pile-card {
+    width: 24px !important;
+  }
+  .mayhem-live-hud {
+    bottom: auto !important;
+    top: 38px !important;
+    width: min(440px, calc(100% - 84px)) !important;
+    padding: 6px 9px !important;
+  }
+}
+
+/* Mobile Portrait (iPhone with Dynamic Island at top + Home Indicator at bottom + Safari URL bar) */
+@media (orientation: portrait) and (max-width: 760px) {
+  .deck-game-view {
+    min-height: 100dvh;
+    background: #04080b;
+  }
+  .rotate-hint {
+    padding: calc(var(--safe-top) + 6px) max(12px, var(--safe-right)) 6px max(12px, var(--safe-left)) !important;
+    font-size: 10px !important;
+  }
+  /* Remove double top safe-area padding since .rotate-hint already clears the Dynamic Island */
+  .deck-game-view .mobile-run-rail.pixel-panel {
+    padding: 6px max(8px, var(--safe-right)) 8px max(8px, var(--safe-left)) !important;
+    gap: 5px !important;
+  }
+  .deck-play-table {
+    min-height: min(560px, 68dvh) !important;
+    padding: 8px max(8px, var(--safe-right)) calc(var(--safe-bottom) + 12px) max(8px, var(--safe-left)) !important;
+  }
+}
+
+
 
 
 

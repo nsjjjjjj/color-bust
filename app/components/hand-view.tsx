@@ -14,39 +14,67 @@ import type { GameCard, ScoreBreakdown } from "../../lib/game/types";
 import { handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
 import { ColorCard } from "./color-card";
 
-function useMeasuredWidth() {
+function useMeasuredViewport() {
   const elementRef = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, viewportHeight: 0 });
 
   useEffect(() => {
     const element = elementRef.current;
     if (!element) return;
 
-    const measure = () => setWidth(Math.max(1, element.getBoundingClientRect().width));
+    const measure = () => {
+      const nextWidth = Math.max(1, element.getBoundingClientRect().width);
+      const nextVh = Math.round(window.visualViewport?.height ?? window.innerHeight ?? 0);
+      setSize((prev) =>
+        prev.width === nextWidth && prev.viewportHeight === nextVh
+          ? prev
+          : { width: nextWidth, viewportHeight: nextVh },
+      );
+    };
     measure();
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
     if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
+      return () => {
+        window.removeEventListener("resize", measure);
+        window.visualViewport?.removeEventListener("resize", measure);
+      };
     }
 
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
   }, []);
 
-  return { elementRef, width };
+  return { elementRef, width: size.width, viewportHeight: size.viewportHeight };
 }
 
 function layoutStyle(
   cardCount: number,
   availableWidth: number,
   variant: HandLayoutVariant,
+  viewportHeight = 0,
 ) {
   const fallbackWidth = Math.max(320, Math.min(1040, cardCount * 132));
+  const isShortLandscape = viewportHeight > 0 && viewportHeight < 520 && availableWidth > viewportHeight;
+  const preferredCardWidth = isShortLandscape
+    ? Math.max(
+        50,
+        Math.min(
+          variant === "played" ? 72 : 76,
+          Math.floor(viewportHeight * (variant === "played" ? 0.18 : 0.19)),
+        ),
+      )
+    : undefined;
   const layout = handLayoutManager.calculate({
     cardCount,
     availableWidth: availableWidth || fallbackWidth,
     variant,
+    preferredCardWidth,
   });
   return {
     layout,
@@ -78,10 +106,10 @@ export function HandView({
   mutedColor?: GameCard["color"];
   onToggleCard: (id: string) => void;
 }) {
-  const { elementRef, width } = useMeasuredWidth();
+  const { elementRef, width, viewportHeight } = useMeasuredViewport();
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "hand"),
-    [cards.length, width],
+    () => layoutStyle(cards.length, width, "hand", viewportHeight),
+    [cards.length, width, viewportHeight],
   );
 
   return (
@@ -194,10 +222,10 @@ export function PlayedCardsView({
   scoreEventIndex: number;
   playbackPhase: "moving" | "scoring" | "transferring" | "discarding";
 }) {
-  const { elementRef, width } = useMeasuredWidth();
+  const { elementRef, width, viewportHeight } = useMeasuredViewport();
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "played"),
-    [cards.length, width],
+    () => layoutStyle(cards.length, width, "played", viewportHeight),
+    [cards.length, width, viewportHeight],
   );
   const feedback = cardFeedback(scoreEvent);
   const cardScorePositions = useMemo(() => {
