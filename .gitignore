@@ -38,6 +38,7 @@ yarn-error.log*
 
 /dist/
 /dist-pages/
+/dist-vercel/
 /.wrangler/
 /outputs/
 /work/
