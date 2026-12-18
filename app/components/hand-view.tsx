@@ -11,7 +11,7 @@ import {
 import { rankChipValue } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { GameCard, ScoreBreakdown } from "../../lib/game/types";
-import { handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
+import { HandLayoutManager, handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
 import { ColorCard } from "./color-card";
 
 function useMeasuredViewport() {
@@ -61,6 +61,7 @@ function layoutStyle(
 ) {
   const fallbackWidth = Math.max(320, Math.min(1040, cardCount * 132));
   const isShortLandscape = viewportHeight > 0 && viewportHeight < 520 && availableWidth > viewportHeight;
+  const isLargeDesktop = viewportHeight >= 960 && availableWidth >= 860;
   const preferredCardWidth = isShortLandscape
     ? Math.max(
         50,
@@ -70,7 +71,13 @@ function layoutStyle(
         ),
       )
     : undefined;
-  const layout = handLayoutManager.calculate({
+  const manager = isLargeDesktop
+    ? new HandLayoutManager({
+        maximumHandCardWidth: Math.max(136, Math.min(210, Math.round(viewportHeight * 0.145))),
+        maximumPlayedCardWidth: Math.max(142, Math.min(220, Math.round(viewportHeight * 0.155))),
+      })
+    : handLayoutManager;
+  const layout = manager.calculate({
     cardCount,
     availableWidth: availableWidth || fallbackWidth,
     variant,
@@ -79,7 +86,7 @@ function layoutStyle(
   return {
     layout,
     style: {
-      ...handLayoutManager.containerVariables(layout),
+      ...manager.containerVariables(layout),
       height: `${layout.height}px`,
     } as CSSProperties,
   };
