@@ -23,8 +23,12 @@ function useMeasuredViewport() {
     if (!element) return;
 
     const measure = () => {
-      const nextWidth = Math.max(1, element.getBoundingClientRect().width);
-      const nextVh = Math.round(window.visualViewport?.height ?? window.innerHeight ?? 0);
+      const forcedLandscape = document.documentElement.classList.contains("is-forced-landscape");
+      const rawWidth = element.clientWidth || element.offsetWidth || element.getBoundingClientRect().width;
+      const nextWidth = Math.max(1, rawWidth);
+      const vvW = window.visualViewport?.width ?? window.innerWidth ?? 0;
+      const vvH = window.visualViewport?.height ?? window.innerHeight ?? 0;
+      const nextVh = Math.round(forcedLandscape ? Math.min(vvW, vvH) : vvH);
       setSize((prev) =>
         prev.width === nextWidth && prev.viewportHeight === nextVh
           ? prev
@@ -33,10 +37,17 @@ function useMeasuredViewport() {
     };
     measure();
     window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
     window.visualViewport?.addEventListener("resize", measure);
+    const classObserver = typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver(measure);
+    classObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     if (typeof ResizeObserver === "undefined") {
       return () => {
+        classObserver?.disconnect();
         window.removeEventListener("resize", measure);
+        window.removeEventListener("orientationchange", measure);
         window.visualViewport?.removeEventListener("resize", measure);
       };
     }
@@ -45,7 +56,9 @@ function useMeasuredViewport() {
     observer.observe(element);
     return () => {
       observer.disconnect();
+      classObserver?.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
   }, []);

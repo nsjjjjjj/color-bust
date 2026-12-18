@@ -1587,10 +1587,14 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 
 /* ── Wave 10: iPhone Dynamic Island Safe-Area & Mobile Browser-Bar (100dvh) Polish ── */
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
+  --phys-safe-top: env(safe-area-inset-top, 0px);
+  --phys-safe-right: env(safe-area-inset-right, 0px);
+  --phys-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --phys-safe-left: env(safe-area-inset-left, 0px);
+  --safe-top: var(--phys-safe-top);
+  --safe-right: var(--phys-safe-right);
+  --safe-bottom: var(--phys-safe-bottom);
+  --safe-left: var(--phys-safe-left);
 }
 
 html,
@@ -1669,4 +1673,160 @@ body {
     bottom: max(10px, var(--safe-bottom)) !important;
   }
 }
+
+/* ── Wave 12: Default Mobile Landscape (Auto-Rotate 90deg when held in portrait with rotation lock ON) ── */
+html.is-forced-landscape,
+html.is-forced-landscape body {
+  width: var(--app-vw, 100vw) !important;
+  height: var(--app-vh, 100dvh) !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #04080b !important;
+  touch-action: manipulation;
+}
+
+html.is-forced-landscape .app-shell {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: var(--app-vh, 100dvh) !important;
+  height: var(--app-vw, 100vw) !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  transform-origin: top left !important;
+  transform: translateX(var(--app-vw, 100vw)) rotate(90deg) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  /* Remap physical portrait safe-area insets into clockwise-rotated landscape frame:
+     physical top (Dynamic Island) -> local LEFT
+     physical bottom (Home Bar)    -> local RIGHT */
+  --safe-top: var(--phys-safe-right);
+  --safe-right: var(--phys-safe-bottom);
+  --safe-bottom: var(--phys-safe-left);
+  --safe-left: var(--phys-safe-top);
+}
+
+html.is-forced-landscape .app-shell:not(.is-immersive) {
+  overflow-y: auto !important;
+  padding-top: calc(48px + var(--safe-top)) !important;
+  padding-bottom: calc(52px + var(--safe-bottom)) !important;
+  padding-left: var(--safe-left) !important;
+  padding-right: var(--safe-right) !important;
+}
+html.is-forced-landscape .app-shell:not(.is-immersive) > .topbar {
+  height: calc(48px + var(--safe-top)) !important;
+  padding: var(--safe-top) max(12px, var(--safe-right)) 0 max(12px, var(--safe-left)) !important;
+}
+html.is-forced-landscape .app-shell:not(.is-immersive) > .mobile-nav {
+  height: calc(52px + var(--safe-bottom)) !important;
+  padding: 0 max(8px, var(--safe-right)) var(--safe-bottom) max(8px, var(--safe-left)) !important;
+}
+
+/* Forced-landscape Lobby: clean widescreen layout inside rotated stage */
+html.is-forced-landscape .mobile-menu-screen {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 16px minmax(90px, 1fr) auto auto !important;
+  gap: 5px !important;
+  padding: max(6px, var(--safe-top)) max(14px, var(--safe-right)) max(8px, var(--safe-bottom)) max(14px, var(--safe-left)) !important;
+}
+html.is-forced-landscape .mobile-menu-cloud {
+  top: max(6px, var(--safe-top)) !important;
+  left: auto !important;
+  right: max(12px, var(--safe-right)) !important;
+  max-width: 44% !important;
+  padding: 4px 7px !important;
+  font-size: 7px !important;
+}
+html.is-forced-landscape .mobile-menu-brand {
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+html.is-forced-landscape .mobile-menu-brand h1 {
+  font-size: clamp(38px, 12.5vw, 56px) !important;
+  line-height: 0.9 !important;
+}
+html.is-forced-landscape .mobile-menu-brand > p {
+  display: none !important;
+}
+html.is-forced-landscape .mobile-menu-primary {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  width: min(440px, 68%) !important;
+  max-width: 440px !important;
+  justify-self: center !important;
+  gap: 6px !important;
+}
+html.is-forced-landscape .mobile-menu-utility {
+  width: min(440px, 68%) !important;
+  max-width: 440px !important;
+  justify-self: center !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .mobile-menu-utility button {
+  min-height: 28px !important;
+  padding: 3px 4px !important;
+  font-size: 9px !important;
+}
+html.is-forced-landscape .mobile-menu-utility button small {
+  display: none !important;
+}
+html.is-forced-landscape .mobile-menu-button {
+  min-height: 40px !important;
+  padding: 5px 7px !important;
+}
+html.is-forced-landscape .mobile-menu-button span {
+  font-size: 12px !important;
+}
+html.is-forced-landscape .mobile-menu-button small {
+  font-size: 7.5px !important;
+  margin-top: 2px !important;
+}
+html.is-forced-landscape .mobile-menu-profile {
+  display: flex !important;
+  left: max(10px, var(--safe-left)) !important;
+  bottom: max(8px, var(--safe-bottom)) !important;
+  min-width: 74px !important;
+  min-height: 36px !important;
+  padding: 4px 6px !important;
+}
+html.is-forced-landscape .mobile-menu-side-controls {
+  display: grid !important;
+  top: auto !important;
+  right: max(10px, var(--safe-right)) !important;
+  bottom: max(8px, var(--safe-bottom)) !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .mobile-menu-side-controls button {
+  width: 58px !important;
+  min-height: 26px !important;
+}
+html.is-forced-landscape .modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(8px, var(--safe-bottom)) max(12px, var(--safe-left)) !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .modal-panel {
+  width: min(560px, 100%) !important;
+  max-height: 100% !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+html.is-forced-landscape .modal-panel > header {
+  padding: 9px 14px !important;
+  gap: 10px !important;
+}
+html.is-forced-landscape .modal-panel > header h2 {
+  font-size: 15px !important;
+}
+
 

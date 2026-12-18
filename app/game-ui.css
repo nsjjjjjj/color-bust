@@ -6818,6 +6818,384 @@
   }
 }
 
+/* ── Wave 12: Forced Mobile Landscape Gameplay Layout (overrides portrait stacking inside rotated stage) ── */
+html.is-forced-landscape .rotate-hint {
+  display: none !important;
+}
+html.is-forced-landscape .deck-game-view {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important;
+  background: #04080b !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+html.is-forced-landscape .deck-game-shell {
+  display: grid !important;
+  flex-direction: initial !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: clamp(144px, 23%, 184px) minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail.pixel-panel {
+  order: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 4px 5px 6px !important;
+  gap: 3px !important;
+  border: 0 !important;
+  border-right: 2px solid var(--dm-line) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-round-effect p,
+html.is-forced-landscape .rail-boss-forecast small,
+html.is-forced-landscape .mobile-run-rail-score-event,
+html.is-forced-landscape .mobile-run-rail-round-goal strong small {
+  display: none !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-blind {
+  min-height: 28px !important;
+  padding: 3px 4px !important;
+  gap: 4px !important;
+  grid-template-columns: 22px 1fr !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-round-effect {
+  padding: 2px 3px !important;
+  margin-top: 2px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-round-goal {
+  padding: 3px 4px !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-game-view .rail-boss-forecast {
+  padding: 3px 4px !important;
+  gap: 1px !important;
+}
+html.is-forced-landscape .deck-game-view .rail-boss-forecast > div,
+html.is-forced-landscape .deck-game-view .rail-boss-forecast strong {
+  font-size: 7.5px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-current {
+  padding: 3px 4px !important;
+  gap: 1px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-preview {
+  min-height: 0 !important;
+  padding: 3px 4px !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-resources {
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-resources > div,
+html.is-forced-landscape .mobile-run-rail-wallet {
+  padding: 2px 3px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-blind-copy > span,
+html.is-forced-landscape .mobile-run-rail-round-goal span,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-current span,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-hand-name small,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-preview-total span,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-resources dt,
+html.is-forced-landscape .mobile-run-rail-wallet span {
+  font-size: 7px !important;
+  line-height: 1.1 !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-blind-copy h2,
+html.is-forced-landscape .mobile-run-rail-round-goal strong,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-hand-name {
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-current strong {
+  font-size: 16px !important;
+  line-height: 1.05 !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-equation strong {
+  font-size: 12px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-preview-total strong,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-resources dd,
+html.is-forced-landscape .mobile-run-rail-wallet strong {
+  font-size: 10px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-tools {
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-game-view .mobile-run-rail-tools button,
+html.is-forced-landscape .deck-game-view .mobile-run-rail-tools .rail-tool-primary {
+  min-height: 22px !important;
+  padding: 2px 3px !important;
+  font-size: 7.5px !important;
+}
+
+html.is-forced-landscape .deck-play-table {
+  order: 0 !important;
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
+  gap: 2px !important;
+  padding: 4px 70px 4px 6px !important;
+  overflow: hidden !important;
+}
+html.is-forced-landscape .deck-stage-header {
+  display: none !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-root {
+  order: 0 !important;
+  min-height: 30px !important;
+  max-height: 46px !important;
+  display: grid !important;
+  grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
+  gap: 3px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-header {
+  min-height: 28px !important;
+  grid-template-columns: 1fr !important;
+  place-items: center !important;
+  padding: 2px !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-header-copy,
+html.is-forced-landscape .deck-play-table .modifier-rail-slot-copy small,
+html.is-forced-landscape .deck-play-table .modifier-rail-summary {
+  display: none !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-section {
+  padding: 2px 3px !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-section-header h2,
+html.is-forced-landscape .deck-play-table .modifier-rail-section-header span {
+  font-size: 7px !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-slot-trigger,
+html.is-forced-landscape .deck-play-table .modifier-rail-empty-slot {
+  min-height: 20px !important;
+  padding: 1px 2px !important;
+}
+html.is-forced-landscape .deck-resolve-zone {
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+html.is-forced-landscape .deck-hand-stage {
+  grid-template-rows: auto auto auto !important;
+  gap: 2px !important;
+  align-content: end !important;
+}
+html.is-forced-landscape .deck-hand-meta {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar {
+  min-width: 100px !important;
+  max-width: 240px !important;
+  padding: 2px 5px !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar > header {
+  gap: 4px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar > header span,
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar > header b {
+  font-size: 7px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar button {
+  min-height: 22px !important;
+  min-width: 0 !important;
+  padding: 2px 5px !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar button > span.quickbar-mayhem-icon {
+  width: 14px !important;
+  height: 18px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar button b {
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .deck-game-view .deck-effect-quickbar button small {
+  font-size: 7.5px !important;
+}
+html.is-forced-landscape .deck-hand-stage .deck-hand-layout {
+  overflow: visible !important;
+  padding: 0 !important;
+}
+html.is-forced-landscape .deck-hand-stage .table-action-dock {
+  width: min(350px, 100%) !important;
+  min-width: 0 !important;
+  margin-top: 2px !important;
+  padding-top: 2px !important;
+  gap: 4px !important;
+  grid-template-columns: minmax(90px, 1.2fr) minmax(84px, 0.85fr) minmax(82px, 1fr) !important;
+}
+html.is-forced-landscape .deck-hand-stage .table-action,
+html.is-forced-landscape .deck-hand-stage .discard-action {
+  min-height: 32px !important;
+  font-size: 10px !important;
+}
+html.is-forced-landscape .deck-hand-stage .table-action kbd,
+html.is-forced-landscape .deck-hand-stage .table-hand-tools kbd {
+  display: none !important;
+}
+html.is-forced-landscape .deck-sort-control {
+  padding: 2px !important;
+}
+html.is-forced-landscape .deck-sort-control span {
+  font-size: 7px !important;
+}
+html.is-forced-landscape .deck-sort-control button {
+  min-height: 20px !important;
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .deck-pile-dock {
+  position: absolute !important;
+  top: auto !important;
+  right: 6px !important;
+  bottom: 6px !important;
+  width: 60px !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .deck-pile-draw,
+html.is-forced-landscape .deck-pile-discard {
+  grid-row: auto !important;
+}
+html.is-forced-landscape .deck-pile-draw .deck-pile-button,
+html.is-forced-landscape .deck-pile-discard .deck-pile-button {
+  min-height: 0 !important;
+  padding: 4px 3px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .deck-pile-draw .deck-pile-card,
+html.is-forced-landscape .deck-pile-discard .deck-pile-card {
+  order: 1 !important;
+  grid-column: 1 !important;
+  grid-row: auto !important;
+  position: static !important;
+  justify-self: center !important;
+}
+html.is-forced-landscape .deck-pile-draw .deck-pile-card {
+  width: 30px !important;
+}
+html.is-forced-landscape .deck-pile-discard .deck-pile-card {
+  width: 22px !important;
+}
+html.is-forced-landscape .deck-pile-draw .deck-pile-button-label,
+html.is-forced-landscape .deck-pile-discard .deck-pile-button-label {
+  order: 2 !important;
+  grid-column: 1 !important;
+  grid-row: auto !important;
+  position: static !important;
+  justify-self: center !important;
+  font-size: 8px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html.is-forced-landscape .deck-pile-draw .deck-pile-count,
+html.is-forced-landscape .deck-pile-discard .deck-pile-count {
+  order: 3 !important;
+  grid-column: 1 !important;
+  grid-row: auto !important;
+  position: static !important;
+  transform: none !important;
+  justify-self: center !important;
+  font-size: 9px !important;
+  line-height: 1 !important;
+  padding: 1px 5px !important;
+}
+html.is-forced-landscape .mayhem-live-hud {
+  position: absolute !important;
+  left: 50% !important;
+  top: 42px !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(420px, calc(100% - 80px)) !important;
+  padding: 6px 9px !important;
+}
+
+/* Forced-landscape Starter Draft Modal: crisp 3-column horizontal cards */
+html.is-forced-landscape .dm-starter-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  place-items: center !important;
+  padding: calc(var(--safe-top) + 6px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 6px) max(12px, var(--safe-left)) !important;
+}
+html.is-forced-landscape .dm-starter-panel {
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+}
+html.is-forced-landscape .dm-starter-header {
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+}
+html.is-forced-landscape .dm-starter-header__copy h2 {
+  font-size: 14px !important;
+  margin: 1px 0 !important;
+}
+html.is-forced-landscape .dm-starter-header__copy p,
+html.is-forced-landscape .dm-starter-card__goal,
+html.is-forced-landscape .dm-starter-footer span {
+  display: none !important;
+}
+html.is-forced-landscape .dm-starter-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+}
+html.is-forced-landscape .dm-starter-card {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 6px !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .dm-starter-card__body {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+html.is-forced-landscape .dm-starter-card__art {
+  height: 44px !important;
+}
+html.is-forced-landscape .dm-starter-card__art img {
+  width: 36px !important;
+  height: 36px !important;
+}
+html.is-forced-landscape .dm-starter-card__body h3 {
+  font-size: 12px !important;
+}
+html.is-forced-landscape .dm-starter-card__desc {
+  font-size: 9.5px !important;
+}
+html.is-forced-landscape .dm-starter-card__pick {
+  margin-top: auto !important;
+  min-height: 28px !important;
+  padding: 4px 6px !important;
+  font-size: 10px !important;
+}
+
+
 
 
 

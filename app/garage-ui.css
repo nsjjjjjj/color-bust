@@ -3370,3 +3370,319 @@
   }
 }
 
+/* ── Wave 12: Forced Mobile Landscape Shop & Reward Layout ── */
+html.is-forced-landscape .dm-balatro-shop {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  display: grid !important;
+  grid-template-columns: clamp(156px, 24%, 192px) minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  padding: calc(var(--safe-top) + 4px) max(8px, var(--safe-right)) calc(var(--safe-bottom) + 5px) max(8px, var(--safe-left)) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-balatro-sidebar {
+  position: static !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: 1fr !important;
+  padding: 5px !important;
+  gap: 4px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-shop-signboard {
+  padding: 0 !important;
+}
+html.is-forced-landscape .dm-shop-awning {
+  height: 6px !important;
+}
+html.is-forced-landscape .dm-shop-signboard > .dm-shop-open-pill {
+  font-size: 7px !important;
+  padding: 1px 4px !important;
+  top: 2px !important;
+  right: 3px !important;
+}
+html.is-forced-landscape .dm-shop-signboard .dm-shop-marquee {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  padding: 3px 6px !important;
+  gap: 0 !important;
+}
+html.is-forced-landscape .dm-shop-marquee__top,
+html.is-forced-landscape .dm-shop-signboard .dm-shop-marquee small,
+html.is-forced-landscape .dm-shop-bulbs {
+  display: none !important;
+}
+html.is-forced-landscape .dm-shop-signboard .dm-shop-marquee h1 {
+  font-size: 17px !important;
+  line-height: 1.05 !important;
+  margin: 0 !important;
+}
+html.is-forced-landscape .dm-shop-upcoming {
+  padding: 4px 5px !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__head span {
+  font-size: 7px !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__head strong {
+  font-size: 11px !important;
+  line-height: 1.1 !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__target {
+  padding: 2px 0 !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__target span {
+  font-size: 7.5px !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__target b {
+  font-size: 11px !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__debuff {
+  padding: 3px 4px !important;
+  gap: 1px !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__debuff-head {
+  gap: 3px !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__debuff-head span,
+html.is-forced-landscape .dm-shop-upcoming__debuff-head em {
+  font-size: 6.5px !important;
+  padding: 1px 3px !important;
+  line-height: 1.1 !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__debuff b {
+  font-size: 8px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .dm-shop-upcoming__debuff small,
+html.is-forced-landscape .dm-shop-upcoming__tip {
+  display: none !important;
+}
+html.is-forced-landscape .dm-shop-wallet-card {
+  padding: 3px 6px !important;
+  gap: 0 !important;
+}
+html.is-forced-landscape .dm-shop-wallet-card > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+html.is-forced-landscape .dm-shop-wallet-card span {
+  font-size: 8px !important;
+}
+html.is-forced-landscape .dm-shop-wallet-card strong {
+  font-size: 14px !important;
+  line-height: 1 !important;
+}
+html.is-forced-landscape .dm-shop-wallet-card small {
+  display: none !important;
+}
+html.is-forced-landscape .dm-balatro-actions {
+  margin-top: auto !important;
+  grid-template-columns: 1fr !important;
+  gap: 3px !important;
+}
+html.is-forced-landscape .dm-balatro-actions button,
+html.is-forced-landscape .dm-balatro-actions button.is-next {
+  min-height: 26px !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  padding: 3px 7px !important;
+  font-size: 9px !important;
+  white-space: nowrap !important;
+}
+html.is-forced-landscape .dm-balatro-actions button span,
+html.is-forced-landscape .dm-balatro-actions button b {
+  font-size: 9px !important;
+}
+
+html.is-forced-landscape .dm-balatro-main {
+  height: 100% !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+html.is-forced-landscape .dm-balatro-tray {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.85fr) !important;
+  gap: 5px !important;
+  width: 100% !important;
+  flex-shrink: 0 !important;
+}
+html.is-forced-landscape .dm-balatro-tray__group {
+  padding: 3px 5px !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+html.is-forced-landscape .dm-balatro-tray__group > header {
+  margin: 0 !important;
+}
+html.is-forced-landscape .dm-balatro-tray__group > header span,
+html.is-forced-landscape .dm-balatro-tray__group > header b {
+  font-size: 8px !important;
+}
+html.is-forced-landscape .dm-balatro-tray__slots {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+}
+html.is-forced-landscape .dm-balatro-tray__mayhem .dm-balatro-tray__slots {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+}
+html.is-forced-landscape .dm-tray-mod {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 3px !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+html.is-forced-landscape .dm-tray-mod__art {
+  width: 20px !important;
+  height: 28px !important;
+}
+html.is-forced-landscape .dm-tray-mod__info {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 1px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+html.is-forced-landscape .dm-tray-mod__info strong {
+  font-size: 7px !important;
+  line-height: 1.1 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html.is-forced-landscape .dm-tray-mod__sell {
+  min-height: 0 !important;
+  padding: 1px 4px !important;
+  font-size: 6.5px !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+}
+html.is-forced-landscape .dm-tray-mayhem {
+  padding: 2px 3px !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+html.is-forced-landscape .dm-tray-mayhem img {
+  width: 20px !important;
+  height: 28px !important;
+}
+html.is-forced-landscape .dm-tray-mayhem strong {
+  font-size: 7px !important;
+  line-height: 1.1 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html.is-forced-landscape .dm-tray-slot-empty {
+  min-height: 44px !important;
+  padding: 2px !important;
+  font-size: 6.5px !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+}
+html.is-forced-landscape .dm-balatro-main .dm-garage-notice {
+  padding: 2px 6px !important;
+  font-size: 7.5px !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+html.is-forced-landscape .dm-shop-floor {
+  padding: 4px 6px 6px !important;
+  flex-shrink: 0 !important;
+}
+html.is-forced-landscape .dm-shop-floor--main {
+  padding-top: 8px !important;
+}
+html.is-forced-landscape .dm-shop-floor > header {
+  min-height: 16px !important;
+  margin-bottom: 3px !important;
+}
+html.is-forced-landscape .dm-shop-floor > header .dm-shop-lantern {
+  display: none !important;
+}
+html.is-forced-landscape .dm-shop-floor > header h2 {
+  font-size: 11px !important;
+  line-height: 1.05 !important;
+}
+html.is-forced-landscape .dm-shop-floor > header span,
+html.is-forced-landscape .dm-shop-floor > header p {
+  font-size: 7px !important;
+}
+html.is-forced-landscape .dm-shop-grid--main {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+html.is-forced-landscape .dm-shop-bottom-row {
+  display: grid !important;
+  grid-template-columns: minmax(112px, 0.34fr) minmax(0, 0.66fr) !important;
+  gap: 5px !important;
+  flex-shrink: 0 !important;
+}
+html.is-forced-landscape .dm-shop-grid--voucher {
+  grid-template-columns: 1fr !important;
+}
+html.is-forced-landscape .dm-shop-grid--packs {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot {
+  min-height: 0 !important;
+  padding: 4px !important;
+  gap: 3px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__art {
+  max-height: 68px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__buy {
+  min-height: 22px !important;
+  padding: 2px 5px !important;
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .dm-reward {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding: calc(var(--safe-top) + 8px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 10px) max(12px, var(--safe-left)) !important;
+}
+html.is-forced-landscape .dm-garage-overlay,
+html.is-forced-landscape .dm-pack-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  padding: calc(var(--safe-top) + 6px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 8px) max(10px, var(--safe-left)) !important;
+}
+html.is-forced-landscape .dm-garage-dialog,
+html.is-forced-landscape .dm-pack-stage {
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+
+
