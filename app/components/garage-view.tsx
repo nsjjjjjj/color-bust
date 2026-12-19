@@ -963,7 +963,12 @@ export function GarageView({
           </div>
         </section>
 
-        <p className="dm-garage-notice" role="status" aria-live="polite">
+        <p
+          className="dm-garage-notice"
+          data-has-notice={notice ? "true" : undefined}
+          role="status"
+          aria-live="polite"
+        >
           {notice || "카드에 마우스를 올리면 상세 효과가 표시됩니다 · 클릭으로 정보 고정, 버튼으로 바로 구매/열기"}
         </p>
 

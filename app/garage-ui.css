@@ -3321,66 +3321,411 @@
   }
 }
 
-/* Phone Landscape Shop (e.g. iPhone 852x320 with Safari bar + Dynamic Island): crisp 2-column side-by-side layout */
+/* Phone Landscape Shop & Reward (e.g. iPhone 852x320 with Safari bar + Dynamic Island): ZERO-SCROLL single-screen layout */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
   .dm-balatro-shop {
-    grid-template-columns: clamp(190px, 26vw, 236px) minmax(0, 1fr) !important;
-    align-items: start;
-    gap: 8px !important;
-    height: auto !important;
-    overflow-y: auto !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    display: grid !important;
+    grid-template-columns: clamp(148px, 23vw, 186px) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    padding: calc(var(--safe-top) + 3px) max(8px, var(--safe-right)) calc(var(--safe-bottom) + 4px) max(8px, var(--safe-left)) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
   .dm-balatro-sidebar {
+    position: static !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
     grid-template-columns: 1fr !important;
-    padding: 8px !important;
-    gap: 6px !important;
+    padding: 4px !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
+  .dm-shop-signboard { padding: 0 !important; }
+  .dm-shop-awning { height: 5px !important; }
+  .dm-shop-signboard > .dm-shop-open-pill {
+    font-size: 6.5px !important;
+    padding: 1px 4px !important;
+    top: 2px !important;
+    right: 3px !important;
+  }
+  .dm-shop-signboard .dm-shop-marquee {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    padding: 2px 5px !important;
+    gap: 0 !important;
+  }
+  .dm-shop-marquee__top,
+  .dm-shop-signboard .dm-shop-marquee small,
+  .dm-shop-bulbs { display: none !important; }
+  .dm-shop-signboard .dm-shop-marquee h1 {
+    font-size: 15px !important;
+    line-height: 1.05 !important;
+    margin: 0 !important;
+  }
+  .dm-shop-upcoming {
+    padding: 3px 5px !important;
+    gap: 2px !important;
+    min-width: 0 !important;
+  }
+  .dm-shop-upcoming__head span { font-size: 6.5px !important; }
+  .dm-shop-upcoming__head strong { font-size: 10px !important; line-height: 1.05 !important; }
+  .dm-shop-upcoming__target { padding: 1px 0 !important; }
+  .dm-shop-upcoming__target span { font-size: 7px !important; }
+  .dm-shop-upcoming__target b { font-size: 10px !important; }
+  .dm-shop-upcoming__debuff { padding: 2px 4px !important; gap: 1px !important; }
+  .dm-shop-upcoming__debuff-head { gap: 2px !important; }
+  .dm-shop-upcoming__debuff-head span,
+  .dm-shop-upcoming__debuff-head em {
+    font-size: 6px !important;
+    padding: 1px 3px !important;
+    line-height: 1.05 !important;
+  }
+  .dm-shop-upcoming__debuff b { font-size: 7.5px !important; line-height: 1.1 !important; }
+  .dm-shop-upcoming__debuff small,
+  .dm-shop-upcoming__tip { display: none !important; }
+  .dm-shop-wallet-card { padding: 2px 5px !important; gap: 0 !important; }
+  .dm-shop-wallet-card > div {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+  .dm-shop-wallet-card span { font-size: 7.5px !important; }
+  .dm-shop-wallet-card strong { font-size: 13px !important; line-height: 1 !important; }
+  .dm-shop-wallet-card small { display: none !important; }
   .dm-balatro-actions {
+    margin-top: auto !important;
     grid-template-columns: 1fr !important;
-    gap: 5px !important;
+    gap: 2px !important;
   }
   .dm-balatro-actions button,
   .dm-balatro-actions button.is-next {
-    min-height: 36px !important;
+    min-height: 23px !important;
     flex-direction: row !important;
     justify-content: space-between !important;
-    padding: 6px 10px !important;
+    padding: 2px 6px !important;
+    font-size: 8.5px !important;
+    white-space: nowrap !important;
+  }
+  .dm-balatro-actions button span,
+  .dm-balatro-actions button b { font-size: 8.5px !important; }
+
+  .dm-balatro-main {
+    position: relative !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1.06fr) minmax(0, 0.94fr) !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+  }
+  .dm-balatro-tray {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.85fr) !important;
+    gap: 4px !important;
+    width: 100% !important;
+  }
+  .dm-balatro-tray__group { padding: 2px 4px !important; gap: 2px !important; min-width: 0 !important; }
+  .dm-balatro-tray__group > header { margin: 0 !important; }
+  .dm-balatro-tray__group > header span,
+  .dm-balatro-tray__group > header b { font-size: 7px !important; line-height: 1 !important; }
+  .dm-balatro-tray__slots { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 3px !important; }
+  .dm-balatro-tray__mayhem .dm-balatro-tray__slots { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 3px !important; }
+  .dm-tray-mod {
+    display: grid !important;
+    grid-template-columns: 18px minmax(0, 1fr) !important;
+    align-items: center !important;
+    padding: 2px 3px !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+  }
+  .dm-tray-mod__art { width: 18px !important; height: 24px !important; }
+  .dm-tray-mod__info { display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; }
+  .dm-tray-mod__info strong {
+    font-size: 6.5px !important;
+    line-height: 1.05 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .dm-tray-mod__sell {
+    min-height: 0 !important;
+    padding: 1px 3px !important;
+    font-size: 6px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    align-self: flex-start !important;
+  }
+  .dm-tray-mayhem {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 2px 3px !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+  }
+  .dm-tray-mayhem img { width: 16px !important; height: 22px !important; flex-shrink: 0 !important; }
+  .dm-tray-mayhem strong {
+    font-size: 6.5px !important;
+    line-height: 1.05 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .dm-tray-slot-empty {
+    min-height: 28px !important;
+    padding: 2px !important;
+    font-size: 6px !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+  }
+  .dm-balatro-main .dm-garage-notice:not([data-has-notice="true"]) {
+    display: none !important;
+  }
+  .dm-balatro-main .dm-garage-notice[data-has-notice="true"] {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: 4px !important;
+    transform: translateX(-50%) !important;
+    z-index: 45 !important;
+    max-width: 92% !important;
+    margin: 0 !important;
+    padding: 3px 8px !important;
+    font-size: 7.5px !important;
+    line-height: 1.2 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85) !important;
+    pointer-events: none !important;
+  }
+  .dm-shop-floor {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 3px 5px 4px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  .dm-shop-floor--main { padding-top: 5px !important; }
+  .dm-shop-shelf-awning { height: 3px !important; }
+  .dm-shop-floor > header {
+    flex-shrink: 0 !important;
+    min-height: 13px !important;
+    margin-bottom: 2px !important;
+  }
+  .dm-shop-floor > header .dm-shop-lantern,
+  .dm-shop-floor > header span { display: none !important; }
+  .dm-shop-floor > header h2 { font-size: 10px !important; line-height: 1 !important; }
+  .dm-shop-floor > header p { font-size: 7px !important; line-height: 1 !important; }
+  .dm-shop-grid {
+    flex: 1 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    padding: 0 !important;
+    align-items: stretch !important;
   }
   .dm-shop-grid--main {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-  }
-  .dm-shop-bottom-row {
-    grid-template-columns: minmax(120px, 0.36fr) minmax(0, 0.64fr) !important;
-    gap: 6px !important;
-  }
-  .dm-shop-grid--voucher {
-    grid-template-columns: 1fr !important;
-  }
-  .dm-shop-grid--packs {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-  }
-  .dm-balatro-card-slot {
-    padding: 5px !important;
     gap: 4px !important;
   }
-  .dm-balatro-card-slot .dm-shop-slot__art {
-    max-height: 112px !important;
+  .dm-shop-bottom-row {
+    display: grid !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: minmax(108px, 0.34fr) minmax(0, 0.66fr) !important;
+    gap: 4px !important;
+    align-items: stretch !important;
   }
+  .dm-shop-grid--voucher { grid-template-columns: 1fr !important; }
+  .dm-shop-grid--packs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4px !important; }
+  .dm-balatro-card-slot {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 3px !important;
+    gap: 2px !important;
+    box-sizing: border-box !important;
+  }
+  .dm-balatro-card-slot .dm-shop-card-stage {
+    flex: 1 !important;
+    min-height: 0 !important;
+    padding-top: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__select {
+    height: 100% !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__art {
+    height: 100% !important;
+    max-height: 100% !important;
+    width: auto !important;
+    max-width: 100% !important;
+    aspect-ratio: 2 / 3 !important;
+    overflow: hidden !important;
+  }
+  .dm-balatro-card-slot[data-kind="hand-upgrade"] .dm-shop-slot__art {
+    padding: 4px 3px !important;
+    border-width: 2px !important;
+  }
+  .dm-balatro-card-slot[data-kind="hand-upgrade"] .dm-shop-slot__art::before {
+    display: none !important;
+  }
+  .dm-balatro-card-slot[data-kind="hand-upgrade"] .pixel-pattern-cards { gap: 2px !important; }
+  .dm-balatro-card-slot[data-kind="hand-upgrade"] .pixel-pattern-cards i {
+    width: 14px !important;
+    height: 20px !important;
+    font-size: 9px !important;
+    border-width: 1px !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__foot {
+    flex-shrink: 0 !important;
+    gap: 2px !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__title {
+    font-size: 8px !important;
+    line-height: 1.05 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__buy {
+    min-height: 19px !important;
+    padding: 1px 4px !important;
+    font-size: 8px !important;
+    gap: 4px !important;
+  }
+  .dm-balatro-card-slot .dm-shop-slot__buy-price {
+    font-size: 7.5px !important;
+    padding: 0 3px !important;
+  }
+
+  /* Zero-Scroll 2-Column Horizontal Round Reward Receipt (Native Phone Landscape) */
+  .dm-reward {
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    place-items: center !important;
+    padding: calc(var(--safe-top) + 4px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 4px) max(10px, var(--safe-left)) !important;
+    box-sizing: border-box !important;
+  }
+  .dm-reward__card {
+    width: min(620px, 100%) !important;
+    max-height: 100% !important;
+    padding: 6px 10px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr) !important;
+    grid-template-rows: auto auto auto auto auto !important;
+    gap: 4px 10px !important;
+    align-items: center !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .dm-reward__header {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    grid-template-columns: 26px 1fr !important;
+    gap: 7px !important;
+    margin: 0 !important;
+  }
+  .dm-reward__clear-mark { width: 26px !important; height: 26px !important; padding: 2px !important; }
+  .dm-reward__header-copy span { font-size: 7.5px !important; }
+  .dm-reward__header h1 { font-size: 13px !important; margin: 0 !important; line-height: 1.05 !important; }
+  .dm-reward__header p,
+  .dm-reward__notice { display: none !important; }
+  .dm-reward__ledger {
+    grid-column: 1 !important;
+    grid-row: 2 / span 3 !important;
+    margin: 0 !important;
+    gap: 2px !important;
+    align-self: stretch !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+  .dm-reward__line {
+    padding: 3px 6px !important;
+    grid-template-columns: 20px 1fr auto !important;
+    gap: 5px !important;
+  }
+  .dm-reward__line-icon { width: 20px !important; height: 20px !important; font-size: 9px !important; }
+  .dm-reward__line-copy b { font-size: 9px !important; line-height: 1.05 !important; }
+  .dm-reward__line-copy small { font-size: 7px !important; margin-top: 1px !important; line-height: 1.05 !important; }
+  .dm-reward__line output { font-size: 11px !important; }
+  .dm-reward__wallets {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    margin: 0 !important;
+    gap: 4px !important;
+  }
+  .dm-reward__wallets > div { padding: 3px 6px !important; }
+  .dm-reward__wallets span { font-size: 7px !important; }
+  .dm-reward__wallets strong { font-size: 12px !important; }
+  .dm-reward__wallet-arrow { font-size: 12px !important; }
+  .dm-reward__total {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    margin: 0 !important;
+    padding: 5px 8px !important;
+  }
+  .dm-reward__total span { font-size: 8px !important; }
+  .dm-reward__total small { font-size: 6.5px !important; }
+  .dm-reward__total output { font-size: 18px !important; }
+  .dm-reward__claim {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    margin: 0 !important;
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  .dm-reward__claim span { font-size: 11px !important; }
+  .dm-reward__claim strong { font-size: 9.5px !important; text-align: right !important; }
+  .dm-reward__mayhem-spotlight {
+    grid-column: 1 / -1 !important;
+    grid-row: 5 !important;
+    margin: 0 !important;
+    padding: 4px 8px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .dm-reward__mayhem-copy span { font-size: 7px !important; }
+  .dm-reward__mayhem-copy strong { font-size: 9.5px !important; }
+  .dm-reward__mayhem-copy small { display: none !important; }
+  .dm-reward__mayhem-thank { min-height: 24px !important; padding: 2px 7px !important; font-size: 8.5px !important; }
 }
 
-/* ── Wave 12: Forced Mobile Landscape Shop & Reward Layout ── */
+/* ── Wave 12 & 13: Forced Mobile Landscape Zero-Scroll Shop & Reward Layout ── */
 html.is-forced-landscape .dm-balatro-shop {
   width: 100% !important;
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100% !important;
   display: grid !important;
-  grid-template-columns: clamp(156px, 24%, 192px) minmax(0, 1fr) !important;
+  grid-template-columns: clamp(150px, 23.5%, 188px) minmax(0, 1fr) !important;
   align-items: stretch !important;
-  gap: 6px !important;
-  padding: calc(var(--safe-top) + 4px) max(8px, var(--safe-right)) calc(var(--safe-bottom) + 5px) max(8px, var(--safe-left)) !important;
+  gap: 5px !important;
+  padding: calc(var(--safe-top) + 4px) max(8px, var(--safe-right)) calc(var(--safe-bottom) + 4px) max(8px, var(--safe-left)) !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -3393,19 +3738,18 @@ html.is-forced-landscape .dm-balatro-sidebar {
   flex-direction: column !important;
   grid-template-columns: 1fr !important;
   padding: 5px !important;
-  gap: 4px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  gap: 3px !important;
+  overflow: hidden !important;
   box-sizing: border-box !important;
 }
 html.is-forced-landscape .dm-shop-signboard {
   padding: 0 !important;
 }
 html.is-forced-landscape .dm-shop-awning {
-  height: 6px !important;
+  height: 5px !important;
 }
 html.is-forced-landscape .dm-shop-signboard > .dm-shop-open-pill {
-  font-size: 7px !important;
+  font-size: 6.5px !important;
   padding: 1px 4px !important;
   top: 2px !important;
   right: 3px !important;
@@ -3414,7 +3758,7 @@ html.is-forced-landscape .dm-shop-signboard .dm-shop-marquee {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  padding: 3px 6px !important;
+  padding: 2px 5px !important;
   gap: 0 !important;
 }
 html.is-forced-landscape .dm-shop-marquee__top,
@@ -3423,7 +3767,7 @@ html.is-forced-landscape .dm-shop-bulbs {
   display: none !important;
 }
 html.is-forced-landscape .dm-shop-signboard .dm-shop-marquee h1 {
-  font-size: 17px !important;
+  font-size: 16px !important;
   line-height: 1.05 !important;
   margin: 0 !important;
 }
@@ -3433,20 +3777,20 @@ html.is-forced-landscape .dm-shop-upcoming {
   min-width: 0 !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__head span {
-  font-size: 7px !important;
+  font-size: 6.5px !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__head strong {
-  font-size: 11px !important;
+  font-size: 10.5px !important;
   line-height: 1.1 !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__target {
-  padding: 2px 0 !important;
+  padding: 1px 0 !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__target span {
-  font-size: 7.5px !important;
+  font-size: 7px !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__target b {
-  font-size: 11px !important;
+  font-size: 10.5px !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__debuff {
   padding: 3px 4px !important;
@@ -3457,12 +3801,12 @@ html.is-forced-landscape .dm-shop-upcoming__debuff-head {
 }
 html.is-forced-landscape .dm-shop-upcoming__debuff-head span,
 html.is-forced-landscape .dm-shop-upcoming__debuff-head em {
-  font-size: 6.5px !important;
+  font-size: 6px !important;
   padding: 1px 3px !important;
   line-height: 1.1 !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__debuff b {
-  font-size: 8px !important;
+  font-size: 7.5px !important;
   line-height: 1.15 !important;
 }
 html.is-forced-landscape .dm-shop-upcoming__debuff small,
@@ -3479,10 +3823,10 @@ html.is-forced-landscape .dm-shop-wallet-card > div {
   justify-content: space-between !important;
 }
 html.is-forced-landscape .dm-shop-wallet-card span {
-  font-size: 8px !important;
+  font-size: 7.5px !important;
 }
 html.is-forced-landscape .dm-shop-wallet-card strong {
-  font-size: 14px !important;
+  font-size: 13.5px !important;
   line-height: 1 !important;
 }
 html.is-forced-landscape .dm-shop-wallet-card small {
@@ -3495,7 +3839,7 @@ html.is-forced-landscape .dm-balatro-actions {
 }
 html.is-forced-landscape .dm-balatro-actions button,
 html.is-forced-landscape .dm-balatro-actions button.is-next {
-  min-height: 26px !important;
+  min-height: 25px !important;
   flex-direction: row !important;
   justify-content: space-between !important;
   padding: 3px 7px !important;
@@ -3508,25 +3852,24 @@ html.is-forced-landscape .dm-balatro-actions button b {
 }
 
 html.is-forced-landscape .dm-balatro-main {
+  position: relative !important;
   height: 100% !important;
   min-height: 0 !important;
   min-width: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1.06fr) minmax(0, 0.94fr) !important;
   gap: 4px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  overflow: hidden !important;
 }
 html.is-forced-landscape .dm-balatro-tray {
   display: grid !important;
   grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.85fr) !important;
   gap: 5px !important;
   width: 100% !important;
-  flex-shrink: 0 !important;
 }
 html.is-forced-landscape .dm-balatro-tray__group {
-  padding: 3px 5px !important;
-  gap: 3px !important;
+  padding: 2px 4px !important;
+  gap: 2px !important;
   min-width: 0 !important;
 }
 html.is-forced-landscape .dm-balatro-tray__group > header {
@@ -3534,7 +3877,8 @@ html.is-forced-landscape .dm-balatro-tray__group > header {
 }
 html.is-forced-landscape .dm-balatro-tray__group > header span,
 html.is-forced-landscape .dm-balatro-tray__group > header b {
-  font-size: 8px !important;
+  font-size: 7.5px !important;
+  line-height: 1 !important;
 }
 html.is-forced-landscape .dm-balatro-tray__slots {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -3545,29 +3889,28 @@ html.is-forced-landscape .dm-balatro-tray__mayhem .dm-balatro-tray__slots {
   gap: 3px !important;
 }
 html.is-forced-landscape .dm-tray-mod {
-  display: flex !important;
-  flex-direction: column !important;
+  display: grid !important;
+  grid-template-columns: 18px minmax(0, 1fr) !important;
   align-items: center !important;
-  justify-content: center !important;
   padding: 2px 3px !important;
-  gap: 2px !important;
+  gap: 3px !important;
   min-width: 0 !important;
 }
 html.is-forced-landscape .dm-tray-mod__art {
-  width: 20px !important;
-  height: 28px !important;
+  width: 18px !important;
+  height: 24px !important;
 }
 html.is-forced-landscape .dm-tray-mod__info {
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   gap: 1px !important;
   width: 100% !important;
   min-width: 0 !important;
 }
 html.is-forced-landscape .dm-tray-mod__info strong {
-  font-size: 7px !important;
-  line-height: 1.1 !important;
+  font-size: 6.5px !important;
+  line-height: 1.05 !important;
   max-width: 100% !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -3575,100 +3918,335 @@ html.is-forced-landscape .dm-tray-mod__info strong {
 }
 html.is-forced-landscape .dm-tray-mod__sell {
   min-height: 0 !important;
-  padding: 1px 4px !important;
-  font-size: 6.5px !important;
-  line-height: 1.15 !important;
+  padding: 1px 3px !important;
+  font-size: 6px !important;
+  line-height: 1.1 !important;
   white-space: nowrap !important;
 }
 html.is-forced-landscape .dm-tray-mayhem {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
   padding: 2px 3px !important;
-  gap: 2px !important;
+  gap: 3px !important;
   min-width: 0 !important;
 }
 html.is-forced-landscape .dm-tray-mayhem img {
-  width: 20px !important;
-  height: 28px !important;
+  width: 16px !important;
+  height: 22px !important;
+  flex-shrink: 0 !important;
 }
 html.is-forced-landscape .dm-tray-mayhem strong {
-  font-size: 7px !important;
-  line-height: 1.1 !important;
+  font-size: 6.5px !important;
+  line-height: 1.05 !important;
   max-width: 100% !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
 html.is-forced-landscape .dm-tray-slot-empty {
-  min-height: 44px !important;
+  min-height: 28px !important;
   padding: 2px !important;
-  font-size: 6.5px !important;
-  line-height: 1.15 !important;
+  font-size: 6px !important;
+  line-height: 1.05 !important;
   text-align: center !important;
 }
-html.is-forced-landscape .dm-balatro-main .dm-garage-notice {
-  padding: 2px 6px !important;
+html.is-forced-landscape .dm-balatro-main .dm-garage-notice:not([data-has-notice="true"]) {
+  display: none !important;
+}
+html.is-forced-landscape .dm-balatro-main .dm-garage-notice[data-has-notice="true"] {
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 4px !important;
+  transform: translateX(-50%) !important;
+  z-index: 45 !important;
+  max-width: 92% !important;
+  margin: 0 !important;
+  padding: 3px 8px !important;
   font-size: 7.5px !important;
   line-height: 1.2 !important;
-  margin: 0 !important;
-  flex-shrink: 0 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85) !important;
+  pointer-events: none !important;
 }
 html.is-forced-landscape .dm-shop-floor {
-  padding: 4px 6px 6px !important;
-  flex-shrink: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 3px 5px 4px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
 }
 html.is-forced-landscape .dm-shop-floor--main {
-  padding-top: 8px !important;
+  padding-top: 5px !important;
+}
+html.is-forced-landscape .dm-shop-shelf-awning {
+  height: 3px !important;
 }
 html.is-forced-landscape .dm-shop-floor > header {
-  min-height: 16px !important;
-  margin-bottom: 3px !important;
+  flex-shrink: 0 !important;
+  min-height: 13px !important;
+  margin-bottom: 2px !important;
 }
-html.is-forced-landscape .dm-shop-floor > header .dm-shop-lantern {
+html.is-forced-landscape .dm-shop-floor > header .dm-shop-lantern,
+html.is-forced-landscape .dm-shop-floor > header span {
   display: none !important;
 }
 html.is-forced-landscape .dm-shop-floor > header h2 {
-  font-size: 11px !important;
-  line-height: 1.05 !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
 }
-html.is-forced-landscape .dm-shop-floor > header span,
 html.is-forced-landscape .dm-shop-floor > header p {
   font-size: 7px !important;
+  line-height: 1 !important;
+}
+html.is-forced-landscape .dm-shop-grid {
+  flex: 1 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+  align-items: stretch !important;
 }
 html.is-forced-landscape .dm-shop-grid--main {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 5px !important;
+  gap: 4px !important;
 }
 html.is-forced-landscape .dm-shop-bottom-row {
   display: grid !important;
-  grid-template-columns: minmax(112px, 0.34fr) minmax(0, 0.66fr) !important;
-  gap: 5px !important;
-  flex-shrink: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: minmax(110px, 0.34fr) minmax(0, 0.66fr) !important;
+  gap: 4px !important;
+  align-items: stretch !important;
 }
 html.is-forced-landscape .dm-shop-grid--voucher {
   grid-template-columns: 1fr !important;
 }
 html.is-forced-landscape .dm-shop-grid--packs {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 5px !important;
+  gap: 4px !important;
 }
 html.is-forced-landscape .dm-balatro-card-slot {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
   min-height: 0 !important;
-  padding: 4px !important;
-  gap: 3px !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-card-stage {
+  flex: 1 !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__select {
+  height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
 }
 html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__art {
-  max-height: 68px !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  width: auto !important;
+  max-width: 100% !important;
+  aspect-ratio: 2 / 3 !important;
+  overflow: hidden !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-kind="hand-upgrade"] .dm-shop-slot__art {
+  padding: 4px 3px !important;
+  border-width: 2px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-kind="hand-upgrade"] .dm-shop-slot__art::before {
+  display: none !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-kind="hand-upgrade"] .pixel-pattern-cards {
+  gap: 2px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-kind="hand-upgrade"] .pixel-pattern-cards i {
+  width: 15px !important;
+  height: 22px !important;
+  font-size: 9.5px !important;
+  border-width: 1px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__foot {
+  flex-shrink: 0 !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__title {
+  font-size: 8.5px !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__buy {
-  min-height: 22px !important;
-  padding: 2px 5px !important;
+  min-height: 20px !important;
+  padding: 1px 4px !important;
   font-size: 8.5px !important;
+  gap: 4px !important;
 }
+html.is-forced-landscape .dm-balatro-card-slot .dm-shop-slot__buy-price {
+  font-size: 8px !important;
+  padding: 0 3px !important;
+}
+
+/* Zero-Scroll 2-Column Horizontal Round Reward Receipt (Forced Landscape) */
 html.is-forced-landscape .dm-reward {
   width: 100% !important;
   height: 100% !important;
   min-height: 0 !important;
-  overflow-y: auto !important;
-  padding: calc(var(--safe-top) + 8px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 10px) max(12px, var(--safe-left)) !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  place-items: center !important;
+  padding: calc(var(--safe-top) + 6px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 6px) max(10px, var(--safe-left)) !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-reward__card {
+  width: min(600px, 100%) !important;
+  max-height: 100% !important;
+  padding: 10px 14px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr) !important;
+  grid-template-rows: auto auto auto auto auto !important;
+  gap: 6px 10px !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-reward__header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  grid-template-columns: 34px 1fr !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html.is-forced-landscape .dm-reward__clear-mark {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 4px !important;
+}
+html.is-forced-landscape .dm-reward__header-copy span {
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .dm-reward__header h1 {
+  font-size: 16px !important;
+  margin: 1px 0 0 !important;
+  line-height: 1.05 !important;
+}
+html.is-forced-landscape .dm-reward__header p,
+html.is-forced-landscape .dm-reward__notice {
+  display: none !important;
+}
+html.is-forced-landscape .dm-reward__ledger {
+  grid-column: 1 !important;
+  grid-row: 2 / span 3 !important;
+  margin: 0 !important;
+  gap: 4px !important;
+  align-self: stretch !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+html.is-forced-landscape .dm-reward__line {
+  padding: 5px 8px !important;
+  grid-template-columns: 24px 1fr auto !important;
+  gap: 7px !important;
+}
+html.is-forced-landscape .dm-reward__line-icon {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 10px !important;
+}
+html.is-forced-landscape .dm-reward__line-copy b {
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .dm-reward__line-copy small {
+  font-size: 8px !important;
+  margin-top: 1px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .dm-reward__line output {
+  font-size: 13px !important;
+}
+html.is-forced-landscape .dm-reward__wallets {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  gap: 5px !important;
+}
+html.is-forced-landscape .dm-reward__wallets > div {
+  padding: 5px 7px !important;
+}
+html.is-forced-landscape .dm-reward__wallets span {
+  font-size: 8px !important;
+}
+html.is-forced-landscape .dm-reward__wallets strong {
+  font-size: 14px !important;
+}
+html.is-forced-landscape .dm-reward__wallet-arrow {
+  font-size: 14px !important;
+}
+html.is-forced-landscape .dm-reward__total {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+}
+html.is-forced-landscape .dm-reward__total span {
+  font-size: 9px !important;
+}
+html.is-forced-landscape .dm-reward__total small {
+  font-size: 7.5px !important;
+}
+html.is-forced-landscape .dm-reward__total output {
+  font-size: 22px !important;
+}
+html.is-forced-landscape .dm-reward__claim {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  margin: 0 !important;
+  min-height: 40px !important;
+  padding: 6px 10px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+html.is-forced-landscape .dm-reward__claim span {
+  font-size: 12px !important;
+}
+html.is-forced-landscape .dm-reward__claim strong {
+  font-size: 10px !important;
+  text-align: right !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-spotlight {
+  grid-column: 1 / -1 !important;
+  grid-row: 5 !important;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-copy span {
+  font-size: 7.5px !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-copy strong {
+  font-size: 10px !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-copy small {
+  display: none !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-thank {
+  min-height: 26px !important;
+  padding: 3px 8px !important;
+  font-size: 9px !important;
 }
 html.is-forced-landscape .dm-garage-overlay,
 html.is-forced-landscape .dm-pack-overlay {

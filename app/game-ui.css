@@ -5358,11 +5358,13 @@
     gap: 10px;
   }
   .dm-starter-card__art {
-    height: 68px;
+    height: 118px;
   }
   .dm-starter-card__art img {
-    width: 52px;
-    height: 52px;
+    width: auto;
+    height: 108px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
   }
   .dm-starter-footer {
     flex-direction: column;
@@ -5398,18 +5400,39 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 520px) {
   .dm-starter-panel {
-    padding: 10px 12px;
-    gap: 8px;
+    width: min(860px, 100%);
+    padding: 7px 10px;
+    gap: 6px;
+    max-height: 100%;
+    overflow: hidden;
   }
   .dm-starter-header {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
     gap: 8px;
   }
+  .dm-starter-kicker {
+    font-size: 8.5px;
+  }
   .dm-starter-header__copy h2 {
-    font-size: 16px;
-    margin: 2px 0;
+    font-size: 14px;
+    margin: 1px 0 0;
+  }
+  .dm-starter-boss-forecast {
+    padding: 5px 8px;
+    gap: 2px;
+  }
+  .dm-starter-boss-forecast__head span,
+  .dm-starter-boss-forecast__head b {
+    font-size: 8.5px;
+  }
+  .dm-starter-boss-forecast strong {
+    font-size: 11px;
+  }
+  .dm-starter-boss-forecast small {
+    display: none;
   }
   .dm-starter-header__copy p,
   .dm-starter-card__goal {
@@ -5417,32 +5440,77 @@
   }
   .dm-starter-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .dm-starter-card {
-    padding: 8px;
+    align-items: stretch;
     gap: 6px;
   }
+  .dm-starter-card {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: stretch;
+    padding: 6px;
+    gap: 5px 7px;
+  }
+  .dm-starter-card__top {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .dm-starter-card__tag,
+  .dm-starter-card__free {
+    font-size: 8px;
+    padding: 1px 5px;
+  }
   .dm-starter-card__art {
-    height: 46px;
+    grid-column: 1;
+    grid-row: 2;
+    width: 62px;
+    height: 94px;
+    align-self: center;
+    padding: 2px;
   }
   .dm-starter-card__art img {
-    width: 38px;
-    height: 38px;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+  }
+  .dm-starter-card__body {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    align-content: center;
+    gap: 3px;
   }
   .dm-starter-card__body h3 {
-    font-size: 13px;
+    font-size: 11.5px;
+    line-height: 1.15;
+  }
+  .dm-starter-card__body > b {
+    font-size: 9.5px;
+    line-height: 1.15;
   }
   .dm-starter-card__desc {
-    font-size: 10px;
+    font-size: 8.5px;
+    line-height: 1.3;
   }
   .dm-starter-card__pick {
-    min-height: 34px;
-    padding: 5px 8px;
-    font-size: 11px;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-height: 27px;
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .dm-starter-footer {
+    justify-content: flex-end;
   }
   .dm-starter-footer span {
     display: none;
+  }
+  .dm-starter-skip {
+    min-height: 26px;
+    padding: 4px 10px;
+    font-size: 10px;
   }
 }
 
@@ -7132,27 +7200,46 @@ html.is-forced-landscape .mayhem-live-hud {
   padding: 6px 9px !important;
 }
 
-/* Forced-landscape Starter Draft Modal: crisp 3-column horizontal cards */
+/* Forced-landscape Starter Draft Modal: large 2:3 Tarot art side-by-side, zero scroll */
 html.is-forced-landscape .dm-starter-overlay {
   position: fixed !important;
   inset: 0 !important;
   place-items: center !important;
-  padding: calc(var(--safe-top) + 6px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 6px) max(12px, var(--safe-left)) !important;
+  overflow: hidden !important;
+  padding: calc(var(--safe-top) + 6px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 6px) max(10px, var(--safe-left)) !important;
 }
 html.is-forced-landscape .dm-starter-panel {
-  padding: 8px 10px !important;
-  gap: 6px !important;
+  width: 100% !important;
   max-height: 100% !important;
-  overflow-y: auto !important;
+  padding: 7px 9px !important;
+  gap: 6px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 html.is-forced-landscape .dm-starter-header {
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr) !important;
+  align-items: center !important;
   gap: 8px !important;
+}
+html.is-forced-landscape .dm-starter-kicker {
+  font-size: 8.5px !important;
 }
 html.is-forced-landscape .dm-starter-header__copy h2 {
   font-size: 14px !important;
-  margin: 1px 0 !important;
+  margin: 1px 0 0 !important;
 }
+html.is-forced-landscape .dm-starter-boss-forecast {
+  padding: 5px 8px !important;
+  gap: 2px !important;
+}
+html.is-forced-landscape .dm-starter-boss-forecast__head span,
+html.is-forced-landscape .dm-starter-boss-forecast__head b {
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .dm-starter-boss-forecast strong {
+  font-size: 11px !important;
+}
+html.is-forced-landscape .dm-starter-boss-forecast small,
 html.is-forced-landscape .dm-starter-header__copy p,
 html.is-forced-landscape .dm-starter-card__goal,
 html.is-forced-landscape .dm-starter-footer span {
@@ -7165,33 +7252,73 @@ html.is-forced-landscape .dm-starter-grid {
 }
 html.is-forced-landscape .dm-starter-card {
   height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
+  display: grid !important;
+  grid-template-columns: 68px minmax(0, 1fr) !important;
+  grid-template-rows: auto 1fr auto !important;
+  align-items: stretch !important;
   padding: 6px !important;
-  gap: 4px !important;
+  gap: 5px 7px !important;
+  box-sizing: border-box !important;
 }
-html.is-forced-landscape .dm-starter-card__body {
-  flex: 1 !important;
-  display: flex !important;
-  flex-direction: column !important;
+html.is-forced-landscape .dm-starter-card__top {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+}
+html.is-forced-landscape .dm-starter-card__tag,
+html.is-forced-landscape .dm-starter-card__free {
+  font-size: 8px !important;
+  padding: 1px 5px !important;
 }
 html.is-forced-landscape .dm-starter-card__art {
-  height: 44px !important;
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  width: 68px !important;
+  height: 102px !important;
+  align-self: center !important;
+  padding: 2px !important;
+  border-radius: 4px !important;
 }
 html.is-forced-landscape .dm-starter-card__art img {
-  width: 36px !important;
-  height: 36px !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: 2 / 3 !important;
+  object-fit: cover !important;
+}
+html.is-forced-landscape .dm-starter-card__body {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 3px !important;
 }
 html.is-forced-landscape .dm-starter-card__body h3 {
-  font-size: 12px !important;
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .dm-starter-card__body > b {
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
 }
 html.is-forced-landscape .dm-starter-card__desc {
-  font-size: 9.5px !important;
+  font-size: 8.5px !important;
+  line-height: 1.3 !important;
 }
 html.is-forced-landscape .dm-starter-card__pick {
-  margin-top: auto !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 3 !important;
+  margin-top: 0 !important;
   min-height: 28px !important;
   padding: 4px 6px !important;
+  font-size: 10px !important;
+}
+html.is-forced-landscape .dm-starter-footer {
+  justify-content: flex-end !important;
+}
+html.is-forced-landscape .dm-starter-skip {
+  min-height: 26px !important;
+  padding: 4px 10px !important;
   font-size: 10px !important;
 }
 
