@@ -613,7 +613,6 @@ export function PatternPixelArt({
           </i>
         ))}
       </span>
-      <span className="pixel-pattern-up">LV+</span>
     </span>
   );
 }

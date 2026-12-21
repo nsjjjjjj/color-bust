@@ -7324,6 +7324,80 @@ html.is-forced-landscape .dm-starter-skip {
   font-size: 10px !important;
 }
 
+/* ── Wave 16: Gameplay Top Rail MAYHEM & MOD Tooltips Stay 100% Inside Play Table ── */
+.deck-play-table .modifier-rail-slot-open {
+  z-index: 150 !important;
+}
+.deck-play-table .modifier-rail-uno-slot .modifier-rail-tooltip {
+  left: auto !important;
+  right: 0 !important;
+  top: calc(100% + 6px) !important;
+  transform: none !important;
+  z-index: 170 !important;
+}
+.deck-play-table .modifier-rail-joker-slot:last-child .modifier-rail-tooltip {
+  left: auto !important;
+  right: 0 !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-tooltip {
+  position: absolute !important;
+  top: calc(100% + 5px) !important;
+  width: 224px !important;
+  max-width: 240px !important;
+  padding: 7px 8px !important;
+  gap: 5px !important;
+  border-width: 2px !important;
+  z-index: 170 !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-joker-slot .modifier-rail-tooltip {
+  left: 0 !important;
+  right: auto !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-uno-slot .modifier-rail-tooltip {
+  left: auto !important;
+  right: 0 !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-header strong {
+  font-size: 10px !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-description,
+html.is-forced-landscape .deck-play-table .modifier-rail-module span,
+html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-meta dd {
+  font-size: 8.5px !important;
+  line-height: 1.3 !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-module b {
+  font-size: 9px !important;
+}
+html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-meta {
+  display: none !important;
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
+  .deck-play-table .modifier-rail-tooltip {
+    position: absolute !important;
+    top: calc(100% + 5px) !important;
+    width: 224px !important;
+    max-width: 240px !important;
+    padding: 7px 8px !important;
+    gap: 5px !important;
+    border-width: 2px !important;
+    z-index: 170 !important;
+  }
+  .deck-play-table .modifier-rail-joker-slot .modifier-rail-tooltip {
+    left: 0 !important;
+    right: auto !important;
+  }
+  .deck-play-table .modifier-rail-uno-slot .modifier-rail-tooltip {
+    left: auto !important;
+    right: 0 !important;
+  }
+  .deck-play-table .modifier-rail-tooltip-meta {
+    display: none !important;
+  }
+}
+
+
 
 
 

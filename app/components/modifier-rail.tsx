@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import {
   JOKER_CATALOG,
@@ -91,18 +91,38 @@ function unoPointTotal(card: CommunityUnoCard): number {
   );
 }
 
+function isFineHoverPointer(): boolean {
+  return typeof window !== "undefined"
+    && window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    && !document.documentElement.classList.contains("is-forced-landscape");
+}
+
 export function ModifierRail({ run, breakdown, scoreEvent, className }: ModifierRailProps) {
   const reactId = safeId(useId());
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
-  const pointerOpenedTooltip = useRef<string | null>(null);
   const appliedJokerEffects = breakdown?.appliedJokers ?? [];
   const appliedUno = breakdown?.uno;
   const appliedCount = appliedJokerEffects.length + (appliedUno ? 1 : 0);
   const outerClassName = ["modifier-rail-root", className].filter(Boolean).join(" ");
 
+  useEffect(() => {
+    if (openTooltip === null) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(".modifier-rail-slot")) {
+        setOpenTooltip(null);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [openTooltip]);
+
   const showTooltip = (key: string) => setOpenTooltip(key);
   const hideTooltip = (key: string) => {
     setOpenTooltip((current) => (current === key ? null : current));
+  };
+  const toggleTooltip = (key: string) => {
+    setOpenTooltip((current) => (current === key ? null : key));
   };
 
   return (
@@ -138,9 +158,11 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
               <article
                 className={`modifier-rail-slot modifier-rail-joker-slot modifier-rail-rarity-${definition.rarity}${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
                 key={joker.instanceId}
-                onMouseEnter={() => showTooltip(key)}
+                onMouseEnter={() => {
+                  if (isFineHoverPointer()) showTooltip(key);
+                }}
                 onMouseLeave={(event) => {
-                  if (!event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
+                  if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
                     hideTooltip(key);
                   }
                 }}
@@ -152,24 +174,15 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                   aria-describedby={tooltipId}
                   aria-controls={tooltipId}
                   aria-expanded={isOpen}
-                  onFocus={() => showTooltip(key)}
-                  onBlur={() => hideTooltip(key)}
-                  onPointerDown={(event) => {
-                    pointerOpenedTooltip.current = event.pointerType !== "mouse" && openTooltip === key ? key : null;
-                  }}
                   onKeyDown={(event) => {
                     if (event.key === "Escape") {
                       event.preventDefault();
                       hideTooltip(key);
-                    } else if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setOpenTooltip((current) => current === key ? null : key);
                     }
                   }}
-                  onClick={() => {
-                    if (pointerOpenedTooltip.current === key) hideTooltip(key);
-                    else showTooltip(key);
-                    pointerOpenedTooltip.current = null;
+                  onClick={(event) => {
+                    toggleTooltip(key);
+                    event.currentTarget.blur();
                   }}
                 >
                   <span className="modifier-rail-slot-icon" aria-hidden="true">
@@ -279,9 +292,11 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
               <article
                 className={`modifier-rail-slot modifier-rail-uno-slot${isApplied ? " modifier-rail-slot-applied" : ""}${run.unoUsedThisAnte ? " modifier-rail-slot-used" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
                 key={card.id}
-                onMouseEnter={() => showTooltip(key)}
+                onMouseEnter={() => {
+                  if (isFineHoverPointer()) showTooltip(key);
+                }}
                 onMouseLeave={(event) => {
-                  if (!event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
+                  if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
                     hideTooltip(key);
                   }
                 }}
@@ -293,24 +308,15 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                   aria-describedby={tooltipId}
                   aria-controls={tooltipId}
                   aria-expanded={isOpen}
-                  onFocus={() => showTooltip(key)}
-                  onBlur={() => hideTooltip(key)}
-                  onPointerDown={(event) => {
-                    pointerOpenedTooltip.current = event.pointerType !== "mouse" && openTooltip === key ? key : null;
-                  }}
                   onKeyDown={(event) => {
                     if (event.key === "Escape") {
                       event.preventDefault();
                       hideTooltip(key);
-                    } else if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setOpenTooltip((current) => current === key ? null : key);
                     }
                   }}
-                  onClick={() => {
-                    if (pointerOpenedTooltip.current === key) hideTooltip(key);
-                    else showTooltip(key);
-                    pointerOpenedTooltip.current = null;
+                  onClick={(event) => {
+                    toggleTooltip(key);
+                    event.currentTarget.blur();
                   }}
                 >
                   <span className="modifier-rail-slot-icon modifier-rail-slot-icon-mayhem" aria-hidden="true">

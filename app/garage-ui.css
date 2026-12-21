@@ -4658,6 +4658,254 @@ html.is-forced-landscape .dm-balatro-card-slot[data-shelf="top"] .dm-shop-toolti
   }
 }
 
+/* ── Wave 16: Remove Clipped Card Image Badges, Balatro Tap-to-Sell Owned MOD Tooltip & Interactive MAYHEM Tray Tooltips ── */
+.dm-balatro-card-slot[data-kind="hand-upgrade"] .dm-shop-slot__art::before,
+.dm-balatro-card-slot[data-kind="deck-work"] .dm-shop-slot__art::after {
+  display: none !important;
+  content: none !important;
+}
+.dm-balatro-card-slot[data-kind="deck-work"] .dm-shop-slot__work-art {
+  margin-bottom: 0 !important;
+  width: 74% !important;
+  height: 74% !important;
+}
+.dm-balatro-card-slot[data-kind="hand-upgrade"] .dm-shop-slot__pattern-art {
+  gap: 0 !important;
+}
+
+/* Clean Owned MOD & MAYHEM tray cards (click/tap to reveal description + sell button inside tooltip) */
+.dm-tray-mod,
+.dm-tray-mayhem {
+  position: relative !important;
+  display: block !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+.dm-tray-mod__trigger,
+.dm-tray-mayhem__trigger {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+.dm-tray-mayhem__trigger {
+  justify-content: center !important;
+  gap: 5px !important;
+}
+.dm-tray-mod__trigger:hover,
+.dm-tray-mayhem__trigger:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.dm-tray-mod[data-selected="true"],
+.dm-tray-mayhem[data-selected="true"] {
+  border-color: #ffe27a !important;
+  box-shadow: 0 0 0 1px rgba(255, 226, 122, 0.55) !important;
+  z-index: 105 !important;
+}
+.dm-tray-mod__trigger .dm-tray-mod__art {
+  flex-shrink: 0 !important;
+}
+.dm-tray-mod__trigger .dm-tray-mod__info {
+  min-width: 0 !important;
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.dm-tray-mod__trigger .dm-tray-mod__info strong,
+.dm-tray-mayhem__trigger strong {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.dm-tray-mayhem__trigger img {
+  width: 24px !important;
+  height: 34px !important;
+  object-fit: cover !important;
+  border-radius: 2px !important;
+  flex-shrink: 0 !important;
+}
+
+/* Interactive Tray Tooltips (MOD + MAYHEM) */
+.dm-tray-mod .dm-tray-tooltip,
+.dm-tray-mayhem .dm-tray-tooltip {
+  top: calc(100% + 6px) !important;
+  bottom: auto !important;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) translateY(4px) scale(0.96);
+  z-index: 180 !important;
+}
+.dm-tray-mod:first-child .dm-tray-tooltip {
+  left: 0 !important;
+  right: auto !important;
+  transform: translateY(4px) scale(0.96);
+}
+.dm-tray-mod:last-child:not(:first-child) .dm-tray-tooltip,
+.dm-tray-mayhem .dm-tray-tooltip {
+  left: auto !important;
+  right: 0 !important;
+  transform: translateY(4px) scale(0.96);
+}
+
+/* Hover opens tray tooltips on desktop; [data-selected] pins & enables Sell button everywhere */
+@media (hover: hover) and (pointer: fine) {
+  .dm-tray-mayhem:hover .dm-tray-tooltip,
+  .dm-tray-mod:hover .dm-tray-tooltip {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto !important;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  .dm-tray-mod:first-child:hover .dm-tray-tooltip,
+  .dm-tray-mod:last-child:not(:first-child):hover .dm-tray-tooltip,
+  .dm-tray-mayhem:hover .dm-tray-tooltip {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dm-tray-mod[data-selected="true"] .dm-tray-tooltip,
+.dm-tray-mayhem[data-selected="true"] .dm-tray-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+.dm-tray-mod:first-child[data-selected="true"] .dm-tray-tooltip,
+.dm-tray-mod:last-child:not(:first-child)[data-selected="true"] .dm-tray-tooltip,
+.dm-tray-mayhem[data-selected="true"] .dm-tray-tooltip {
+  transform: translateY(0) scale(1) !important;
+}
+
+/* Disable sticky hover/focus on touch & forced landscape for MAYHEM tray too */
+@media (hover: none), (pointer: coarse) {
+  .dm-tray-mayhem:hover:not([data-selected]) .dm-tray-tooltip,
+  .dm-tray-mayhem:focus-within:not([data-selected]) .dm-tray-tooltip {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+html.is-forced-landscape .dm-tray-mayhem:hover:not([data-selected]) .dm-tray-tooltip,
+html.is-forced-landscape .dm-tray-mayhem:focus-within:not([data-selected]) .dm-tray-tooltip {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Prominent Balatro Sell Button inside Owned MOD Tooltip */
+.dm-tray-tooltip__sell {
+  margin-top: 4px !important;
+  width: 100% !important;
+  min-height: 28px !important;
+  padding: 5px 10px !important;
+  border: 2px solid #f07668 !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #8c2620 0%, #591410 100%) !important;
+  color: #fff2e0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 3px 0 #260705 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+.dm-tray-tooltip__sell b {
+  color: #ffe27a !important;
+  font-size: 11.5px !important;
+}
+.dm-tray-tooltip__sell:hover {
+  filter: brightness(1.14);
+}
+.dm-tray-tooltip__sell:active {
+  transform: translateY(1px);
+}
+
+/* Mobile landscape compact tray triggers */
+html.is-forced-landscape .dm-tray-mod,
+html.is-forced-landscape .dm-tray-mayhem {
+  display: block !important;
+  grid-template-columns: none !important;
+  padding: 0 !important;
+}
+html.is-forced-landscape .dm-tray-mod__trigger,
+html.is-forced-landscape .dm-tray-mayhem__trigger {
+  padding: 2px 4px !important;
+  gap: 4px !important;
+}
+html.is-forced-landscape .dm-tray-mod__trigger .dm-tray-mod__art {
+  width: 18px !important;
+  height: 26px !important;
+}
+html.is-forced-landscape .dm-tray-mayhem__trigger img {
+  width: 18px !important;
+  height: 26px !important;
+}
+html.is-forced-landscape .dm-tray-mod__trigger .dm-tray-mod__info strong,
+html.is-forced-landscape .dm-tray-mayhem__trigger strong {
+  font-size: 7.5px !important;
+  line-height: 1.1 !important;
+}
+html.is-forced-landscape .dm-tray-tooltip__sell {
+  min-height: 24px !important;
+  padding: 3px 8px !important;
+  font-size: 9.5px !important;
+}
+html.is-forced-landscape .dm-tray-tooltip__sell b {
+  font-size: 10px !important;
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
+  .dm-tray-mod,
+  .dm-tray-mayhem {
+    display: block !important;
+    grid-template-columns: none !important;
+    padding: 0 !important;
+  }
+  .dm-tray-mod__trigger,
+  .dm-tray-mayhem__trigger {
+    padding: 2px 4px !important;
+    gap: 4px !important;
+  }
+  .dm-tray-mod__trigger .dm-tray-mod__art {
+    width: 18px !important;
+    height: 25px !important;
+  }
+  .dm-tray-mayhem__trigger img {
+    width: 18px !important;
+    height: 25px !important;
+  }
+  .dm-tray-mod__trigger .dm-tray-mod__info strong,
+  .dm-tray-mayhem__trigger strong {
+    font-size: 7.5px !important;
+    line-height: 1.1 !important;
+  }
+  .dm-tray-tooltip__sell {
+    min-height: 24px !important;
+    padding: 3px 8px !important;
+    font-size: 9.5px !important;
+  }
+  .dm-tray-tooltip__sell b {
+    font-size: 10px !important;
+  }
+}
+
+
 
 
 
