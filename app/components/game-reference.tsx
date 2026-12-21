@@ -62,23 +62,23 @@ export interface HandGuideProps {
 
 export function HandGuide({ handLevels, onClose }: HandGuideProps) {
   return (
-    <Modal title="패턴 가이드" onClose={onClose} wide>
-      <div style={bodyStyle}>
-        <p style={{ margin: 0, color: "var(--muted)", fontSize: 11, lineHeight: 1.6 }}>
+    <Modal title="패턴 레벨 가이드" onClose={onClose} wide>
+      <div className="dm-hand-guide" style={bodyStyle}>
+        <p className="dm-hand-guide__intro" style={{ margin: 0, color: "var(--muted)", fontSize: 11, lineHeight: 1.6 }}>
           패턴의 기본 능력치와 이번 런에서 적용되는 현재 레벨을 확인하세요.
         </p>
-        <div style={tableWrapStyle}>
-          <table style={tableStyle}>
+        <div className="dm-hand-guide__wrap" style={tableWrapStyle}>
+          <table className="dm-hand-guide__table" style={tableStyle}>
             <caption style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
               패턴별 기본 POWER, 기본 HYPE, 현재 레벨과 현재 능력치
             </caption>
             <thead>
               <tr>
                 <th scope="col" style={headerCellStyle}>패턴</th>
-                <th scope="col" style={headerCellStyle}>기본 POWER</th>
-                <th scope="col" style={headerCellStyle}>기본 HYPE</th>
                 <th scope="col" style={headerCellStyle}>현재 레벨</th>
                 <th scope="col" style={headerCellStyle}>현재 POWER × HYPE</th>
+                <th scope="col" className="dm-hand-guide__base-col" style={headerCellStyle}>기본 POWER</th>
+                <th scope="col" className="dm-hand-guide__base-col" style={headerCellStyle}>기본 HYPE</th>
               </tr>
             </thead>
             <tbody>
@@ -88,18 +88,23 @@ export function HandGuide({ handLevels, onClose }: HandGuideProps) {
                 const levelOffset = level - 1;
                 const currentChips = rule.baseChips + rule.chipsPerLevel * levelOffset;
                 const currentMultiplier = rule.baseMultiplier + rule.multiplierPerLevel * levelOffset;
+                const isUpgraded = level > 1;
 
                 return (
-                  <tr key={type}>
+                  <tr key={type} className={isUpgraded ? "dm-hand-guide__row is-upgraded" : "dm-hand-guide__row"}>
                     <th scope="row" style={{ ...cellStyle, fontWeight: 800 }}>{rule.name}</th>
-                    <td style={{ ...cellStyle, ...numberStyle, color: "var(--blue)" }}>{rule.baseChips}</td>
-                    <td style={{ ...cellStyle, ...numberStyle, color: "var(--red)" }}>×{rule.baseMultiplier}</td>
-                    <td style={{ ...cellStyle, ...numberStyle }}>레벨 {level}</td>
+                    <td style={{ ...cellStyle, ...numberStyle }}>
+                      <span className={isUpgraded ? "dm-hand-guide__level is-upgraded" : "dm-hand-guide__level"}>
+                        Lv.{level}
+                      </span>
+                    </td>
                     <td style={{ ...cellStyle, ...numberStyle }}>
                       <span style={{ color: "var(--blue)" }}>{currentChips}</span>
                       {" × "}
                       <span style={{ color: "var(--red)" }}>{currentMultiplier}</span>
                     </td>
+                    <td className="dm-hand-guide__base-col" style={{ ...cellStyle, ...numberStyle, color: "var(--blue)" }}>{rule.baseChips}</td>
+                    <td className="dm-hand-guide__base-col" style={{ ...cellStyle, ...numberStyle, color: "var(--red)" }}>×{rule.baseMultiplier}</td>
                   </tr>
                 );
               })}

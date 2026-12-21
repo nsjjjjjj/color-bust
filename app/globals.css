@@ -1829,4 +1829,71 @@ html.is-forced-landscape .modal-panel > header h2 {
   font-size: 15px !important;
 }
 
+.dm-hand-guide__level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.dm-hand-guide__level.is-upgraded {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: linear-gradient(180deg, rgba(234, 179, 8, 0.28) 0%, rgba(161, 98, 7, 0.34) 100%);
+  color: #fef08a;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
+}
+.dm-hand-guide__row.is-upgraded {
+  background: rgba(250, 204, 21, 0.07);
+}
+
+@media (max-width: 640px), (max-height: 500px) {
+  .dm-hand-guide {
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+  .dm-hand-guide__intro {
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+  }
+  .dm-hand-guide__table {
+    min-width: 0 !important;
+    font-size: 11px !important;
+  }
+  .dm-hand-guide__table th,
+  .dm-hand-guide__table td {
+    padding: 5px 8px !important;
+  }
+  .dm-hand-guide__level {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+}
+
+html.is-forced-landscape .dm-hand-guide {
+  gap: 6px !important;
+  padding: 8px 12px !important;
+}
+html.is-forced-landscape .dm-hand-guide__intro {
+  display: none !important;
+}
+html.is-forced-landscape .dm-hand-guide__table {
+  min-width: 0 !important;
+  font-size: 10.5px !important;
+}
+html.is-forced-landscape .dm-hand-guide__table th,
+html.is-forced-landscape .dm-hand-guide__table td {
+  padding: 4.5px 8px !important;
+}
+html.is-forced-landscape .dm-hand-guide__level {
+  padding: 1px 6px;
+  font-size: 9.5px;
+}
+
+
 

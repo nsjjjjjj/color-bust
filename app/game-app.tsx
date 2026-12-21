@@ -1125,6 +1125,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           }}
           onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
+          onOpenHands={() => setUtilityModal("hands")}
           onNext={() => {
             if (updateRun(() => nextRound(run))) audio.playEffect("card-draw");
             setLastBreakdown(null);

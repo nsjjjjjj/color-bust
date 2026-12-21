@@ -88,6 +88,7 @@ export interface GarageViewProps {
   ) => void;
   readonly onPackOpen: () => void;
   readonly onPackReveal: (index: number) => void;
+  readonly onOpenHands: () => void;
 }
 
 function normalizeTerminology(value: string): string {
@@ -770,6 +771,7 @@ export function GarageView({
   onTakePack,
   onPackOpen,
   onPackReveal,
+  onOpenHands,
 }: GarageViewProps) {
   const offers = useMemo(() => run.shop?.offers ?? [], [run.shop?.offers]);
   const soldIds = useMemo(() => new Set(run.shop?.soldOfferIds ?? []), [run.shop?.soldOfferIds]);
@@ -812,6 +814,9 @@ export function GarageView({
   const reservePreview = Math.min(RESERVE_BONUS_CAP, Math.floor(run.coins / RESERVE_BONUS_STEP));
   const emptyModSlots = Math.max(0, JOKER_SLOT_LIMIT - run.jokers.length);
   const emptyUnoSlots = Math.max(0, UNO_SLOT_LIMIT - run.communityUno.length);
+  const handLevelValues = Object.values(run.handLevels);
+  const maxHandLevel = handLevelValues.reduce((max, level) => Math.max(max, level), 1);
+  const totalHandUpgrades = handLevelValues.reduce((sum, level) => sum + Math.max(0, level - 1), 0);
 
   useEffect(() => () => {
     if (purchaseTimer.current !== null) window.clearTimeout(purchaseTimer.current);
@@ -926,7 +931,27 @@ export function GarageView({
             <span>리롤 REROLL</span>
             <b>{run.shop?.rerollCost ?? 0}¢</b>
           </button>
-          <button type="button" className="is-deck" onClick={() => setDeckOpen(true)}>
+          <button
+            type="button"
+            className="is-hands"
+            onClick={() => {
+              setSelectedOfferId(null);
+              setSelectedTrayKey(null);
+              onOpenHands();
+            }}
+          >
+            <span>패턴 레벨</span>
+            <b>{totalHandUpgrades > 0 ? `최고 Lv.${maxHandLevel}` : "Lv.1"}</b>
+          </button>
+          <button
+            type="button"
+            className="is-deck"
+            onClick={() => {
+              setSelectedOfferId(null);
+              setSelectedTrayKey(null);
+              setDeckOpen(true);
+            }}
+          >
             <span>VIEW DECK</span>
             <b>{uniqueDeckCards(run).length}장</b>
           </button>
