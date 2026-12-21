@@ -12,6 +12,7 @@ import {
   SCORE_EFFECT_MAX_DURATION_MS,
   SCORE_EFFECT_START_OFFSET_SECONDS,
   ScoreEffectPool,
+  WebAudioEffectEngine,
   audioSceneForBossAnte,
   scoreTickPlaybackRate,
 } from "../app/use-game-audio";
@@ -416,3 +417,128 @@ test("service worker precaches every audio asset and serves byte ranges offline"
     original.subarray(2, 6),
   );
 });
+
+test("WebAudioEffectEngine pre-decodes SFX buffers, plays with pitch/gain, and enforces voice limits", async () => {
+  const host = globalThis as unknown as { AudioContext?: unknown };
+  const originalAudioContext = host.AudioContext;
+  const originalFetch = globalThis.fetch;
+
+  type FakeSource = {
+    buffer: unknown;
+    playbackRate: { value: number };
+    onended: (() => void) | null;
+    startedWith: [number, number?] | null;
+    stoppedAt: number | null;
+    connect: () => void;
+    disconnect: () => void;
+    start: (when?: number, offset?: number) => void;
+    stop: (when?: number) => void;
+  };
+
+  const createdSources: FakeSource[] = [];
+  let resumeCalls = 0;
+
+  class FakeAudioContext {
+    state: AudioContextState = "suspended";
+    currentTime = 1.5;
+    destination = {};
+
+    resume(): Promise<void> {
+      resumeCalls += 1;
+      this.state = "running";
+      return Promise.resolve();
+    }
+
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime: () => undefined,
+          linearRampToValueAtTime: () => undefined,
+        },
+        connect: () => undefined,
+        disconnect: () => undefined,
+      };
+    }
+
+    createBuffer(_ch: number, len: number, sr: number) {
+      return { duration: len / sr };
+    }
+
+    createBufferSource(): FakeSource {
+      const src: FakeSource = {
+        buffer: null,
+        playbackRate: { value: 1 },
+        onended: null,
+        startedWith: null,
+        stoppedAt: null,
+        connect: () => undefined,
+        disconnect: () => undefined,
+        start(when = 0, offset?: number) {
+          this.startedWith = [when, offset];
+        },
+        stop(when = 0) {
+          this.stoppedAt = when;
+        },
+      };
+      createdSources.push(src);
+      return src;
+    }
+
+    decodeAudioData(bytes: ArrayBuffer): Promise<{ duration: number; byteLength: number }> {
+      return Promise.resolve({ duration: 0.4, byteLength: bytes.byteLength });
+    }
+  }
+
+  host.AudioContext = FakeAudioContext;
+  globalThis.fetch = (async () =>
+    new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 })) as typeof fetch;
+
+  try {
+    const engine = new WebAudioEffectEngine();
+    assert.equal(engine.isSupported, true);
+    engine.configure(true, 0.7);
+    engine.unlock();
+    assert.ok(resumeCalls >= 1, "unlock should resume suspended AudioContext");
+    engine.preload(["/audio/score.mp3"]);
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    assert.equal(engine.decodedCount, 1);
+
+    const beforeSources = createdSources.length;
+    const played1 = engine.play("/audio/score.mp3", {
+      groupKey: "score",
+      gain: 0.58,
+      playbackRate: 1.25,
+      voiceLimit: 2,
+      startOffsetSeconds: SCORE_EFFECT_START_OFFSET_SECONDS,
+      maxDurationMs: SCORE_EFFECT_MAX_DURATION_MS,
+      fadeDurationMs: SCORE_EFFECT_FADE_DURATION_MS,
+    });
+    const played2 = engine.play("/audio/score.mp3", {
+      groupKey: "score",
+      gain: 0.58,
+      playbackRate: 1.4,
+      voiceLimit: 2,
+    });
+    const played3 = engine.play("/audio/score.mp3", {
+      groupKey: "score",
+      gain: 0.58,
+      playbackRate: 1.5,
+      voiceLimit: 2,
+    });
+
+    assert.equal(played1, true);
+    assert.equal(played2, true);
+    assert.equal(played3, true);
+    assert.equal(createdSources.length - beforeSources, 3);
+    assert.equal(createdSources[beforeSources].playbackRate.value, 1.25);
+    assert.equal(createdSources[beforeSources].startedWith?.[1], SCORE_EFFECT_START_OFFSET_SECONDS);
+    assert.notEqual(createdSources[beforeSources].stoppedAt, null, "oldest voice should be stopped at voiceLimit");
+
+    engine.stopAll();
+    assert.notEqual(createdSources[beforeSources + 2].stoppedAt, null);
+  } finally {
+    host.AudioContext = originalAudioContext;
+    globalThis.fetch = originalFetch;
+  }
+});
+

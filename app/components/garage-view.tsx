@@ -376,7 +376,10 @@ function ShopSlot({
           disabled={sold}
           aria-pressed={selected}
           aria-label={`${item.name}, ${item.effect}, ${offer.price}코인${sold ? ", 판매 완료" : ""}`}
-          onClick={onSelect}
+          onClick={(event) => {
+            onSelect();
+            event.currentTarget.blur();
+          }}
         >
           <span className="dm-shop-slot__art" aria-hidden="true">
             <OfferArtwork offer={offer} />
@@ -761,6 +764,7 @@ export function GarageView({
   const offers = useMemo(() => run.shop?.offers ?? [], [run.shop?.offers]);
   const soldIds = useMemo(() => new Set(run.shop?.soldOfferIds ?? []), [run.shop?.soldOfferIds]);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [selectedTrayModId, setSelectedTrayModId] = useState<string | null>(null);
   const [targetOfferId, setTargetOfferId] = useState<string | null>(null);
   const [deckOpen, setDeckOpen] = useState(false);
   const [purchasingId, setPurchasingId] = useState<string | null>(null);
@@ -770,6 +774,9 @@ export function GarageView({
   );
   const visibleSelectedOfferId = offers.some((offer) => offer.id === selectedOfferId)
     ? selectedOfferId
+    : null;
+  const visibleSelectedTrayModId = run.jokers.some((joker) => joker.instanceId === selectedTrayModId)
+    ? selectedTrayModId
     : null;
 
   const mainOffers = useMemo(
@@ -784,6 +791,10 @@ export function GarageView({
     () => offers.filter((offer) => offer.kind === "card-pack"),
     [offers],
   );
+  const mainHasSelected = mainOffers.some((offer) => offer.id === visibleSelectedOfferId);
+  const voucherHasSelected = deckLabOffers.some((offer) => offer.id === visibleSelectedOfferId);
+  const packsHasSelected = packOffers.some((offer) => offer.id === visibleSelectedOfferId);
+  const bottomHasSelected = voucherHasSelected || packsHasSelected;
   const upcoming = useMemo(() => upcomingRoundInfo(run), [run]);
   const reservePreview = Math.min(RESERVE_BONUS_CAP, Math.floor(run.coins / RESERVE_BONUS_STEP));
   const emptyModSlots = Math.max(0, JOKER_SLOT_LIMIT - run.jokers.length);
@@ -793,8 +804,22 @@ export function GarageView({
     if (purchaseTimer.current !== null) window.clearTimeout(purchaseTimer.current);
   }, []);
 
+  useEffect(() => {
+    if (selectedOfferId === null && selectedTrayModId === null) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(".dm-balatro-card-slot, .dm-tray-mod")) {
+        setSelectedOfferId(null);
+        setSelectedTrayModId(null);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [selectedOfferId, selectedTrayModId]);
+
   function purchase(offer: ShopOffer) {
     if (purchasingId || soldIds.has(offer.id)) return;
+    setSelectedTrayModId(null);
     if (offer.kind === "deck-work") {
       setTargetOfferId(offer.id);
       return;
@@ -883,7 +908,7 @@ export function GarageView({
             type="button"
             className="is-reroll"
             disabled={!run.shop || run.coins < run.shop.rerollCost || Boolean(run.packOpening)}
-            onClick={() => { setSelectedOfferId(null); onReroll(); }}
+            onClick={() => { setSelectedOfferId(null); setSelectedTrayModId(null); onReroll(); }}
           >
             <span>리롤 REROLL</span>
             <b>{run.shop?.rerollCost ?? 0}¢</b>
@@ -896,7 +921,11 @@ export function GarageView({
       </aside>
 
       <div className="dm-balatro-main">
-        <section className="dm-balatro-tray" aria-label="보유 중인 MOD와 메이헴 카드">
+        <section
+          className="dm-balatro-tray"
+          data-has-selected={visibleSelectedTrayModId ? "true" : undefined}
+          aria-label="보유 중인 MOD와 메이헴 카드"
+        >
           <div className="dm-balatro-tray__group dm-balatro-tray__mods">
             <header>
               <span>보유 MOD</span>
@@ -908,14 +937,37 @@ export function GarageView({
                 const rarity = modifierRarity(joker.jokerId);
                 const refund = Math.max(1, Math.floor(def.price / 2));
                 const effectText = normalizeTerminology(def.description);
+                const isTraySelected = visibleSelectedTrayModId === joker.instanceId;
                 return (
-                  <article className="dm-tray-mod" key={joker.instanceId} data-rarity={rarity}>
-                    <span className="dm-tray-mod__art" aria-hidden="true">
+                  <article
+                    className="dm-tray-mod"
+                    key={joker.instanceId}
+                    data-rarity={rarity}
+                    data-selected={isTraySelected ? "true" : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="dm-tray-mod__art"
+                      aria-pressed={isTraySelected}
+                      aria-label={`${def.name} 설명 ${isTraySelected ? "닫기" : "보기"}`}
+                      onClick={(event) => {
+                        setSelectedOfferId(null);
+                        setSelectedTrayModId((current) => current === joker.instanceId ? null : joker.instanceId);
+                        event.currentTarget.blur();
+                      }}
+                    >
                       <img src={modArtPath(joker.jokerId)} alt="" />
-                    </span>
+                    </button>
                     <div className="dm-tray-mod__info">
                       <strong>{def.name}</strong>
-                      <button type="button" className="dm-tray-mod__sell" onClick={() => onSell(joker.instanceId)}>
+                      <button
+                        type="button"
+                        className="dm-tray-mod__sell"
+                        onClick={() => {
+                          setSelectedTrayModId(null);
+                          onSell(joker.instanceId);
+                        }}
+                      >
                         판매 +{refund}¢
                       </button>
                     </div>
@@ -972,7 +1024,11 @@ export function GarageView({
           {notice || "카드에 마우스를 올리면 상세 효과가 표시됩니다 · 클릭으로 정보 고정, 버튼으로 바로 구매/열기"}
         </p>
 
-        <section className="dm-shop-floor dm-shop-floor--main" aria-label="메인 진열대">
+        <section
+          className="dm-shop-floor dm-shop-floor--main"
+          data-has-selected={mainHasSelected ? "true" : undefined}
+          aria-label="메인 진열대"
+        >
           <div className="dm-shop-shelf-awning" aria-hidden="true" />
           <header>
             <div className="dm-shop-floor__title">
@@ -991,15 +1047,25 @@ export function GarageView({
                 purchasing={purchasingId === offer.id}
                 shelf="top"
                 key={offer.id}
-                onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
+                onSelect={() => {
+                  setSelectedTrayModId(null);
+                  setSelectedOfferId((current) => current === offer.id ? null : offer.id);
+                }}
                 onBuy={() => purchase(offer)}
               />
             ))}
           </div>
         </section>
 
-        <div className="dm-shop-bottom-row">
-          <section className="dm-shop-floor dm-shop-floor--voucher" aria-label="덱 개조 작업">
+        <div
+          className="dm-shop-bottom-row"
+          data-has-selected={bottomHasSelected ? "true" : undefined}
+        >
+          <section
+            className="dm-shop-floor dm-shop-floor--voucher"
+            data-has-selected={voucherHasSelected ? "true" : undefined}
+            aria-label="덱 개조 작업"
+          >
             <header>
               <div><span>DECK LAB</span><h2>덱 개조</h2></div>
             </header>
@@ -1013,14 +1079,21 @@ export function GarageView({
                   purchasing={purchasingId === offer.id}
                   shelf="bottom"
                   key={offer.id}
-                  onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
+                  onSelect={() => {
+                    setSelectedTrayModId(null);
+                    setSelectedOfferId((current) => current === offer.id ? null : offer.id);
+                  }}
                   onBuy={() => purchase(offer)}
                 />
               ))}
             </div>
           </section>
 
-          <section className="dm-shop-floor dm-shop-floor--packs" aria-label="부스터 팩">
+          <section
+            className="dm-shop-floor dm-shop-floor--packs"
+            data-has-selected={packsHasSelected ? "true" : undefined}
+            aria-label="부스터 팩"
+          >
             <header>
               <div><span>BOOSTER PACKS</span><h2>부스터 팩</h2></div>
               <p>개봉 후 카드·MOD·강화 선택</p>
@@ -1035,7 +1108,10 @@ export function GarageView({
                   purchasing={purchasingId === offer.id}
                   shelf="bottom"
                   key={offer.id}
-                  onSelect={() => setSelectedOfferId((current) => current === offer.id ? null : offer.id)}
+                  onSelect={() => {
+                    setSelectedTrayModId(null);
+                    setSelectedOfferId((current) => current === offer.id ? null : offer.id);
+                  }}
                   onBuy={() => purchase(offer)}
                 />
               ))}

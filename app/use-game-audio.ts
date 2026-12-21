@@ -278,6 +278,309 @@ export class ScoreEffectPool {
   }
 }
 
+export interface WebAudioPlayOptions {
+  readonly groupKey: string;
+  readonly gain: number;
+  readonly playbackRate: number;
+  readonly voiceLimit: number;
+  readonly startOffsetSeconds?: number;
+  readonly maxDurationMs?: number;
+  readonly fadeDurationMs?: number;
+}
+
+type ActiveWebAudioVoice = {
+  readonly source: AudioBufferSourceNode;
+  readonly gainNode: GainNode;
+};
+
+type AudioContextConstructor = new (options?: AudioContextOptions) => AudioContext;
+
+function resolveAudioContextConstructor(): AudioContextConstructor | null {
+  if (typeof globalThis === "undefined") return null;
+  const host = globalThis as typeof globalThis & {
+    AudioContext?: AudioContextConstructor;
+    webkitAudioContext?: AudioContextConstructor;
+  };
+  return host.AudioContext ?? host.webkitAudioContext ?? null;
+}
+
+function decodeAudioBufferCompat(ctx: AudioContext, bytes: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise<AudioBuffer>((resolve, reject) => {
+    let settled = false;
+    const onSuccess = (buffer: AudioBuffer) => {
+      if (settled) return;
+      settled = true;
+      resolve(buffer);
+    };
+    const onError = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    try {
+      const maybePromise = ctx.decodeAudioData(bytes, onSuccess, onError);
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise.then(onSuccess, onError);
+      }
+    } catch (error) {
+      onError(error);
+    }
+  });
+}
+
+/**
+ * Zero-latency Web Audio API SFX engine.
+ * On iOS Safari, HTML5 `<audio>` incurs 120–350ms AVFoundation decode/buffer
+ * latency per play and locks `.volume` read-only. Pre-decoding all short SFX
+ * into `AudioBuffer`s delivers <10ms playback, real volume control, exact
+ * pitch shifting via `playbackRate`, and clean polyphony.
+ */
+export class WebAudioEffectEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private readonly rawBytes = new Map<string, ArrayBuffer>();
+  private readonly fetchInFlight = new Map<string, Promise<ArrayBuffer | null>>();
+  private readonly decoded = new Map<string, AudioBuffer>();
+  private readonly decodeInFlight = new Map<string, Promise<AudioBuffer | null>>();
+  private readonly activeVoices = new Map<string, Set<ActiveWebAudioVoice>>();
+  private enabled = true;
+  private masterVolume = 0.65;
+  private unlocked = false;
+
+  get isSupported(): boolean {
+    return resolveAudioContextConstructor() !== null;
+  }
+
+  get decodedCount(): number {
+    return this.decoded.size;
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    const Ctor = resolveAudioContextConstructor();
+    if (!Ctor) return null;
+    try {
+      this.ctx = new Ctor({ latencyHint: "interactive" });
+    } catch {
+      try {
+        this.ctx = new Ctor();
+      } catch {
+        return null;
+      }
+    }
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.setValueAtTime(
+      this.enabled ? this.masterVolume : 0,
+      this.ctx.currentTime,
+    );
+    this.masterGain.connect(this.ctx.destination);
+    return this.ctx;
+  }
+
+  configure(enabled: boolean, masterVolume: number): void {
+    this.enabled = enabled;
+    this.masterVolume = clampVolume(masterVolume);
+    if (this.ctx && this.masterGain) {
+      this.masterGain.gain.setValueAtTime(
+        enabled ? this.masterVolume : 0,
+        this.ctx.currentTime,
+      );
+    }
+    if (!enabled) {
+      this.stopAll();
+    }
+  }
+
+  unlock(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => undefined);
+    }
+    if (!this.unlocked) {
+      this.unlocked = true;
+      try {
+        // Play a 1-sample silent buffer to wake iOS Safari's WebAudio output immediately.
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const source = ctx.createBufferSource();
+        source.buffer = silent;
+        source.connect(ctx.destination);
+        source.start(0);
+      } catch {
+        // Ignore if context refuses pre-resume start; resume() above still unlocks it.
+      }
+    }
+    for (const src of this.rawBytes.keys()) {
+      if (!this.decoded.has(src)) {
+        void this.decodeSource(src);
+      }
+    }
+  }
+
+  preload(sources: readonly string[]): void {
+    if (!this.isSupported || typeof fetch !== "function") return;
+    for (const src of sources) {
+      if (!src) continue;
+      if (this.decoded.has(src)) continue;
+      if (this.rawBytes.has(src)) {
+        void this.decodeSource(src);
+        continue;
+      }
+      if (this.fetchInFlight.has(src)) continue;
+      const task = fetch(src)
+        .then((response) => (response.ok ? response.arrayBuffer() : null))
+        .then((bytes) => {
+          this.fetchInFlight.delete(src);
+          if (!bytes) return null;
+          this.rawBytes.set(src, bytes);
+          void this.decodeSource(src);
+          return bytes;
+        })
+        .catch(() => {
+          this.fetchInFlight.delete(src);
+          return null;
+        });
+      this.fetchInFlight.set(src, task);
+    }
+  }
+
+  private decodeSource(src: string): Promise<AudioBuffer | null> {
+    const existing = this.decoded.get(src);
+    if (existing) return Promise.resolve(existing);
+    const pending = this.decodeInFlight.get(src);
+    if (pending) return pending;
+    const bytes = this.rawBytes.get(src);
+    if (!bytes) return Promise.resolve(null);
+    const ctx = this.ensureContext();
+    if (!ctx) return Promise.resolve(null);
+
+    const task = decodeAudioBufferCompat(ctx, bytes.slice(0))
+      .then((buffer) => {
+        this.decodeInFlight.delete(src);
+        this.decoded.set(src, buffer);
+        return buffer;
+      })
+      .catch(() => {
+        this.decodeInFlight.delete(src);
+        return null;
+      });
+    this.decodeInFlight.set(src, task);
+    return task;
+  }
+
+  play(src: string, options: WebAudioPlayOptions): boolean {
+    if (!this.enabled) return false;
+    const buffer = this.decoded.get(src);
+    if (!buffer) {
+      this.preload([src]);
+      return false;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return false;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => undefined);
+    }
+
+    const voiceLimit = clampVoiceLimit(options.voiceLimit, DEFAULT_EFFECT_VOICE_LIMIT);
+    let voices = this.activeVoices.get(options.groupKey);
+    if (!voices) {
+      voices = new Set<ActiveWebAudioVoice>();
+      this.activeVoices.set(options.groupKey, voices);
+    }
+    while (voices.size >= voiceLimit) {
+      const oldest = voices.values().next().value;
+      if (!oldest) break;
+      voices.delete(oldest);
+      this.stopSingleVoice(oldest);
+    }
+
+    const source = ctx.createBufferSource();
+    const gainNode = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = Math.max(0.5, Math.min(2, options.playbackRate));
+
+    const now = ctx.currentTime;
+    const targetGain = clampVolume(options.gain);
+    gainNode.gain.setValueAtTime(targetGain, now);
+    source.connect(gainNode);
+    gainNode.connect(this.masterGain);
+
+    const voice: ActiveWebAudioVoice = { source, gainNode };
+    voices.add(voice);
+    source.onended = () => {
+      voices?.delete(voice);
+      if (voices && voices.size === 0) {
+        this.activeVoices.delete(options.groupKey);
+      }
+      try {
+        source.disconnect();
+        gainNode.disconnect();
+      } catch {
+        // Ignore already-disconnected nodes.
+      }
+    };
+
+    const safeOffset = Math.max(
+      0,
+      Math.min(Math.max(0, buffer.duration - 0.01), options.startOffsetSeconds ?? 0),
+    );
+    try {
+      if (options.maxDurationMs !== undefined) {
+        const maxDurSec = Math.max(0.04, options.maxDurationMs / 1000);
+        const fadeDurSec = Math.min(
+          maxDurSec,
+          Math.max(0, (options.fadeDurationMs ?? 0) / 1000),
+        );
+        if (fadeDurSec > 0) {
+          gainNode.gain.setValueAtTime(targetGain, now + Math.max(0, maxDurSec - fadeDurSec));
+          gainNode.gain.linearRampToValueAtTime(0.0001, now + maxDurSec);
+        }
+        source.start(now, safeOffset);
+        source.stop(now + maxDurSec + 0.008);
+      } else {
+        source.start(now, safeOffset);
+      }
+    } catch {
+      voices.delete(voice);
+      this.stopSingleVoice(voice);
+      return false;
+    }
+    return true;
+  }
+
+  stopAll(): void {
+    for (const voices of this.activeVoices.values()) {
+      for (const voice of voices) {
+        this.stopSingleVoice(voice);
+      }
+    }
+    this.activeVoices.clear();
+  }
+
+  private stopSingleVoice(voice: ActiveWebAudioVoice): void {
+    voice.source.onended = null;
+    try {
+      voice.source.stop();
+    } catch {
+      // Ignore already-stopped nodes.
+    }
+    try {
+      voice.source.disconnect();
+      voice.gainNode.disconnect();
+    } catch {
+      // Ignore already-disconnected nodes.
+    }
+  }
+}
+
+let centralWebAudioEngine: WebAudioEffectEngine | null = null;
+
+function getWebAudioEffectEngine(): WebAudioEffectEngine | null {
+  if (typeof window === "undefined") return null;
+  centralWebAudioEngine ??= new WebAudioEffectEngine();
+  return centralWebAudioEngine.isSupported ? centralWebAudioEngine : null;
+}
+
 type ManagedBgmTrack = {
   definition: AudioAsset;
   readonly audio: HTMLAudioElement;
@@ -501,6 +804,8 @@ export function useGameAudio(scene: AudioScene) {
   const preloadedEffectsRef = useRef<HTMLAudioElement[]>([]);
   const effectGainsRef = useRef(new WeakMap<HTMLAudioElement, number>());
   const scorePoolRef = useRef<ScoreEffectPool | null>(null);
+  const playedScoreTokensRef = useRef(new Set<string>());
+  const playedScoreTokenOrderRef = useRef<string[]>([]);
   const legacyScoreTokenRef = useRef(0);
   const scoreSequenceRef = useRef({ lastPlayedAt: 0, step: -1 });
   const changesBeforeHydrationRef = useRef(new Set<AudioSetting>());
@@ -521,6 +826,7 @@ export function useGameAudio(scene: AudioScene) {
   }, []);
 
   const stopEffects = useCallback(() => {
+    getWebAudioEffectEngine()?.stopAll();
     for (const voices of activeEffectsRef.current.values()) {
       for (const sound of voices) releaseAudio(sound);
     }
@@ -596,9 +902,37 @@ export function useGameAudio(scene: AudioScene) {
     setLocalSetting("effectsVolume", effectsVolume).catch(() => undefined);
   }, [effectsVolume, settingsHydrated]);
 
+  // Eagerly fetch & decode all short SFX into WebAudio AudioBuffers on mount
+  // and unlock iOS Safari's AudioContext on the very first touch/click/key gesture.
   useEffect(() => {
+    const engine = getWebAudioEffectEngine();
+    if (!engine) return;
+    const allEffectSources: string[] = Object.values(AUDIO_EFFECTS)
+      .filter((definition) => definition !== null)
+      .map((definition) => definition.src);
+    engine.preload(allEffectSources);
+
+    const handleUnlock = () => {
+      engine.unlock();
+      engine.preload(allEffectSources);
+    };
+    window.addEventListener("touchstart", handleUnlock, { capture: true, passive: true });
+    window.addEventListener("pointerdown", handleUnlock, true);
+    window.addEventListener("click", handleUnlock, true);
+    window.addEventListener("keydown", handleUnlock, true);
+    return () => {
+      window.removeEventListener("touchstart", handleUnlock, true);
+      window.removeEventListener("pointerdown", handleUnlock, true);
+      window.removeEventListener("click", handleUnlock, true);
+      window.removeEventListener("keydown", handleUnlock, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    const active = settingsHydrated && effectsEnabled;
+    getWebAudioEffectEngine()?.configure(active, effectsVolume);
     const scorePool = getScorePool();
-    scorePool?.configure(settingsHydrated && effectsEnabled, effectsVolume);
+    scorePool?.configure(active, effectsVolume);
     if (!effectsEnabled) {
       stopEffects();
       return;
@@ -612,6 +946,14 @@ export function useGameAudio(scene: AudioScene) {
 
   useEffect(() => {
     if (!settingsHydrated || !effectsEnabled || typeof Audio === "undefined") return;
+    const engine = getWebAudioEffectEngine();
+    if (engine) {
+      const allEffectSources: string[] = Object.values(AUDIO_EFFECTS)
+        .filter((definition) => definition !== null)
+        .map((definition) => definition.src);
+      engine.preload(allEffectSources);
+      return;
+    }
     if (preloadedEffectsRef.current.length === 0) {
       const sources = new Set(
         Object.entries(AUDIO_EFFECTS)
@@ -696,9 +1038,17 @@ export function useGameAudio(scene: AudioScene) {
     progressionStep: number,
     options: ScoreTickOptions & Pick<EffectPlaybackOptions, "playbackRate"> = {},
   ): boolean => {
-    const pool = getScorePool();
-    if (!pool) return false;
-    pool.configure(settingsHydrated && effectsEnabled, effectsVolume);
+    if (playedScoreTokensRef.current.has(eventToken)) return false;
+    playedScoreTokensRef.current.add(eventToken);
+    playedScoreTokenOrderRef.current.push(eventToken);
+    while (playedScoreTokenOrderRef.current.length > 512) {
+      const oldest = playedScoreTokenOrderRef.current.shift();
+      if (oldest !== undefined) playedScoreTokensRef.current.delete(oldest);
+    }
+
+    const active = settingsHydrated && effectsEnabled;
+    if (!active) return false;
+
     const definition: AudioAsset = AUDIO_EFFECTS.score;
     const playbackRate = options.playbackRate ?? (
       (definition.playbackRate ?? 1)
@@ -708,6 +1058,28 @@ export function useGameAudio(scene: AudioScene) {
         options.semitoneOffset,
       )
     );
+    const callGain = Number.isFinite(options.gain) ? Math.max(0, options.gain ?? 1) : 1;
+
+    const engine = getWebAudioEffectEngine();
+    if (engine) {
+      engine.configure(active, effectsVolume);
+      engine.unlock();
+      if (engine.play(definition.src, {
+        groupKey: "score",
+        gain: definition.gain * callGain,
+        playbackRate,
+        voiceLimit: clampVoiceLimit(options.maxVoices, DEFAULT_SCORE_TICK_VOICE_LIMIT),
+        startOffsetSeconds: SCORE_EFFECT_START_OFFSET_SECONDS,
+        maxDurationMs: SCORE_EFFECT_MAX_DURATION_MS,
+        fadeDurationMs: SCORE_EFFECT_FADE_DURATION_MS,
+      })) {
+        return true;
+      }
+    }
+
+    const pool = getScorePool();
+    if (!pool) return false;
+    pool.configure(active, effectsVolume);
     return pool.play(eventToken, {
       playbackRate,
       gain: options.gain,
@@ -715,8 +1087,15 @@ export function useGameAudio(scene: AudioScene) {
   }, [effectsEnabled, effectsVolume, getScorePool, settingsHydrated]);
 
   const prepareScoreSequence = useCallback(() => {
+    const active = settingsHydrated && effectsEnabled;
+    const engine = getWebAudioEffectEngine();
+    if (engine) {
+      engine.configure(active, effectsVolume);
+      engine.unlock();
+      engine.preload([AUDIO_EFFECTS.score.src]);
+    }
     const pool = getScorePool();
-    pool?.configure(settingsHydrated && effectsEnabled, effectsVolume);
+    pool?.configure(active, effectsVolume);
     pool?.prepare();
   }, [effectsEnabled, effectsVolume, getScorePool, settingsHydrated]);
 
@@ -751,6 +1130,31 @@ export function useGameAudio(scene: AudioScene) {
     }
 
     const voiceLimit = clampVoiceLimit(options.maxVoices, DEFAULT_EFFECT_VOICE_LIMIT);
+    const callGain = Number.isFinite(options.gain) ? Math.max(0, options.gain ?? 1) : 1;
+    const effectiveGain = definition.gain * callGain;
+    const playbackRate = options.playbackRate ?? (
+      (definition.playbackRate ?? 1)
+      * scoreTickPlaybackRate(
+        progressionStep ?? 0,
+        options.semitonesPerStep ?? 0,
+        options.semitoneOffset,
+      )
+    );
+
+    const engine = getWebAudioEffectEngine();
+    if (engine) {
+      engine.configure(true, effectsVolume);
+      engine.unlock();
+      if (engine.play(definition.src, {
+        groupKey: name,
+        gain: effectiveGain,
+        playbackRate,
+        voiceLimit,
+      })) {
+        return;
+      }
+    }
+
     const voices = activeEffectsRef.current.get(name) ?? new Set<HTMLAudioElement>();
     activeEffectsRef.current.set(name, voices);
     while (voices.size >= voiceLimit) {
@@ -762,18 +1166,9 @@ export function useGameAudio(scene: AudioScene) {
 
     const sound = new Audio(definition.src);
     sound.preload = "auto";
-    const callGain = Number.isFinite(options.gain) ? Math.max(0, options.gain ?? 1) : 1;
-    const effectiveGain = definition.gain * callGain;
     effectGainsRef.current.set(sound, effectiveGain);
     sound.volume = clampVolume(effectsVolume * effectiveGain);
-    sound.playbackRate = options.playbackRate ?? (
-      (definition.playbackRate ?? 1)
-      * scoreTickPlaybackRate(
-        progressionStep ?? 0,
-        options.semitonesPerStep ?? 0,
-        options.semitoneOffset,
-      )
-    );
+    sound.playbackRate = playbackRate;
     voices.add(sound);
 
     let released = false;

@@ -4263,4 +4263,157 @@ html.is-forced-landscape .dm-pack-stage {
   max-height: 100% !important;
 }
 
+/* ── Wave 14: Shop Tooltip Z-Index Stacking + Mobile Touch Tap-Toggle (1 tap open, 2nd tap close) ── */
+.dm-balatro-main .dm-shop-floor,
+.dm-balatro-main .dm-shop-bottom-row {
+  position: relative;
+  z-index: 15;
+}
+.dm-balatro-main .dm-shop-floor[data-has-selected="true"],
+.dm-balatro-main .dm-shop-bottom-row[data-has-selected="true"] {
+  z-index: 95 !important;
+}
+.dm-balatro-main .dm-balatro-tray[data-has-selected="true"] {
+  z-index: 100 !important;
+}
+.dm-balatro-card-slot[data-selected],
+.dm-tray-mod[data-selected] {
+  z-index: 98 !important;
+}
+.dm-tray-mod[data-selected] .dm-tray-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.dm-tray-mod:first-child[data-selected] .dm-tray-tooltip {
+  transform: translateY(0) scale(1);
+}
+
+/* Desktop hover still elevates hovered shelf cleanly */
+@media (hover: hover) and (pointer: fine) {
+  .dm-balatro-main .dm-shop-floor:hover,
+  .dm-balatro-main .dm-shop-bottom-row:hover {
+    z-index: 80;
+  }
+}
+
+/* Touch devices & forced mobile landscape: disable sticky :hover / :focus-within tooltips
+   so tapping a card ONCE opens the description and tapping AGAIN closes it immediately! */
+@media (hover: none), (pointer: coarse) {
+  .dm-balatro-card-slot:hover:not([data-selected]) .dm-shop-tooltip,
+  .dm-balatro-card-slot:focus-within:not([data-selected]) .dm-shop-tooltip,
+  .dm-tray-mod:hover:not([data-selected]) .dm-tray-tooltip,
+  .dm-tray-mod:focus-within:not([data-selected]) .dm-tray-tooltip {
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+  .dm-balatro-card-slot[data-selected]:not([data-sold]) .dm-shop-tooltip {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateX(-50%) translateY(0) scale(1) !important;
+  }
+  .dm-balatro-card-slot:first-child[data-selected]:not([data-sold]) .dm-shop-tooltip,
+  .dm-balatro-card-slot:last-child:not(:first-child)[data-selected]:not([data-sold]) .dm-shop-tooltip {
+    transform: translateY(0) scale(1) !important;
+  }
+  .dm-tray-mod[data-selected] .dm-tray-tooltip {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateX(-50%) translateY(0) scale(1) !important;
+  }
+  .dm-tray-mod:first-child[data-selected] .dm-tray-tooltip {
+    transform: translateY(0) scale(1) !important;
+  }
+}
+
+html.is-forced-landscape .dm-balatro-card-slot:hover:not([data-selected]) .dm-shop-tooltip,
+html.is-forced-landscape .dm-balatro-card-slot:focus-within:not([data-selected]) .dm-shop-tooltip,
+html.is-forced-landscape .dm-tray-mod:hover:not([data-selected]) .dm-tray-tooltip,
+html.is-forced-landscape .dm-tray-mod:focus-within:not([data-selected]) .dm-tray-tooltip {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-selected]:not([data-sold]) .dm-shop-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot:first-child[data-selected]:not([data-sold]) .dm-shop-tooltip,
+html.is-forced-landscape .dm-balatro-card-slot:last-child:not(:first-child)[data-selected]:not([data-sold]) .dm-shop-tooltip {
+  transform: translateY(0) scale(1) !important;
+}
+html.is-forced-landscape .dm-tray-mod[data-selected] .dm-tray-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+html.is-forced-landscape .dm-tray-mod:first-child[data-selected] .dm-tray-tooltip {
+  transform: translateY(0) scale(1) !important;
+}
+
+/* Mobile landscape tooltip geometry: top shelf drops DOWNWARD right below Buy button,
+   bottom shelf floats UPWARD above card, never clipped by .dm-balatro-main! */
+html.is-forced-landscape .dm-balatro-main {
+  overflow: visible !important;
+}
+html.is-forced-landscape .dm-shop-tooltip {
+  width: 204px !important;
+  max-width: 224px !important;
+  padding: 7px 9px !important;
+  gap: 3px !important;
+  z-index: 160 !important;
+}
+html.is-forced-landscape .dm-shop-tooltip__name {
+  font-size: 11px !important;
+}
+html.is-forced-landscape .dm-shop-tooltip__effect {
+  font-size: 9.5px !important;
+  line-height: 1.32 !important;
+}
+html.is-forced-landscape .dm-shop-tooltip__detail,
+html.is-forced-landscape .dm-shop-tooltip__warn {
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-shelf="top"] .dm-shop-tooltip {
+  top: calc(100% + 36px) !important;
+  bottom: auto !important;
+}
+html.is-forced-landscape .dm-balatro-card-slot[data-shelf="bottom"] .dm-shop-tooltip {
+  bottom: calc(100% + 8px) !important;
+  top: auto !important;
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
+  .dm-balatro-main {
+    overflow: visible !important;
+  }
+  .dm-shop-tooltip {
+    width: 204px !important;
+    max-width: 224px !important;
+    padding: 7px 9px !important;
+    gap: 3px !important;
+    z-index: 160 !important;
+  }
+  .dm-shop-tooltip__name {
+    font-size: 11px !important;
+  }
+  .dm-shop-tooltip__effect {
+    font-size: 9.5px !important;
+    line-height: 1.32 !important;
+  }
+  .dm-shop-tooltip__detail,
+  .dm-shop-tooltip__warn {
+    font-size: 8.5px !important;
+  }
+  .dm-balatro-card-slot[data-shelf="top"] .dm-shop-tooltip {
+    top: calc(100% + 34px) !important;
+    bottom: auto !important;
+  }
+  .dm-balatro-card-slot[data-shelf="bottom"] .dm-shop-tooltip {
+    bottom: calc(100% + 8px) !important;
+    top: auto !important;
+  }
+}
+
+
 

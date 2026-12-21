@@ -6716,13 +6716,13 @@
     font-size: 11px !important;
   }
 
-  /* Play table: reclaim vertical room so Safari's unhidden URL bar (~310–350px height) NEVER clips cards or buttons */
+  /* Play table: reclaim vertical room AND lift bottom action dock away from phone edge/Safari bar */
   .deck-play-table {
     height: 100% !important;
     min-height: 0 !important;
     grid-template-rows: auto minmax(0, 1fr) auto !important;
     gap: 2px !important;
-    padding: 3px 70px 4px 6px !important;
+    padding: 3px 70px 14px 6px !important;
   }
   .deck-resolve-zone {
     min-height: 0 !important;
@@ -6747,23 +6747,24 @@
   }
   .deck-hand-stage {
     grid-template-rows: auto auto auto !important;
-    gap: 3px !important;
+    gap: 2px !important;
     align-content: end !important;
   }
   .deck-hand-stage .table-action-dock {
-    width: min(350px, 100%) !important;
+    width: min(356px, 100%) !important;
     min-width: 0 !important;
     margin-top: 2px !important;
+    margin-bottom: 2px !important;
     padding-top: 2px !important;
-    gap: 4px !important;
-    grid-template-columns: minmax(90px, 1.2fr) minmax(84px, 0.85fr) minmax(82px, 1fr) !important;
+    gap: 5px !important;
+    grid-template-columns: minmax(92px, 1.2fr) minmax(86px, 0.85fr) minmax(84px, 1fr) !important;
   }
   .deck-hand-stage .table-action {
-    min-height: 32px !important;
-    font-size: 10px !important;
+    min-height: 34px !important;
+    font-size: 10.5px !important;
   }
   .deck-hand-stage .discard-action {
-    min-height: 32px !important;
+    min-height: 34px !important;
   }
   .deck-sort-control {
     padding: 2px !important;
@@ -6772,7 +6773,7 @@
     font-size: 7px !important;
   }
   .deck-sort-control button {
-    min-height: 20px !important;
+    min-height: 22px !important;
     font-size: 8.5px !important;
   }
   .deck-effect-quickbar {
@@ -6788,7 +6789,7 @@
   .deck-pile-dock {
     top: auto !important;
     right: 6px !important;
-    bottom: 6px !important;
+    bottom: 14px !important;
     width: 62px !important;
     gap: 4px !important;
   }
@@ -7013,7 +7014,7 @@ html.is-forced-landscape .deck-play-table {
   display: grid !important;
   grid-template-rows: auto minmax(0, 1fr) auto !important;
   gap: 2px !important;
-  padding: 4px 70px 4px 6px !important;
+  padding: 4px 70px 20px 6px !important;
   overflow: hidden !important;
 }
 html.is-forced-landscape .deck-stage-header {
@@ -7103,17 +7104,18 @@ html.is-forced-landscape .deck-hand-stage .deck-hand-layout {
   padding: 0 !important;
 }
 html.is-forced-landscape .deck-hand-stage .table-action-dock {
-  width: min(350px, 100%) !important;
+  width: min(358px, 100%) !important;
   min-width: 0 !important;
   margin-top: 2px !important;
+  margin-bottom: 2px !important;
   padding-top: 2px !important;
-  gap: 4px !important;
-  grid-template-columns: minmax(90px, 1.2fr) minmax(84px, 0.85fr) minmax(82px, 1fr) !important;
+  gap: 5px !important;
+  grid-template-columns: minmax(92px, 1.2fr) minmax(86px, 0.85fr) minmax(84px, 1fr) !important;
 }
 html.is-forced-landscape .deck-hand-stage .table-action,
 html.is-forced-landscape .deck-hand-stage .discard-action {
-  min-height: 32px !important;
-  font-size: 10px !important;
+  min-height: 34px !important;
+  font-size: 10.5px !important;
 }
 html.is-forced-landscape .deck-hand-stage .table-action kbd,
 html.is-forced-landscape .deck-hand-stage .table-hand-tools kbd {
@@ -7126,14 +7128,14 @@ html.is-forced-landscape .deck-sort-control span {
   font-size: 7px !important;
 }
 html.is-forced-landscape .deck-sort-control button {
-  min-height: 20px !important;
+  min-height: 22px !important;
   font-size: 8.5px !important;
 }
 html.is-forced-landscape .deck-pile-dock {
   position: absolute !important;
   top: auto !important;
   right: 6px !important;
-  bottom: 6px !important;
+  bottom: 20px !important;
   width: 60px !important;
   display: grid !important;
   grid-template-columns: 1fr !important;
