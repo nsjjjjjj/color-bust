@@ -370,6 +370,14 @@ function ShopSlot({
       data-purchasing={purchasing || undefined}
     >
       <div className="dm-shop-card-stage">
+        {!sold && (
+          <span
+            className={`dm-shop-price-tag${item.disabledReason ? " is-disabled" : ""}`}
+            aria-hidden="true"
+          >
+            {offer.price}¢
+          </span>
+        )}
         <button
           type="button"
           className="dm-shop-slot__select"
@@ -412,6 +420,11 @@ function ShopSlot({
           type="button"
           className={`dm-shop-slot__buy${item.disabledReason ? " is-unaffordable" : ""}`}
           disabled={disabled || purchasing}
+          aria-label={
+            sold
+              ? `${item.name} 판매 완료`
+              : `${item.name} ${offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "선택" : "구매"} ${offer.price}코인`
+          }
           onClick={onBuy}
         >
           {sold ? (
@@ -419,18 +432,15 @@ function ShopSlot({
           ) : purchasing ? (
             <span className="dm-shop-slot__buy-label">적용 중…</span>
           ) : (
-            <>
-              <span className="dm-shop-slot__buy-label">
-                {item.disabledReason
-                  ? item.disabledReason
-                  : offer.kind === "card-pack"
-                    ? "열기"
-                    : offer.kind === "deck-work"
-                      ? "선택"
-                      : "구매"}
-              </span>
-              <span className="dm-shop-slot__buy-price">{offer.price}¢</span>
-            </>
+            <span className="dm-shop-slot__buy-label">
+              {item.disabledReason
+                ? item.disabledReason
+                : offer.kind === "card-pack"
+                  ? "열기"
+                  : offer.kind === "deck-work"
+                    ? "선택"
+                    : "구매"}
+            </span>
           )}
         </button>
       </footer>
