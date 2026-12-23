@@ -1,1 +1,415 @@
-/* Number card faces. */
+/* Number card faces — chunky pixel-art redesign matching MOD cards. */
+
+.number-card {
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  clip-path: none !important;
+  image-rendering: pixelated;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-synthesis: none;
+  box-shadow: 5px 6px 0 rgba(4, 7, 11, 0.78);
+}
+
+.number-card::after {
+  display: none;
+}
+
+.number-card .card-pixel-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.number-card .card-corner,
+.number-card .card-number,
+.number-card .card-type-label,
+.number-card .card-shortcut,
+.number-card .card-chip-value,
+.number-card .card-enhancement-badge,
+.number-card .card-muted-badge {
+  z-index: 4;
+  pointer-events: none;
+}
+
+.number-card .card-hover-info {
+  z-index: 40;
+}
+
+/* ── Corner rank + mini suit icon (top-left & mirrored bottom-right) ───── */
+
+.number-card .card-corner,
+.deck-game-view .number-card .card-corner {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+  color: #fff6dc;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: clamp(11px, 1.05vw, 17px);
+  text-shadow:
+    1px 0 0 #0b0e14,
+    -1px 0 0 #0b0e14,
+    0 1px 0 #0b0e14,
+    0 -1px 0 #0b0e14,
+    2px 2px 0 #0b0e14;
+}
+
+.number-card .card-corner.top,
+.deck-game-view .number-card .card-corner.top,
+.deck-hand-stage .deck-hand-card .card-corner.top {
+  display: inline-flex;
+  top: 9%;
+  left: 12%;
+  font-size: clamp(11px, 1.05vw, 17px);
+}
+
+.number-card .card-corner.bottom,
+.deck-game-view .number-card .card-corner.bottom {
+  display: inline-flex;
+  right: 12%;
+  bottom: 22.5%;
+  top: auto;
+  left: auto;
+  gap: 2px;
+  transform: rotate(180deg);
+  font-size: clamp(9px, 0.85vw, 13px);
+  opacity: 0.92;
+}
+
+.number-card .card-corner-rank {
+  display: block;
+  line-height: 1;
+}
+
+.number-card .card-corner-suit {
+  width: clamp(10px, 0.95vw, 15px);
+  height: clamp(10px, 0.95vw, 15px);
+  flex: 0 0 auto;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 #0b0e14);
+}
+
+.number-card .card-corner.bottom .card-corner-suit {
+  width: clamp(9px, 0.8vw, 13px);
+  height: clamp(9px, 0.8vw, 13px);
+}
+
+/* ── Huge centred pixel number inside the calm dark plate ──────────────── */
+
+.number-card .card-number,
+.deck-game-view .number-card .card-number,
+.deck-hand-stage .deck-hand-card .card-number {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: #fff3cc;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: clamp(32px, 3.5vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow:
+    2px 0 0 #0b0e14,
+    -2px 0 0 #0b0e14,
+    0 2px 0 #0b0e14,
+    0 -2px 0 #0b0e14,
+    3px 4px 0 #0b0e14;
+}
+
+/* ── Compact bottom suit name strip (inside recessed bottom bar) ───────── */
+
+.number-card .card-type-label,
+.deck-game-view .number-card .card-type-label,
+.deck-hand-stage .deck-hand-card .card-type-label {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 9.5%;
+  height: 10.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: clamp(8px, 0.68vw, 11px);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-shadow: 1px 1px 0 #0b0e14;
+}
+
+.number-card.card-red .card-type-label { color: #ffd4cc; }
+.number-card.card-yellow .card-type-label { color: #ffef9e; }
+.number-card.card-green .card-type-label { color: #bfffcf; }
+.number-card.card-blue .card-type-label { color: #c7eeff; }
+
+/* ── Shortcut & chip value badges (non-overlapping top-right) ──────────── */
+
+.number-card .card-shortcut,
+.deck-game-view .number-card .card-shortcut {
+  position: absolute;
+  top: 8.5%;
+  right: 11%;
+  min-width: 16px;
+  min-height: 15px;
+  padding: 2px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(11, 14, 20, 0.88);
+  color: #d6e4ec;
+  font-size: 9px;
+  line-height: 1;
+  text-align: center;
+}
+
+.number-card .card-chip-value,
+.deck-game-view .number-card .card-chip-value,
+.deck-hand-stage .deck-hand-card .card-chip-value {
+  position: absolute;
+  top: 8.5%;
+  right: 10.5%;
+  left: auto;
+  bottom: auto;
+  padding: 2px 4px;
+  border: 1px solid #0b0e14;
+  border-radius: 0;
+  background: rgba(11, 14, 20, 0.92);
+  color: #fff3cc;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: clamp(8px, 0.62vw, 10px);
+  line-height: 1;
+}
+
+/* ── 4 Enhancements: distinct pixel border, tint & badge at a glance ───── */
+
+.number-card[class*="enhancement-"]::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 4px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 0;
+  clip-path: none;
+}
+
+.number-card.enhancement-charged {
+  box-shadow: 0 0 0 2px #0b0e14, 0 0 0 4px #4ae8ff, 5px 7px 0 #050708;
+}
+.number-card.enhancement-charged::after {
+  border: 2px dashed #76f2ff;
+  background: rgba(48, 224, 255, 0.14);
+  box-shadow: inset 0 0 10px rgba(72, 232, 255, 0.45);
+}
+
+.number-card.enhancement-amplified {
+  box-shadow: 0 0 0 2px #0b0e14, 0 0 0 4px #ff56d0, 5px 7px 0 #050708;
+}
+.number-card.enhancement-amplified::after {
+  border: 2px solid #ff82e0;
+  background: rgba(255, 70, 200, 0.16);
+  box-shadow: inset 0 0 10px rgba(255, 86, 208, 0.48);
+}
+
+.number-card.enhancement-minted {
+  box-shadow: 0 0 0 2px #0b0e14, 0 0 0 4px #ffd84a, 5px 7px 0 #050708;
+}
+.number-card.enhancement-minted::after {
+  border: 2px dotted #ffe875;
+  background: rgba(255, 214, 52, 0.15);
+  box-shadow: inset 0 0 10px rgba(255, 216, 74, 0.45);
+}
+
+.number-card.enhancement-overclocked {
+  box-shadow:
+    0 0 0 2px #0b0e14,
+    0 0 0 4px #cb6bff,
+    0 0 14px rgba(203, 107, 255, 0.55),
+    5px 7px 0 #050708;
+}
+.number-card.enhancement-overclocked::after {
+  border: 2px double #e5a3ff;
+  background: linear-gradient(135deg, rgba(196, 76, 255, 0.22), rgba(74, 232, 255, 0.14));
+  box-shadow: inset 0 0 12px rgba(212, 114, 255, 0.58);
+}
+
+.number-card .card-enhancement-badge {
+  position: absolute;
+  top: 23%;
+  right: 9.5%;
+  z-index: 5;
+  min-width: 18px;
+  padding: 2px 3px;
+  border: 2px solid #0b0e14;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1;
+  text-align: center;
+}
+
+.number-card.enhancement-charged .card-enhancement-badge {
+  background: #58ebff;
+  color: #06131a;
+}
+.number-card.enhancement-amplified .card-enhancement-badge {
+  background: #ff73df;
+  color: #1c0517;
+}
+.number-card.enhancement-minted .card-enhancement-badge {
+  background: #ffe059;
+  color: #1c1303;
+}
+.number-card.enhancement-overclocked .card-enhancement-badge {
+  background: #b84eff;
+  color: #fff7ff;
+}
+
+/* ── Boss-muted ("간섭") badge & state ─────────────────────────────────── */
+
+.number-card.is-boss-muted {
+  filter: saturate(0.32) brightness(0.72);
+}
+
+.number-card .card-muted-badge {
+  position: absolute;
+  z-index: 6;
+  left: 11%;
+  right: 11%;
+  top: 46%;
+  transform: translateY(-50%) rotate(-8deg);
+  padding: 3px 4px;
+  border: 2px solid #ff7466;
+  background: rgba(42, 10, 12, 0.95);
+  color: #ffcac4;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.06em;
+  box-shadow: 2px 2px 0 #0b0e14;
+}
+
+/* ── Lobby title fan cards ─────────────────────────────────────────────── */
+
+.deck-mayhem-card-fan .number-card .card-number {
+  font-size: clamp(36px, 4vw, 64px);
+}
+
+.deck-mayhem-card-fan .number-card .card-corner.top {
+  font-size: clamp(11px, 1.1vw, 18px);
+}
+
+.deck-mayhem-card-fan .number-card .card-type-label {
+  font-size: clamp(8px, 0.72vw, 12px);
+}
+
+/* ── Played / Resolve area cards ───────────────────────────────────────── */
+
+.deck-played-card .number-card .card-number,
+.deck-resolve-card .number-card .card-number {
+  font-size: clamp(34px, 3.8vw, 58px);
+}
+
+/* ── Mobile landscape & compact widths ─────────────────────────────────── */
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
+  .number-card .card-corner.top,
+  .deck-game-view .number-card .card-corner.top,
+  .deck-hand-stage .deck-hand-card .card-corner.top {
+    top: 8%;
+    left: 10.5%;
+    gap: 2px;
+    font-size: 10px;
+  }
+
+  .number-card .card-corner.bottom,
+  .deck-game-view .number-card .card-corner.bottom {
+    display: none;
+  }
+
+  .number-card .card-corner-suit {
+    width: 9px;
+    height: 9px;
+  }
+
+  .number-card .card-number,
+  .deck-game-view .number-card .card-number,
+  .deck-hand-stage .deck-hand-card .card-number {
+    font-size: clamp(24px, 4.6vh, 36px);
+  }
+
+  .number-card .card-type-label,
+  .deck-game-view .number-card .card-type-label,
+  .deck-hand-stage .deck-hand-card .card-type-label {
+    font-size: 7px;
+    bottom: 9.5%;
+  }
+
+  .number-card .card-enhancement-badge {
+    top: 22%;
+    right: 9%;
+    min-width: 14px;
+    padding: 1px 2px;
+    font-size: 8px;
+  }
+
+  .deck-mayhem-card-fan .number-card .card-number {
+    font-size: clamp(22px, 5vh, 32px);
+  }
+
+  .deck-mayhem-card-fan .number-card .card-type-label {
+    font-size: 6px;
+  }
+}
+
+/* ── Mobile portrait ───────────────────────────────────────────────────── */
+
+@media (orientation: portrait) and (max-width: 760px) {
+  .number-card .card-corner.top,
+  .deck-game-view .number-card .card-corner.top,
+  .deck-hand-stage .deck-hand-card .card-corner.top {
+    top: 8%;
+    left: 10.5%;
+    gap: 2px;
+    font-size: 10px;
+  }
+
+  .number-card .card-corner.bottom,
+  .deck-game-view .number-card .card-corner.bottom {
+    display: none;
+  }
+
+  .number-card .card-corner-suit {
+    width: 9px;
+    height: 9px;
+  }
+
+  .number-card .card-number,
+  .deck-game-view .number-card .card-number,
+  .deck-hand-stage .deck-hand-card .card-number {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+
+  .number-card .card-type-label,
+  .deck-game-view .number-card .card-type-label,
+  .deck-hand-stage .deck-hand-card .card-type-label {
+    font-size: 8px;
+    bottom: 9.5%;
+  }
+}

@@ -6,6 +6,7 @@ import {
   AUDIO_EFFECTS,
   AUDIO_TRACKS,
   BGM_CROSSFADE_MS,
+  BGM_WIND_DOWN_MS,
   BgmManager,
   DEFAULT_SCORE_TICK_VOICE_LIMIT,
   SCORE_EFFECT_FADE_DURATION_MS,
@@ -14,6 +15,7 @@ import {
   ScoreEffectPool,
   WebAudioEffectEngine,
   audioSceneForBossAnte,
+  scoreScaleSemitones,
   scoreTickPlaybackRate,
 } from "../app/use-game-audio";
 
@@ -22,11 +24,14 @@ const origin = "https://deck-mayhem.test";
 
 const expectedTracks = {
   menu: "/audio/bgm-menu.m4a",
+  route: "/audio/bgm-route.m4a",
   run: "/audio/bgm-run.m4a",
-  shop: "/audio/bgm-shop.mp3",
-  boss: "/audio/bgm-boss.mp3",
-  "final-boss": "/audio/bgm-final-boss.mp3",
+  breakpoint: "/audio/bgm-breakpoint.m4a",
+  shop: "/audio/bgm-shop.m4a",
+  boss: "/audio/bgm-boss.m4a",
+  "final-boss": "/audio/bgm-final-boss.m4a",
   silent: null,
+  defeat: null,
 } as const;
 
 const expectedEffects = {
@@ -34,7 +39,29 @@ const expectedEffects = {
   "card-play": "/audio/card-play.mp3",
   "card-draw": "/audio/card-draw.mp3",
   "deck-setup": "/audio/deck-setup.mp3",
-  score: "/audio/score.mp3",
+  score: "/audio/score-chip.wav",
+  "score-mult": "/audio/score-mult.wav",
+  "score-xmult": "/audio/score-xmult.wav",
+  "score-slam": "/audio/score-slam.wav",
+  "score-roll": "/audio/score-roll.wav",
+  "round-clear": "/audio/round-clear.wav",
+  pattern: "/audio/pattern.wav",
+  "tag-gain": "/audio/tag-gain.wav",
+  "boss-intro": "/audio/boss-intro.wav",
+  "last-hand": "/audio/last-hand.wav",
+  hover: "/audio/hover.wav",
+  "fx-fire": "/audio/fx-fire.wav",
+  "fx-volt": "/audio/fx-volt.wav",
+  "fx-venom": "/audio/fx-venom.wav",
+  "fx-frost": "/audio/fx-frost.wav",
+  "fx-gold": "/audio/fx-gold.wav",
+  "fx-void": "/audio/fx-void.wav",
+  "fx-prism": "/audio/fx-prism.wav",
+  "fx-circuit": "/audio/fx-circuit.wav",
+  "fx-blade": "/audio/fx-blade.wav",
+  "fx-splash": "/audio/fx-splash.wav",
+  "fx-forge": "/audio/fx-forge.wav",
+  "fx-paper": "/audio/fx-paper.wav",
   buy: "/audio/buy.m4a",
   uno: "/audio/uno.m4a",
   "pack-open": "/audio/pack-open.m4a",
@@ -66,7 +93,7 @@ function isM4a(buffer: Buffer): boolean {
 
 async function audioResponse(pathname: string): Promise<Response> {
   const bytes = await readFile(new URL(`public${pathname}`, root));
-  const type = pathname.endsWith(".m4a") ? "audio/mp4" : "audio/mpeg";
+  const type = pathname.endsWith(".m4a") ? "audio/mp4" : pathname.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
   return new Response(new Uint8Array(bytes), {
     status: 200,
     headers: { "Content-Type": type, "Content-Length": String(bytes.byteLength) },
@@ -203,13 +230,14 @@ test("audio hook maps every supplied track and effect to the intended scene", ()
   assert.deepEqual(sources(AUDIO_EFFECTS), expectedEffects);
 });
 
-test("ships sixteen non-empty audio files with valid container signatures", async () => {
-  assert.equal(expectedAudioPaths.length, 16);
+test("ships every non-empty audio files with valid container signatures", async () => {
   for (const pathname of expectedAudioPaths) {
     const bytes = await readFile(new URL(`public${pathname}`, root));
     assert.ok(bytes.byteLength > 1_000, `${pathname} is unexpectedly small`);
     if (pathname.endsWith(".m4a")) {
       assert.ok(isM4a(bytes), `${pathname} is not an ISO BMFF/M4A file`);
+    } else if (pathname.endsWith(".wav")) {
+      assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF", `${pathname} is not a WAV file`);
     } else {
       assert.ok(isMp3(bytes), `${pathname} is not an MP3 file`);
     }
@@ -227,9 +255,16 @@ test("score ticks rise in pitch and stay inside a safe playback-rate range", () 
   const rates = [0, 1, 2, 3, 4].map((step) => scoreTickPlaybackRate(step));
   assert.deepEqual(rates, [...rates].sort((left, right) => left - right));
   assert.ok(rates[4] > rates[0]);
-  assert.equal(scoreTickPlaybackRate(10_000), 1.8);
-  assert.equal(scoreTickPlaybackRate(0, 1.25, -100), 0.65);
+  assert.equal(scoreTickPlaybackRate(10_000), 2);
+  assert.equal(scoreTickPlaybackRate(0, 1.25, -100), 0.5);
   assert.equal(DEFAULT_SCORE_TICK_VOICE_LIMIT, 3);
+});
+
+test("a scoring chain climbs the soundtrack's scale and holds at the top", () => {
+  const chain = Array.from({ length: 12 }, (_, step) => scoreScaleSemitones(step));
+  assert.deepEqual(chain, [-12, -9, -7, -5, -2, 0, 3, 5, 7, 10, 12, 12]);
+  assert.equal(scoreTickPlaybackRate(0, 0, chain[0]), 0.5);
+  assert.equal(scoreTickPlaybackRate(0, 0, chain[11]), 2);
 });
 
 test("score effect pool preloads voices, deduplicates event tokens, and trims each hit", () => {
@@ -277,7 +312,7 @@ test("score effect pool preloads voices, deduplicates event tokens, and trims ea
 
   globalThis.Audio = FakeScoreAudio as unknown as typeof Audio;
   const pool = new ScoreEffectPool({
-    src: "/audio/score.mp3",
+    src: "/audio/score-chip.wav",
     gain: 0.58,
     voiceLimit: 3,
   });
@@ -322,6 +357,11 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
     paused = true;
     playCalls = 0;
     released = false;
+    readyState = 1;
+    duration = 80;
+    currentTime = 0;
+    playbackRate = 1;
+    preservesPitch = true;
 
     constructor(src: string) {
       this.src = src;
@@ -365,8 +405,10 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
     assert.equal(FakeAudio.instances.length, 1, "same source must not create or restart a track");
     assert.equal(FakeAudio.instances[0].playCalls, 1);
 
+    FakeAudio.instances[0].currentTime = 31.5;
     manager.setScene("shop");
     assert.equal(FakeAudio.instances.length, 2);
+    assert.equal(FakeAudio.instances[1].currentTime, 31.5, "the next track joins at the same bar");
     assert.equal(FakeAudio.instances[0].released, false, "outgoing track stays alive during the fade");
 
     const finishAt = performance.now() + BGM_CROSSFADE_MS + 1;
@@ -377,6 +419,15 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
     await Promise.resolve();
     assert.equal(FakeAudio.instances[0].released, true, "outgoing track is released after the fade");
     assert.equal(FakeAudio.instances[1].released, false);
+
+    manager.setScene("defeat");
+    const midway = performance.now() + BGM_WIND_DOWN_MS / 2;
+    for (const [id, callback] of [...frames]) {
+      frames.delete(id);
+      callback(midway);
+    }
+    assert.ok(FakeAudio.instances[1].playbackRate < 0.8, "defeat winds the music down");
+    assert.equal(FakeAudio.instances[1].preservesPitch, false);
   } finally {
     globalThis.Audio = originalAudio;
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;

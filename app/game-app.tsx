@@ -36,10 +36,12 @@ import {
   previewMayhemActivation,
   validateCommunityUnoCard,
 } from "../lib/game/uno";
+import { HAND_TYPES } from "../lib/game/types";
 import type {
   CardColor,
   CommunityUnoCard as EngineUnoCard,
   GameCard,
+  JokerId,
   HandType,
   MayhemMoment,
   RunState,
@@ -82,7 +84,10 @@ import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
 import { GuestbookView, LeaderboardView } from "./components/social-views";
 import { StarterDraftModal } from "./components/starter-draft-modal";
-import { audioSceneForBossAnte, useGameAudio, type AudioScene } from "./use-game-audio";
+import { BossIntro } from "./components/boss-intro";
+import { FxStage, fx } from "./fx/stage";
+import { FX_THEMES, MOD_FX, SUIT_FX, type ArenaScene } from "./fx/themes";
+import { audioSceneForBossAnte, scoreScaleSemitones, useGameAudio, type AudioScene } from "./use-game-audio";
 
 type View = "lobby" | "game" | "community" | "leaderboard" | "guestbook";
 type UtilityModal = "hands" | "deck" | "shortcuts" | null;
@@ -194,6 +199,43 @@ function isMultiplierSpikeEvent(event: ScoreEvent | null | undefined): boolean {
   return false;
 }
 
+/** Highest chain step used for pitch and tempo; later hits hold the peak. */
+const CHAIN_PEAK = 12;
+
+function shellQuery(selector: string): Element | null {
+  return document.querySelector(`.deck-game-shell ${selector}`);
+}
+
+/** Plays the visual side of one scoring step: particles, backdrop, and shake. */
+function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: number, ratio: number): void {
+  const build = Math.min(1, step / CHAIN_PEAK);
+  const source = shellQuery(".deck-played-card.is-source .number-card");
+  if (event.type === "final-score") {
+    fx.hit({ shake: Math.min(0.95, 0.4 + ratio * 0.45), surge: Math.min(1, 0.4 + ratio * 0.5), color: "#ffe9a8" });
+    return;
+  }
+  const multiplied = event.operation === "multiply-score";
+  const weight = multiplied ? 0.5 : event.operation === "add-multiplier" ? 0.24 : 0.13;
+  const shake = weight + build * 0.12;
+  if (event.sourceKind === "mod") {
+    const jokerId = event.sourceEffectId as JokerId;
+    const [theme] = MOD_FX[jokerId] ?? ["circuit"];
+    const slot = shellQuery(".modifier-rail-slot-current");
+    fx.hit({ shake, theme, from: slot ?? source, power: multiplied ? 1.8 : 1.1, art: modArtPath(jokerId) });
+    if (source) fx.hit({ shake: 0, theme, from: source, power: multiplied ? 1.4 : 0.7 });
+    return;
+  }
+  if (event.sourceKind === "mayhem" || event.type === "uno-effect" || event.type === "uno-result") {
+    fx.hit({ shake: shake + 0.12, theme: "prism", from: shellQuery(".deck-played-layout"), power: 1.6, art: MAYHEM_CARD_ART });
+    return;
+  }
+  if (card) {
+    fx.hit({ shake, theme: SUIT_FX[card.color], from: source, power: 0.75 + build * 0.7 + (event.type === "card-effect" ? 0.4 : 0) });
+    return;
+  }
+  fx.hit({ shake, color: "#ffffff" });
+}
+
 function scoreCountUpDuration(event: ScoreEvent, scoreDelta: number): number {
   const magnitude = Math.abs(scoreDelta);
   const byMagnitude = magnitude <= 75
@@ -214,9 +256,12 @@ function scoreEventPlaybackDelay(
   event: ScoreEvent | undefined,
   previousTotal: number,
   reducedMotion: boolean,
+  step: number,
 ): number {
   if (reducedMotion) return 60;
   if (!event) return 180;
+  // Long chains speed up, then the final slam lands at full length.
+  const tempo = event.type === "final-score" ? 1 : 1.12 - 0.045 * Math.min(CHAIN_PEAK, step);
   const baseHold = event.emphasis === "final"
     ? 440
     : event.emphasis === "strong"
@@ -230,7 +275,7 @@ function scoreEventPlaybackDelay(
     : isMultiplierSpikeEvent(event)
       ? 70
       : 0;
-  return Math.max(
+  return tempo * Math.max(
     baseHold + impactBeat,
     scoreCountUpDuration(event, event.currentTotal - previousTotal) + 40 + impactBeat,
   );
@@ -264,6 +309,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [autoLandscape, setAutoLandscape] = useState(true);
   const [pendingSellId, setPendingSellId] = useState<string | null>(null);
   const [pendingStartMode, setPendingStartMode] = useState<"standard" | "endless" | null>(null);
+  const [bossIntroKey, setBossIntroKey] = useState<string | null>(null);
   const [syncConflict, setSyncConflict] = useState<SyncConflict | null>(null);
   const [scorePlayback, setScorePlayback] = useState<ScorePlayback | null>(null);
   const [discardPlayback, setDiscardPlayback] = useState<DiscardPlayback | null>(null);
@@ -315,15 +361,32 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     setDisplayRoundScore(state.score);
   }, []);
 
+  const battleScene: AudioScene = !run
+    ? "menu"
+    : run.round === "boss"
+      ? audioSceneForBossAnte(run.ante)
+      : run.round === "big" ? "breakpoint" : "run";
   const audioScene: AudioScene = view !== "game" || !run
     ? "menu"
     : scorePlayback
-      ? run.round === "boss" ? audioSceneForBossAnte(run.ante) : "run"
+      ? battleScene
       : run.phase === "shop"
         ? "shop"
-        : run.phase === "won" || run.phase === "lost"
-          ? "silent"
-          : run.round === "boss" ? audioSceneForBossAnte(run.ante) : "run";
+        : run.phase === "select"
+          ? "route"
+          : run.phase === "lost"
+            ? "defeat"
+            : run.phase === "won" ? "menu" : battleScene;
+  const stageBossId = run ? bossDebuffForRun(run.ante, "boss", run.seed)?.bossId ?? null : null;
+  const arenaScene: ArenaScene = view !== "game" || !run
+    ? "menu"
+    : scorePlayback || run.phase === "playing"
+      ? run.round === "boss" && stageBossId ? stageBossId : run.round === "big" ? "breakpoint" : "run"
+      : run.phase === "shop"
+        ? "shop"
+        : run.phase === "select"
+          ? run.round === "boss" && stageBossId ? stageBossId : "route"
+          : run.phase === "lost" ? "defeat" : "reward";
   const audio = useGameAudio(audioScene);
   const playEffect = audio.playEffect;
   const playScoreEvent = audio.playScoreEvent;
@@ -393,6 +456,35 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       }
     };
   }, [reducedMotion, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total]);
+
+  // The rolling total ticks upward, rising with progress towards the target.
+  const rollProgress = scoreAnimationActive && run
+    ? Math.min(12, Math.floor((displayRoundScore / Math.max(1, run.target)) * 12))
+    : -1;
+  const rollStep = scoreAnimationActive ? Math.floor(displayRoundScore / Math.max(1, (scorePlayback?.breakdown.total ?? 1) / 14)) : -1;
+  useEffect(() => {
+    if (rollStep < 0) return;
+    playEffect("score-roll", { semitoneOffset: scoreScaleSemitones(rollProgress - 2), maxVoices: 2 });
+  }, [playEffect, rollProgress, rollStep]);
+
+  const clearedPlaybackKey = scorePlayback?.phase === "discarding" && scorePlayback.breakdown.roundReward > 0
+    ? scorePlayback.key
+    : null;
+  useEffect(() => {
+    if (clearedPlaybackKey === null) return;
+    playEffect("round-clear", { maxVoices: 1 });
+    fx.confetti();
+    fx.hit({ shake: 0.55, surge: 1, color: "#ffe9a8" });
+  }, [clearedPlaybackKey, playEffect]);
+
+  const lastHandKey = run && !scorePlayback && run.phase === "playing" && run.handsLeft === 1 && run.stats.handsPlayed > 0
+    ? `${run.runId}:${run.roundNumber}`
+    : null;
+  useEffect(() => {
+    if (!lastHandKey) return;
+    playEffect("last-hand", { maxVoices: 1 });
+    fx.hit({ shake: 0.2, surge: 0.5, color: "#ff3b4e" });
+  }, [lastHandKey, playEffect]);
 
   useEffect(() => {
     latestRunRef.current = run;
@@ -625,7 +717,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     const previousTotal = scorePlayback.eventIndex > 0
       ? scorePlayback.events[scorePlayback.eventIndex - 1]?.currentTotal ?? 0
       : 0;
-    const delay = scoreEventPlaybackDelay(event, previousTotal, reducedMotion);
+    const delay = scoreEventPlaybackDelay(event, previousTotal, reducedMotion, scorePlayback.eventIndex);
     const timer = window.setTimeout(() => {
       setScorePlayback((current) => {
         if (!current || current.key !== scorePlayback.key) return current;
@@ -679,42 +771,33 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     const eventStep = audibleEvents.findIndex((event) => event.id === currentScoreSoundEvent.id);
     if (eventStep < 0) return;
 
-    const isSpike = isMultiplierSpikeEvent(currentScoreSoundEvent);
-    const target = Math.max(1, run?.target ?? 300);
-    const scoreRatio = Math.min(2.5, Math.max(0, currentScoreSoundEvent.currentTotal / target));
-    const chipBoost = Math.abs(currentScoreSoundEvent.value ?? 0) >= 20 ? 0.9 : 0;
-    const semitoneOffset =
-      Math.min(4.8, scoreRatio * 2.1)
-      + chipBoost
-      + (isSpike ? 1.8 : 0);
-    const semitonesPerStep = scoreRatio >= 1 ? 1.55 : scoreRatio >= 0.45 ? 1.4 : 1.25;
-    const gain = isSpike
-      ? Math.min(1.35, 1.14 + scoreRatio * 0.1)
-      : currentScoreSoundEvent.type === "card-score"
-        ? Math.min(1.18, 0.94 + scoreRatio * 0.1)
-        : currentScoreSoundEvent.type === "joker-effect"
-          ? Math.min(1.24, 1.02 + scoreRatio * 0.1)
-          : 0.88;
-    playScoreEvent(soundEventKey, eventStep, {
-      semitoneOffset,
-      semitonesPerStep,
-      gain: eventStep === audibleEvents.length - 1 ? gain * 1.14 : gain,
-    });
-    if (isSpike) {
-      playEffect("uno", {
-        playbackRate: Math.min(1.52, 1.12 + scoreRatio * 0.2),
-        gain: Math.min(0.85, 0.6 + scoreRatio * 0.12),
-        maxVoices: 1,
-      });
+    const event = currentScoreSoundEvent;
+    const ratio = Math.min(1.4, Math.max(0, event.currentTotal / Math.max(1, run?.target ?? 300)));
+    const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId);
+    const semitoneOffset = scoreScaleSemitones(eventStep);
+    showScoreImpact(event, card, eventStep, ratio);
+
+    if (event.type === "final-score") {
+      playEffect("score-slam", { gain: 0.55 + ratio * 0.35, playbackRate: 1.12 - ratio * 0.16, maxVoices: 1 });
+      return;
     }
-    if (
-      currentScoreSoundEvent.type === "final-score"
-      && scoreRatio >= 0.75
-    ) {
-      playEffect("buy", {
-        playbackRate: Math.min(1.42, 1.04 + (scoreRatio - 0.75) * 0.25),
-        gain: Math.min(0.92, 0.68 + scoreRatio * 0.12),
-        maxVoices: 1,
+    if (event.operation === "multiply-score") {
+      playEffect("score-xmult", { semitoneOffset: semitoneOffset / 2, maxVoices: 2 });
+    } else if (event.operation === "add-multiplier") {
+      playEffect("score-mult", { semitoneOffset, maxVoices: 3 });
+    } else {
+      playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: 0.95 + eventStep * 0.03 });
+    }
+    if (event.sourceKind === "mod") {
+      const [theme, semitones] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit", 0];
+      playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones, maxVoices: 2 });
+    } else if (event.sourceKind === "mayhem" || event.type === "uno-effect") {
+      playEffect("fx-prism", { maxVoices: 1 });
+    } else if (card) {
+      playEffect(FX_THEMES[SUIT_FX[card.color]].sound, {
+        gain: event.type === "card-effect" ? 0.7 : 0.34,
+        semitoneOffset: Math.min(7, eventStep),
+        maxVoices: 2,
       });
     }
   }, [currentScoreSoundEvent, playEffect, playScoreEvent, run?.target, scorePlayback]);
@@ -745,16 +828,29 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   function handleToggleCard(id: string) {
     if (selectedIds.includes(id)) {
       setSelectedIds(selectedIds.filter((value) => value !== id));
-      audio.playEffect("card-select");
+      audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(selectedIds.length + 2), gain: 0.7 });
       return;
     }
     if (selectedIds.length >= 5) {
       setNotice("한 번에 최대 5장까지 선택할 수 있습니다.");
       return;
     }
-    setSelectedIds([...selectedIds, id]);
+    const nextIds = [...selectedIds, id];
+    setSelectedIds(nextIds);
     setNotice("");
-    audio.playEffect("card-select");
+    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 4) });
+    if (run) {
+      // A better pattern than before gets its own chime, higher for rarer hands.
+      const rankOf = (ids: readonly string[]) => {
+        const cards = run.hand.filter((card) => ids.includes(card.id));
+        return cards.length > 0 ? HAND_TYPES.indexOf(evaluateHand(cards).type) : 0;
+      };
+      const rank = rankOf(nextIds);
+      if (rank > rankOf(selectedIds)) {
+        audio.playEffect("pattern", { semitoneOffset: scoreScaleSemitones(rank + 2), maxVoices: 1 });
+        fx.hit({ shake: rank >= 4 ? 0.22 : 0, surge: 0.12 + rank * 0.05, color: "#ffe9a8" });
+      }
+    }
   }
 
   function changeSort(nextSort: HandSort) {
@@ -1001,6 +1097,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
 
   return (
     <div className={`app-shell${immersiveView ? " is-immersive" : ""}${highContrast ? " high-contrast" : ""}${reducedMotion ? " reduced-motion" : ""}`}>
+      <FxStage scene={arenaScene} calm={reducedMotion} />
       <header className="topbar">
         <button type="button" className="brand" onClick={() => setView("lobby")} aria-label="DECK MAYHEM 홈">
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span><b>DECK <span>MAYHEM</span></b>
@@ -1089,6 +1186,9 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           />
         </>
       )}
+      {view === "game" && run?.phase === "playing" && bossIntroKey === `${run.runId}:${run.roundNumber}` && (
+        <BossIntro run={run} onDone={() => setBossIntroKey(null)} />
+      )}
       {view === "game" && run?.phase === "select" && !scorePlayback && (
         <RouteView
           run={run}
@@ -1098,12 +1198,20 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             setLastBreakdown(null);
             setMayhemSpotlight(null);
             setSelectedIds([]);
-            audio.playEffect("card-draw");
+            if (run.round === "boss") {
+              setBossIntroKey(`${run.runId}:${run.roundNumber}`);
+              audio.playEffect("boss-intro", { maxVoices: 1 });
+              window.setTimeout(() => fx.hit({ shake: 0.8, surge: 1, color: "#ff3b4e" }), 420);
+            } else {
+              audio.playEffect("deck-setup");
+              fx.hit({ shake: 0.18, surge: 0.5 });
+            }
           }}
           onSkip={() => {
             const tag = skipTagForRound(run.ante, run.round, run.seed);
             if (!tag || !updateRun(() => skipRound(run))) return;
-            audio.playEffect("buy");
+            audio.playEffect("tag-gain");
+            fx.hit({ shake: 0.25, surge: 0.7, color: "#ffd447" });
             setNotice(`${SKIP_TAG_CATALOG[tag].name} 획득! ${SKIP_TAG_CATALOG[tag].description}`);
           }}
           onOpenDeck={() => setUtilityModal("deck")}
@@ -1142,7 +1250,9 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           thankedMomentIds={thankedMomentIds}
           onThankCreator={handleThankCreator}
           onClaim={() => {
-            if (updateRun(() => claimRoundReward(run))) audio.playEffect("buy");
+            if (!updateRun(() => claimRoundReward(run))) return;
+            audio.playEffect("buy");
+            audio.playEffect("fx-gold", { gain: 0.8 });
           }}
         />
       )}
@@ -1151,7 +1261,15 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           run={run}
           notice={notice}
           onBuy={(offer) => {
-            if (updateRun(() => buyShopOffer(run, offer.id))) audio.playEffect("buy");
+            if (!updateRun(() => buyShopOffer(run, offer.id))) return;
+            audio.playEffect("buy");
+            if (offer.kind === "joker") {
+              const [theme, semitones] = MOD_FX[offer.jokerId];
+              audio.playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones });
+              fx.hit({ shake: 0.22, surge: 0.6, theme, art: modArtPath(offer.jokerId) });
+            } else {
+              fx.hit({ shake: 0.12, surge: 0.35, color: "#ffd447" });
+            }
           }}
           onReroll={() => {
             if (updateRun(() => rerollShop(run))) audio.playEffect("card-select");
@@ -1345,45 +1463,6 @@ function GameTable({
     : scoreTier === "mega"
       ? "★ MEGA BURST! ★"
       : "✦ BIG SCORE! ✦";
-  const hitIntensity: "none" | "light" | "medium" | "heavy" = (() => {
-    if (!scorePlayback || scorePlayback.phase === "moving" || scorePlayback.phase === "discarding") {
-      return "none";
-    }
-    if (
-      (showBigScoreCelebration && (scoreTier === "overkill" || scoreTier === "mega"))
-      || (multiplierSpike && scoreTier !== "normal")
-      || currentScoreEvent?.type === "uno-effect"
-    ) {
-      return "heavy";
-    }
-    if (
-      multiplierSpike
-      || showBigScoreCelebration
-      || currentScoreEvent?.operation === "multiply-score"
-      || currentScoreEvent?.operation === "add-multiplier"
-    ) {
-      return "medium";
-    }
-    if (
-      currentScoreEvent?.operation === "add-chips"
-      || currentScoreEvent?.type === "base-score"
-      || currentScoreEvent?.type === "final-score"
-    ) {
-      return "light";
-    }
-    return "none";
-  })();
-  const hitParity: "a" | "b" = scorePlayback && scorePlayback.eventIndex % 2 === 1 ? "b" : "a";
-  const hitShakeScale = (() => {
-    if (!scorePlayback || hitIntensity === "none") return 1;
-    const target = Math.max(1, run.target);
-    const live = currentScoreEvent?.currentTotal ?? scorePlayback.breakdown.total;
-    const ratio = Math.min(2.5, Math.max(0, live / target));
-    const stepBonus = Math.abs(currentScoreEvent?.value ?? 0) >= 25 ? 0.18 : 0;
-    const tierBonus = scoreTier === "overkill" ? 0.45 : scoreTier === "mega" ? 0.25 : 0;
-    return Number(Math.min(1.95, 0.9 + ratio * 0.28 + stepBonus + tierBonus).toFixed(2));
-  })();
-  const hitShakeStyle = { "--dm-shake-scale": hitShakeScale } as CSSProperties;
   const spotlightThanked = mayhemSpotlight ? thankedMomentIds.includes(mayhemSpotlight.id) : false;
 
   return (
@@ -1391,14 +1470,12 @@ function GameTable({
       className={`game-view balatro-mobile-game deck-game-view${resolvingScore ? " is-resolving-score" : ""}${discardPlayback ? " is-discarding-hand" : ""}`}
       data-score-phase={scorePhase}
       data-score-tier={scoreTier}
+      data-last-hand={(!scorePlayback && run.handsLeft === 1) || undefined}
       aria-busy={inputLocked}
     >
       <div className="rotate-hint" role="note"><span aria-hidden="true">↻</span> 가로 화면에서 카드 테이블을 더 넓게 볼 수 있어요.</div>
       <div
         className="mobile-game-shell deck-game-shell"
-        data-hit-intensity={hitIntensity}
-        data-hit-parity={hitParity}
-        style={hitShakeStyle}
       >
         <GameLeftRail
           run={run}
@@ -1424,20 +1501,8 @@ function GameTable({
         <section
           className={`felt-table play-felt deck-play-table${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
           data-score-tier={scoreTier}
-          data-hit-intensity={hitIntensity}
-          data-hit-parity={hitParity}
-          style={hitShakeStyle}
           aria-label="카드 플레이 테이블"
         >
-          <div className="playmat-duel-surface" aria-hidden="true">
-            <span className="playmat-corner is-tl" />
-            <span className="playmat-corner is-tr" />
-            <span className="playmat-corner is-bl" />
-            <span className="playmat-corner is-br" />
-            <div className="playmat-arena-ring" />
-          </div>
-          <div className="felt-watermark" aria-hidden="true"><i /><i /><i /><i /></div>
-
           <header className="deck-stage-header">
             <div><span>플레이 공간</span><strong>DECK MAYHEM</strong></div>
             <p role="status" aria-live="polite">{notice || (selectedIds.length ? `${selectedIds.length}/5 카드 선택됨` : "카드를 선택해 조합을 만드세요")}</p>

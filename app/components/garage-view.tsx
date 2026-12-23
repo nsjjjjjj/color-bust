@@ -6,6 +6,7 @@ import {
   HAND_RULES,
   JOKER_CATALOG,
   JOKER_SLOT_LIMIT,
+  ROUND_INFO,
   UNO_MODULE_CATALOG,
   UNO_SLOT_LIMIT,
   bossDebuffForRun,
@@ -56,12 +57,6 @@ const RARITY_LABELS: Readonly<Record<CardRarity, string>> = {
   legendary: "LEGENDARY",
 };
 
-const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
-  small: "WARM-UP",
-  big: "BREAKPOINT",
-  boss: "MAYHEM ROUND",
-};
-
 type OfferPresentation = {
   readonly name: string;
   readonly effect: string;
@@ -105,12 +100,6 @@ function uniqueDeckCards(run: RunState): readonly GameCard[] {
   const cards = new Map<string, GameCard>();
   source.forEach((card) => cards.set(card.id, card));
   return [...cards.values()];
-}
-
-function nextTargetLabel(run: RunState): string {
-  if (run.round === "small") return "BREAKPOINT";
-  if (run.round === "big") return "MAYHEM ROUND";
-  return `STAGE ${run.ante + 1}`;
 }
 
 function modifierRarity(jokerId: Extract<ShopOffer, { kind: "joker" }>["jokerId"]): CardRarity {
@@ -882,7 +871,7 @@ export function GarageView({
         <section className={`dm-shop-upcoming${upcoming.nextBoss ? " is-boss" : ""}`} aria-label="다음 라운드 정보">
           <div className="dm-shop-upcoming__head">
             <span>STAGE {upcoming.nextAnte} · 다음 라운드</span>
-            <strong>{ROUND_LABELS[upcoming.nextRound]}</strong>
+            <strong>{upcoming.nextBoss ? upcoming.nextBoss.bossName : ROUND_INFO[upcoming.nextRound].name}</strong>
           </div>
           <div className="dm-shop-upcoming__target">
             <span>목표 점수</span>
@@ -893,12 +882,12 @@ export function GarageView({
               <div className="dm-shop-upcoming__debuff-head">
                 <span>
                   {upcoming.roundsUntilBoss === 0
-                    ? "다음 라운드 보스 디버프!"
-                    : `STAGE ${upcoming.nextAnte} 보스 예고`}
+                    ? `★ ${upcoming.stageBoss.bossName} · 보스전!`
+                    : `STAGE ${upcoming.nextAnte} 보스 · ${upcoming.stageBoss.bossName}`}
                 </span>
                 <em>
                   {upcoming.roundsUntilBoss === 0
-                    ? "BOSS"
+                    ? ROUND_INFO.boss.name
                     : `✦${upcoming.stageBossTarget.toLocaleString()} · ${upcoming.roundsUntilBoss}R 뒤`}
                 </em>
               </div>
@@ -919,8 +908,8 @@ export function GarageView({
 
         <nav className="dm-garage-actions dm-balatro-actions" aria-label="Garage 도구">
           <button type="button" className="is-next" disabled={Boolean(run.packOpening)} onClick={onNext}>
-            <span>다음 라운드</span>
-            <b>{nextTargetLabel(run)} →</b>
+            <span>경로 화면</span>
+            <b>다음 라운드 선택 →</b>
           </button>
           <button
             type="button"

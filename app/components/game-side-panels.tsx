@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
-  ROUND_ORDER,
+  ROUND_INFO,
   ROUND_REWARDS,
   bossDebuffForRun,
-  targetForRound,
 } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
+import { RouteTrack } from "./route-track";
 
 function useRollingNumber(target: number, active: boolean, durationMs = 170): number {
   const [display, setDisplay] = useState(target);
@@ -46,12 +46,6 @@ const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
   small: "첫 번째 TARGET",
   big: "두 번째 TARGET",
   boss: "스테이지 최종 TARGET",
-};
-
-const ROUND_NAMES: Readonly<Record<RunState["round"], string>> = {
-  small: "WARM-UP",
-  big: "BREAKPOINT",
-  boss: "MAYHEM ROUND",
 };
 
 const ROUND_RULES: Readonly<Record<RunState["round"], string>> = {
@@ -116,12 +110,9 @@ export function GameLeftRail({
   children,
 }: GameLeftRailProps) {
   const bossDebuff = bossDebuffForRun(run.ante, run.round, run.seed);
-  const stageBoss = bossDebuffForRun(run.ante, "boss", run.seed);
-  const stageBossTarget = targetForRound(run.ante, "boss");
-  const roundsUntilBoss = run.round === "small" ? 2 : run.round === "big" ? 1 : 0;
   const visibleRoundScore = displayRoundScore ?? run.score;
   const progress = run.target > 0 ? Math.min(100, (visibleRoundScore / run.target) * 100) : 0;
-  const roundIndex = ROUND_ORDER.indexOf(run.round) + 1;
+  const roundTitle = bossDebuff ? bossDebuff.bossName : ROUND_INFO[run.round].name;
   const isSelecting = Boolean(previewHandName) && !isResolving;
   const canShowResult = !isSelecting && (isResolving || showingLastHand);
   const visibleBreakdown = canShowResult ? breakdown : null;
@@ -190,16 +181,22 @@ export function GameLeftRail({
       data-score-phase={scorePhase}
       aria-label="현재 라운드 정보와 게임 도구"
     >
+      <RouteTrack run={run} />
+
       <section className="mobile-run-rail-round" aria-labelledby="mobile-run-rail-title">
         <header className="mobile-run-rail-blind">
           <span className="mobile-run-rail-blind-mark" aria-hidden="true">
-            {run.round === "small" ? "S" : run.round === "big" ? "B" : "X"}
+            {run.round === "small" ? "S" : run.round === "big" ? "B" : (
+              <svg width="16" height="16" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+                <path fill="currentColor" d="M2 0h5v1h1v1h1v4H8v1H7v2H6V7H5v2H4V7H3v2H2V7H1V6H0V2h1V1h1V0zm0 3v2h2V3H2zm3 0v2h2V3H5z" />
+              </svg>
+            )}
           </span>
           <div className="mobile-run-rail-blind-copy">
-            <span>현재 라운드 · {ROUND_LABELS[run.round]}</span>
-            <h2 id="mobile-run-rail-title">{ROUND_NAMES[run.round]}</h2>
+            <span>{ROUND_LABELS[run.round]}</span>
+            <h2 id="mobile-run-rail-title">{roundTitle}</h2>
             <div className="mobile-run-rail-round-effect">
-              <b>{bossDebuff ? "보스 디버프 발동 중" : "현재 라운드 규칙"}</b>
+              <b>{bossDebuff ? "보스 디버프" : "라운드 규칙"}</b>
               <strong>{bossDebuff ? bossDebuff.title : ROUND_DEBUFFS[run.round]}</strong>
               <p>{bossDebuff ? bossDebuff.description : ROUND_RULES[run.round]}</p>
             </div>
@@ -215,16 +212,6 @@ export function GameLeftRail({
             <strong>{ROUND_REWARDS[run.round]}¢ <small>+ 남은 핸드</small></strong>
           </div>
         </div>
-        {!bossDebuff && stageBoss && (
-          <div className="rail-boss-forecast" aria-label="이번 스테이지 보스 예고">
-            <div className="rail-boss-forecast__head">
-              <span>STAGE {run.ante} 보스 예고</span>
-              <em>{roundsUntilBoss === 1 ? "다음 라운드!" : `${roundsUntilBoss}R 뒤 · ✦${stageBossTarget.toLocaleString()}`}</em>
-            </div>
-            <strong>{stageBoss.title}</strong>
-            <small>{stageBoss.counterTip}</small>
-          </div>
-        )}
       </section>
 
       <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 점수" data-score-receiving={isTransferring || undefined}>
@@ -362,17 +349,6 @@ export function GameLeftRail({
             <span>보유 금액</span>
             <strong>{run.coins}¢</strong>
           </section>
-
-          <dl className="mobile-run-rail-run-meta" aria-label="런 진행도">
-            <div>
-              <dt>STAGE</dt>
-              <dd>{run.ante}{run.mode === "standard" ? "/5" : "/∞"}</dd>
-            </div>
-            <div>
-              <dt>라운드</dt>
-              <dd>{roundIndex}/3 <small>· #{run.roundNumber}</small></dd>
-            </div>
-          </dl>
         </div>
       </section>
     </aside>

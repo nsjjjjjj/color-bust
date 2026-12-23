@@ -1,1 +1,221 @@
-/* Impact feedback: shake, pops, flashes, and tilt. */
+/* Impact feedback: backdrop, particles, card motion, cut-ins, and boss intro. */
+
+/* ── Stage layers ───────────────────────────────────────────────────────── */
+.app-shell {
+  isolation: isolate;
+}
+.fx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #12666a, #062226 75%);
+}
+.fx-arena,
+.fx-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.fx-particles {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+}
+
+/* The painted backdrop replaces every per-screen background. */
+.app-shell.is-immersive,
+.app-shell.is-immersive > main.deck-game-view,
+.app-shell.is-immersive > main.dm-route,
+.app-shell.is-immersive > main.dm-reward,
+.app-shell.is-immersive > main.dm-garage,
+.app-shell.is-immersive > main.mobile-menu-screen,
+html.is-forced-landscape .app-shell > main.deck-game-view {
+  background: transparent !important;
+}
+.app-shell .deck-game-shell {
+  background: transparent !important;
+}
+.dm-garage__backdrop,
+.dm-reward__backdrop,
+.mobile-menu-background,
+.app-shell main.dm-route::before,
+.app-shell main.dm-route::after {
+  display: none !important;
+}
+.app-shell .deck-game-view .felt-table.play-felt.deck-play-table {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.app-shell .deck-game-view .felt-table.play-felt.deck-play-table::before,
+.app-shell .deck-game-view .felt-table.play-felt.deck-play-table::after {
+  display: none !important;
+}
+
+/* ── MOD cut-in: the card's own art behaves like its element ─────────────── */
+.fx-cutin {
+  position: absolute;
+  inset: 0 0 0 20%;
+  display: grid;
+  place-items: center;
+}
+.fx-cutin-art {
+  grid-area: 1 / 1;
+  height: 78%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: 0;
+  filter: drop-shadow(0 0 26px var(--fx-color));
+  animation: fx-cutin-pop 620ms steps(14, end) both;
+}
+@keyframes fx-cutin-pop {
+  0% { opacity: 0; scale: 1.7; }
+  18% { opacity: .8; scale: .96; }
+  34% { opacity: .62; scale: 1; }
+  100% { opacity: 0; scale: 1.06; }
+}
+.fx-cutin-art.is-flame,
+.fx-cutin-art.is-sparks { animation-name: fx-cutin-pop, fx-cutin-rise; }
+.fx-cutin-art.is-zap { animation-name: fx-cutin-pop, fx-cutin-flicker; }
+.fx-cutin-art.is-circuit { animation-name: fx-cutin-pop, fx-cutin-glitch; }
+.fx-cutin-art.is-drip,
+.fx-cutin-art.is-wave { animation-name: fx-cutin-pop, fx-cutin-sway; }
+.fx-cutin-art.is-shard { animation-name: fx-cutin-pop, fx-cutin-drop; }
+.fx-cutin-art.is-coin { animation-name: fx-cutin-pop, fx-cutin-flip; }
+.fx-cutin-art.is-implode { animation-name: fx-cutin-implode; }
+.fx-cutin-art.is-rainbow { animation-name: fx-cutin-pop, fx-cutin-hue; }
+.fx-cutin-art.is-slash { animation-name: fx-cutin-slash; }
+.fx-cutin-art.is-sheets { animation-name: fx-cutin-pop, fx-cutin-deal; }
+@keyframes fx-cutin-rise { from { translate: 0 16%; } to { translate: 0 -14%; } }
+@keyframes fx-cutin-flicker { 0%, 24%, 48% { filter: brightness(2.6) drop-shadow(0 0 40px var(--fx-color)); } 12%, 36%, 100% { filter: brightness(1) drop-shadow(0 0 18px var(--fx-color)); } }
+@keyframes fx-cutin-glitch { 0% { translate: -7% 0; } 20% { translate: 6% 1%; } 40% { translate: -4% -1%; } 60%, 100% { translate: 0 0; } }
+@keyframes fx-cutin-sway { 0% { rotate: -7deg; } 40% { rotate: 5deg; } 100% { rotate: -3deg; translate: 0 6%; } }
+@keyframes fx-cutin-drop { from { translate: 0 -34%; } 24%, to { translate: 0 0; } }
+@keyframes fx-cutin-flip { from { transform: rotateY(-180deg); } 45%, to { transform: rotateY(0); } }
+@keyframes fx-cutin-implode { 0% { opacity: 0; scale: .2; rotate: -80deg; } 30% { opacity: .85; scale: 1.08; rotate: 0deg; } 62% { opacity: .6; scale: 1; } 100% { opacity: 0; scale: .1; rotate: 60deg; } }
+@keyframes fx-cutin-hue { from { filter: hue-rotate(-160deg) saturate(1.6); } to { filter: hue-rotate(0) saturate(1); } }
+@keyframes fx-cutin-slash { 0% { opacity: 0; clip-path: polygon(0 100%, 0 100%, 0 100%); } 26% { opacity: .85; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } 60% { opacity: .6; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } 100% { opacity: 0; clip-path: polygon(100% 0, 100% 0, 100% 0); } }
+@keyframes fx-cutin-deal { from { translate: -40% 10%; rotate: -16deg; } 30%, to { translate: 0 0; rotate: 0deg; } }
+
+/* ── Hand: idle float, hover tilt, springy selection ─────────────────────── */
+.deck-hand-card .number-card {
+  transition: translate 170ms cubic-bezier(.2, 1.9, .4, 1), scale 170ms cubic-bezier(.2, 1.9, .4, 1);
+}
+.app-shell:not(.reduced-motion) .deck-hand-card:not([data-discarding]) .number-card {
+  animation: fx-float 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--fx-i, 0) * -420ms);
+}
+@keyframes fx-float {
+  0%, 100% { rotate: -.7deg; }
+  50% { rotate: .7deg; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .deck-hand-card:hover .number-card:not(:disabled) { translate: 0 -8px; scale: 1.05; }
+}
+.deck-hand-card .number-card:active:not(:disabled) { scale: .94; }
+
+/* ── Scoring: the active card kicks, numbers swell with the chain ────────── */
+.deck-played-card.is-source .number-card {
+  animation: fx-card-kick 260ms cubic-bezier(.2, 1.5, .4, 1);
+}
+@keyframes fx-card-kick {
+  0% { scale: 1; rotate: 0deg; }
+  28% { scale: 1.2; rotate: -5deg; }
+  60% { scale: .97; rotate: 3deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+.modifier-rail-slot-current {
+  animation: fx-mod-jolt 340ms cubic-bezier(.2, 1.6, .4, 1);
+  z-index: 5;
+}
+@keyframes fx-mod-jolt {
+  0% { scale: 1; rotate: 0deg; }
+  25% { scale: 1.16; rotate: -4deg; }
+  55% { scale: .97; rotate: 3deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+.mobile-run-rail-equation.is-tier-great strong { scale: 1.06; }
+.mobile-run-rail-equation.is-tier-mega strong { scale: 1.12; }
+.mobile-run-rail-equation.is-tier-overkill strong { scale: 1.18; }
+
+/* ── Last hand: the edges of the table pulse red ─────────────────────────── */
+.app-shell > main[data-last-hand]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  box-shadow: inset 0 0 90px 10px rgba(255, 40, 62, .55);
+  animation: fx-heartbeat 1.36s ease-out infinite;
+}
+@keyframes fx-heartbeat {
+  0%, 60%, 100% { opacity: .3; }
+  8% { opacity: 1; }
+  18% { opacity: .45; }
+  26% { opacity: .85; }
+}
+
+/* ── Boss intro ──────────────────────────────────────────────────────────── */
+.dm-boss-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4%, 64px);
+  padding: 0 6%;
+  border: 0;
+  background: rgba(8, 2, 8, .62);
+  color: #fff3e2;
+  text-align: left;
+  cursor: pointer;
+  animation: fx-boss-out 2.3s linear both;
+}
+.dm-boss-intro__band {
+  position: absolute;
+  inset: 24% -4%;
+  border-block: 6px solid #ff3b4e;
+  background: repeating-linear-gradient(-45deg, #3c0814 0 22px, #2a0510 22px 44px);
+  animation: fx-boss-band 420ms cubic-bezier(.2, .9, .3, 1) both;
+}
+.dm-boss-intro__portrait {
+  position: relative;
+  width: clamp(120px, 24%, 300px);
+  height: auto;
+  filter: drop-shadow(8px 8px 0 rgba(0, 0, 0, .6));
+  animation: fx-boss-slam 520ms 250ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.dm-boss-intro__copy {
+  position: relative;
+  display: grid;
+  gap: clamp(4px, 1%, 10px);
+  max-width: 560px;
+  animation: fx-boss-copy 380ms 480ms cubic-bezier(.2, 1.2, .4, 1) both;
+}
+.dm-boss-intro__copy small { color: #ff8b8f; font-size: clamp(12px, 1.4vw, 18px); }
+.dm-boss-intro__copy strong { font-size: clamp(30px, 5.4vw, 76px); line-height: 1.05; text-shadow: 5px 5px 0 #7d0f22; }
+.dm-boss-intro__copy b { color: #ffd447; font-size: clamp(14px, 1.7vw, 24px); }
+.dm-boss-intro__copy span { font-size: clamp(11px, 1.15vw, 16px); line-height: 1.5; }
+@keyframes fx-boss-band { from { transform: scaleX(0); } }
+@keyframes fx-boss-slam { from { opacity: 0; transform: scale(3.2) rotate(-14deg); } }
+@keyframes fx-boss-copy { from { opacity: 0; transform: translateX(80px); } }
+@keyframes fx-boss-out { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── Buttons press like arcade keys ──────────────────────────────────────── */
+.app-shell button:active:not(:disabled) { filter: brightness(1.14); }
+
+.app-shell.reduced-motion .dm-boss-intro *,
+.app-shell.reduced-motion [data-last-hand]::after,
+.app-shell.reduced-motion .number-card,
+.app-shell.reduced-motion .modifier-rail-slot-current { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .dm-boss-intro *,
+  [data-last-hand]::after,
+  .number-card,
+  .modifier-rail-slot-current { animation: none !important; }
+}

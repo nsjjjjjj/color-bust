@@ -1,13 +1,8 @@
 "use client";
 
+import { ROUND_INFO } from "../../lib/game/constants";
 import type { RoundReward, RunState } from "../../lib/game/types";
 import { ClearBadgePixelArt } from "./pixel-art";
-
-const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
-  small: "WARM-UP",
-  big: "BREAKPOINT",
-  boss: "MAYHEM ROUND",
-};
 
 type RewardLine = {
   readonly id: string;
@@ -49,11 +44,12 @@ export function RoundRewardView({
     );
   }
 
+  const roundLabel = ROUND_INFO[run.round].name;
   const lines: readonly RewardLine[] = [
     {
       id: "base",
       label: "TARGET CLEAR",
-      description: `${ROUND_LABELS[run.round]} 기본 보상`,
+      description: `${roundLabel} 기본 보상`,
       value: reward.baseCoins,
       symbol: "✓",
     },
@@ -78,8 +74,17 @@ export function RoundRewardView({
       value: reward.modIncome,
       symbol: "M",
     },
+    ...(reward.tagBonus
+      ? [{
+          id: "bounty",
+          label: "현상금",
+          description: "보스 처치 현상금 보너스",
+          value: reward.tagBonus,
+          symbol: "★",
+        }]
+      : []),
   ];
-  const destination = reward.nextPhase === "won" ? "결과 확인" : "GARAGE 입장";
+  const destination = reward.nextPhase === "won" ? "결과 확인" : "상점 입장";
   const roundMoment = [...(run.stats.mayhemMoments ?? [])]
     .reverse()
     .find((moment) => moment.ante === run.ante && moment.round === run.round);
@@ -96,7 +101,7 @@ export function RoundRewardView({
             <ClearBadgePixelArt />
           </div>
           <div className="dm-reward__header-copy">
-            <span>STAGE {run.ante} · {ROUND_LABELS[run.round]}</span>
+            <span>STAGE {run.ante} · {roundLabel}</span>
             <h1 id="dm-reward-title">TARGET CLEARED</h1>
             <p>획득한 코인을 확인하고 직접 지갑에 수령하세요.</p>
           </div>

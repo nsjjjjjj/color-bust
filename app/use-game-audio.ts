@@ -3,7 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocalSetting, setLocalSetting } from "../lib/offline";
 
-export type AudioScene = "menu" | "run" | "shop" | "boss" | "final-boss" | "silent";
+export type AudioScene =
+  | "menu"
+  | "route"
+  | "run"
+  | "breakpoint"
+  | "shop"
+  | "boss"
+  | "final-boss"
+  /** Fades to nothing. */
+  | "silent"
+  /** Winds the outgoing track down like a dying tape deck. */
+  | "defeat";
 export type AudioChannel = "music" | "effects";
 export type SoundEffect =
   | "card-select"
@@ -11,6 +22,28 @@ export type SoundEffect =
   | "card-draw"
   | "deck-setup"
   | "score"
+  | "score-mult"
+  | "score-xmult"
+  | "score-slam"
+  | "score-roll"
+  | "round-clear"
+  | "pattern"
+  | "tag-gain"
+  | "boss-intro"
+  | "last-hand"
+  | "hover"
+  | "fx-fire"
+  | "fx-volt"
+  | "fx-venom"
+  | "fx-frost"
+  | "fx-gold"
+  | "fx-void"
+  | "fx-prism"
+  | "fx-circuit"
+  | "fx-blade"
+  | "fx-splash"
+  | "fx-forge"
+  | "fx-paper"
   | "buy"
   | "uno"
   | "pack-open"
@@ -48,23 +81,28 @@ export interface ScoreTickOptions {
   readonly maxVoices?: number;
 }
 
-export const BGM_CROSSFADE_MS = 550;
+export const BGM_CROSSFADE_MS = 700;
+export const BGM_WIND_DOWN_MS = 1_500;
 export const DEFAULT_EFFECT_VOICE_LIMIT = 4;
 export const DEFAULT_SCORE_TICK_VOICE_LIMIT = 3;
 export const DEFAULT_SCORE_TICK_SEMITONES = 1.25;
-/** `score.mp3` has a short encoded lead-in; skip it for a tighter card hit. */
-export const SCORE_EFFECT_START_OFFSET_SECONDS = 0.028;
+/** The WAV hits start on their first sample, so nothing is skipped. */
+export const SCORE_EFFECT_START_OFFSET_SECONDS = 0;
 /** Normal score beats are 240ms, so the tick must release before the next hit. */
 export const SCORE_EFFECT_MAX_DURATION_MS = 220;
 export const SCORE_EFFECT_FADE_DURATION_MS = 36;
 
+/** Every track has the same tempo and length, so scenes swap at the same bar. */
 export const AUDIO_TRACKS = {
-  menu: { src: "/audio/bgm-menu.m4a", gain: 0.9 },
-  run: { src: "/audio/bgm-run.m4a", gain: 0.86 },
-  shop: { src: "/audio/bgm-shop.mp3", gain: 0.88 },
-  boss: { src: "/audio/bgm-boss.mp3", gain: 0.92 },
-  "final-boss": { src: "/audio/bgm-final-boss.mp3", gain: 0.96 },
+  menu: { src: "/audio/bgm-menu.m4a", gain: 0.92 },
+  route: { src: "/audio/bgm-route.m4a", gain: 0.9 },
+  run: { src: "/audio/bgm-run.m4a", gain: 0.9 },
+  breakpoint: { src: "/audio/bgm-breakpoint.m4a", gain: 0.9 },
+  shop: { src: "/audio/bgm-shop.m4a", gain: 0.9 },
+  boss: { src: "/audio/bgm-boss.m4a", gain: 0.95 },
+  "final-boss": { src: "/audio/bgm-final-boss.m4a", gain: 1 },
   silent: null,
+  defeat: null,
 } as const satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
 export const AUDIO_EFFECTS = {
@@ -72,7 +110,29 @@ export const AUDIO_EFFECTS = {
   "card-play": { src: "/audio/card-play.mp3", gain: 0.82 },
   "card-draw": { src: "/audio/card-draw.mp3", gain: 0.68 },
   "deck-setup": { src: "/audio/deck-setup.mp3", gain: 0.82 },
-  score: { src: "/audio/score.mp3", gain: 0.58 },
+  score: { src: "/audio/score-chip.wav", gain: 0.5 },
+  "score-mult": { src: "/audio/score-mult.wav", gain: 0.56 },
+  "score-xmult": { src: "/audio/score-xmult.wav", gain: 0.82 },
+  "score-slam": { src: "/audio/score-slam.wav", gain: 0.9 },
+  "score-roll": { src: "/audio/score-roll.wav", gain: 0.24 },
+  "round-clear": { src: "/audio/round-clear.wav", gain: 0.8 },
+  pattern: { src: "/audio/pattern.wav", gain: 0.42 },
+  "tag-gain": { src: "/audio/tag-gain.wav", gain: 0.7 },
+  "boss-intro": { src: "/audio/boss-intro.wav", gain: 0.95 },
+  "last-hand": { src: "/audio/last-hand.wav", gain: 0.85 },
+  hover: { src: "/audio/hover.wav", gain: 0.14 },
+  "fx-fire": { src: "/audio/fx-fire.wav", gain: 0.66 },
+  "fx-volt": { src: "/audio/fx-volt.wav", gain: 0.42 },
+  "fx-venom": { src: "/audio/fx-venom.wav", gain: 0.66 },
+  "fx-frost": { src: "/audio/fx-frost.wav", gain: 0.6 },
+  "fx-gold": { src: "/audio/fx-gold.wav", gain: 0.6 },
+  "fx-void": { src: "/audio/fx-void.wav", gain: 0.85 },
+  "fx-prism": { src: "/audio/fx-prism.wav", gain: 0.66 },
+  "fx-circuit": { src: "/audio/fx-circuit.wav", gain: 0.4 },
+  "fx-blade": { src: "/audio/fx-blade.wav", gain: 0.66 },
+  "fx-splash": { src: "/audio/fx-splash.wav", gain: 0.66 },
+  "fx-forge": { src: "/audio/fx-forge.wav", gain: 0.66 },
+  "fx-paper": { src: "/audio/fx-paper.wav", gain: 0.7 },
   buy: { src: "/audio/buy.m4a", gain: 0.72 },
   uno: { src: "/audio/uno.m4a", gain: 0.68 },
   "pack-open": { src: "/audio/pack-open.m4a", gain: 0.82 },
@@ -85,6 +145,18 @@ export function audioSceneForBossAnte(ante: number): Extract<AudioScene, "boss" 
   return ante >= 5 ? "final-boss" : "boss";
 }
 
+/** D minor pentatonic, the key every track is written in. */
+const SCORE_SCALE = [0, 3, 5, 7, 10] as const;
+
+/**
+ * Pitch of the nth hit in a scoring chain: starts an octave down and climbs the
+ * soundtrack's scale for two octaves, so long chains build up without clashing.
+ */
+export function scoreScaleSemitones(step: number): number {
+  const safeStep = Number.isFinite(step) ? Math.max(0, Math.min(10, Math.floor(step))) : 0;
+  return SCORE_SCALE[safeStep % 5] + 12 * Math.floor(safeStep / 5) - 12;
+}
+
 export function scoreTickPlaybackRate(
   progressionStep: number,
   semitonesPerStep = DEFAULT_SCORE_TICK_SEMITONES,
@@ -94,7 +166,7 @@ export function scoreTickPlaybackRate(
   const safeStepSize = Number.isFinite(semitonesPerStep) ? semitonesPerStep : DEFAULT_SCORE_TICK_SEMITONES;
   const safeOffset = Number.isFinite(semitoneOffset) ? semitoneOffset : 0;
   const rate = 2 ** ((safeOffset + safeStep * safeStepSize) / 12);
-  return Math.max(0.65, Math.min(1.8, rate));
+  return Math.max(0.5, Math.min(2, rate));
 }
 
 function clampVolume(value: number): number {
@@ -638,6 +710,7 @@ export class BgmManager {
 
     const previous = this.current;
     this.current = definition ? this.createTrack(definition) : null;
+    if (this.current && previous) this.alignPosition(this.current.audio, previous.audio);
 
     if (!this.enabled) {
       if (previous) this.stopTrack(previous);
@@ -647,10 +720,12 @@ export class BgmManager {
 
     if (previous) {
       this.outgoing = previous;
-      this.fade(previous.audio, 0, BGM_CROSSFADE_MS, () => {
+      const windDown = scene === "defeat";
+      if (windDown) previous.audio.preservesPitch = false;
+      this.fade(previous.audio, 0, windDown ? BGM_WIND_DOWN_MS : BGM_CROSSFADE_MS, () => {
         if (this.outgoing === previous) this.outgoing = null;
         this.stopTrack(previous);
-      });
+      }, windDown);
     }
 
     if (this.current) {
@@ -754,14 +829,32 @@ export class BgmManager {
     return clampVolume(this.masterVolume * track.definition.gain);
   }
 
-  private fade(audio: HTMLAudioElement, targetVolume: number, durationMs: number, onDone?: () => void): void {
+  /** Tracks share one length and tempo, so the new one joins at the same bar. */
+  private alignPosition(next: HTMLAudioElement, previous: HTMLAudioElement): void {
+    const seek = () => {
+      const position = previous.currentTime;
+      if (!position || !Number.isFinite(next.duration)) return;
+      next.currentTime = position % next.duration;
+    };
+    if (next.readyState >= 1) seek();
+    else next.addEventListener?.("loadedmetadata", seek, { once: true });
+  }
+
+  private fade(
+    audio: HTMLAudioElement,
+    targetVolume: number,
+    durationMs: number,
+    onDone?: () => void,
+    windDown = false,
+  ): void {
     this.cancelFade(audio);
     const initialVolume = audio.volume;
     const startedAt = performance.now();
 
     const tick = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / durationMs);
-      audio.volume = clampVolume(initialVolume + (targetVolume - initialVolume) * progress);
+      audio.volume = clampVolume(initialVolume + (targetVolume - initialVolume) * (windDown ? progress ** 2 : progress));
+      if (windDown) audio.playbackRate = 1 - 0.62 * progress;
       if (progress < 1) {
         this.fadeFrames.set(audio, requestAnimationFrame(tick));
         return;
