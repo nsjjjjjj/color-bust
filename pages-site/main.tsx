@@ -3,6 +3,10 @@ import { createRoot } from "react-dom/client";
 import "../app/globals.css";
 import "../app/game-ui.css";
 import "../app/garage-ui.css";
+import "../app/cards.css";
+import "../app/route.css";
+import "../app/juice.css";
+import "../app/compact.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");

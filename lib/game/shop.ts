@@ -77,6 +77,7 @@ function chooseWeightedJoker(
 export function generateShop(
   state: RunState,
   rerolls = 0,
+  priceFactor = 1,
 ): { readonly shop: ShopState; readonly rngState: number } {
   let rngState = state.rngState;
   const offers: ShopOffer[] = [];
@@ -188,10 +189,13 @@ export function generateShop(
   return {
     shop: {
       id: `shop-${state.runId}-${state.roundNumber}-${rerolls}`,
-      offers,
+      offers: priceFactor === 1
+        ? offers
+        : offers.map((offer) => ({ ...offer, price: Math.max(1, Math.ceil(offer.price * priceFactor)) })),
       soldOfferIds: [],
       rerollCost: 2 + rerolls,
       rerolls,
+      ...(priceFactor === 1 ? {} : { priceFactor }),
     },
     rngState,
   };

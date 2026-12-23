@@ -30,8 +30,18 @@ export const HAND_TYPES = [
 
 export type HandType = (typeof HAND_TYPES)[number];
 export type RunMode = "standard" | "endless";
-export type RunPhase = "playing" | "reward" | "shop" | "won" | "lost";
+export type RunPhase = "select" | "playing" | "reward" | "shop" | "won" | "lost";
 export type RoundType = "small" | "big" | "boss";
+/** Rewards granted for skipping a non-boss round on the route screen. */
+export type SkipTagId =
+  | "cash-drop"
+  | "overload"
+  | "black-market"
+  | "extra-hand"
+  | "extra-discard"
+  | "half-price"
+  | "boss-bounty"
+  | "deck-surge";
 export type JokerRarity = "common" | "uncommon" | "rare";
 
 export interface HandRule {
@@ -274,6 +284,8 @@ export interface ShopState {
   readonly soldOfferIds?: readonly string[];
   readonly rerollCost: number;
   readonly rerolls: number;
+  /** Price multiplier granted by the half-price skip tag; kept across rerolls. */
+  readonly priceFactor?: number;
 }
 
 export interface CardPackChoice {
@@ -314,6 +326,8 @@ export interface RoundReward {
   readonly handBonus: number;
   readonly reserveBonus: number;
   readonly modIncome: number;
+  /** Paid by a held boss-bounty skip tag. */
+  readonly tagBonus?: number;
   readonly total: number;
   readonly nextPhase: "shop" | "won";
 }
@@ -355,6 +369,7 @@ export interface RunStats {
   readonly bossScoreLost?: number;
   readonly roundBossScoreLost?: number;
   readonly mayhemMoments?: readonly MayhemMoment[];
+  readonly roundsSkipped?: number;
 }
 
 export type RunActionType =
@@ -372,6 +387,9 @@ export type RunActionType =
   | "reroll-shop"
   | "claim-reward"
   | "set-hot-swap"
+  | "leave-shop"
+  | "start-round"
+  | "skip-round"
   | "next-round";
 
 export interface RunActionRecord {
@@ -406,6 +424,8 @@ export interface RunState {
   readonly jokers: readonly JokerInstance[];
   /** Three orthogonal build-defining Starter MODs offered at the start of Stage 1. */
   readonly starterModChoices?: readonly JokerId[];
+  /** Skip rewards waiting for their trigger (next round, shop, or boss clear). */
+  readonly tags?: readonly SkipTagId[];
   readonly communityUno: readonly CommunityUnoCard[];
   readonly communityUnoPool: readonly CommunityUnoCard[];
   readonly unoUsedThisAnte: boolean;
@@ -424,6 +444,8 @@ export interface CreateRunOptions {
   readonly startingCoins?: number;
   readonly communityUnoPool?: readonly CommunityUnoCard[];
   readonly starterUno?: CommunityUnoCard;
+  /** The UI opens on the route screen; simulations may start in the round. */
+  readonly openOnRoute?: boolean;
 }
 
 export interface PlayHandOptions {

@@ -3,6 +3,10 @@ import { headers } from "next/headers";
 import "./globals.css";
 import "./game-ui.css";
 import "./garage-ui.css";
+import "./cards.css";
+import "./route.css";
+import "./juice.css";
+import "./compact.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =

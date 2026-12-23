@@ -1,9 +1,13 @@
 import {
+  BLACK_MARKET_FALLBACK_COINS,
+  BOSS_BOUNTY_COINS,
   CARD_COLORS,
+  CASH_DROP_COINS,
   DEFAULT_COMMUNITY_UNO_CARDS,
   DISCARDS_PER_ROUND,
   HANDS_PER_ROUND,
   JOKER_CATALOG,
+  JOKER_IDS,
   JOKER_SLOT_LIMIT,
   MAX_PLAY_CARDS,
   ROUND_REWARDS,
@@ -11,6 +15,7 @@ import {
   UNO_SLOT_LIMIT,
   bossDebuffForRun,
   pickStarterModChoices,
+  skipTagForRound,
   targetForRound,
 } from "./constants";
 import { drawCards, shuffledDeck } from "./deck";
@@ -21,13 +26,14 @@ import {
   UNUSED_HAND_BONUS_CAP,
 } from "./garage-config";
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
-import { hashSeed, shuffle } from "./rng";
+import { hashSeed, randomInt, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop } from "./shop";
 import {
   HAND_TYPES,
   GameRuleError,
   type CardColor,
+  type CardEnhancement,
   type CardRank,
   type CreateRunOptions,
   type GameCard,
@@ -43,6 +49,7 @@ import {
   type RunState,
   type ShopOffer,
   type ScoreBreakdown,
+  type SkipTagId,
 } from "./types";
 import { assertValidCommunityUnoCard } from "./uno";
 
@@ -130,12 +137,17 @@ function roundRewardFor(
     RESERVE_BONUS_CAP,
     Math.floor(state.coins / RESERVE_BONUS_STEP),
   );
+  const bounties = state.round === "boss"
+    ? (state.tags ?? []).filter((tag) => tag === "boss-bounty").length
+    : 0;
+  const tagBonus = bounties * BOSS_BOUNTY_COINS;
   return {
     baseCoins,
     handBonus,
     reserveBonus,
     modIncome,
-    total: baseCoins + handBonus + reserveBonus + modIncome,
+    ...(tagBonus > 0 ? { tagBonus } : {}),
+    total: baseCoins + handBonus + reserveBonus + modIncome + tagBonus,
     nextPhase: finalBoss ? "won" : "shop",
   };
 }
@@ -231,7 +243,7 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     runId: `cb-${hashSeed(`${seed}:${options.mode ?? "standard"}`).toString(36)}`,
     seed,
     rngState: firstDraw.rngState,
-    phase: "playing",
+    phase: options.openOnRoute ? "select" : "playing",
     mode: options.mode ?? "standard",
     ante: 1,
     round: "small",
@@ -278,7 +290,7 @@ export function chooseStarterMod(
   state: RunState,
   jokerId: JokerId | null,
 ): RunState {
-  ensurePhase(state, "playing");
+  if (state.phase !== "select") ensurePhase(state, "playing");
   const choices = state.starterModChoices ?? [];
   if (choices.length === 0) {
     throw new GameRuleError(
@@ -471,6 +483,9 @@ export function claimRoundReward(state: RunState): RunState {
       pendingReward: null,
       packOpening: null,
       shop: null,
+      tags: reward.tagBonus
+        ? (state.tags ?? []).filter((tag) => tag !== "boss-bounty")
+        : state.tags,
     },
     "claim-reward",
     {
@@ -483,9 +498,11 @@ export function claimRoundReward(state: RunState): RunState {
   );
 
   if (nextState.phase === "shop") {
-    const generated = generateShop(nextState);
+    const coupon = (nextState.tags ?? []).indexOf("half-price");
+    const generated = generateShop(nextState, 0, coupon >= 0 ? 0.5 : 1);
     nextState = {
       ...nextState,
+      tags: nextState.tags?.filter((_, index) => index !== coupon),
       rngState: generated.rngState,
       shop: generated.shop,
     };
@@ -980,7 +997,7 @@ export function rerollShop(state: RunState): RunState {
   const cost = state.shop.rerollCost;
   const rerolls = state.shop.rerolls + 1;
   const paidState = { ...state, coins: state.coins - cost };
-  const generated = generateShop(paidState, rerolls);
+  const generated = generateShop(paidState, rerolls, state.shop.priceFactor ?? 1);
   return addAction(
     {
       ...paidState,
@@ -1031,7 +1048,7 @@ export function setHotSwapColor(
   );
 }
 
-export function nextRound(state: RunState): RunState {
+function assertShopCanClose(state: RunState): void {
   ensurePhase(state, "shop");
   if (state.packOpening) {
     throw new GameRuleError(
@@ -1039,22 +1056,33 @@ export function nextRound(state: RunState): RunState {
       "열린 카드 팩에서 먼저 카드 1장을 선택해야 합니다.",
     );
   }
+}
 
-  let ante = state.ante;
-  let round: RunState["round"];
-  // MAYHEM cards recharge every single round so players can actively weave them into every fight!
-  const unoUsedThisAnte = false;
-  if (state.round === "small") {
-    round = "big";
-  } else if (state.round === "big") {
-    round = "boss";
-  } else {
-    ante += 1;
-    round = "small";
-  }
+function advanceRoute(state: RunState): RunState {
+  const round = state.round === "small" ? "big" : state.round === "big" ? "boss" : "small";
+  const ante = state.round === "boss" ? state.ante + 1 : state.ante;
+  return {
+    ...state,
+    phase: "select",
+    ante,
+    round,
+    roundNumber: state.roundNumber + 1,
+    score: 0,
+    target: targetForRound(ante, round),
+    handsLeft: HANDS_PER_ROUND,
+    discardsLeft: DISCARDS_PER_ROUND,
+    roundIncome: 0,
+    handHistory: [],
+    shop: null,
+    packOpening: null,
+    pendingReward: null,
+  };
+}
 
-  const roundNumber = state.roundNumber + 1;
-  const shuffled = shuffle(persistentDeck(state), state.rngState);
+function dealRound(state: RunState): RunState {
+  const { ante, round, roundNumber } = state;
+  const deck = persistentDeck(state);
+  const shuffled = shuffle(deck, state.rngState);
   const draw = drawCards(
     shuffled.values,
     [],
@@ -1062,47 +1090,158 @@ export function nextRound(state: RunState): RunState {
     shuffled.nextState,
   );
   const defaultHotSwapColor = CARD_COLORS[(roundNumber - 1) % CARD_COLORS.length];
-  const nextBossDebuff = bossDebuffForRun(ante, round, state.seed);
-  const startingDiscards = Math.max(
-    1,
-    DISCARDS_PER_ROUND + (nextBossDebuff?.discardDelta ?? 0),
-  );
+  const bossDebuff = bossDebuffForRun(ante, round, state.seed);
+  const tags = state.tags ?? [];
+  const extraHands = tags.filter((tag) => tag === "extra-hand").length;
+  const extraDiscards = tags.filter((tag) => tag === "extra-discard").length * 2;
 
-  return addAction(
-    {
-      ...state,
-      rngState: draw.rngState,
-      phase: "playing",
-      ante,
-      round,
-      roundNumber,
-      hand: draw.drawn,
-      drawPile: draw.drawPile,
-      discardPile: draw.discardPile,
-      deck: persistentDeck(state),
-      score: 0,
-      target: targetForRound(ante, round),
-      handsLeft: HANDS_PER_ROUND,
-      discardsLeft: startingDiscards,
-      roundIncome: 0,
-      jokers: state.jokers.map((joker) => ({
-        ...joker,
-        ...(joker.jokerId === "combo-compiler" ? { counter: 0 } : {}),
-        ...(joker.jokerId === "hot-swap"
-          ? { selectedColor: defaultHotSwapColor }
-          : {}),
-      })),
-      unoUsedThisAnte,
-      handHistory: [],
-      shop: null,
-      packOpening: null,
-      pendingReward: null,
-      stats: {
-        ...state.stats,
-        roundBossScoreLost: 0,
-      },
+  return {
+    ...state,
+    rngState: draw.rngState,
+    phase: "playing",
+    hand: draw.drawn,
+    drawPile: draw.drawPile,
+    discardPile: draw.discardPile,
+    deck,
+    score: 0,
+    target: targetForRound(ante, round),
+    handsLeft: HANDS_PER_ROUND + extraHands,
+    discardsLeft: Math.max(
+      1,
+      DISCARDS_PER_ROUND + (bossDebuff?.discardDelta ?? 0) + extraDiscards,
+    ),
+    tags: tags.filter((tag) => tag !== "extra-hand" && tag !== "extra-discard"),
+    jokers: state.jokers.map((joker) => ({
+      ...joker,
+      ...(joker.jokerId === "combo-compiler" ? { counter: 0 } : {}),
+      ...(joker.jokerId === "hot-swap"
+        ? { selectedColor: defaultHotSwapColor }
+        : {}),
+    })),
+    // MAYHEM cards recharge every single round so players can actively weave them into every fight!
+    unoUsedThisAnte: false,
+    stats: {
+      ...state.stats,
+      roundBossScoreLost: 0,
     },
-    "next-round",
-    { ante, round, roundNumber },
+  };
+}
+
+/** Closes the shop and opens the route screen for the upcoming round. */
+export function leaveShop(state: RunState): RunState {
+  assertShopCanClose(state);
+  const next = advanceRoute(state);
+  return addAction(next, "leave-shop", {
+    ante: next.ante,
+    round: next.round,
+    roundNumber: next.roundNumber,
+  });
+}
+
+/** Deals the round currently shown as next on the route screen. */
+export function startRound(state: RunState): RunState {
+  ensurePhase(state, "select");
+  return addAction(dealRound(state), "start-round", {
+    ante: state.ante,
+    round: state.round,
+    roundNumber: state.roundNumber,
+  });
+}
+
+function mostPlayedHand(state: RunState): HandType {
+  const counts = state.stats.handTypeCounts ?? {};
+  return HAND_TYPES.reduce<HandType>(
+    (best, type) => ((counts[type] ?? 0) > (counts[best] ?? 0) ? type : best),
+    "pair",
   );
+}
+
+/** Applies instant rewards and stores the ones that wait for a trigger. */
+function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
+  switch (tag) {
+    case "cash-drop":
+      return { ...state, coins: state.coins + CASH_DROP_COINS };
+    case "overload": {
+      const handType = mostPlayedHand(state);
+      return {
+        ...state,
+        handLevels: { ...state.handLevels, [handType]: state.handLevels[handType] + 2 },
+      };
+    }
+    case "black-market": {
+      const owned = new Set(state.jokers.map((joker) => joker.jokerId));
+      const pool = JOKER_IDS.filter((id) => !owned.has(id));
+      if (state.jokers.length >= JOKER_SLOT_LIMIT || pool.length === 0) {
+        return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
+      }
+      const roll = randomInt(state.rngState, 0, pool.length);
+      const jokerId = pool[roll.value];
+      return {
+        ...state,
+        rngState: roll.nextState,
+        jokers: [
+          ...state.jokers,
+          {
+            instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-skip-${jokerId}`,
+            jokerId,
+            acquiredRound: state.roundNumber,
+            ...(jokerId === "combo-compiler" ? { counter: 0 } : {}),
+          },
+        ],
+      };
+    }
+    case "deck-surge": {
+      const kinds: readonly CardEnhancement[] = ["charged", "amplified", "minted"];
+      const deck = persistentDeck(state);
+      const picked = shuffle(deck.filter((card) => !card.enhancement), state.rngState);
+      const upgrades = new Map(
+        picked.values.slice(0, kinds.length).map((card, index) => [card.id, kinds[index]]),
+      );
+      return {
+        ...state,
+        rngState: picked.nextState,
+        deck: deck.map((card) => {
+          const enhancement = upgrades.get(card.id);
+          return enhancement ? { ...card, enhancement } : card;
+        }),
+      };
+    }
+    case "extra-hand":
+    case "extra-discard":
+    case "half-price":
+    case "boss-bounty":
+      return { ...state, tags: [...(state.tags ?? []), tag] };
+  }
+}
+
+/** Gives up a non-boss round, its payout, and its shop in exchange for a tag. */
+export function skipRound(state: RunState): RunState {
+  ensurePhase(state, "select");
+  const tag = skipTagForRound(state.ante, state.round, state.seed);
+  if (!tag) {
+    throw new GameRuleError("BOSS_NOT_SKIPPABLE", "보스전은 건너뛸 수 없습니다.");
+  }
+  const rewarded = grantSkipTag(state, tag);
+  return addAction(
+    advanceRoute({
+      ...rewarded,
+      stats: {
+        ...rewarded.stats,
+        roundsSkipped: (rewarded.stats.roundsSkipped ?? 0) + 1,
+      },
+    }),
+    "skip-round",
+    { ante: state.ante, round: state.round, tag },
+  );
+}
+
+/** Leaves the shop and deals immediately, for simulations and old clients. */
+export function nextRound(state: RunState): RunState {
+  assertShopCanClose(state);
+  const next = dealRound(advanceRoute(state));
+  return addAction(next, "next-round", {
+    ante: next.ante,
+    round: next.round,
+    roundNumber: next.roundNumber,
+  });
 }

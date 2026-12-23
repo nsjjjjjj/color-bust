@@ -6,6 +6,7 @@ import type {
   JokerDefinition,
   JokerId,
   RoundType,
+  SkipTagId,
   UnoModuleDefinition,
   UnoModuleId,
 } from "./types";
@@ -131,6 +132,8 @@ export type BossDebuffKind =
 
 export interface BossDebuffInfo {
   readonly kind: BossDebuffKind;
+  readonly bossId: BossId;
+  readonly bossName: string;
   readonly title: string;
   readonly description: string;
   readonly counterTip: string;
@@ -140,11 +143,73 @@ export interface BossDebuffInfo {
   readonly halveBaseHype?: boolean;
 }
 
+/** The four signal suits. Every screen reads its display name from here. */
+export const SUIT_INFO: Readonly<
+  Record<CardColor, { readonly name: string; readonly code: string; readonly colorName: string }>
+> = {
+  red: { name: "블레이즈", code: "BLAZE", colorName: "빨강" },
+  yellow: { name: "볼트", code: "VOLT", colorName: "노랑" },
+  green: { name: "베놈", code: "VENOM", colorName: "초록" },
+  blue: { name: "프로스트", code: "FROST", colorName: "파랑" },
+};
+
+export const ROUND_INFO: Readonly<
+  Record<RoundType, { readonly name: string; readonly koreanName: string }>
+> = {
+  small: { name: "WARM-UP", koreanName: "워밍업" },
+  big: { name: "BREAKPOINT", koreanName: "브레이크포인트" },
+  boss: { name: "BOSS", koreanName: "보스전" },
+};
+
+export type BossId = "mute-queen" | "loop-crusher" | "freeze-warden" | "drain-lord" | "mayhem-king";
+
+export interface SkipTagDefinition {
+  readonly id: SkipTagId;
+  readonly name: string;
+  readonly description: string;
+  /** When the reward resolves, shown as a short label. */
+  readonly timing: "즉시" | "다음 라운드" | "다음 상점" | "보스 처치";
+}
+
+export const SKIP_TAG_CATALOG: Readonly<Record<SkipTagId, SkipTagDefinition>> = {
+  "cash-drop": { id: "cash-drop", name: "캐시 드롭", description: "코인 10¢를 바로 받습니다.", timing: "즉시" },
+  overload: { id: "overload", name: "오버로드", description: "가장 많이 낸 패턴의 레벨이 2 오릅니다.", timing: "즉시" },
+  "black-market": { id: "black-market", name: "암시장", description: "무작위 MOD 1개를 받습니다. 슬롯이 가득 차면 8¢.", timing: "즉시" },
+  "deck-surge": { id: "deck-surge", name: "덱 서지", description: "덱의 무작위 카드 3장이 강화됩니다.", timing: "즉시" },
+  "extra-hand": { id: "extra-hand", name: "추가 탄창", description: "다음에 플레이하는 라운드에서 핸드 +1.", timing: "다음 라운드" },
+  "extra-discard": { id: "extra-discard", name: "퀵 드로우", description: "다음에 플레이하는 라운드에서 버리기 +2.", timing: "다음 라운드" },
+  "half-price": { id: "half-price", name: "반값 쿠폰", description: "다음 상점의 모든 상품이 반값입니다.", timing: "다음 상점" },
+  "boss-bounty": { id: "boss-bounty", name: "현상금", description: "다음 보스를 처치하면 15¢를 추가로 받습니다.", timing: "보스 처치" },
+};
+
+export const CASH_DROP_COINS = 10;
+export const BLACK_MARKET_FALLBACK_COINS = 8;
+export const BOSS_BOUNTY_COINS = 15;
+
+const SKIP_TAG_IDS = Object.keys(SKIP_TAG_CATALOG) as SkipTagId[];
+
+/**
+ * The reward for skipping a round, fixed by seed so the route screen can show
+ * it in advance. The two skippable rounds of a stage never share a reward.
+ */
+export function skipTagForRound(ante: number, round: RoundType, seed: string): SkipTagId | null {
+  if (round === "boss") return null;
+  let acc = 2166136261;
+  for (const ch of `${seed}:skip:${ante}`) {
+    acc = Math.imul(acc ^ ch.charCodeAt(0), 16777619) >>> 0;
+  }
+  acc = Math.imul(acc ^ (acc >>> 15), 2246822519) >>> 0;
+  const first = (acc >>> 8) % SKIP_TAG_IDS.length;
+  if (round === "small") return SKIP_TAG_IDS[first];
+  const step = 1 + ((acc >>> 16) % (SKIP_TAG_IDS.length - 1));
+  return SKIP_TAG_IDS[(first + step) % SKIP_TAG_IDS.length];
+}
+
 const BOSS_COLOR_NAMES: Readonly<Record<CardColor, string>> = {
-  red: "빨강(불꽃)",
-  yellow: "노랑(불티)",
-  green: "초록(잎사귀)",
-  blue: "파랑(물방울)",
+  red: "블레이즈",
+  yellow: "볼트",
+  green: "베놈",
+  blue: "프로스트",
 };
 
 function deterministicColorForBoss(ante: number, seed: string): CardColor {
@@ -166,6 +231,8 @@ export function bossDebuffForRun(
     const mutedColor = deterministicColorForBoss(ante, seed);
     return {
       kind: "suit-mute",
+      bossId: "mute-queen",
+      bossName: "뮤트 퀸",
       title: `채널 차단 · ${BOSS_COLOR_NAMES[mutedColor]}`,
       description: `${BOSS_COLOR_NAMES[mutedColor]} 카드의 숫자 POWER와 강화 효과가 무력화됩니다. 패턴 구성은 유지됩니다.`,
       counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 외 색상을 강화하거나 상점 덱 개조로 색상을 분산하세요.`,
@@ -175,6 +242,8 @@ export function bossDebuffForRun(
   if (stageSlot === 2) {
     return {
       kind: "repeat-tax",
+      bossId: "loop-crusher",
+      bossName: "루프 크러셔",
       title: "패턴 중첩 제한",
       description: "이번 라운드에 이미 낸 패턴을 다시 내면 최종 점수가 35% 감소합니다.",
       counterTip: "최소 2~3종류의 서로 다른 패턴을 번갈아 낼 수 있게 손패를 설계하세요.",
@@ -184,6 +253,8 @@ export function bossDebuffForRun(
   if (stageSlot === 3) {
     return {
       kind: "discard-cut",
+      bossId: "freeze-warden",
+      bossName: "프리즈 워든",
       title: "버리기 동결",
       description: "라운드 시작 시 버리기 횟수가 1회 감소합니다.",
       counterTip: "버리기 의존도를 줄이고 페어·투페어처럼 안정적인 패턴 레벨을 올려두세요.",
@@ -193,6 +264,8 @@ export function bossDebuffForRun(
   if (stageSlot === 4) {
     return {
       kind: "base-halve",
+      bossId: "drain-lord",
+      bossName: "드레인 로드",
       title: "신호 감쇠",
       description: "모든 패턴의 기본 HYPE가 절반(올림)으로 줄어듭니다. MOD와 강화로 보완하세요.",
       counterTip: "기본 배수가 절반이 되니 +HYPE MOD나 증폭/오버클럭 카드를 확보하세요.",
@@ -202,6 +275,8 @@ export function bossDebuffForRun(
   const mutedColor = deterministicColorForBoss(ante + 2, seed);
   return {
     kind: "final-overclock",
+    bossId: "mayhem-king",
+    bossName: "메이헴 킹",
     title: `MAYHEM 간섭 · ${BOSS_COLOR_NAMES[mutedColor]}`,
     description: `${BOSS_COLOR_NAMES[mutedColor]} 카드 무력화 + 같은 패턴 반복 시 점수 25% 감소.`,
     counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 비중을 줄이고 매 핸드 다른 패턴과 메이헴 카드로 돌파하세요.`,

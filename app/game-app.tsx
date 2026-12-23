@@ -8,11 +8,13 @@ import {
   claimRoundReward,
   createRun,
   discardCards,
-  nextRound,
+  leaveShop,
   playHand,
   rerollShop,
   sellJoker,
   setHotSwapColor,
+  skipRound,
+  startRound,
   takePackChoices,
 } from "../lib/game/engine";
 import { evaluateHand } from "../lib/game/hands";
@@ -21,9 +23,12 @@ import {
   DEFAULT_COMMUNITY_UNO_CARDS,
   HAND_RULES,
   JOKER_CATALOG,
+  ROUND_INFO,
+  SKIP_TAG_CATALOG,
   JOKER_IDS,
   UNO_MODULE_CATALOG,
   bossDebuffForRun,
+  skipTagForRound,
 } from "../lib/game/constants";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
 import {
@@ -73,6 +78,7 @@ import { Modal } from "./components/modal";
 import { ModifierRail } from "./components/modifier-rail";
 import { PileInspector } from "./components/pile-inspector";
 import { MAYHEM_CARD_ART, cardFramePath, modArtPath, packArtPath } from "./components/pixel-art";
+import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
 import { GuestbookView, LeaderboardView } from "./components/social-views";
 import { StarterDraftModal } from "./components/starter-draft-modal";
@@ -113,9 +119,9 @@ const BASE_HAND_LEVELS = Object.fromEntries(
 ) as RunState["handLevels"];
 
 const ROUND_LABEL: Record<RunState["round"], string> = {
-  small: "WARM-UP",
-  big: "BREAKPOINT",
-  boss: "MAYHEM ROUND",
+  small: ROUND_INFO.small.name,
+  big: ROUND_INFO.big.name,
+  boss: ROUND_INFO.boss.name,
 };
 
 function isRunState(value: unknown): value is RunState {
@@ -405,6 +411,14 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       const isPortrait = vh > vw;
       const shouldForce = autoLandscape && isTouchPhone && isPortrait && vw <= 900;
       root.classList.toggle("is-forced-landscape", shouldForce);
+      // Media queries see the physical viewport, so a rotated portrait phone
+      // needs an explicit flag to receive the same compact landscape layout.
+      const stageWidth = shouldForce ? vh : vw;
+      const stageHeight = shouldForce ? vw : vh;
+      root.classList.toggle(
+        "is-compact-landscape",
+        stageWidth > stageHeight && stageHeight <= 600 && stageWidth <= 1000,
+      );
     };
     syncOrientation();
     if (autoLandscape) {
@@ -418,7 +432,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       window.removeEventListener("resize", syncOrientation);
       window.removeEventListener("orientationchange", syncOrientation);
       window.visualViewport?.removeEventListener("resize", syncOrientation);
-      root.classList.remove("is-forced-landscape");
+      root.classList.remove("is-forced-landscape", "is-compact-landscape");
     };
   }, [autoLandscape]);
 
@@ -780,6 +794,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       mode,
       startingCoins: 10,
       starterUno: starter,
+      openOnRoute: true,
       communityUnoPool: [...mergedPoolMap.values()],
     });
     cloudRevision.current[mode] = cloudRevision.current[mode] ?? 0;
@@ -982,7 +997,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     { id: "guestbook", label: "평가", icon: "★" },
   ];
   const immersiveView = view === "lobby"
-    || (view === "game" && (!run || run.phase === "playing" || run.phase === "reward" || run.phase === "shop" || Boolean(scorePlayback)));
+    || (view === "game" && (!run || run.phase === "select" || run.phase === "playing" || run.phase === "reward" || run.phase === "shop" || Boolean(scorePlayback)));
 
   return (
     <div className={`app-shell${immersiveView ? " is-immersive" : ""}${highContrast ? " high-contrast" : ""}${reducedMotion ? " reduced-motion" : ""}`}>
@@ -1072,29 +1087,54 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
               updateRun(() => setHotSwapColor(run, color));
             }}
           />
-          {run.phase === "playing"
-            && !scorePlayback
-            && run.stats.handsPlayed === 0
-            && run.jokers.length === 0
-            && (run.starterModChoices?.length ?? 0) > 0 && (
-              <StarterDraftModal
-                run={run}
-                onPick={(jokerId) => {
-                  if (updateRun(() => chooseStarterMod(run, jokerId))) {
-                    audio.playEffect("buy");
-                    setNotice(`${JOKER_CATALOG[jokerId].name} 장착 완료! 이번 판 빌드를 키워보세요.`);
-                  }
-                }}
-                onSkip={() => {
-                  if (updateRun(() => chooseStarterMod(run, null))) {
-                    audio.playEffect("card-select");
-                    setNotice("MOD 없이 시작합니다. 카드를 선택해 첫 핸드를 제출하세요.");
-                  }
-                }}
-              />
-            )}
         </>
       )}
+      {view === "game" && run?.phase === "select" && !scorePlayback && (
+        <RouteView
+          run={run}
+          notice={notice}
+          onStart={() => {
+            if (!updateRun(() => startRound(run))) return;
+            setLastBreakdown(null);
+            setMayhemSpotlight(null);
+            setSelectedIds([]);
+            audio.playEffect("card-draw");
+          }}
+          onSkip={() => {
+            const tag = skipTagForRound(run.ante, run.round, run.seed);
+            if (!tag || !updateRun(() => skipRound(run))) return;
+            audio.playEffect("buy");
+            setNotice(`${SKIP_TAG_CATALOG[tag].name} 획득! ${SKIP_TAG_CATALOG[tag].description}`);
+          }}
+          onOpenDeck={() => setUtilityModal("deck")}
+          onOpenGuide={() => setUtilityModal("hands")}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenLobby={() => setView("lobby")}
+        />
+      )}
+      {view === "game"
+        && run
+        && (run.phase === "select" || run.phase === "playing")
+        && !scorePlayback
+        && run.stats.handsPlayed === 0
+        && run.jokers.length === 0
+        && (run.starterModChoices?.length ?? 0) > 0 && (
+          <StarterDraftModal
+            run={run}
+            onPick={(jokerId) => {
+              if (updateRun(() => chooseStarterMod(run, jokerId))) {
+                audio.playEffect("buy");
+                setNotice(`${JOKER_CATALOG[jokerId].name} 장착 완료! 이번 판 빌드를 키워보세요.`);
+              }
+            }}
+            onSkip={() => {
+              if (updateRun(() => chooseStarterMod(run, null))) {
+                audio.playEffect("card-select");
+                setNotice("MOD 없이 시작합니다.");
+              }
+            }}
+          />
+        )}
       {view === "game" && run?.phase === "reward" && !scorePlayback && (
         <RoundRewardView
           run={run}
@@ -1127,7 +1167,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
           onOpenHands={() => setUtilityModal("hands")}
           onNext={() => {
-            if (updateRun(() => nextRound(run))) audio.playEffect("card-draw");
+            if (updateRun(() => leaveShop(run))) audio.playEffect("card-select");
             setLastBreakdown(null);
             setMayhemSpotlight(null);
             setSelectedIds([]);
