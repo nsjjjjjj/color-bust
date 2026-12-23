@@ -1,4 +1,4 @@
-const CACHE_VERSION = "deck-mayhem-v6";
+const CACHE_VERSION = "meltdown-v1";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

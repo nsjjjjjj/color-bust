@@ -8,12 +8,12 @@ export interface ReactionDefinition {
   readonly colors: readonly [CardColor, CardColor];
   /** POWER per stage, so a reaction keeps its weight as targets grow. */
   readonly powerPerStage: number;
-  /** Share added to the MAYHEM multiplier; 0.06 means ×1.06. */
+  /** Share added to the MELT multiplier; 0.06 means ×1.06. */
   readonly boost: number;
 }
 
 /**
- * One reaction per pair of suits. POWER, MAYHEM, and mixed reactions are worth
+ * One reaction per pair of suits. POWER, MELT, and mixed reactions are worth
  * about the same, so the choice is which ones an arrangement can reach.
  */
 export const REACTIONS: readonly ReactionDefinition[] = [

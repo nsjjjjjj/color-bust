@@ -33,7 +33,7 @@ function findUnoCard(state: RunState, cardId: string) {
   if (!card) {
     throw new GameRuleError(
       "UNO_NOT_OWNED",
-      "보유하고 있지 않은 메이헴 카드입니다.",
+      "보유하고 있지 않은 촉매 카드입니다.",
     );
   }
   return card;
@@ -173,7 +173,7 @@ export function calculateHandScore(
     if (state.unoUsedThisAnte) {
       throw new GameRuleError(
         "UNO_ALREADY_USED",
-        "메이헴 카드는 라운드마다 한 번만 사용할 수 있습니다.",
+        "촉매 카드는 라운드마다 한 번만 사용할 수 있습니다.",
       );
     }
 
@@ -196,7 +196,7 @@ export function calculateHandScore(
   } else if (options.calledColor) {
     throw new GameRuleError(
       "UNO_CARD_REQUIRED",
-      "호출 색을 사용하려면 메이헴 카드도 선택해야 합니다.",
+      "호출 색을 사용하려면 촉매 카드도 선택해야 합니다.",
     );
   }
 

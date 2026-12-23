@@ -13,9 +13,9 @@ export type DisplayNumberCard = {
 
 const ENHANCEMENT_LABELS = {
   charged: "충전 · 득점 시 +25 POWER",
-  amplified: "증폭 · 득점 시 +4 HYPE",
+  amplified: "증폭 · 득점 시 +4 HEAT",
   minted: "민트 · 득점 시 +2¢",
-  overclocked: "오버클럭 · 득점 시 +35 POWER, +5 HYPE",
+  overclocked: "임계 · 득점 시 +35 POWER, +5 HEAT",
 } as const;
 
 export function ColorCard({

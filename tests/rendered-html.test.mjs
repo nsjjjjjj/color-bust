@@ -15,16 +15,16 @@ async function render() {
   );
 }
 
-test("server-renders the DECK MAYHEM application shell", async () => {
+test("server-renders the MELTDOWN application shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
-  assert.match(html, /DECK MAYHEM/);
+  assert.match(html, /MELTDOWN/);
   assert.match(html, /픽셀 카드 로그라이크/);
   assert.match(html, /카드를 터뜨려 다섯 보스를 쓰러뜨려라/);
   assert.match(html, /새 게임/);
-  assert.doesNotMatch(html, /메이헴 연구소|커뮤니티 카드 로그라이크|codex-preview|Your site is taking shape|react-loading-skeleton/i);
+  assert.doesNotMatch(html, /촉매 연구소|커뮤니티 카드 로그라이크|codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
 
 test("ships installable PWA assets and removes the starter preview", async () => {
@@ -36,16 +36,16 @@ test("ships installable PWA assets and removes the starter preview", async () =>
     readFile(new URL("package.json", root), "utf8"),
   ]);
   assert.match(manifest, /"display": "standalone"/);
-  assert.match(manifest, /DECK MAYHEM/);
+  assert.match(manifest, /MELTDOWN/);
   assert.match(serviceWorker, /networkFirst/);
   assert.match(serviceWorker, /networkFirstAsset/);
   assert.match(serviceWorker, /staleWhileRevalidate/);
-  assert.match(serviceWorker, /deck-mayhem-v\d+/);
+  assert.match(serviceWorker, /meltdown-v\d+/);
   assert.doesNotMatch(serviceWorker, /\/api\/community/);
   assert.match(serviceWorker, /localhost/);
   assert.match(pwaRegister, /getRegistrations/);
   assert.match(pwaRegister, /registration\.unregister/);
-  assert.match(pwaRegister, /deck-mayhem-/);
+  assert.match(pwaRegister, /meltdown\|deck-mayhem/);
   assert.match(layout, /manifest\.webmanifest/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("app/_sites-preview/SkeletonPreview.tsx", root)));

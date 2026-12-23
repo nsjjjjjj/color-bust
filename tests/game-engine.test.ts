@@ -316,7 +316,7 @@ test("enforces Balatro balance curve and Boss Blind debuff mechanics", async () 
   assert.equal(enteredBoss3.round, "boss");
   assert.equal(enteredBoss3.discardsLeft, DISCARDS_PER_ROUND - 1);
 
-  // Stage 4 Boss: base-halve halves base HYPE (rounded up)
+  // Stage 4 Boss: base-halve halves base HEAT (rounded up)
   const boss4 = bossDebuffForRun(4, "boss", "boss-halve-seed");
   assert.equal(boss4?.kind, "base-halve");
   const flushCards = [1, 3, 5, 7, 9].map((r) => card(`f-${r}`, r as GameCard["rank"], "blue"));
@@ -333,7 +333,7 @@ test("enforces Balatro balance curve and Boss Blind debuff mechanics", async () 
   assert.equal(boss5?.repeatPenaltyFactor, 0.75);
 });
 
-test("drafts 3 orthogonal Starter MODs, ships 8 balanced MAYHEM cards, and records combo & post-mortem telemetry", async () => {
+test("drafts 3 orthogonal Starter 코어, ships 8 balanced CATALYST cards, and records combo & post-mortem telemetry", async () => {
   const {
     chooseStarterMod,
     STARTER_MOD_META,
@@ -387,11 +387,11 @@ test("drafts 3 orthogonal Starter MODs, ships 8 balanced MAYHEM cards, and recor
   assert.equal(played.state.stats.bestHand?.handType, "pair");
   assert.ok((played.state.stats.bossScoreLost ?? 0) > 0);
   assert.equal(played.state.stats.mayhemMoments?.length, 1);
-  assert.equal(played.state.stats.mayhemMoments?.[0].author, "DECK MAYHEM");
+  assert.equal(played.state.stats.mayhemMoments?.[0].author, "MELTDOWN");
   assert.equal(played.state.stats.mayhemMoments?.[0].wasBoss, true);
 });
 
-test("supports new scaling, economy, x-mult, and rule-breaker MOD mechanics", () => {
+test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics", () => {
   const base = createRun({ seed: "mod-expansion-36", startingCoins: 25 });
 
   // shortcut-bridge (1-rank gaps) + chromatic-lens (red/yellow merged) -> straight-flush!
@@ -437,7 +437,7 @@ test("supports new scaling, economy, x-mult, and rule-breaker MOD mechanics", ()
   assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
 });
 
-test("auto-picks optimal MAYHEM color, previews live boosts, and recharges every round", () => {
+test("auto-picks optimal CATALYST color, previews live boosts, and recharges every round", () => {
   const uno = DEFAULT_COMMUNITY_UNO_CARDS[0];
   const run = createRun({ seed: "mayhem-revamp", starterUno: uno });
   const testRun: RunState = {
@@ -450,13 +450,13 @@ test("auto-picks optimal MAYHEM color, previews live boosts, and recharges every
     ],
   };
 
-  // Play MAYHEM card WITHOUT manually specifying calledColor -> engine auto-selects blue!
+  // Play catalyst card WITHOUT manually specifying calledColor -> engine auto-selects blue!
   const result = playHand(testRun, ["m-1", "m-2"], { unoCardId: uno.id });
   assert.equal(result.breakdown.uno?.calledColor, "blue");
   assert.ok((result.breakdown.uno?.scoreAfterUno ?? 0) > (result.breakdown.scoreBeforeUno ?? 0));
   assert.equal(result.state.unoUsedThisAnte, true);
 
-  // Claim reward & move to next round (small -> big) -> MAYHEM recharges immediately!
+  // Claim reward & move to next round (small -> big) -> catalyst recharges immediately!
   const shop = claimRoundReward(result.state);
   const next = nextRound(shop);
   assert.equal(next.round, "big");

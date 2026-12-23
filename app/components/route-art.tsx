@@ -292,10 +292,10 @@ export function BossPortrait({
   );
 }
 
-/* ── Round Emblems (24x24) for WARM-UP (small) & BREAKPOINT (big) ──────── */
+/* ── Round Emblems (24x24) for IGNITION (small) & CRITICAL (big) ──────── */
 
 const ROUND_EMBLEM_SPRITES: Readonly<Record<"small" | "big", PixelGrid>> = {
-  // WARM-UP: Emerald/cyan tactical signal diamond shield
+  // IGNITION: Emerald/cyan tactical signal diamond shield
   small: {
     palette: {
       k: "#061214",
@@ -334,7 +334,7 @@ const ROUND_EMBLEM_SPRITES: Readonly<Record<"small" | "big", PixelGrid>> = {
     ],
   },
 
-  // BREAKPOINT: High-voltage amber/orange double-chevron warning core
+  // CRITICAL: High-voltage amber/orange double-chevron warning core
   big: {
     palette: {
       k: "#140904",
@@ -453,7 +453,7 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
     ],
   },
 
-  // Shady contraband MOD chip
+  // Shady contraband core chip
   "black-market": {
     palette: {
       k: "#0d0614",

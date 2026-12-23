@@ -39,7 +39,7 @@ export const SUIT_FX: Readonly<Record<CardColor, FxThemeId>> = {
   blue: "frost",
 };
 
-/** Theme plus a pitch offset in the soundtrack's scale, so no two MODs sound alike. */
+/** Theme plus a pitch offset in the soundtrack's scale, so no two core sound alike. */
 export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semitones: number]>> = {
   "zero-day": ["void", 0],
   redline: ["fire", 0],

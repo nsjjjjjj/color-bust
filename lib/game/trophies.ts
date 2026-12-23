@@ -23,13 +23,13 @@ export function trophyInfo(trophy: BossTrophy): TrophyInfo {
         description: `득점한 ${SUIT_INFO[trophy.color ?? "red"].name} 카드마다 +${MUTE_CROWN_POWER} POWER`,
       };
     case "loop-crusher":
-      return { name: "루프 톱니", description: `이번 라운드에 낸 패턴을 다시 내면 MAYHEM ×${1 + LOOP_GEAR_BOOST}` };
+      return { name: "루프 톱니", description: `이번 라운드에 낸 패턴을 다시 내면 MELT ×${1 + LOOP_GEAR_BOOST}` };
     case "freeze-warden":
       return { name: "빙결 심장", description: "라운드마다 버리기 +1" };
     case "drain-lord":
-      return { name: "흡수 코일", description: `모든 핸드에 +${DRAIN_COIL_HYPE} HYPE` };
+      return { name: "흡수 코일", description: `모든 핸드에 +${DRAIN_COIL_HYPE} HEAT` };
     case "mayhem-king":
-      return { name: "광대의 홀", description: `모든 핸드에 MAYHEM ×${1 + KING_SCEPTER_BOOST}` };
+      return { name: "광대의 홀", description: `모든 핸드에 MELT ×${1 + KING_SCEPTER_BOOST}` };
   }
 }
 

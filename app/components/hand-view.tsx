@@ -198,14 +198,14 @@ function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
   }
   if (event.multiplierMode === "additive" && event.multiplier !== undefined) {
     values.push(signed(event.multiplier));
-    units.push("HYPE");
+    units.push("HEAT");
     tone = "mult";
   } else if (
     event.multiplierMode === "multiplicative"
     && event.multiplier !== undefined
   ) {
     values.push(`×${compactMultiplier(event.multiplier)}`);
-    units.push("MAYHEM");
+    units.push("MELT");
     tone = "xmult";
   }
   if (event.reward !== undefined) {

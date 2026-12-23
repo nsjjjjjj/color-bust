@@ -79,7 +79,7 @@ test("builds hand, base, scoring-card, and final events in play order", () => {
   assert.equal(JSON.stringify({ breakdown, selectedCards }), before);
 });
 
-test("plays card-anchored/global MOD effects before UNO and preserves the engine total", () => {
+test("plays card-anchored/global 코어 effects before UNO and preserves the engine total", () => {
   const selectedCards = [0, 1, 2, 3, 4].map((rank) =>
     card(`red-${rank}`, rank as GameCard["rank"], "red"),
   );
@@ -123,7 +123,7 @@ test("plays card-anchored/global MOD effects before UNO and preserves the engine
   assert.ok(events.every(({ currentTotal }) => Number.isInteger(currentTotal)));
 });
 
-test("resolves each card enhancement and card-triggered MOD before the next card", () => {
+test("resolves each card enhancement and card-triggered 코어 before the next card", () => {
   const selectedCards = [
     card("red-four", 4, "red"),
     card("blue-four", 4, "blue"),
@@ -159,7 +159,7 @@ test("resolves each card enhancement and card-triggered MOD before the next card
     appliedJokers: [
       {
         sourceId: "redline-red-four",
-        sourceName: "레드라인",
+        sourceName: "적열 노심",
         description: "빨강 카드 증폭",
         chips: 3,
         sourceCardId: "red-four",
@@ -167,7 +167,7 @@ test("resolves each card enhancement and card-triggered MOD before the next card
       },
       {
         sourceId: "buffer-blue-four",
-        sourceName: "블루 버퍼",
+        sourceName: "냉각 수조",
         description: "파랑 카드 증폭",
         chips: 3,
         sourceCardId: "blue-four",
@@ -249,7 +249,7 @@ test("keeps an anchored effect on a submitted kicker instead of dropping it", ()
     appliedJokers: [
       {
         sourceId: "splash-kicker",
-        sourceName: "스플래시 모드",
+        sourceName: "전면 노출",
         description: "비득점 카드도 파워 계산",
         chips: 10,
         sourceCardId: "kicker",

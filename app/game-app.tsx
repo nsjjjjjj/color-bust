@@ -145,7 +145,7 @@ function formatScoreEventValue(event: ScoreEvent | null): string {
   if (!event) return "";
   if (event.type === "final-score") return event.currentTotal.toLocaleString();
   if (event.multiplierMode === "base") {
-    return `${event.value?.toLocaleString() ?? 0} POWER × ${event.multiplier ?? 0} HYPE`;
+    return `${event.value?.toLocaleString() ?? 0} POWER × ${event.multiplier ?? 0} HEAT`;
   }
 
   const parts: string[] = [];
@@ -154,7 +154,7 @@ function formatScoreEventValue(event: ScoreEvent | null): string {
     parts.push(`${event.value >= 0 ? "+" : ""}${event.value.toLocaleString()} ${unit}`);
   }
   if (event.multiplierMode === "additive" && event.multiplier !== undefined) {
-    parts.push(`${event.multiplier >= 0 ? "+" : ""}${event.multiplier} HYPE`);
+    parts.push(`${event.multiplier >= 0 ? "+" : ""}${event.multiplier} HEAT`);
   } else if (event.multiplierMode === "multiplicative" && event.multiplier !== undefined) {
     parts.push(`×${event.multiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`);
   }
@@ -243,7 +243,7 @@ function scoreEventPlaybackDelay(
       : event.emphasis === "subtle"
         ? 115
         : 195;
-  // Crisp Balatro-style rhythmic beat on multiplier / MAYHEM surges without feeling frozen
+  // Crisp Balatro-style rhythmic beat on multiplier / catalyst surges without feeling frozen
   const impactBeat = event.operation === "multiply-score" || event.type === "uno-result"
     ? 120
     : isMultiplierSpikeEvent(event)
@@ -295,7 +295,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const displayRoundScoreRef = useRef(0);
   const nextShortcutSortRef = useRef<HandSort>("rank");
 
-  // Warm browser image cache immediately so cards, MODs, and packs render instantaneously.
+  // Warm browser image cache immediately so cards, core, and packs render instantaneously.
   useEffect(() => {
     const urls = [
       ...CARD_COLORS.map((color) => cardFramePath(color)),
@@ -814,7 +814,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     replaceRun(created);
     setView("game");
     audio.playEffect("deck-setup");
-    setNotice(mode === "standard" ? "5 STAGE 런 시작 · 먼저 빌드 방향을 골라보세요!" : "끝없는 신호 접속 · 빌드 방향을 선택하세요!");
+    setNotice(mode === "standard" ? "5 STAGE 런 시작 · 먼저 빌드 방향을 골라보세요!" : "무한 노심 가동 · 빌드 방향을 선택하세요!");
   }
 
   function requestStartRun(mode: "standard" | "endless") {
@@ -1019,8 +1019,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     <div className={`app-shell${immersiveView ? " is-immersive" : ""}${highContrast ? " high-contrast" : ""}${reducedMotion ? " reduced-motion" : ""}`}>
       <FxStage scene={arenaScene} calm={reducedMotion} />
       <header className="topbar">
-        <button type="button" className="brand" onClick={() => setView("lobby")} aria-label="DECK MAYHEM 홈">
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span><b>DECK <span>MAYHEM</span></b>
+        <button type="button" className="brand" onClick={() => setView("lobby")} aria-label="MELTDOWN 홈">
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span><b>MELT<span>DOWN</span></b>
         </button>
         <nav className="topnav" aria-label="주 메뉴">
           {navItems.map((item) => <button type="button" key={item.id} className={`nav-button${view === item.id ? " active" : ""}`} onClick={() => item.id !== "game" || run ? setView(item.id) : requestStartRun("standard")}>{item.label}</button>)}
@@ -1067,17 +1067,17 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
               audio.playEffect("card-select");
               if (id) {
                 const picked = run.communityUno.find((c) => c.id === id);
-                if (picked) setNotice(`메이헴 "${picked.name}" 장전 완료 · 최적 색상이 자동 연결됩니다!`);
+                if (picked) setNotice(`촉매 "${picked.name}" 장전 완료 · 최적 색상이 자동 연결됩니다!`);
               }
             }}
             onManualMayhemColor={(color) => {
               setManualMayhemColor(color);
               audio.playEffect("card-select", { playbackRate: 1.15 });
               if (color === null) {
-                setNotice("메이헴 색상 연결: 자동 최적화 모드");
+                setNotice("촉매 색상 연결: 자동 최적화 모드");
               } else {
                 const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[color];
-                setNotice(`메이헴 색상 연결: ${colorName} 고정`);
+                setNotice(`촉매 색상 연결: ${colorName} 고정`);
               }
             }}
             onSort={changeSort}
@@ -1155,7 +1155,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             onSkip={() => {
               if (updateRun(() => chooseStarterMod(run, null))) {
                 audio.playEffect("card-select");
-                setNotice("MOD 없이 시작합니다.");
+                setNotice("코어 없이 시작합니다.");
               }
             }}
           />
@@ -1230,7 +1230,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         if (!owned) return null;
         const definition = JOKER_CATALOG[owned.jokerId];
         const refund = Math.max(1, Math.floor(definition.price / 2));
-        return <Modal title="MOD 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 MOD를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
+        return <Modal title="코어 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 코어를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
       })()}
       {pendingStartMode && run && <Modal title="새 런 시작" onClose={() => setPendingStartMode(null)}><div className="confirm-body"><p>진행 중인 <strong>{run.mode === "standard" ? "5 STAGE" : "무한"} 런</strong> 대신 새 {pendingStartMode === "standard" ? "5 STAGE" : "무한"} 런을 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>STAGE {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}점</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStartMode(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const mode = pendingStartMode; setPendingStartMode(null); startRun(mode); }}>새 런 시작</button></div></div></Modal>}
       {syncConflict && <Modal title="진행 상황 충돌" onClose={() => setSyncConflict(null)} wide><div className="confirm-body"><p>다른 기기에서 같은 모드의 런이 업데이트되었습니다. 자동으로 덮어쓰지 않고 선택을 기다립니다.</p><div className="conflict-grid"><div className="conflict-card"><span>이 기기</span><b>STAGE {syncConflict.local.ante} · {ROUND_LABEL[syncConflict.local.round]}</b><small>{syncConflict.local.stats.totalScore.toLocaleString()} 누적점</small></div><div className="conflict-card remote"><span>클라우드 · {new Date(syncConflict.remoteUpdatedAt).toLocaleString("ko-KR")}</span><b>STAGE {syncConflict.remote.ante} · {ROUND_LABEL[syncConflict.remote.round]}</b><small>{syncConflict.remote.stats.totalScore.toLocaleString()} 누적점</small></div></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.remote.mode] = conflict.remoteRevision; replaceRun(conflict.remote); setSyncConflict(null); setNotice("클라우드 진행을 불러왔습니다."); }}>클라우드 불러오기</button><button type="button" className="primary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.local.mode] = conflict.remoteRevision; setSyncConflict(null); syncCloudRun(conflict.local).then(() => setNotice("이 기기의 진행으로 클라우드를 갱신했습니다.")).catch((cause) => setNotice(cause instanceof Error ? cause.message : "동기화에 실패했습니다.")); }}>이 기기 진행 유지</button></div></div></Modal>}
@@ -1412,7 +1412,7 @@ function GameTable({
           aria-label="카드 플레이 테이블"
         >
           <header className="deck-stage-header">
-            <div><span>플레이 공간</span><strong>DECK MAYHEM</strong></div>
+            <div><span>플레이 공간</span><strong>MELTDOWN</strong></div>
             <p role="status" aria-live="polite">{notice || (selectedIds.length ? `${selectedIds.length}/5 카드 선택됨` : "카드를 선택해 조합을 만드세요")}</p>
           </header>
 
@@ -1483,14 +1483,14 @@ function GameTable({
               <div className="deck-mayhem-spotlight" role="status">
                 <img src={MAYHEM_CARD_ART} alt="" className="deck-mayhem-spotlight__art" />
                 <div className="deck-mayhem-spotlight__copy">
-                  <span>MAYHEM 발동 기록</span>
+                  <span>촉매 발동 기록</span>
                   <strong>
                     “{mayhemSpotlight.cardName}”
                     {mayhemSpotlight.scoreGain > 0
                       ? ` · +${mayhemSpotlight.scoreGain.toLocaleString()}점 증폭!`
                       : ` · ${mayhemSpotlight.scoreAfter.toLocaleString()}점 확정`}
                   </strong>
-                  <small>{mayhemSpotlight.handName}에서 메이헴 효과가 발동했습니다.</small>
+                  <small>{mayhemSpotlight.handName}에서 촉매 효과가 발동했습니다.</small>
                 </div>
                 <div className="deck-mayhem-spotlight__actions">
                   <button type="button" className="deck-mayhem-spotlight__close" onClick={onDismissMayhemSpotlight} aria-label="닫기">×</button>
@@ -1511,7 +1511,7 @@ function GameTable({
           </aside>
 
           {activeMayhemCard && mayhemPreview && !inputLocked && (
-            <section className="mayhem-live-hud" aria-label="장전된 메이헴 카드 실시간 효과">
+            <section className="mayhem-live-hud" aria-label="장전된 촉매 카드 실시간 효과">
               <div className="mayhem-live-hud__head">
                 <div className="mayhem-live-hud__title">
                   <b>{activeMayhemCard.name}</b>
@@ -1599,9 +1599,9 @@ function GameTable({
 
           <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
             <div className="deck-hand-meta">
-              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}`} aria-label="사용할 메이헴 카드 선택">
+              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}`} aria-label="사용할 촉매 카드 선택">
                 <header>
-                  <span>메이헴 카드</span>
+                  <span>촉매 카드</span>
                   <b>{run.unoUsedThisAnte ? "이번 라운드 사용함" : selectedUnoId ? "발동 대기 · 1클릭 해제" : "라운드당 1회 · 1클릭 장전"}</b>
                 </header>
                 <div>
@@ -1732,7 +1732,7 @@ function ResultView({
     ? bestHand.recipe.join(" × ")
     : "단일 핸드";
 
-  // Best MAYHEM moment of the run
+  // Best catalyst moment of the run
   const moments = run.stats.mayhemMoments ?? [];
   const topMoment = moments.length > 0
     ? [...moments].sort((a, b) => (Number(b.wasBoss && b.clearedRound) - Number(a.wasBoss && a.clearedRound)) || (b.scoreGain - a.scoreGain))[0]
@@ -1747,7 +1747,7 @@ function ResultView({
       tips.push(`STAGE ${run.ante} 보스(${activeBoss.title}) 대비: ${activeBoss.counterTip}`);
     }
     if (run.jokers.length < 3) {
-      tips.push(`MOD 슬롯이 비어 있었습니다(${run.jokers.length}/4). 초반 상점에서 시너지 MOD를 채워 POWER와 HYPE를 함께 키워보세요.`);
+      tips.push(`코어 슬롯이 비어 있었습니다(${run.jokers.length}/4). 초반 상점에서 시너지 코어를 채워 POWER와 HEAT를 함께 키워보세요.`);
     }
     if (run.coins >= 12) {
       tips.push(`지갑에 ${run.coins}¢가 남아 있었습니다. 보스전 직전 상점에서 덱 개조나 부스터 팩에 과감히 투자해 보세요.`);
@@ -1756,10 +1756,10 @@ function ResultView({
       tips.push(`${HAND_RULES[topPatternEntry[0]].name} 비중이 높았습니다. 버리기(3회)로 플러시·스트레이트를 만들거나 패턴 코어로 주력 족보 레벨을 올려보세요.`);
     }
     if (run.stats.unoUses === 0 && tips.length < 3) {
-      tips.push("라운드마다 1회 무료인 메이헴 카드를 아직 사용하지 않았습니다. 클릭 한 번으로 최적 색이 자동 연결되니 승부수로 적극 활용해 보세요.");
+      tips.push("라운드마다 1회 무료인 촉매 카드를 아직 사용하지 않았습니다. 클릭 한 번으로 최적 색이 자동 연결되니 승부수로 적극 활용해 보세요.");
     }
     if (tips.length === 0) {
-      tips.push("초반 스타터 MOD 방향에 맞춰 덱 개조(강화·색상 변경·제거)로 덱을 압축하면 중후반 폭발력이 크게 올라갑니다.");
+      tips.push("초반 스타터 코어 방향에 맞춰 덱 개조(강화·색상 변경·제거)로 덱을 압축하면 중후반 폭발력이 크게 올라갑니다.");
     }
   }
 
@@ -1771,8 +1771,8 @@ function ResultView({
             ? <BossPortrait bossId={lastBoss.bossId} className="result-boss" />
             : <div className="result-symbol">{won ? "✓" : "×"}</div>}
           <div>
-            <span className="kicker">{won ? "신호 연결 완료 · VICTORY" : "런 종료 · POST-MORTEM"}</span>
-            <h1>{won ? "메이헴 완주!" : activeBoss ? `${activeBoss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
+            <span className="kicker">{won ? "노심 돌파 · VICTORY" : "런 종료 · 사고 보고서"}</span>
+            <h1>{won ? "멜트다운 달성!" : activeBoss ? `${activeBoss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
             <p>
               {won
                 ? "5개의 STAGE를 모두 돌파했습니다!"
@@ -1816,7 +1816,7 @@ function ResultView({
                 ? `${activeBoss.title} · 누적 손실 -${totalBossLost.toLocaleString()}점`
                 : totalBossLost > 0
                   ? "런 전체 보스 디버프 누적 손실"
-                  : `보유 MOD ${run.jokers.length}/4 · 잔여 ${run.coins}¢`}
+                  : `보유 코어 ${run.jokers.length}/4 · 잔여 ${run.coins}¢`}
             </small>
           </article>
           <article className="result-metric">
@@ -1825,16 +1825,16 @@ function ResultView({
             <small>
               {run.jokers.length > 0
                 ? run.jokers.map((j) => JOKER_CATALOG[j.jokerId].name).join(" · ")
-                : "장착한 MOD 없음"}
+                : "장착한 코어 없음"}
             </small>
           </article>
         </div>
 
         {topMoment && (
-          <section className="result-mayhem-recap" aria-label="이번 런의 메이헴 카드 활약">
+          <section className="result-mayhem-recap" aria-label="이번 런의 촉매 카드 활약">
             <img src={MAYHEM_CARD_ART} alt="" />
             <div className="result-mayhem-recap__copy">
-              <span>MAYHEM HIGHLIGHT</span>
+              <span>최고의 촉매</span>
               <strong>
                 “{topMoment.cardName}”
                 {topMoment.wasBoss && topMoment.clearedRound

@@ -78,8 +78,8 @@ export function Lobby({
             </div>
 
             <h1 id="dm-lobby-title" className="dm-lobby__title">
-              <span className="dm-lobby__title-deck">DECK</span>
-              <strong className="dm-lobby__title-mayhem">MAYHEM</strong>
+              <span className="dm-lobby__title-deck">MELT</span>
+              <strong className="dm-lobby__title-mayhem">DOWN</strong>
             </h1>
           </div>
 

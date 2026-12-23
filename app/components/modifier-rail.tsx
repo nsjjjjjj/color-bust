@@ -53,7 +53,7 @@ function signed(value: number): string {
 function effectValue(effect: AppliedEffect): string {
   const values: string[] = [];
   if (effect.chips) values.push(`${signed(effect.chips)} POWER`);
-  if (effect.multiplier) values.push(`${signed(effect.multiplier)} HYPE`);
+  if (effect.multiplier) values.push(`${signed(effect.multiplier)} HEAT`);
   if (effect.xMultiplier && effect.xMultiplier !== 1) {
     values.push(`×${effect.xMultiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`);
   }
@@ -63,9 +63,9 @@ function effectValue(effect: AppliedEffect): string {
 
 function mayhemCopy(value: string): string {
   return value
-    .replace(/UNO/g, "메이헴")
+    .replace(/UNO/g, "촉매")
     .replace(/칩/g, "POWER")
-    .replace(/배수/g, "HYPE");
+    .replace(/배수/g, "HEAT");
 }
 
 function jokerCondition(joker: JokerInstance): string {
@@ -131,13 +131,13 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
         <span className="modifier-rail-header-icon" aria-hidden="true">✦</span>
         <div className="modifier-rail-header-copy">
           <strong>보유 효과</strong>
-          <small>MOD {run.jokers.length} · M {run.communityUno.length}</small>
+          <small>코어 {run.jokers.length} · 촉매 {run.communityUno.length}</small>
         </div>
       </header>
 
       <section className="modifier-rail-section" aria-labelledby={`${reactId}-jokers-title`}>
         <header className="modifier-rail-section-header">
-          <h2 id={`${reactId}-jokers-title`}>MOD</h2>
+          <h2 id={`${reactId}-jokers-title`}>코어</h2>
           <span>{run.jokers.length}/{JOKER_SLOT_LIMIT}</span>
         </header>
         <div className="modifier-rail-slots modifier-rail-joker-slots">
@@ -201,7 +201,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     {scoreEvent.multiplierMode === "multiplicative" && scoreEvent.multiplier
                       ? `×${scoreEvent.multiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`
                       : scoreEvent.multiplierMode === "additive" && scoreEvent.multiplier
-                        ? `+${scoreEvent.multiplier} HYPE`
+                        ? `+${scoreEvent.multiplier} HEAT`
                         : scoreEvent.value
                           ? `+${scoreEvent.value} POWER`
                           : scoreEvent.reward
@@ -222,7 +222,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     </span>
                     <div>
                       <strong>{definition.name}</strong>
-                      <small>{RARITY_LABELS[definition.rarity]} MOD</small>
+                      <small>{RARITY_LABELS[definition.rarity]} 코어</small>
                     </div>
                   </header>
                   <p className="modifier-rail-tooltip-description">{definition.description}</p>
@@ -257,7 +257,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
               <div
                 className="modifier-rail-slot modifier-rail-empty-slot"
                 role="img"
-                aria-label={`빈 MOD 슬롯 ${run.jokers.length + index + 1}`}
+                aria-label={`빈 코어 슬롯 ${run.jokers.length + index + 1}`}
                 key={`empty-joker-${index}`}
               >
                 <span aria-hidden="true">+</span>
@@ -270,7 +270,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
 
       <section className="modifier-rail-section" aria-labelledby={`${reactId}-uno-title`}>
         <header className="modifier-rail-section-header">
-          <h2 id={`${reactId}-uno-title`}>메이헴 카드</h2>
+          <h2 id={`${reactId}-uno-title`}>촉매 카드</h2>
           <span>{run.communityUno.length}/{UNO_SLOT_LIMIT}</span>
         </header>
         <div className="modifier-rail-slots modifier-rail-uno-slots">
@@ -304,7 +304,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                 <button
                   type="button"
                   className="modifier-rail-slot-trigger"
-                  aria-label={`${card.name}, 메이헴 카드, 균형 ${points}점, ${condition}, ${statusLabel}`}
+                  aria-label={`${card.name}, 촉매 카드, 균형 ${points}점, ${condition}, ${statusLabel}`}
                   aria-describedby={tooltipId}
                   aria-controls={tooltipId}
                   aria-expanded={isOpen}
@@ -343,11 +343,11 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     </span>
                     <div>
                       <strong>{card.name}</strong>
-                      <small>MAYHEM · 균형 {points}점</small>
+                      <small>촉매 · 균형 {points}점</small>
                     </div>
                   </header>
                   <p className="modifier-rail-tooltip-description">
-                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 메이헴 카드입니다.
+                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 촉매 카드입니다.
                   </p>
                   <dl className="modifier-rail-tooltip-meta">
                     <div>
@@ -386,7 +386,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
               <div
                 className="modifier-rail-slot modifier-rail-empty-slot modifier-rail-empty-uno-slot"
                 role="img"
-                aria-label={`빈 메이헴 카드 슬롯 ${run.communityUno.length + index + 1}`}
+                aria-label={`빈 촉매 카드 슬롯 ${run.communityUno.length + index + 1}`}
                 key={`empty-uno-${index}`}
               >
                 <span aria-hidden="true">M</span>

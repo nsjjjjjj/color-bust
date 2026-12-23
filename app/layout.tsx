@@ -12,7 +12,7 @@ import "./compact.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
-  "네 가지 색의 숫자 카드로 족보를 만들고, 메이헴 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
+  "네 가지 색의 숫자 카드로 족보를 만들고, 촉매 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -29,19 +29,19 @@ export async function generateMetadata(): Promise<Metadata> {
   const socialImage = new URL("/og-mayhem-ui.png", metadataBase).toString();
   return {
     metadataBase,
-    title: "DECK MAYHEM — 픽셀 카드 로그라이크",
+    title: "MELTDOWN — 픽셀 카드 로그라이크",
     description,
     manifest: "/manifest.webmanifest",
-    applicationName: "DECK MAYHEM",
-    appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "DECK MAYHEM" },
+    applicationName: "MELTDOWN",
+    appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "MELTDOWN" },
     icons: { icon: "/icons/icon.svg", shortcut: "/icons/icon.svg", apple: "/icons/icon.svg" },
     openGraph: {
       type: "website",
-      title: "DECK MAYHEM",
+      title: "MELTDOWN",
       description,
-      images: [{ url: socialImage, width: 1732, height: 908, alt: "DECK MAYHEM 픽셀 카드 게임" }],
+      images: [{ url: socialImage, width: 1732, height: 908, alt: "MELTDOWN 픽셀 카드 게임" }],
     },
-    twitter: { card: "summary_large_image", title: "DECK MAYHEM", description, images: [socialImage] },
+    twitter: { card: "summary_large_image", title: "MELTDOWN", description, images: [socialImage] },
   };
 }
 

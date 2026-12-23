@@ -170,7 +170,7 @@ export interface AppliedEffect {
   readonly multiplier?: number;
   readonly xMultiplier?: number;
   readonly coins?: number;
-  /** Lets the presentation resolve a card and its MOD triggers as one beat. */
+  /** Lets the presentation resolve a card and its core triggers as one beat. */
   readonly sourceCardId?: string;
   readonly sourceKind?: "card" | "mod" | "mayhem" | "reaction" | "trophy";
   /** Reactions only: the other card, the residue slot, and the place in the chain. */
@@ -220,7 +220,7 @@ export interface ScoreBreakdown {
   readonly appliedTrophies?: readonly AppliedEffect[];
   /** Exact score reduced by the active Boss Blind debuff on this hand, if any. */
   readonly bossScoreLost?: number;
-  /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "레드라인", "CMYK 코어"]). */
+  /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "적열 노심", "4원소 core"]). */
   readonly comboRecipe?: readonly string[];
 }
 
@@ -449,7 +449,7 @@ export interface RunState {
   /** Economy effects earned during this round and paid on reward claim. */
   readonly roundIncome?: number;
   readonly jokers: readonly JokerInstance[];
-  /** Three orthogonal build-defining Starter MODs offered at the start of Stage 1. */
+  /** Three orthogonal build-defining Starter core offered at the start of Stage 1. */
   readonly starterModChoices?: readonly JokerId[];
   /** Skip rewards waiting for their trigger (next round, shop, or boss clear). */
   readonly tags?: readonly SkipTagId[];

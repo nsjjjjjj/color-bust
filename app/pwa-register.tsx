@@ -17,11 +17,11 @@ export function PwaRegister() {
       if (import.meta.env.DEV || localHost) {
         // A production service worker can outlive an earlier local preview and
         // cache Vite's CSS/HMR wrappers under the same URL. Remove both the
-        // registration and DECK MAYHEM caches before continuing local work.
+        // registration and MELTDOWN caches before continuing local work.
         void (async () => {
           const registrations = await navigator.serviceWorker.getRegistrations().catch(() => []);
           const cacheKeys = "caches" in window ? await caches.keys().catch(() => []) : [];
-          const gameCacheKeys = cacheKeys.filter((key) => key.startsWith("deck-mayhem-"));
+          const gameCacheKeys = cacheKeys.filter((key) => /^(meltdown|deck-mayhem)-/.test(key));
           const hadLocalWorkerState = registrations.length > 0 || gameCacheKeys.length > 0;
 
           await Promise.all([
@@ -29,7 +29,7 @@ export function PwaRegister() {
             ...gameCacheKeys.map((key) => caches.delete(key)),
           ]);
 
-          const reloadKey = "deck-mayhem-local-sw-cleaned";
+          const reloadKey = "meltdown-local-sw-cleaned";
           if (hadLocalWorkerState && sessionStorage.getItem(reloadKey) !== "1") {
             sessionStorage.setItem(reloadKey, "1");
             window.location.reload();
@@ -55,7 +55,7 @@ export function PwaRegister() {
   return (
     <aside className="install-toast" aria-label="앱 설치 안내">
       <div>
-        <strong>DECK MAYHEM 설치</strong>
+        <strong>MELTDOWN 설치</strong>
         <span>홈 화면에서 오프라인으로 바로 플레이하세요.</span>
       </div>
       <button

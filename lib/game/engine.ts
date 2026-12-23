@@ -219,7 +219,7 @@ function uniqueAndValidatedUnoPool(
     if (ids.has(card.id)) {
       throw new GameRuleError(
         "DUPLICATE_UNO_ID",
-        `메이헴 카드 ID가 중복되었습니다: ${card.id}`,
+        `촉매 카드 ID가 중복되었습니다: ${card.id}`,
       );
     }
     ids.add(card.id);
@@ -300,7 +300,7 @@ export function createPlayableRun(mode: RunState["mode"], seed: string): RunStat
   return createRun({ seed, mode, openOnRoute: true, starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0] });
 }
 
-/** Equips one of the 3 Stage-1 Starter MODs for free (or skips if jokerId is null). */
+/** Equips one of the 3 Stage-1 Starter core for free (or skips if jokerId is null). */
 export function chooseStarterMod(
   state: RunState,
   jokerId: JokerId | null,
@@ -310,7 +310,7 @@ export function chooseStarterMod(
   if (choices.length === 0) {
     throw new GameRuleError(
       "STARTER_DRAFT_CLOSED",
-      "스타터 MOD 선택이 이미 완료되었습니다.",
+      "스타터 코어 선택이 이미 완료되었습니다.",
     );
   }
   if (jokerId === null) {
@@ -323,13 +323,13 @@ export function chooseStarterMod(
   if (!choices.includes(jokerId)) {
     throw new GameRuleError(
       "STARTER_MOD_INVALID",
-      "선택할 수 없는 스타터 MOD입니다.",
+      "선택할 수 없는 스타터 코어입니다.",
     );
   }
   if (state.jokers.length >= JOKER_SLOT_LIMIT) {
     throw new GameRuleError(
       "JOKER_SLOTS_FULL",
-      `MOD 슬롯(${JOKER_SLOT_LIMIT}개)이 가득 찼습니다.`,
+      `코어 슬롯(${JOKER_SLOT_LIMIT}개)이 가득 찼습니다.`,
     );
   }
 
@@ -416,7 +416,7 @@ export function playHand(
       id: `mayhem-${state.actionLog.length + 1}-${calculated.breakdown.uno.cardId}`,
       cardId: calculated.breakdown.uno.cardId,
       cardName: calculated.breakdown.uno.cardName,
-      author: unoCard?.author ?? "DECK MAYHEM",
+      author: unoCard?.author ?? "MELTDOWN",
       calledColor: calculated.breakdown.uno.calledColor,
       scoreBefore: calculated.breakdown.uno.scoreBeforeUno,
       scoreAfter: calculated.breakdown.uno.scoreAfterUno,
@@ -653,7 +653,7 @@ export function buyUnoCard(state: RunState, offerId: string): RunState {
     throw new GameRuleError("NOT_AN_UNO_CARD", "이 상품은 UNO 카드가 아닙니다.");
   }
   if (state.communityUno.length >= UNO_SLOT_LIMIT) {
-    throw new GameRuleError("UNO_SLOTS_FULL", "메이헴 카드 슬롯이 가득 찼습니다.");
+    throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
   }
   if (state.communityUno.some((card) => card.id === offer.card.id)) {
     throw new GameRuleError("UNO_ALREADY_OWNED", "이미 보유한 UNO 카드입니다.");
@@ -808,7 +808,7 @@ export function buyCardPack(state: RunState, offerId: string): RunState {
     definition.contents === "modifier" &&
     state.jokers.length + definition.pickCount > JOKER_SLOT_LIMIT
   ) {
-    throw new GameRuleError("JOKER_SLOTS_FULL", "MOD 팩을 받을 빈 슬롯이 부족합니다.");
+    throw new GameRuleError("JOKER_SLOTS_FULL", "코어 팩을 받을 빈 슬롯이 부족합니다.");
   }
   if (
     definition.contents === "upgrade" &&
@@ -899,7 +899,7 @@ export function takePackChoices(
     nextDeck = [...deck, ...cards];
   } else if (choices.every((choice) => choice.kind === "modifier")) {
     if (state.jokers.length + choices.length > JOKER_SLOT_LIMIT) {
-      throw new GameRuleError("JOKER_SLOTS_FULL", "MOD 슬롯이 부족합니다.");
+      throw new GameRuleError("JOKER_SLOTS_FULL", "코어 슬롯이 부족합니다.");
     }
     const newJokers: JokerInstance[] = choices.map((choice, index) => ({
       instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-pack-${index}-${choice.jokerId}`,
@@ -1051,7 +1051,7 @@ export function setHotSwapColor(
   if (state.handHistory.length > 0) {
     throw new GameRuleError(
       "HOT_SWAP_ALREADY_LOCKED",
-      "핫 스왑 색은 라운드의 첫 핸드 전에만 바꿀 수 있습니다.",
+      "원소 전환기 색은 라운드의 첫 핸드 전에만 바꿀 수 있습니다.",
     );
   }
 
@@ -1061,7 +1061,7 @@ export function setHotSwapColor(
       (instanceId === undefined || joker.instanceId === instanceId),
   );
   if (!target) {
-    throw new GameRuleError("HOT_SWAP_NOT_FOUND", "핫 스왑 조커가 없습니다.");
+    throw new GameRuleError("HOT_SWAP_NOT_FOUND", "원소 전환기 조커가 없습니다.");
   }
 
   return addAction(
@@ -1149,7 +1149,7 @@ function dealRound(state: RunState): RunState {
         ? { selectedColor: defaultHotSwapColor }
         : {}),
     })),
-    // MAYHEM cards recharge every single round so players can actively weave them into every fight!
+    // catalyst cards recharge every single round so players can actively weave them into every fight!
     unoUsedThisAnte: false,
     stats: {
       ...state.stats,

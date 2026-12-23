@@ -276,7 +276,7 @@ export function GameLeftRail({
               </div>
               <b className="mobile-run-rail-equation-sign" aria-hidden="true">×</b>
               <div className={`mobile-run-rail-mult${activeStat === "mult" || activeStat === "xmult" ? " is-hit" : ""}${activeStat === "xmult" ? " is-xmult" : ""}`}>
-                <span>HYPE</span>
+                <span>HEAT</span>
                 <strong key={activeStat === "mult" || activeStat === "xmult" ? `mult-${scoreEvent?.id}` : "mult-steady"} className={activeStat === "xmult" ? "is-xmult-tick" : activeStat === "mult" ? "is-tick" : undefined}>
                   {calculationStarted ? formatMultiplier(animatedMultiplier) : "—"}
                 </strong>

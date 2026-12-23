@@ -88,10 +88,10 @@ export interface GarageViewProps {
 
 function normalizeTerminology(value: string): string {
   return value
-    .replaceAll("조커", "MOD")
+    .replaceAll("조커", "코어")
     .replaceAll("족보", "패턴")
     .replaceAll("칩", "POWER")
-    .replaceAll("배수", "HYPE")
+    .replaceAll("배수", "HEAT")
     .replaceAll("앤티", "STAGE");
 }
 
@@ -114,9 +114,9 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
   if (offer.kind === "joker") {
     const definition = JOKER_CATALOG[offer.jokerId];
     if (run.jokers.some((joker) => joker.jokerId === offer.jokerId)) {
-      disabledReason = "이미 장착한 MOD";
+      disabledReason = "이미 장착한 코어";
     } else if (run.jokers.length >= JOKER_SLOT_LIMIT) {
-      disabledReason = "MOD 슬롯 가득 참";
+      disabledReason = "코어 슬롯 가득 참";
     }
     return {
       category: "MODIFIER",
@@ -125,7 +125,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       effect: normalizeTerminology(definition.description),
       detail: `런 동안 모든 핸드에 적용 · ${run.jokers.length}/${JOKER_SLOT_LIMIT} 슬롯 사용 중`,
       symbol: definition.name.slice(0, 1),
-      meta: `PASSIVE MOD · ${definition.price}¢ VALUE`,
+      meta: `상시 발동 코어 · ${definition.price}¢ VALUE`,
       disabledReason,
     };
   }
@@ -142,7 +142,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       name: work.name,
       effect: normalizeTerminology(work.description),
       detail: offer.targetColor
-        ? `${COLOR_LABELS[offer.targetColor]} 채널로 재배선 · 대상 카드 선택 필요`
+        ? `${COLOR_LABELS[offer.targetColor]} 원소로 변환 · 대상 카드 선택 필요`
         : `현재 런 덱 ${deckSize}장 · 대상 카드 선택 필요`,
       symbol: work.symbol,
       meta: "ONE-SHOT DECK WORK",
@@ -157,7 +157,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       definition.contents === "modifier" &&
       run.jokers.length + definition.pickCount > JOKER_SLOT_LIMIT
     ) {
-      disabledReason = "MOD 슬롯 부족";
+      disabledReason = "코어 슬롯 부족";
     }
     if (
       definition.contents === "upgrade" &&
@@ -188,7 +188,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       category: "PATTERN CORE",
       rarity: level >= 4 ? "rare" : "uncommon",
       name: rule.name,
-      effect: `Lv.${level} → Lv.${level + 1} · POWER +${rule.chipsPerLevel} · HYPE +${rule.multiplierPerLevel}`,
+      effect: `Lv.${level} → Lv.${level + 1} · POWER +${rule.chipsPerLevel} · HEAT +${rule.multiplierPerLevel}`,
       detail: "이 런 동안 같은 패턴을 낼 때마다 영구 적용됩니다.",
       symbol: "▲",
       meta: `CURRENT LEVEL ${level}`,
@@ -198,7 +198,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
 
   const alreadyOwned = run.communityUno.some((card) => card.id === offer.card.id);
   if (alreadyOwned) disabledReason = "이미 보유한 규칙";
-  else if (run.communityUno.length >= UNO_SLOT_LIMIT) disabledReason = "MAYHEM 슬롯 가득 참";
+  else if (run.communityUno.length >= UNO_SLOT_LIMIT) disabledReason = "촉매 슬롯 가득 참";
   const posSummary = offer.card.positiveModules
     .map((id) => UNO_MODULE_CATALOG[id]?.description ?? id)
     .join(" · ");
@@ -206,13 +206,13 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
     .map((id) => UNO_MODULE_CATALOG[id]?.name ?? id)
     .join(", ");
   return {
-    category: "MAYHEM · 라운드당 1회",
+    category: "촉매 · 라운드당 1회",
     rarity: "rare",
     name: offer.card.name,
     effect: posSummary || "라운드당 1회 비장의 카드",
     detail: `제약: ${negSummary} · 클릭 한 번으로 최적 색 자동 연결`,
     symbol: "M",
-    meta: `MAYHEM SLOT ${run.communityUno.length}/${UNO_SLOT_LIMIT}`,
+    meta: `촉매 슬롯 ${run.communityUno.length}/${UNO_SLOT_LIMIT}`,
     disabledReason,
   };
 }
@@ -305,7 +305,7 @@ function DeckCard({
 }
 
 function HighlightEffect({ text }: { readonly text: string }) {
-  const parts = text.split(/([+]\d+\s*POWER|[+]\d+\s*HYPE|[+×x]\d+(?:\.\d+)?(?:\s*MAYHEM)?|\d+코인|[+]\d+¢|Lv\.\d+\s*→\s*Lv\.\d+)/g);
+  const parts = text.split(/([+]\d+\s*POWER|[+]\d+\s*HEAT|[+×x]\d+(?:\.\d+)?(?:\s*MELT)?|\d+코인|[+]\d+¢|Lv\.\d+\s*→\s*Lv\.\d+)/g);
   return (
     <>
       {parts.map((part, idx) => {
@@ -313,10 +313,10 @@ function HighlightEffect({ text }: { readonly text: string }) {
         if (/POWER/.test(part)) {
           return <b key={idx} className="dm-hl-chips">{part}</b>;
         }
-        if (/HYPE/.test(part)) {
+        if (/HEAT/.test(part)) {
           return <b key={idx} className="dm-hl-mult">{part}</b>;
         }
-        if (/[×x]\d|MAYHEM/.test(part)) {
+        if (/[×x]\d|MELT/.test(part)) {
           return <b key={idx} className="dm-hl-xmult">{part}</b>;
         }
         if (/코인|¢|Lv\./.test(part)) {
@@ -489,10 +489,10 @@ function DeckViewer({
       <section className="dm-garage-dialog dm-deck-viewer">
         <header>
           <div><span>RUN INVENTORY</span><h2 id="dm-deck-view-title">VIEW DECK</h2></div>
-          <button type="button" onClick={onClose}>GARAGE로</button>
+          <button type="button" onClick={onClose}>보급소로</button>
         </header>
         <div className="dm-deck-viewer__summary">
-          <b>숫자 카드 {cards.length}</b><b>MOD {run.jokers.length}/{JOKER_SLOT_LIMIT}</b><b>MAYHEM {run.communityUno.length}/{UNO_SLOT_LIMIT}</b>
+          <b>숫자 카드 {cards.length}</b><b>코어 {run.jokers.length}/{JOKER_SLOT_LIMIT}</b><b>촉매 {run.communityUno.length}/{UNO_SLOT_LIMIT}</b>
         </div>
         <div className="dm-deck-grid">
           {cards.map((card) => <DeckCard card={card} key={card.id} />)}
@@ -587,7 +587,7 @@ function PackChoiceCard({
       aria-pressed={revealed ? selected : undefined}
       onClick={onToggle}
     >
-      <span className="dm-pack-choice__back"><b>DECK<br />MAYHEM</b></span>
+      <span className="dm-pack-choice__back"><b>MELT<br />DOWN</b></span>
       <span className="dm-pack-choice__front">
         <small>{RARITY_LABELS[choice.rarity]}</small>
         {choice.kind === "card" ? (
@@ -860,8 +860,8 @@ export function GarageView({
               <span className="dm-shop-marquee__sub">ARCADE EMPORIUM</span>
               <span className="dm-shop-lantern" aria-hidden="true" />
             </div>
-            <h1 id="dm-garage-title">SHOP</h1>
-            <small>고딕 아케이드 상점 · 빌드 강화</small>
+            <h1 id="dm-garage-title">연료 보급소</h1>
+            <small>노심 강화 · 덱 개조</small>
             <div className="dm-shop-bulbs" aria-hidden="true">
               <i /><i /><i /><i /><i /><i /><i /><i />
             </div>
@@ -951,11 +951,11 @@ export function GarageView({
         <section
           className="dm-balatro-tray"
           data-has-selected={visibleSelectedTrayKey ? "true" : undefined}
-          aria-label="보유 중인 MOD와 메이헴 카드"
+          aria-label="보유 중인 코어와 촉매 카드"
         >
           <div className="dm-balatro-tray__group dm-balatro-tray__mods">
             <header>
-              <span>보유 MOD</span>
+              <span>보유 코어</span>
               <b>{run.jokers.length}/{JOKER_SLOT_LIMIT}</b>
             </header>
             <div className="dm-balatro-tray__slots">
@@ -996,7 +996,7 @@ export function GarageView({
                         <span className="dm-shop-tooltip__rarity" data-rarity={rarity}>
                           {RARITY_LABELS[rarity]}
                         </span>
-                        <small>보유 MOD</small>
+                        <small>보유 코어</small>
                       </div>
                       <strong className="dm-shop-tooltip__name">{def.name}</strong>
                       <p className="dm-shop-tooltip__effect">
@@ -1019,7 +1019,7 @@ export function GarageView({
               })}
               {Array.from({ length: emptyModSlots }).map((_, idx) => (
                 <div className="dm-tray-slot-empty" key={`empty-mod-${idx}`} aria-hidden="true">
-                  <span>MOD 빈 슬롯</span>
+                  <span>코어 빈 슬롯</span>
                 </div>
               ))}
             </div>
@@ -1027,7 +1027,7 @@ export function GarageView({
 
           <div className="dm-balatro-tray__group dm-balatro-tray__mayhem">
             <header>
-              <span>메이헴 카드</span>
+              <span>촉매 카드</span>
               <b>{run.communityUno.length}/{UNO_SLOT_LIMIT}</b>
             </header>
             <div className="dm-balatro-tray__slots">
@@ -1062,7 +1062,7 @@ export function GarageView({
                     </button>
                     <div className="dm-shop-tooltip dm-tray-tooltip dm-tray-tooltip--mayhem" role="tooltip">
                       <div className="dm-shop-tooltip__head">
-                        <span className="dm-shop-tooltip__rarity" data-rarity="rare">MAYHEM</span>
+                        <span className="dm-shop-tooltip__rarity" data-rarity="rare">촉매</span>
                         <small>라운드당 1회</small>
                       </div>
                       <strong className="dm-shop-tooltip__name">{card.name}</strong>
@@ -1091,7 +1091,7 @@ export function GarageView({
           role="status"
           aria-live="polite"
         >
-          {notice || "카드를 눌러 상세 효과 확인 · 보유 MOD를 누르면 설명과 판매 버튼이 표시됩니다"}
+          {notice || "카드를 눌러 상세 효과 확인 · 보유 코어를 누르면 설명과 판매 버튼이 표시됩니다"}
         </p>
 
         <section
@@ -1166,7 +1166,7 @@ export function GarageView({
           >
             <header>
               <div><span>BOOSTER PACKS</span><h2>부스터 팩</h2></div>
-              <p>개봉 후 카드·MOD·강화 선택</p>
+              <p>개봉 후 카드·코어·강화 선택</p>
             </header>
             <div className="dm-shop-grid dm-shop-grid--packs">
               {packOffers.map((offer) => (

@@ -65,8 +65,8 @@ export function RoundRewardView({
     },
     {
       id: "mods",
-      label: "MOD INCOME",
-      description: "장착 MOD가 생성한 수입",
+      label: "코어 수입",
+      description: "장착 코어가 생성한 수입",
       value: reward.modIncome,
       symbol: "M",
     },
@@ -80,7 +80,7 @@ export function RoundRewardView({
         }]
       : []),
   ];
-  const destination = reward.nextPhase === "won" ? "결과 확인" : "상점 입장";
+  const destination = reward.nextPhase === "won" ? "결과 확인" : "보급소 입장";
   const roundMoment = [...(run.stats.mayhemMoments ?? [])]
     .reverse()
     .find((moment) => moment.ante === run.ante && moment.round === run.round);
@@ -143,9 +143,9 @@ export function RoundRewardView({
         </section>
 
         {roundMoment && (
-          <section className="dm-reward__mayhem-spotlight" aria-label="메이헴 카드 활약 기록">
+          <section className="dm-reward__mayhem-spotlight" aria-label="촉매 카드 활약 기록">
             <div className="dm-reward__mayhem-copy">
-              <span>MAYHEM HIGHLIGHT</span>
+              <span>최고의 촉매</span>
               <strong>
                 “{roundMoment.cardName}”
                 {roundMoment.wasBoss ? " 덕분에 보스 클리어!" : " 덕분에 라운드 돌파!"}

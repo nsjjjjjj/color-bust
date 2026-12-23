@@ -1,4 +1,4 @@
-# DECK MAYHEM 오디오
+# MELTDOWN 오디오
 
 게임에서 실제로 사용하는 음원과 재생 시점입니다.
 
@@ -8,8 +8,8 @@
 | --- | --- |
 | `bgm-menu.m4a` | 첫 화면·메뉴 |
 | `bgm-route.m4a` | 라운드 경로 선택 |
-| `bgm-run.m4a` | WARM-UP 일반전 |
-| `bgm-breakpoint.m4a` | BREAKPOINT 강화전 |
+| `bgm-run.m4a` | IGNITION 일반전 |
+| `bgm-breakpoint.m4a` | CRITICAL 강화전 |
 | `bgm-shop.m4a` | 상점 |
 | `bgm-boss.m4a` | STAGE 1~4 보스전 |
 | `bgm-final-boss.m4a` | STAGE 5 최종 보스전 |
@@ -20,13 +20,13 @@
 
 `scripts/make_sfx.py`로 합성하며 음악과 같은 음계에 맞춰져 있습니다.
 
-- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — POWER, HYPE, HYPE 곱셈이 오를 때. 연쇄가 길수록 음이 올라갑니다.
+- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — POWER, HEAT, HEAT 곱셈이 오를 때. 연쇄가 길수록 음이 올라갑니다.
 - `score-slam.wav`, `score-roll.wav` — 최종 점수 확정과 라운드 점수로 합산될 때
-- `fx-*.wav` — 카드 속성과 MOD별 고유 발동음
+- `fx-*.wav` — 카드 속성과 코어별 고유 발동음
 - `pattern.wav`, `hover.wav` — 패턴 완성, 카드 위에 올렸을 때
 - `boss-intro.wav`, `last-hand.wav`, `round-clear.wav`, `tag-gain.wav` — 보스 등장, 마지막 핸드, 라운드 클리어, 건너뛰기 보상
 - `deck-setup.mp3`, `card-draw.mp3`, `card-play.mp3` — 덱 준비, 카드 보충, 제출·버리기
-- `card-select.m4a`, `buy.m4a`, `uno.m4a`, `pack-open.m4a`, `pack-reveal.m4a`, `win.m4a`, `lose.m4a` — 선택, 구매, MAYHEM 카드, 팩, 승리, 패배
+- `card-select.m4a`, `buy.m4a`, `uno.m4a`, `pack-open.m4a`, `pack-reveal.m4a`, `win.m4a`, `lose.m4a` — 선택, 구매, 촉매 카드, 팩, 승리, 패배
 
 서비스 워커가 설치 시 모든 파일을 캐시하므로 오프라인에서도 재생됩니다.
 

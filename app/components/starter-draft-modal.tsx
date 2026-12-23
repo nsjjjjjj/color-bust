@@ -34,7 +34,7 @@ export function StarterDraftModal({ run, onPick, onSkip }: StarterDraftModalProp
           <div className="dm-starter-header__copy">
             <span className="dm-starter-kicker">STAGE {run.ante} · STARTER BUILD DRAFT</span>
             <h2 id="dm-starter-title">이번 판 빌드 방향 선택</h2>
-            <p>서로 다른 성향의 스타터 MOD 3개 중 1개를 무료로 장착하고 런을 시작하세요.</p>
+            <p>서로 다른 성향의 스타터 코어 3개 중 1개를 무료로 장착하고 런을 시작하세요.</p>
           </div>
           {stageBoss && (
             <aside className="dm-starter-boss-forecast" aria-label="이번 스테이지 보스 예고">
@@ -89,9 +89,9 @@ export function StarterDraftModal({ run, onPick, onSkip }: StarterDraftModalProp
         </div>
 
         <footer className="dm-starter-footer">
-          <span>선택한 스타터 MOD는 상점에서 언제든 판매하고 다른 빌드로 전환할 수 있습니다.</span>
+          <span>선택한 스타터 코어는 상점에서 언제든 판매하고 다른 빌드로 전환할 수 있습니다.</span>
           <button type="button" className="dm-starter-skip" onClick={onSkip}>
-            MOD 없이 시작
+            코어 없이 시작
           </button>
         </footer>
       </section>
