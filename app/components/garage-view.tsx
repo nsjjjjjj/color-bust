@@ -209,8 +209,8 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
     category: "MAYHEM · 라운드당 1회",
     rarity: "rare",
     name: offer.card.name,
-    effect: posSummary || `${offer.card.author} 제작 · 라운드당 1회 비장의 카드`,
-    detail: `제작 ${offer.card.author} · 제약: ${negSummary} · 클릭 한 번으로 최적 색 자동 연결`,
+    effect: posSummary || "라운드당 1회 비장의 카드",
+    detail: `제약: ${negSummary} · 클릭 한 번으로 최적 색 자동 연결`,
     symbol: "M",
     meta: `MAYHEM SLOT ${run.communityUno.length}/${UNO_SLOT_LIMIT}`,
     disabledReason,
@@ -1063,7 +1063,7 @@ export function GarageView({
                     <div className="dm-shop-tooltip dm-tray-tooltip dm-tray-tooltip--mayhem" role="tooltip">
                       <div className="dm-shop-tooltip__head">
                         <span className="dm-shop-tooltip__rarity" data-rarity="rare">MAYHEM</span>
-                        <small>제작 {card.author}</small>
+                        <small>라운드당 1회</small>
                       </div>
                       <strong className="dm-shop-tooltip__name">{card.name}</strong>
                       <p className="dm-shop-tooltip__effect">

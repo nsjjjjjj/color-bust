@@ -304,7 +304,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                 <button
                   type="button"
                   className="modifier-rail-slot-trigger"
-                  aria-label={`${card.name}, 커뮤니티 효과 카드 버전 ${card.version}, 균형 ${points}점, ${condition}, ${statusLabel}`}
+                  aria-label={`${card.name}, 메이헴 카드, 균형 ${points}점, ${condition}, ${statusLabel}`}
                   aria-describedby={tooltipId}
                   aria-controls={tooltipId}
                   aria-expanded={isOpen}
@@ -343,11 +343,11 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     </span>
                     <div>
                       <strong>{card.name}</strong>
-                      <small>{card.author} · 버전 {card.version}</small>
+                      <small>MAYHEM · 균형 {points}점</small>
                     </div>
                   </header>
                   <p className="modifier-rail-tooltip-description">
-                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 커뮤니티 카드입니다.
+                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 메이헴 카드입니다.
                   </p>
                   <dl className="modifier-rail-tooltip-meta">
                     <div>
@@ -386,7 +386,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
               <div
                 className="modifier-rail-slot modifier-rail-empty-slot modifier-rail-empty-uno-slot"
                 role="img"
-                aria-label={`빈 커뮤니티 효과 카드 슬롯 ${run.communityUno.length + index + 1}`}
+                aria-label={`빈 메이헴 카드 슬롯 ${run.communityUno.length + index + 1}`}
                 key={`empty-uno-${index}`}
               >
                 <span aria-hidden="true">M</span>

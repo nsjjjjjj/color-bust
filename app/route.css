@@ -1393,3 +1393,46 @@ html.is-compact-landscape .dm-route__stage-target {
 html.is-compact-landscape .dm-route__stage-boss {
   display: none;
 }
+
+.dm-route__stage-title,
+.dm-route__card-title,
+.dm-route__stat dd,
+.dm-route .dm-route__start-btn { font-weight: 700; }
+
+/* Large screens: portraits and copy grow with the space they are given. */
+@media (min-width: 1001px) and (min-height: 781px) {
+  .dm-route__cards { max-height: 700px; }
+  .dm-route__art-frame { width: 150px; height: 150px; }
+  .dm-route__art-frame.is-boss { width: 160px; height: 160px; }
+  .dm-route__card-kicker { font-size: 16px; }
+  .dm-route__status-pill { font-size: 13px; }
+  .dm-route__card-title { font-size: 30px; }
+  .dm-route__stat dt { font-size: 13px; }
+  .dm-route__stat dd { font-size: 27px; }
+  .dm-route__boss-debuff-top strong { font-size: 17px; }
+  .dm-route__boss-debuff-desc,
+  .dm-route__skip-copy p { font-size: 14px; }
+  .dm-route__boss-tip,
+  .dm-route__skip-kicker,
+  .dm-route__skip-warn,
+  .dm-route__muted-suit { font-size: 13px; }
+  .dm-route__skip-copy strong { font-size: 16px; }
+  .dm-route__skip-icon-box { width: 56px; height: 56px; }
+  .dm-route .dm-route__skip-btn { min-height: 46px; font-size: 16px; }
+  .dm-route .dm-route__start-btn { min-height: 58px; font-size: 24px; }
+  .dm-route__stage-portrait { width: 48px; height: 48px; }
+  .dm-route__stage-row strong { font-size: 14px; }
+  .dm-route__stage-boss,
+  .dm-route__stage-target { font-size: 13px; }
+}
+@media (min-width: 1700px) and (min-height: 950px) {
+  .dm-route__header,
+  .dm-route__subbar,
+  .dm-route__cards,
+  .dm-route__stages { width: min(1560px, 100%); }
+  .dm-route__cards { max-height: 740px; }
+  .dm-route__art-frame { width: 236px; height: 236px; }
+  .dm-route__art-frame.is-boss { width: 250px; height: 250px; }
+  .dm-route__boss-debuff-desc,
+  .dm-route__skip-copy p { font-size: 16px; }
+}

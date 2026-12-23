@@ -18,8 +18,6 @@ export interface RoundRewardViewProps {
   readonly reward?: RoundReward | null;
   readonly notice?: string;
   readonly claiming?: boolean;
-  readonly thankedMomentIds?: readonly string[];
-  readonly onThankCreator?: (cardId: string, author: string, momentId: string) => void;
   readonly onClaim: () => void;
 }
 
@@ -28,8 +26,6 @@ export function RoundRewardView({
   reward = run.pendingReward ?? null,
   notice = "",
   claiming = false,
-  thankedMomentIds = [],
-  onThankCreator,
   onClaim,
 }: RoundRewardViewProps) {
   if (!reward) {
@@ -88,7 +84,6 @@ export function RoundRewardView({
   const roundMoment = [...(run.stats.mayhemMoments ?? [])]
     .reverse()
     .find((moment) => moment.ante === run.ante && moment.round === run.round);
-  const alreadyThanked = roundMoment ? thankedMomentIds.includes(roundMoment.id) : false;
 
   return (
     <main className="dm-reward" aria-labelledby="dm-reward-title">
@@ -150,7 +145,7 @@ export function RoundRewardView({
         {roundMoment && (
           <section className="dm-reward__mayhem-spotlight" aria-label="메이헴 카드 활약 기록">
             <div className="dm-reward__mayhem-copy">
-              <span>COMMUNITY MAYHEM HIGHLIGHT · 제작 {roundMoment.author}</span>
+              <span>MAYHEM HIGHLIGHT</span>
               <strong>
                 “{roundMoment.cardName}”
                 {roundMoment.wasBoss ? " 덕분에 보스 클리어!" : " 덕분에 라운드 돌파!"}
@@ -159,16 +154,6 @@ export function RoundRewardView({
                 {roundMoment.handName}에서 {roundMoment.scoreGain >= 0 ? `+${roundMoment.scoreGain.toLocaleString()}점 증폭` : `${roundMoment.scoreAfter.toLocaleString()}점 확정`}
               </small>
             </div>
-            {onThankCreator && (
-              <button
-                type="button"
-                className={`dm-reward__mayhem-thank${alreadyThanked ? " is-sent" : ""}`}
-                disabled={alreadyThanked}
-                onClick={() => onThankCreator(roundMoment.cardId, roundMoment.author, roundMoment.id)}
-              >
-                {alreadyThanked ? "♥ 전달 완료" : "♥ 제작자 응원"}
-              </button>
-            )}
           </section>
         )}
 

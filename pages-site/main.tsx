@@ -5,6 +5,8 @@ import "../app/game-ui.css";
 import "../app/garage-ui.css";
 import "../app/cards.css";
 import "../app/route.css";
+import "../app/lobby.css";
+import "../app/result.css";
 import "../app/juice.css";
 import "../app/compact.css";
 import { GameApp } from "../app/game-app";

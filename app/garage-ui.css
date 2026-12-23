@@ -1837,28 +1837,6 @@
   color: #cabce0;
   font-size: 11px;
 }
-.dm-reward__mayhem-thank {
-  padding: 8px 12px;
-  border: 2px solid #ff7cb2;
-  background: #511534;
-  color: #ffd6e8;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 2px 2px 0 #020708;
-  transition: transform 0.14s ease, filter 0.14s ease;
-}
-.dm-reward__mayhem-thank:hover:not(:disabled) {
-  filter: brightness(1.16);
-  transform: translateY(-1px);
-}
-.dm-reward__mayhem-thank.is-sent {
-  border-color: #59be7e;
-  background: #143f29;
-  color: #9bffbe;
-  cursor: default;
-}
 
 /* ── Gothic-Balatro Arcade Shop Atmosphere & Zero-Scroll Desktop Layout ──── */
 
@@ -3720,7 +3698,6 @@
   .dm-reward__mayhem-copy span { font-size: 7px !important; }
   .dm-reward__mayhem-copy strong { font-size: 9.5px !important; }
   .dm-reward__mayhem-copy small { display: none !important; }
-  .dm-reward__mayhem-thank { min-height: 24px !important; padding: 2px 7px !important; font-size: 8.5px !important; }
 }
 
 /* ── Wave 12 & 13: Forced Mobile Landscape Zero-Scroll Shop & Reward Layout ── */
@@ -4250,11 +4227,6 @@ html.is-forced-landscape .dm-reward__mayhem-copy strong {
 }
 html.is-forced-landscape .dm-reward__mayhem-copy small {
   display: none !important;
-}
-html.is-forced-landscape .dm-reward__mayhem-thank {
-  min-height: 26px !important;
-  padding: 3px 8px !important;
-  font-size: 9px !important;
 }
 html.is-forced-landscape .dm-garage-overlay,
 html.is-forced-landscape .dm-pack-overlay {

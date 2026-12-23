@@ -21,10 +21,10 @@ test("server-renders the DECK MAYHEM application shell", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assert.match(html, /DECK MAYHEM/);
-  assert.match(html, /커뮤니티 카드 로그라이크/);
-  assert.match(html, /새 런 시작/);
-  assert.match(html, /메이헴 연구소/);
-  assert.doesNotMatch(html, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
+  assert.match(html, /픽셀 카드 로그라이크/);
+  assert.match(html, /카드를 터뜨려 다섯 보스를 쓰러뜨려라/);
+  assert.match(html, /새 게임/);
+  assert.doesNotMatch(html, /메이헴 연구소|커뮤니티 카드 로그라이크|codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
 
 test("ships installable PWA assets and removes the starter preview", async () => {
@@ -40,7 +40,8 @@ test("ships installable PWA assets and removes the starter preview", async () =>
   assert.match(serviceWorker, /networkFirst/);
   assert.match(serviceWorker, /networkFirstAsset/);
   assert.match(serviceWorker, /staleWhileRevalidate/);
-  assert.match(serviceWorker, /deck-mayhem-v5/);
+  assert.match(serviceWorker, /deck-mayhem-v\d+/);
+  assert.doesNotMatch(serviceWorker, /\/api\/community/);
   assert.match(serviceWorker, /localhost/);
   assert.match(pwaRegister, /getRegistrations/);
   assert.match(pwaRegister, /registration\.unregister/);

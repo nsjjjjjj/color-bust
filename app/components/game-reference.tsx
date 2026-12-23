@@ -151,7 +151,7 @@ export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInsp
     <Modal title="덱 인스펙터" onClose={onClose} wide>
       <div className="deck-inspector-layout">
         <p className="deck-inspector-summary">
-          현재 숫자 덱 <strong>{deckSize}장</strong>의 위치와 구성을 보여줍니다. 커뮤니티 효과 카드는 숫자 덱과 분리되어 상단 효과 슬롯에 보관됩니다.
+          현재 숫자 덱 <strong>{deckSize}장</strong>의 위치와 구성을 보여줍니다. 메이헴 카드는 숫자 덱과 분리되어 상단 효과 슬롯에 보관됩니다.
         </p>
 
         <section className="deck-inspector-piles" aria-label="위치별 카드 분포">
@@ -217,7 +217,7 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
   { keys: ["Enter"], description: "선택한 카드로 핸드 제출" },
   { keys: ["D"], description: "선택한 카드 버리기" },
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },
-  { keys: ["U"], description: "커뮤니티 메이헴 카드 선택 또는 해제" },
+  { keys: ["U"], description: "메이헴 카드 선택 또는 해제" },
   { keys: ["H"], description: "족보 가이드 열기" },
   { keys: ["K"], description: "덱 인스펙터 열기" },
   { keys: ["?"], description: "단축키 도움말 열기" },

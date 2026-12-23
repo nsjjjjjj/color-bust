@@ -24,7 +24,7 @@ function findUnoCard(state: RunState, cardId: string) {
   if (!card) {
     throw new GameRuleError(
       "UNO_NOT_OWNED",
-      "보유하고 있지 않은 커뮤니티 UNO 카드입니다.",
+      "보유하고 있지 않은 메이헴 카드입니다.",
     );
   }
   return card;

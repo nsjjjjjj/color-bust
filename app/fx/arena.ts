@@ -9,15 +9,15 @@ void main(){
   vec2 uv = (gl_FragCoord.xy - .5 * size) / size.y;
   float len = length(uv);
   float ang = atan(uv.y, uv.x) + (2.1 + pulse * .8) * exp(-1.5 * len) - time * .05;
-  vec2 q = vec2(cos(ang), sin(ang)) * len * (5.2 - pulse * .7);
+  vec2 q = vec2(cos(ang), sin(ang)) * len * (9.5 - pulse * 1.3);
   for (int i = 0; i < 5; i++) {
     float k = float(i);
     q += .72 * vec2(cos(q.y * 1.15 + time * .26 + k), sin(q.x * 1.05 - time * .21 + k * 1.7));
   }
-  float d = dither(gl_FragCoord.xy) * .14;
-  float a = floor((.5 + .5 * sin(q.x + q.y * .7) + d) * 6.0) / 6.0;
-  float b = floor((.5 + .5 * cos(q.x * .8 - q.y) + d) * 6.0) / 6.0;
-  vec3 col = mix(deep, main_, smoothstep(.25, .9, a));
+  float d = dither(gl_FragCoord.xy) * .09;
+  float a = floor((.5 + .5 * sin(q.x + q.y * .7) + d) * 5.0) / 5.0;
+  float b = floor((.5 + .5 * cos(q.x * .8 - q.y) + d) * 5.0) / 5.0;
+  vec3 col = mix(deep, main_, smoothstep(.1, .85, a));
   col = mix(col, accent, smoothstep(.62, 1.0, b) * (.42 + pulse * .3));
   col = mix(col * .74, deep * .45, smoothstep(.25, 1.05, len) * .8);
   float wave = exp(-pow((len - (1.0 - ring) * 1.5) * 8.0, 2.0)) * ring;
@@ -53,6 +53,7 @@ export class ArenaRenderer {
   private last = 0;
   private frame = 0;
   private still = false;
+  private readonly observer = new ResizeObserver(() => this.resize());
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
@@ -61,8 +62,7 @@ export class ArenaRenderer {
       return;
     }
     this.setUp(this.gl);
-    this.resize();
-    window.addEventListener("resize", this.resize);
+    this.observer.observe(canvas);
     document.addEventListener("visibilitychange", this.wake);
     this.wake();
   }
@@ -92,9 +92,9 @@ export class ArenaRenderer {
   }
 
   private readonly resize = (): void => {
-    const height = 150;
+    const height = 180;
     const width = Math.round(height * (this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)));
-    this.canvas.width = Math.max(100, Math.min(420, width));
+    this.canvas.width = Math.max(100, Math.min(480, width));
     this.canvas.height = height;
     this.gl?.viewport(0, 0, this.canvas.width, height);
     if (this.still) this.draw();
@@ -157,7 +157,7 @@ export class ArenaRenderer {
 
   dispose(): void {
     cancelAnimationFrame(this.frame);
-    window.removeEventListener("resize", this.resize);
+    this.observer.disconnect();
     document.removeEventListener("visibilitychange", this.wake);
   }
 }

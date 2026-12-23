@@ -5,12 +5,14 @@ import "./game-ui.css";
 import "./garage-ui.css";
 import "./cards.css";
 import "./route.css";
+import "./lobby.css";
+import "./result.css";
 import "./juice.css";
 import "./compact.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
-  "네 가지 색의 숫자 카드로 족보를 만들고, 플레이어가 제작한 메이헴 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
+  "네 가지 색의 숫자 카드로 족보를 만들고, 메이헴 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -27,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const socialImage = new URL("/og-mayhem-ui.png", metadataBase).toString();
   return {
     metadataBase,
-    title: "DECK MAYHEM — 커뮤니티 카드 로그라이크",
+    title: "DECK MAYHEM — 픽셀 카드 로그라이크",
     description,
     manifest: "/manifest.webmanifest",
     applicationName: "DECK MAYHEM",

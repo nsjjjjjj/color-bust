@@ -171,7 +171,7 @@ export function RouteView({
           const skipDef = skipTagId ? SKIP_TAG_CATALOG[skipTagId] : null;
           const statusLabel =
             state === "done"
-              ? "클리어"
+              ? "통과"
               : state === "current"
                 ? isBoss
                   ? "보스전!"
@@ -266,7 +266,7 @@ export function RouteView({
 
                 {state === "done" && (
                   <div className="dm-route__done-stamp" aria-label="클리어 완료">
-                    CLEARED
+                    PASSED
                   </div>
                 )}
 

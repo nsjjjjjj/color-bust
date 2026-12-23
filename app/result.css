@@ -1,0 +1,82 @@
+/* Run result: one screen, buttons always in reach. */
+.app-shell main.result-view {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: transparent;
+}
+.app-shell .result-card.result-card--postmortem {
+  width: min(960px, 100%) !important;
+  max-height: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  padding: 26px 30px;
+  overflow-y: auto;
+  border: 3px solid #ff5a5f;
+  background: rgba(7, 14, 20, .94);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, .55);
+  animation: result-drop 520ms cubic-bezier(.2, 1.35, .4, 1) both;
+}
+.app-shell .result-card.is-won { border-color: #ffd447; }
+@keyframes result-drop { from { opacity: 0; translate: 0 -40px; rotate: -1.2deg; } }
+
+.result-card :is(.result-top, .result-shortfall-bar, .result-postmortem-grid, .status-strip, .result-actions) { grid-column: 1 / -1; }
+.result-card .result-top { grid-template-columns: auto minmax(0, 1fr); gap: 20px; }
+.result-boss { width: 104px; height: 104px; filter: drop-shadow(5px 5px 0 #000); }
+.result-card.is-won .result-boss { filter: grayscale(1) brightness(.75) drop-shadow(5px 5px 0 #000); rotate: 12deg; }
+.app-shell .result-card h1 {
+  margin: 4px 0 8px;
+  color: #ff7a72;
+  font: 700 clamp(26px, 3.4vw, 46px)/1.1 "Galmuri11", ui-monospace, monospace;
+  letter-spacing: 0;
+}
+.app-shell .result-card.is-won h1 { color: #ffd447; }
+.result-card .result-postmortem-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.result-card :is(.result-mayhem-recap, .result-tips) { margin: 0; }
+.result-card :is(.result-mayhem-recap, .result-tips):only-of-type { grid-column: 1 / -1; }
+.result-card .result-actions { flex-direction: row; justify-content: stretch; }
+.result-card .result-actions button { flex: 1; min-height: 52px; font-size: 16px; }
+.result-card .result-actions .primary-button { flex: 1.7; }
+.app-shell.reduced-motion .result-card { animation: none; }
+@media (prefers-reduced-motion: reduce) { .app-shell .result-card.result-card--postmortem { animation: none; } }
+
+html.is-compact-landscape main.result-view { padding: 6px; }
+html.is-compact-landscape .app-shell .result-card.result-card--postmortem {
+  height: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  overflow: hidden;
+}
+html.is-compact-landscape .result-card .result-top { gap: 10px; }
+html.is-compact-landscape .result-boss { width: 54px; height: 54px; }
+html.is-compact-landscape .app-shell .result-card h1 { margin: 0 0 2px; font-size: 21px; }
+html.is-compact-landscape .result-card .result-top :is(p, .kicker) { font-size: 11px; }
+html.is-compact-landscape .result-card .result-shortfall-bar { padding: 5px 8px; }
+html.is-compact-landscape .result-card .result-postmortem-grid {
+  grid-column: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-height: 0;
+}
+html.is-compact-landscape .result-card.is-won .result-postmortem-grid:has(+ .result-actions) { grid-column: 1 / -1; }
+html.is-compact-landscape .result-card .result-metric { min-height: 0; padding: 6px 8px; overflow: hidden; }
+html.is-compact-landscape .result-card .result-metric :is(span, small) { font-size: 10px; line-height: 1.3; }
+html.is-compact-landscape .result-card .result-metric b { font-size: 14px; }
+html.is-compact-landscape .result-card .result-tips {
+  grid-column: 2;
+  min-height: 0;
+  padding: 8px 10px;
+  overflow-y: auto;
+}
+html.is-compact-landscape .result-card .result-tips h2 { font-size: 13px; }
+html.is-compact-landscape .result-card .result-tips li { font-size: 11px; line-height: 1.4; }
+html.is-compact-landscape .result-card.is-lost .result-mayhem-recap { display: none; }
+html.is-compact-landscape .result-card .status-strip { display: none; }
+html.is-compact-landscape .result-card .result-actions button { min-height: 42px; font-size: 13px; }
+html.is-compact-landscape .app-shell .result-card.result-card--postmortem.is-won { grid-template-rows: auto minmax(0, 1fr) auto; }
+html:not(.is-compact-landscape) .result-card .result-metric :is(span, small) { font-size: 12px; }

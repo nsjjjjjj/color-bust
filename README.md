@@ -1,8 +1,8 @@
 # DECK MAYHEM
 
-네 가지 색의 숫자 카드로 포커 족보를 만들고, 플레이어가 제작한 1회성 UNO 카드가 다른 플레이어의 런에 등장하는 오프라인 우선 로그라이크 카드 게임입니다.
+네 가지 색의 숫자 카드로 포커 족보를 만들고, 공식 1회성 MAYHEM 카드로 한 수를 뒤집는 오프라인 우선 로그라이크 카드 게임입니다.
 
-현재 코드는 게임 규칙, 5 STAGE·무한 모드, GARAGE, MOD 20종, 카드 개조·팩, 커뮤니티 MAYHEM 제작, 로그인 기반 클라우드 저장, 랭킹, 평가용 방명록, PWA 오프라인 실행까지 연결되어 있습니다.
+현재 코드는 게임 규칙, 5 STAGE·무한 모드, GARAGE, MOD 20종, 공식 MAYHEM 카드 8종, 카드 개조·팩, 로그인 기반 클라우드 저장, 랭킹, 평가용 방명록, PWA 오프라인 실행까지 연결되어 있습니다.
 
 ## 실행
 
@@ -26,18 +26,17 @@ npm run dev
 - 하이카드부터 스트레이트 플러시까지 9개 족보
 - `(족보 Chips + 실제 기여 카드 Chips) × Mult` 점수 계산
 - 0은 10 Chips이며 스트레이트에서는 가장 낮은 수
-- Small, Big, Boss로 구성된 5 Antes
-- Ante 6부터 계속 증가하는 무한 모드
+- Small, Big, Boss로 구성된 5 STAGE
+- STAGE 6부터 계속 증가하는 무한 모드
 - 공식 MOD 20종, MOD 슬롯 4칸
 - POWER·HYPE·MAYHEM의 세 성장 축과 카드별 MOD 연쇄 점수 연출
 - 덱 카드 제거·복제·색/숫자 변경, 충전·증폭·민트 특수효과
 - CIRCUIT/GLITCH 팩에서 3장 공개 후 1장 선택
 - 보상 명세 확인·직접 수령 후 5개 구역으로 나뉜 GARAGE 진입
 - MOD 구매·판매, GARAGE 진열 갱신, 패턴 레벨 강화
-- 앤티당 한 번 사용하는 커뮤니티 UNO
+- STAGE당 한 번 사용하는 공식 MAYHEM 카드 8종
 - Color Call과 긍정·부정 모듈 합계 0 검증
-- UNO 적용 점수 최대 ×1.60 안전 상한
-- 커뮤니티 카드 제작·좋아요·평가 API
+- MAYHEM 적용 점수 최대 ×1.60 안전 상한
 - 로그인 사용자의 런 리비전 저장과 다른 기기 이어하기
 - standard/endless 공식 랭킹
 - 별점이 포함된 평가용 방명록
@@ -49,9 +48,10 @@ npm run dev
 ```text
 app/
   game-app.tsx                 전체 앱과 게임 화면
-  components/                  카드, 로비, 커뮤니티, 랭킹, 방명록 UI
-  api/                         클라우드 저장·UNO·평가·랭킹 API
-  globals.css                  현재 임시 디자인과 반응형 스타일
+  components/                  카드, 로비, 라우트, 상점, 랭킹, 방명록 UI
+  api/                         클라우드 저장·평가·랭킹 API
+  lobby.css                    로비 타이틀 화면 스타일
+  globals.css                  공통 디자인과 반응형 스타일
 
 lib/game/                      UI와 분리된 결정론적 게임 엔진
 lib/offline/                   IndexedDB 저장과 동기화 대기열
@@ -86,28 +86,18 @@ tests/                         렌더링·게임 규칙 테스트
 
 - 숫자 카드: `app/components/color-card.tsx`
 - 조커 카드: `app/components/joker-card.tsx`
-- 커뮤니티 UNO: `app/components/uno-card.tsx`
 - 로비 메인 연출: `app/components/lobby.tsx`
 
 PWA 아이콘은 `public/icons/`, 링크 공유 이미지는 `public/og.png`를 같은 이름으로 교체합니다.
 
-## 음악 교체
+## 음악과 효과음
 
-`public/audio/`의 아래 파일을 같은 이름으로 교체하면 코드 수정 없이 재생됩니다.
+배경 음악 7곡은 같은 빠르기·길이·주제 선율로 만들어져 장면이 바뀌어도 같은 마디에서 이어집니다. 메뉴, 경로 선택, 일반전(WARM-UP), 강화전(BREAKPOINT), 상점, 보스, 최종 보스가 각각 다른 곡입니다.
 
-```text
-bgm-menu.m4a
-bgm-run.m4a
-bgm-shop.mp3
-bgm-boss.mp3
-bgm-final-boss.mp3
-deck-setup.mp3
-card-draw.mp3
-card-play.mp3
-score.mp3
-```
+- 음악 다시 만들기: `python3 scripts/make_music.py`
+- 효과음 다시 만들기: `python3 scripts/make_sfx.py`
 
-일반전, 앤티 1~4 보스, 앤티 5 최종 보스는 서로 다른 BGM을 사용하고 장면 전환 시 교차 페이드됩니다. 새 런의 덱 세팅, 카드 보충, 제출·버리기, 카드별 점수 계산에는 각각 효과음이 연결되어 있습니다. 게임 설정에서 배경 음악과 효과음 볼륨을 따로 조절할 수 있습니다. 자세한 매핑과 인코딩 안내는 `public/audio/README.md`를 참고하세요.
+`public/audio/`의 파일을 같은 이름으로 바꾸면 코드 수정 없이 재생됩니다. 전체 목록과 재생 시점은 `public/audio/README.md`를 참고하세요. 음악을 교체할 때 길이를 맞추지 않으면 장면 전환 시 마디가 어긋날 수 있습니다.
 
 ## 로그인과 저장
 
@@ -116,7 +106,7 @@ score.mp3
 - 게스트: IndexedDB에 기기 로컬 저장
 - 로그인: 로컬 저장 + D1 클라우드 저장
 - 네트워크 끊김: 런과 작성 내용을 기기에 저장
-- 재연결: 대기 중인 커뮤니티 카드·방명록 요청 자동 전송
+- 재연결: 대기 중인 방명록·런 동기화 요청 자동 전송
 - 다른 기기 로그인: 서버의 최신 런 불러오기
 
 클라우드 런은 `revision`과 `operationId`로 중복 저장 및 오래된 덮어쓰기를 막습니다.
@@ -125,4 +115,4 @@ score.mp3
 
 `.openai/hosting.json`의 D1 binding 이름은 `DB`입니다. 서버는 첫 요청 시 테이블과 실제 조회에 필요한 인덱스를 안전하게 초기화합니다. 저장된 마이그레이션은 `drizzle/0000_color_bust.sql`에 있습니다.
 
-핵심 테이블은 사용자, 런, 처리된 작업, 커뮤니티 카드와 버전, 좋아요, 평가, 방명록, 랭킹으로 구성됩니다.
+핵심 테이블은 사용자, 런, 처리된 작업, 방명록, 랭킹으로 구성됩니다(기존 호환성을 위해 스키마의 레거시 커뮤니티 테이블은 유지).

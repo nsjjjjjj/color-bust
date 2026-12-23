@@ -34,25 +34,19 @@ import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
 import {
   pickOptimalMayhemColor,
   previewMayhemActivation,
-  validateCommunityUnoCard,
 } from "../lib/game/uno";
 import { HAND_TYPES } from "../lib/game/types";
 import type {
   CardColor,
-  CommunityUnoCard as EngineUnoCard,
   GameCard,
   JokerId,
   HandType,
   MayhemMoment,
   RunState,
   ScoreBreakdown,
-  UnoModuleId,
-  UnoNegativeModuleId,
-  UnoPositiveModuleId,
 } from "../lib/game/types";
 import type {
   CloudRun,
-  CommunityUnoCard,
   UpsertRunResponse,
   UserProfile,
 } from "../lib/server/contracts";
@@ -60,7 +54,6 @@ import {
   flushSyncQueue,
   getLocalSetting,
   listLocalRuns,
-  loadCachedCommunityCards,
   saveLocalRun,
   setLocalSetting,
   subscribeConnectivity,
@@ -70,7 +63,6 @@ import {
   sortHandOnce,
   type HandSort,
 } from "../lib/ui/hand-order";
-import { CommunityHub } from "./components/community-hub";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { GarageView } from "./components/garage-view";
 import { GameLeftRail } from "./components/game-side-panels";
@@ -85,11 +77,12 @@ import { RoundRewardView } from "./components/round-reward-view";
 import { GuestbookView, LeaderboardView } from "./components/social-views";
 import { StarterDraftModal } from "./components/starter-draft-modal";
 import { BossIntro } from "./components/boss-intro";
+import { BossPortrait } from "./components/route-art";
 import { FxStage, fx } from "./fx/stage";
 import { FX_THEMES, MOD_FX, SUIT_FX, type ArenaScene } from "./fx/themes";
 import { audioSceneForBossAnte, scoreScaleSemitones, useGameAudio, type AudioScene } from "./use-game-audio";
 
-type View = "lobby" | "game" | "community" | "leaderboard" | "guestbook";
+type View = "lobby" | "game" | "leaderboard" | "guestbook";
 type UtilityModal = "hands" | "deck" | "shortcuts" | null;
 type InitialUser = Pick<UserProfile, "displayName" | "email"> & { userId?: string };
 type SyncConflict = {
@@ -133,26 +126,6 @@ function isRunState(value: unknown): value is RunState {
   if (!value || typeof value !== "object") return false;
   const run = value as Partial<RunState>;
   return run.version === 1 && typeof run.runId === "string" && Array.isArray(run.hand) && typeof run.phase === "string";
-}
-
-function serverCardToEngine(card: CommunityUnoCard): EngineUnoCard | null {
-  const positives: UnoPositiveModuleId[] = [];
-  const negatives: UnoNegativeModuleId[] = [];
-  for (const id of card.moduleIds) {
-    const definition = UNO_MODULE_CATALOG[id as UnoModuleId];
-    if (!definition) continue;
-    if (definition.kind === "positive") positives.push(id as UnoPositiveModuleId);
-    else negatives.push(id as UnoNegativeModuleId);
-  }
-  const converted: EngineUnoCard = {
-    id: card.id,
-    name: card.name,
-    author: card.creatorName,
-    version: card.version,
-    positiveModules: positives,
-    negativeModules: negatives,
-  };
-  return validateCommunityUnoCard(converted).valid ? converted : null;
 }
 
 function runStatus(run: RunState): "active" | "won" | "lost" {
@@ -201,6 +174,7 @@ function isMultiplierSpikeEvent(event: ScoreEvent | null | undefined): boolean {
 
 /** Highest chain step used for pitch and tempo; later hits hold the peak. */
 const CHAIN_PEAK = 12;
+const ROLL_TICKS = 10;
 
 function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
@@ -296,9 +270,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [selectedUnoId, setSelectedUnoId] = useState<string | null>(null);
   const [manualMayhemColor, setManualMayhemColor] = useState<CardColor | null>(null);
   const [lastBreakdown, setLastBreakdown] = useState<ScoreBreakdown | null>(null);
-  const [equippedUno, setEquippedUno] = useState<CommunityUnoCard | undefined>();
-  const [cachedCommunityCards, setCachedCommunityCards] = useState<readonly EngineUnoCard[]>([]);
-  const [thankedMomentIds, setThankedMomentIds] = useState<readonly string[]>([]);
   const [mayhemSpotlight, setMayhemSpotlight] = useState<MayhemMoment | null>(null);
   const [online, setOnline] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -457,15 +428,15 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     };
   }, [reducedMotion, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total]);
 
-  // The rolling total ticks upward, rising with progress towards the target.
-  const rollProgress = scoreAnimationActive && run
-    ? Math.min(12, Math.floor((displayRoundScore / Math.max(1, run.target)) * 12))
+  // The rolling total climbs one scale step per tick, so every payout ends on a peak.
+  const rollTotal = scorePlayback?.breakdown.total ?? 0;
+  const rollStep = scoreAnimationActive && rollTotal > 0
+    ? Math.max(0, Math.min(ROLL_TICKS, Math.floor(ROLL_TICKS * (1 - (scoreAnimationTarget - displayRoundScore) / rollTotal))))
     : -1;
-  const rollStep = scoreAnimationActive ? Math.floor(displayRoundScore / Math.max(1, (scorePlayback?.breakdown.total ?? 1) / 14)) : -1;
   useEffect(() => {
     if (rollStep < 0) return;
-    playEffect("score-roll", { semitoneOffset: scoreScaleSemitones(rollProgress - 2), maxVoices: 2 });
-  }, [playEffect, rollProgress, rollStep]);
+    playEffect("score-roll", { semitoneOffset: scoreScaleSemitones(rollStep), maxVoices: 2 });
+  }, [playEffect, rollStep]);
 
   const clearedPlaybackKey = scorePlayback?.phase === "discarding" && scorePlayback.breakdown.roundReward > 0
     ? scorePlayback.key
@@ -531,38 +502,18 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   useEffect(() => {
     let cancelled = false;
     async function restore() {
-      const [localRuns, savedUno, savedContrast, savedMotion, savedAutoLandscape, cachedCommunity] = await Promise.all([
+      const [localRuns, savedContrast, savedMotion, savedAutoLandscape] = await Promise.all([
         listLocalRuns<RunState>().catch(() => []),
-        getLocalSetting<CommunityUnoCard | undefined>("equippedCommunityUno", undefined).catch(() => undefined),
         getLocalSetting<boolean>("highContrast", false).catch(() => false),
         getLocalSetting<boolean>("reducedMotion", false).catch(() => false),
         getLocalSetting<boolean>("autoLandscape", true).catch(() => true),
-        loadCachedCommunityCards<CommunityUnoCard>().catch(() => []),
       ]);
       if (cancelled) return;
-      setEquippedUno(savedUno);
       setHighContrast(savedContrast);
       setReducedMotion(savedMotion);
       setAutoLandscape(typeof savedAutoLandscape === "boolean" ? savedAutoLandscape : true);
-      const convertedCommunity = cachedCommunity
-        .map((card) => serverCardToEngine(card))
-        .filter((card): card is EngineUnoCard => Boolean(card));
-      if (convertedCommunity.length > 0) setCachedCommunityCards(convertedCommunity);
       const local = localRuns.find((record) => isRunState(record.data) && record.data.phase !== "won" && record.data.phase !== "lost");
       if (local) replaceRun(local.data);
-
-      if (navigator.onLine) {
-        fetch("/api/community?limit=12")
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data: { cards?: CommunityUnoCard[] } | null) => {
-            if (cancelled || !data?.cards?.length) return;
-            const liveCards = data.cards
-              .map((card) => serverCardToEngine(card))
-              .filter((card): card is EngineUnoCard => Boolean(card));
-            if (liveCards.length > 0) setCachedCommunityCards(liveCards);
-          })
-          .catch(() => undefined);
-      }
 
       if (signedIn && navigator.onLine) {
         const remoteRuns = await Promise.all(["standard", "endless"].map(async (mode) => {
@@ -802,18 +753,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     }
   }, [currentScoreSoundEvent, playEffect, playScoreEvent, run?.target, scorePlayback]);
 
-  const handleThankCreator = useCallback((cardId: string, author: string, momentId: string) => {
-    setThankedMomentIds((current) => (current.includes(momentId) ? current : [...current, momentId]));
-    playEffect("buy", { playbackRate: 1.08, gain: 0.85 });
-    setNotice(`♥ 제작자 ${author}님에게 응원 메시지를 전달했습니다!`);
-    if (navigator.onLine && !cardId.startsWith("community-")) {
-      fetch(`/api/community/${encodeURIComponent(cardId)}/like`, {
-        method: "POST",
-        credentials: "include",
-      }).catch(() => undefined);
-    }
-  }, [playEffect]);
-
   function updateRun(action: () => RunState): boolean {
     try {
       setRun(action());
@@ -870,28 +809,14 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
 
 
   function startRun(mode: "standard" | "endless") {
-    const chosen = equippedUno ? serverCardToEngine(equippedUno) : null;
     const starter = DEFAULT_COMMUNITY_UNO_CARDS[0];
-    // 장착한 커뮤니티 카드는 첫 상점에 확정 등장시키고, 그 외에는 커뮤니티+공식 8종을 풍부하게 혼합합니다.
-    const mergedPoolMap = new Map<string, EngineUnoCard>();
-    mergedPoolMap.set(starter.id, starter);
-    if (chosen) {
-      mergedPoolMap.set(chosen.id, chosen);
-    } else {
-      for (const card of cachedCommunityCards) {
-        if (!mergedPoolMap.has(card.id)) mergedPoolMap.set(card.id, card);
-      }
-      for (const card of DEFAULT_COMMUNITY_UNO_CARDS) {
-        if (!mergedPoolMap.has(card.id)) mergedPoolMap.set(card.id, card);
-      }
-    }
     const created = createRun({
       seed: crypto.randomUUID(),
       mode,
       startingCoins: 10,
       starterUno: starter,
       openOnRoute: true,
-      communityUnoPool: [...mergedPoolMap.values()],
+      communityUnoPool: [...DEFAULT_COMMUNITY_UNO_CARDS],
     });
     cloudRevision.current[mode] = cloudRevision.current[mode] ?? 0;
     replaceRun(created);
@@ -1088,12 +1013,10 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const navItems: Array<{ id: View; label: string; icon: string }> = [
     { id: "lobby", label: "홈", icon: "⌂" },
     { id: "game", label: "플레이", icon: "◇" },
-    { id: "community", label: "메이헴 연구소", icon: "M" },
     { id: "leaderboard", label: "랭킹", icon: "#" },
     { id: "guestbook", label: "평가", icon: "★" },
   ];
-  const immersiveView = view === "lobby"
-    || (view === "game" && (!run || run.phase === "select" || run.phase === "playing" || run.phase === "reward" || run.phase === "shop" || Boolean(scorePlayback)));
+  const immersiveView = view === "lobby" || view === "game";
 
   return (
     <div className={`app-shell${immersiveView ? " is-immersive" : ""}${highContrast ? " high-contrast" : ""}${reducedMotion ? " reduced-motion" : ""}`}>
@@ -1121,11 +1044,10 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         </div>
       </header>
 
-      {view === "lobby" && <Lobby savedRun={summary} equippedUno={equippedUno} signedIn={signedIn} onContinue={() => setView("game")} onStart={requestStartRun} onOpenCommunity={() => setView("community")} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
-      {view === "community" && <CommunityHub signedIn={signedIn} equippedId={equippedUno?.id} onEquip={(card) => { setEquippedUno(card); setLocalSetting("equippedCommunityUno", card).catch(() => undefined); setNotice(`${card.name} 카드를 다음 런의 첫 상점에 예약했습니다.`); }} />}
+      {view === "lobby" && <Lobby savedRun={summary} signedIn={signedIn} onContinue={() => setView("game")} onStart={requestStartRun} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
       {view === "leaderboard" && <LeaderboardView />}
       {view === "guestbook" && <GuestbookView signedIn={signedIn} />}
-      {view === "game" && !run && <Lobby savedRun={null} equippedUno={equippedUno} signedIn={signedIn} onContinue={() => requestStartRun("standard")} onStart={requestStartRun} onOpenCommunity={() => setView("community")} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "game" && !run && <Lobby savedRun={null} signedIn={signedIn} onContinue={() => requestStartRun("standard")} onStart={requestStartRun} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
       {view === "game" && run && (run.phase === "playing" || scorePlayback) && (
         <>
           <GameTable
@@ -1141,7 +1063,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             notice={notice}
             handOrderIds={handOrder.scope === `${run.runId}:${run.roundNumber}` ? handOrder.ids : []}
             mayhemSpotlight={!scorePlayback ? mayhemSpotlight : null}
-            thankedMomentIds={thankedMomentIds}
             onToggleCard={handleToggleCard}
             onSelectUno={(id) => {
               setSelectedUnoId(id);
@@ -1171,7 +1092,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             }}
             onSkipPlayback={skipScorePlayback}
             onDismissMayhemSpotlight={() => setMayhemSpotlight(null)}
-            onThankCreator={handleThankCreator}
             onOpenGuide={() => setUtilityModal("hands")}
             onOpenDeck={() => setUtilityModal("deck")}
             onOpenShortcuts={() => setUtilityModal("shortcuts")}
@@ -1247,8 +1167,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         <RoundRewardView
           run={run}
           notice={notice}
-          thankedMomentIds={thankedMomentIds}
-          onThankCreator={handleThankCreator}
           onClaim={() => {
             if (!updateRun(() => claimRoundReward(run))) return;
             audio.playEffect("buy");
@@ -1297,8 +1215,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           run={run}
           notice={notice}
           signedIn={signedIn}
-          thankedMomentIds={thankedMomentIds}
-          onThankCreator={handleThankCreator}
           onRank={submitRank}
           onRestart={() => startRun(run.mode)}
           onLobby={() => setView("lobby")}
@@ -1338,7 +1254,6 @@ function GameTable({
   notice,
   handOrderIds,
   mayhemSpotlight,
-  thankedMomentIds,
   onToggleCard,
   onSelectUno,
   onManualMayhemColor,
@@ -1346,7 +1261,6 @@ function GameTable({
   onClear,
   onSkipPlayback,
   onDismissMayhemSpotlight,
-  onThankCreator,
   onOpenGuide,
   onOpenDeck,
   onOpenShortcuts,
@@ -1368,7 +1282,6 @@ function GameTable({
   notice: string;
   handOrderIds: readonly string[];
   mayhemSpotlight: MayhemMoment | null;
-  thankedMomentIds: readonly string[];
   onToggleCard: (id: string) => void;
   onSelectUno: (id: string | null) => void;
   onManualMayhemColor: (color: CardColor | null) => void;
@@ -1376,7 +1289,6 @@ function GameTable({
   onClear: () => void;
   onSkipPlayback: () => void;
   onDismissMayhemSpotlight: () => void;
-  onThankCreator: (cardId: string, author: string, momentId: string) => void;
   onOpenGuide: () => void;
   onOpenDeck: () => void;
   onOpenShortcuts: () => void;
@@ -1463,7 +1375,6 @@ function GameTable({
     : scoreTier === "mega"
       ? "★ MEGA BURST! ★"
       : "✦ BIG SCORE! ✦";
-  const spotlightThanked = mayhemSpotlight ? thankedMomentIds.includes(mayhemSpotlight.id) : false;
 
   return (
     <main
@@ -1575,24 +1486,16 @@ function GameTable({
               <div className="deck-mayhem-spotlight" role="status">
                 <img src={MAYHEM_CARD_ART} alt="" className="deck-mayhem-spotlight__art" />
                 <div className="deck-mayhem-spotlight__copy">
-                  <span>MAYHEM 발동 기록 · 제작 {mayhemSpotlight.author}</span>
+                  <span>MAYHEM 발동 기록</span>
                   <strong>
                     “{mayhemSpotlight.cardName}”
                     {mayhemSpotlight.scoreGain > 0
                       ? ` · +${mayhemSpotlight.scoreGain.toLocaleString()}점 증폭!`
                       : ` · ${mayhemSpotlight.scoreAfter.toLocaleString()}점 확정`}
                   </strong>
-                  <small>{mayhemSpotlight.handName}에서 제작자의 규칙이 발동했습니다.</small>
+                  <small>{mayhemSpotlight.handName}에서 메이헴 효과가 발동했습니다.</small>
                 </div>
                 <div className="deck-mayhem-spotlight__actions">
-                  <button
-                    type="button"
-                    className={`deck-mayhem-spotlight__thank${spotlightThanked ? " is-sent" : ""}`}
-                    disabled={spotlightThanked}
-                    onClick={() => onThankCreator(mayhemSpotlight.cardId, mayhemSpotlight.author, mayhemSpotlight.id)}
-                  >
-                    {spotlightThanked ? "♥ 응원 완료" : "♥ 제작자 응원"}
-                  </button>
                   <button type="button" className="deck-mayhem-spotlight__close" onClick={onDismissMayhemSpotlight} aria-label="닫기">×</button>
                 </div>
               </div>
@@ -1615,7 +1518,6 @@ function GameTable({
               <div className="mayhem-live-hud__head">
                 <div className="mayhem-live-hud__title">
                   <b>{activeMayhemCard.name}</b>
-                  <small>by {activeMayhemCard.author}</small>
                   <em className={`mayhem-live-hud__status${mayhemPreview.readyLabel.includes("최적") ? " is-optimal" : ""}`}>
                     {mayhemPreview.readyLabel}
                   </em>
@@ -1720,7 +1622,7 @@ function GameTable({
                           disabled={run.unoUsedThisAnte || inputLocked}
                           className={isActive ? "active" : ""}
                           data-called-color={isActive ? resolvedColor : undefined}
-                          aria-label={`${card.name}, ${card.author} 제작, ${modules}`}
+                          aria-label={`${card.name}, ${modules}`}
                           aria-pressed={isActive}
                           onClick={() => onSelectUno(isActive ? null : card.id)}
                         >
@@ -1799,8 +1701,6 @@ function ResultView({
   run,
   notice,
   signedIn,
-  thankedMomentIds,
-  onThankCreator,
   onRank,
   onRestart,
   onLobby,
@@ -1808,8 +1708,6 @@ function ResultView({
   run: RunState;
   notice: string;
   signedIn: boolean;
-  thankedMomentIds: readonly string[];
-  onThankCreator: (cardId: string, author: string, momentId: string) => void;
   onRank: () => void;
   onRestart: () => void;
   onLobby: () => void;
@@ -1819,6 +1717,8 @@ function ResultView({
   const achievedPct = run.target > 0 ? Math.min(100, Math.round((run.score / run.target) * 100)) : 0;
   const shortfallPct = won ? 0 : Math.max(1, 100 - achievedPct);
   const activeBoss = bossDebuffForRun(run.ante, run.round, run.seed);
+  // The boss that ended the run, or the one that fell to win it.
+  const lastBoss = activeBoss ?? (won ? bossDebuffForRun(run.ante, "boss", run.seed) : null);
   const totalBossLost = run.stats.bossScoreLost ?? 0;
   const roundBossLost = run.stats.roundBossScoreLost ?? 0;
 
@@ -1840,7 +1740,6 @@ function ResultView({
   const topMoment = moments.length > 0
     ? [...moments].sort((a, b) => (Number(b.wasBoss && b.clearedRound) - Number(a.wasBoss && a.clearedRound)) || (b.scoreGain - a.scoreGain))[0]
     : null;
-  const topMomentThanked = topMoment ? thankedMomentIds.includes(topMoment.id) : false;
 
   // Synthesize actionable "What to change next run" hints on Game Over
   const tips: string[] = [];
@@ -1871,10 +1770,12 @@ function ResultView({
     <main className="result-view">
       <section className={`result-card result-card--postmortem${won ? " is-won" : " is-lost"}`}>
         <div className="result-top">
-          <div className="result-symbol">{won ? "✓" : "×"}</div>
+          {lastBoss
+            ? <BossPortrait bossId={lastBoss.bossId} className="result-boss" />
+            : <div className="result-symbol">{won ? "✓" : "×"}</div>}
           <div>
             <span className="kicker">{won ? "신호 연결 완료 · VICTORY" : "런 종료 · POST-MORTEM"}</span>
-            <h1>{won ? "메이헴 완주!" : `목표까지 ${shortfallPct}% 부족`}</h1>
+            <h1>{won ? "메이헴 완주!" : activeBoss ? `${activeBoss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
             <p>
               {won
                 ? "5개의 STAGE를 모두 돌파했습니다!"
@@ -1936,7 +1837,7 @@ function ResultView({
           <section className="result-mayhem-recap" aria-label="이번 런의 메이헴 카드 활약">
             <img src={MAYHEM_CARD_ART} alt="" />
             <div className="result-mayhem-recap__copy">
-              <span>COMMUNITY MAYHEM · 제작 {topMoment.author}</span>
+              <span>MAYHEM HIGHLIGHT</span>
               <strong>
                 “{topMoment.cardName}”
                 {topMoment.wasBoss && topMoment.clearedRound
@@ -1947,14 +1848,6 @@ function ResultView({
               </strong>
               <small>STAGE {topMoment.ante} · {ROUND_LABEL[topMoment.round]}</small>
             </div>
-            <button
-              type="button"
-              className={`dm-reward__mayhem-thank${topMomentThanked ? " is-sent" : ""}`}
-              disabled={topMomentThanked}
-              onClick={() => onThankCreator(topMoment.cardId, topMoment.author, topMoment.id)}
-            >
-              {topMomentThanked ? "♥ 응원 완료" : "♥ 제작자 응원"}
-            </button>
           </section>
         )}
 
@@ -1981,5 +1874,5 @@ function ResultView({
 }
 
 function SettingsModal({ user, online, audio, highContrast, reducedMotion, autoLandscape, onHighContrast, onReducedMotion, onAutoLandscape, onClose }: { user: InitialUser | null; online: boolean; audio: ReturnType<typeof useGameAudio>; highContrast: boolean; reducedMotion: boolean; autoLandscape: boolean; onHighContrast: (value: boolean) => void; onReducedMotion: (value: boolean) => void; onAutoLandscape: (value: boolean) => void; onClose: () => void }) {
-  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user?.email ?? "기기 안에만 진행 상황을 저장합니다."}</small></div><a href={user ? "/signout-with-chatgpt?return_to=%2F" : "/signin-with-chatgpt?return_to=%2F"}>{user ? "로그아웃" : "로그인"}</a></div><p className="settings-help">{user ? "클라우드 저장이 활성화되어 다른 기기에서 로그인해 이어할 수 있습니다." : "로그인하면 런, 제작 카드, 방명록과 랭킹 기록을 계정에 연결합니다."}</p></section><section><span className="kicker">접근성 · 화면</span><div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>점수 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 점수, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행과 제작 카드를 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
+  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user?.email ?? "기기 안에만 진행 상황을 저장합니다."}</small></div><a href={user ? "/signout-with-chatgpt?return_to=%2F" : "/signin-with-chatgpt?return_to=%2F"}>{user ? "로그아웃" : "로그인"}</a></div><p className="settings-help">{user ? "클라우드 저장이 활성화되어 다른 기기에서 로그인해 이어할 수 있습니다." : "로그인하면 런, 방명록과 랭킹 기록을 계정에 연결합니다."}</p></section><section><span className="kicker">접근성 · 화면</span><div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>점수 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 점수, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
 }

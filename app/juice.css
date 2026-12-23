@@ -142,6 +142,44 @@ html.is-forced-landscape .app-shell > main.deck-game-view {
 .mobile-run-rail-equation.is-tier-mega strong { scale: 1.12; }
 .mobile-run-rail-equation.is-tier-overkill strong { scale: 1.18; }
 
+/* What just scored reads as one line under the played cards, never on them. */
+.app-shell .deck-resolve-zone > .deck-score-event {
+  inset: auto auto 8px 50%;
+  top: auto;
+  width: max-content;
+  max-width: 92%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 14px;
+  transform: translateX(-50%);
+  animation: fx-score-line 220ms cubic-bezier(.2, 1.7, .4, 1);
+}
+.app-shell .deck-resolve-zone > .deck-score-event span { font-size: 13px; white-space: nowrap; }
+.app-shell .deck-resolve-zone > .deck-score-event strong { font-size: 20px; white-space: nowrap; }
+.app-shell .deck-resolve-zone > .deck-score-event small,
+.app-shell .deck-resolve-zone > .deck-score-event > i,
+.app-shell .deck-resolve-zone:has(> .deck-combo-summary) > .deck-score-event { display: none; }
+html.is-compact-landscape .deck-resolve-zone > .deck-score-event { gap: 6px; padding: 3px 8px; }
+html.is-compact-landscape .deck-resolve-zone > :is(.deck-score-event, .deck-combo-summary) { top: 100%; bottom: auto; }
+/* On phones the skip button sits above the deck, clear of the played cards. */
+html.is-compact-landscape .deck-resolve-zone > .deck-skip-playback {
+  left: calc(100% + 6px);
+  right: auto;
+  top: 0;
+  width: 60px;
+  min-height: 44px;
+  padding: 4px;
+  justify-content: center;
+  white-space: normal;
+  word-break: keep-all;
+  text-align: center;
+}
+html.is-compact-landscape .deck-skip-playback kbd { display: none; }
+html.is-compact-landscape .deck-resolve-zone > .deck-score-event span { font-size: 10px; }
+html.is-compact-landscape .deck-resolve-zone > .deck-score-event strong { font-size: 13px; }
+@keyframes fx-score-line { from { scale: .7; translate: 0 8px; } }
+
 /* ── Last hand: the edges of the table pulse red ─────────────────────────── */
 .app-shell > main[data-last-hand]::after {
   content: "";
@@ -218,4 +256,11 @@ html.is-forced-landscape .app-shell > main.deck-game-view {
   [data-last-hand]::after,
   .number-card,
   .modifier-rail-slot-current { animation: none !important; }
+}
+.dm-boss-intro__copy span { word-break: keep-all; }
+
+/* Menus were drawn for small screens; large ones scale them up whole. */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .modal-panel { zoom: 1.2; max-height: calc(92vh / 1.2) !important; }
+  .leaderboard-view, .guestbook-view { zoom: 1.2; }
 }

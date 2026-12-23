@@ -210,7 +210,7 @@ function uniqueAndValidatedUnoPool(
     if (ids.has(card.id)) {
       throw new GameRuleError(
         "DUPLICATE_UNO_ID",
-        `커뮤니티 UNO ID가 중복되었습니다: ${card.id}`,
+        `메이헴 카드 ID가 중복되었습니다: ${card.id}`,
       );
     }
     ids.add(card.id);
@@ -623,7 +623,7 @@ export function buyUnoCard(state: RunState, offerId: string): RunState {
     throw new GameRuleError("NOT_AN_UNO_CARD", "이 상품은 UNO 카드가 아닙니다.");
   }
   if (state.communityUno.length >= UNO_SLOT_LIMIT) {
-    throw new GameRuleError("UNO_SLOTS_FULL", "커뮤니티 UNO 슬롯이 가득 찼습니다.");
+    throw new GameRuleError("UNO_SLOTS_FULL", "메이헴 카드 슬롯이 가득 찼습니다.");
   }
   if (state.communityUno.some((card) => card.id === offer.card.id)) {
     throw new GameRuleError("UNO_ALREADY_OWNED", "이미 보유한 UNO 카드입니다.");

@@ -240,7 +240,7 @@
 
 html.is-compact-landscape .app-shell.is-immersive {
   width: 100% !important;
-  height: 100% !important;
+  height: var(--app-vh, 100dvh) !important;
   min-height: 0 !important;
   overflow: hidden !important;
 }
@@ -1036,3 +1036,57 @@ html.is-compact-landscape .deck-pile-discard .deck-pile-card {
     font-size: 12px !important;
   }
 }
+
+/* The table always fills the phone screen, idle or scoring. */
+html.is-compact-landscape .deck-game-shell > .deck-play-table {
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
+}
+
+/* Phones name only the round being played; the others are a number or skull. */
+html.is-compact-landscape .route-track__nodes { grid-template-columns: none; display: flex; }
+html.is-compact-landscape .route-track__node { flex: 0 0 auto; min-width: 26px; }
+html.is-compact-landscape .route-track__node.is-current { flex: 1 1 auto; }
+html.is-compact-landscape .route-track__node:not(.is-current) .route-track__label { display: none; }
+
+/* Phone shop and payout: one pixel font, nothing below a readable size. */
+html.is-compact-landscape main.dm-garage :is(span, b, strong, em, small, p, h1, h2, h3, button) {
+  font-family: "Galmuri11", ui-monospace, monospace !important;
+  font-synthesis: none;
+}
+html.is-compact-landscape main.dm-garage :is(
+  .dm-shop-open-pill,
+  .dm-shop-upcoming__head > span,
+  .dm-shop-upcoming__target > span,
+  .dm-shop-upcoming__debuff-head > span,
+  .dm-shop-upcoming__debuff-head > em,
+  .dm-shop-upcoming__debuff > b,
+  .dm-shop-wallet-card > span,
+  .dm-tray-mod__info > strong,
+  .dm-tray-slot-empty > span,
+  .dm-shop-price-tag,
+  .dm-shop-slot__title,
+  p
+) { font-size: 10px !important; line-height: 1.25 !important; }
+html.is-compact-landscape main.dm-garage :is(.is-next, .is-reroll, .is-hands, .is-deck) > :is(span, b) { font-size: 11px !important; }
+html.is-compact-landscape main.dm-reward :is(small, span, b, strong) { font-size: max(10px, 1em); }
+html.is-compact-landscape main.dm-reward :is(.dm-reward__line-copy > b, .dm-reward__claim > strong) { font-size: 12px !important; }
+html.is-compact-landscape main.dm-reward :is(
+  .dm-reward__header-copy > span,
+  .dm-reward__line-copy > small,
+  .dm-reward__line-icon,
+  .dm-reward__wallet-arrow
+) { font-size: 10px !important; }
+html.is-compact-landscape .deck-hand-card .card-type-label { font-size: 9px !important; }
+html.is-compact-landscape :is(.deck-pile-button-label, .deck-hand-meta span) { font-size: 10px !important; }
+html.is-compact-landscape main.dm-garage .is-next > span { display: none; }
+html.is-compact-landscape main.dm-garage .is-next { justify-content: center; }
+html.is-compact-landscape .dm-shop-upcoming__debuff-head { flex-wrap: wrap; row-gap: 2px; }
+html.is-compact-landscape .dm-shop-upcoming__debuff-head > span { word-break: keep-all; }
+html.is-compact-landscape main.dm-garage .dm-shop-slot__title { letter-spacing: -.5px; }
+html.is-compact-landscape main.dm-garage :is(.dm-shop-wallet-card > span, .dm-balatro-tray__group :is(header, h2, h3, div) > :is(span, b)) { font-size: 10px !important; }
+html.is-compact-landscape main.dm-reward :is(.dm-reward__wallets, .dm-reward__total) :is(span, small) { font-size: 10px !important; }
+/* "클리어 보상" is too long for a phone rail, so it reads "보상". */
+html.is-compact-landscape .mobile-run-rail-round-goal > div:last-child > span { font-size: 0 !important; }
+html.is-compact-landscape .mobile-run-rail-round-goal > div:last-child > span::after { content: "보상"; font-size: 11px; }
+html.is-compact-landscape .mobile-run-rail-round-goal span { white-space: nowrap; }
+html.is-compact-landscape .mobile-run-rail-round-goal { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) !important; }

@@ -56,7 +56,7 @@ const AUDIO_ASSETS = [
   "/audio/win.m4a",
   "/audio/lose.m4a",
 ];
-const CACHEABLE_API = ["/api/community", "/api/guestbook", "/api/leaderboard"];
+const CACHEABLE_API = ["/api/guestbook", "/api/leaderboard"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

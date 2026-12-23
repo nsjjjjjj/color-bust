@@ -2,37 +2,37 @@
 
 게임에서 실제로 사용하는 음원과 재생 시점입니다.
 
-## 반복 배경음
+## 배경 음악
 
-- `bgm-menu.m4a` — 첫 화면·메뉴·커뮤니티
-- `bgm-run.m4a` — 스몰·빅 블라인드 일반전
-- `bgm-shop.mp3` — 상점
-- `bgm-boss.mp3` — 앤티 1~4 보스 블라인드
-- `bgm-final-boss.mp3` — 앤티 5 마지막 보스 블라인드
+| 파일 | 장면 |
+| --- | --- |
+| `bgm-menu.m4a` | 첫 화면·메뉴 |
+| `bgm-route.m4a` | 라운드 경로 선택 |
+| `bgm-run.m4a` | WARM-UP 일반전 |
+| `bgm-breakpoint.m4a` | BREAKPOINT 강화전 |
+| `bgm-shop.m4a` | 상점 |
+| `bgm-boss.m4a` | STAGE 1~4 보스전 |
+| `bgm-final-boss.m4a` | STAGE 5 최종 보스전 |
 
-일반전 음원은 WAV의 확장자만 바꾼 파일이 아니라 실제 AAC/M4A로 변환했습니다. 두 보스 음원은 원본 192kbps MP3를 재인코딩하지 않고 사용합니다. 중앙 BGM 매니저는 같은 트랙을 다시 시작하지 않으며, 장면이 바뀌면 550ms 동안 교차 페이드합니다. 최종 보스는 `audioSceneForBossAnte(ante)`가 `final-boss` 장면으로 구분합니다.
+모두 88.2 BPM, 32마디, 약 87초이며 `scripts/make_music.py`로 합성합니다. 길이와 빠르기가 같아 장면이 바뀌면 같은 마디에서 교차 페이드됩니다. 패배하면 테이프가 멈추듯 음악이 느려집니다.
 
 ## 효과음
 
-- `deck-setup.mp3` — 새 런을 시작해 최초 덱을 세팅할 때
-- `card-draw.mp3` — 플레이·버리기 뒤 보충 패와 다음 라운드 패를 뽑을 때
-- `card-play.mp3` — 선택한 핸드를 제출하거나 카드를 버릴 때
-- `score.mp3` — 카드·조커·UNO 효과의 점수가 계산될 때
-- `card-select.m4a` — 손패와 상점 카드를 선택할 때
-- `buy.m4a` — 상품 구매·보상 수령·MOD 판매가 확정될 때
-- `uno.m4a` — 커뮤니티 UNO를 사용해 핸드를 제출할 때
-- `pack-open.m4a` — 부스터 팩 포장을 열 때
-- `pack-reveal.m4a` — 팩 카드가 한 장씩 공개될 때
-- `win.m4a` — 런 승리 결과가 공개될 때
-- `lose.m4a` — 런 패배 결과가 공개될 때
+`scripts/make_sfx.py`로 합성하며 음악과 같은 음계에 맞춰져 있습니다.
 
-참조되는 16개 파일은 서비스 워커가 설치 시 미리 캐시하므로 설치형 웹앱에서도 오프라인 재생할 수 있습니다. Safari의 구간 재생 요청(`Range`)도 서비스 워커에서 처리합니다. 배경음과 효과음은 각각 독립된 활성화 상태와 음량을 사용합니다.
+- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — POWER, HYPE, HYPE 곱셈이 오를 때. 연쇄가 길수록 음이 올라갑니다.
+- `score-slam.wav`, `score-roll.wav` — 최종 점수 확정과 라운드 점수로 합산될 때
+- `fx-*.wav` — 카드 속성과 MOD별 고유 발동음
+- `pattern.wav`, `hover.wav` — 패턴 완성, 카드 위에 올렸을 때
+- `boss-intro.wav`, `last-hand.wav`, `round-clear.wav`, `tag-gain.wav` — 보스 등장, 마지막 핸드, 라운드 클리어, 건너뛰기 보상
+- `deck-setup.mp3`, `card-draw.mp3`, `card-play.mp3` — 덱 준비, 카드 보충, 제출·버리기
+- `card-select.m4a`, `buy.m4a`, `uno.m4a`, `pack-open.m4a`, `pack-reveal.m4a`, `win.m4a`, `lose.m4a` — 선택, 구매, MAYHEM 카드, 팩, 승리, 패배
 
-점수음은 `playScoreTick(step, options)`로 호출할 수 있습니다. 기본값은 단계마다 1.25반음씩 상승하고 동시에 최대 3개까지만 재생합니다. 기존 `playEffect("score")`도 1.2초 안에 이어지는 호출을 자동으로 같은 피치 진행으로 묶습니다.
+서비스 워커가 설치 시 모든 파일을 캐시하므로 오프라인에서도 재생됩니다.
 
 ## 외부 CC0 효과음
 
-다음 효과음은 Kenney의 CC0 팩에서 가져와 AAC/M4A로 변환했습니다.
+Kenney의 CC0 팩에서 가져와 AAC/M4A로 변환했습니다.
 
 - UI Audio: `card-select.m4a`
 - Casino Audio: `buy.m4a`, `pack-open.m4a`, `pack-reveal.m4a`
