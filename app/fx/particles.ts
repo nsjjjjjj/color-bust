@@ -59,6 +59,7 @@ export class ParticleField {
 
   /** x and y are CSS pixels inside the canvas; power is roughly 0.5 to 2. */
   burst(motion: FxMotion, colors: readonly string[], cssX: number, cssY: number, power: number): void {
+    if (!this.ctx) return;
     const x = cssX / PIXEL;
     const y = cssY / PIXEL;
     const count = (base: number) => Math.round(base * Math.min(2, power));
@@ -172,6 +173,7 @@ export class ParticleField {
 
   /** Four-colour paper rain for cleared rounds. */
   confetti(colors: readonly string[], amount = 90): void {
+    if (!this.ctx) return;
     const width = this.canvas.clientWidth / PIXEL;
     for (let i = 0; i < amount; i += 1) {
       this.particles.push({

@@ -448,7 +448,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     fx.hit({ shake: 0.55, surge: 1, color: "#ffe9a8" });
   }, [clearedPlaybackKey, playEffect]);
 
-  const lastHandKey = run && !scorePlayback && run.phase === "playing" && run.handsLeft === 1 && run.stats.handsPlayed > 0
+  const lastHandKey = view === "game" && run && !scorePlayback && run.phase === "playing" && run.handsLeft === 1 && run.stats.handsPlayed > 0
     ? `${run.runId}:${run.roundNumber}`
     : null;
   useEffect(() => {

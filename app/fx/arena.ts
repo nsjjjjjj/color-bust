@@ -102,7 +102,7 @@ export class ArenaRenderer {
 
   private readonly wake = (): void => {
     cancelAnimationFrame(this.frame);
-    if (!this.still && !document.hidden) this.frame = requestAnimationFrame(this.tick);
+    if (!this.canvas.hidden && !this.still && !document.hidden) this.frame = requestAnimationFrame(this.tick);
   };
 
   private readonly tick = (now: number): void => {
@@ -119,7 +119,7 @@ export class ArenaRenderer {
 
   private draw(): void {
     const gl = this.gl;
-    if (!gl) return;
+    if (!gl || this.canvas.hidden) return;
     const eased = this.blend * this.blend * (3 - 2 * this.blend);
     this.current = this.from.map((c, i) => c.map((v, k) => v + (this.to[i][k] - v) * eased) as Rgb);
     const u = (name: string) => this.uniforms.get(name) ?? null;

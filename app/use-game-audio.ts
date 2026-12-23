@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getLocalSetting, setLocalSetting } from "../lib/offline";
 
 export type AudioScene =
@@ -742,11 +742,13 @@ export class BgmManager {
     this.enabled = enabled;
     this.masterVolume = clampVolume(masterVolume);
 
+    // A fading track holds the old volume, so a new setting ends it at once.
+    if (this.outgoing) {
+      this.stopTrack(this.outgoing);
+      this.outgoing = null;
+    }
+
     if (!enabled) {
-      if (this.outgoing) {
-        this.stopTrack(this.outgoing);
-        this.outgoing = null;
-      }
       if (this.current) {
         this.cancelFade(this.current.audio);
         this.current.audio.volume = 0;
@@ -1198,7 +1200,7 @@ export function useGameAudio(scene: AudioScene) {
     options: ScoreTickOptions = {},
   ): boolean => playPooledScore(eventToken, progressionStep, options), [playPooledScore]);
 
-  const playEffect = useCallback((name: SoundEffect, options: EffectPlaybackOptions = {}) => {
+  const playEffectNow = useCallback((name: SoundEffect, options: EffectPlaybackOptions = {}) => {
     if (!settingsHydrated || !effectsEnabled) return;
     const definition: AudioAsset | null = AUDIO_EFFECTS[name];
     if (!definition) return;
@@ -1278,6 +1280,15 @@ export function useGameAudio(scene: AudioScene) {
     sound.addEventListener("error", cleanup, { once: true });
     sound.play().catch(cleanup);
   }, [effectsEnabled, effectsVolume, playPooledScore, settingsHydrated]);
+
+  // Callers keep one stable function, so moving a volume slider never replays their effects.
+  const playEffectRef = useRef(playEffectNow);
+  useLayoutEffect(() => {
+    playEffectRef.current = playEffectNow;
+  }, [playEffectNow]);
+  const playEffect = useCallback((name: SoundEffect, options?: EffectPlaybackOptions) => {
+    playEffectRef.current(name, options);
+  }, []);
 
   const playScoreTick = useCallback((progressionStep: number, options: ScoreTickOptions = {}) => {
     legacyScoreTokenRef.current += 1;

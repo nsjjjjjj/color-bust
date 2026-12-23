@@ -13,10 +13,17 @@ export function BossIntro({ run, onDone }: { readonly run: RunState; readonly on
 
   useEffect(() => {
     const timer = window.setTimeout(onDone, INTRO_MS);
-    window.addEventListener("keydown", onDone, { once: true });
+    // Captured first, so the key that closes the card never also plays one.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) onDone();
+    };
+    window.addEventListener("keydown", onKey, true);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("keydown", onDone);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [onDone]);
 
