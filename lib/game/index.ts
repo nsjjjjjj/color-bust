@@ -5,6 +5,8 @@ export * from "./garage-config";
 
 export {
   createRun,
+  createPlayableRun,
+  type BossRewardChoice,
   chooseStarterMod,
   playHand,
   previewHand,
@@ -26,6 +28,20 @@ export {
   skipRound,
   nextRound,
 } from "./engine";
+
+export {
+  CHAIN_BONUS,
+  OVERFLOW_CAP,
+  REACTIONS,
+  reactionBetween,
+  reactionEffectText,
+  reactionsFor,
+  type ReactionDefinition,
+  type ReactionId,
+  type TriggeredReaction,
+} from "./reactions";
+export { TROPHY_COINS, trophyFromBoss, trophyInfo, type TrophyInfo } from "./trophies";
+export { replayRun, RunReplayError, verifyFinishedRun, type VerifiedResult } from "./replay";
 
 export { PACK_DEFINITIONS, PackGenerator, RARITY_ORDER } from "./packs";
 

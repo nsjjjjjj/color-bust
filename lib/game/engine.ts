@@ -11,6 +11,7 @@ import {
   JOKER_SLOT_LIMIT,
   MAX_PLAY_CARDS,
   ROUND_REWARDS,
+  RULESET_VERSION,
   STARTING_HAND_SIZE,
   UNO_SLOT_LIMIT,
   bossDebuffForRun,
@@ -26,9 +27,11 @@ import {
   UNUSED_HAND_BONUS_CAP,
 } from "./garage-config";
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
+import { overflowPairs } from "./reactions";
 import { hashSeed, randomInt, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop } from "./shop";
+import { TROPHY_COINS, countTrophies, trophyFromBoss } from "./trophies";
 import {
   HAND_TYPES,
   GameRuleError,
@@ -52,6 +55,8 @@ import {
   type SkipTagId,
 } from "./types";
 import { assertValidCommunityUnoCard } from "./uno";
+
+export type BossRewardChoice = "trophy" | "coins";
 
 function initialHandLevels(): Readonly<Record<HandType, number>> {
   return Object.fromEntries(HAND_TYPES.map((type) => [type, 1])) as Record<
@@ -130,6 +135,7 @@ function roundRewardFor(
   handsLeft: number,
   modIncome: number,
   finalBoss: boolean,
+  overflow: readonly (readonly [string, string])[],
 ): NonNullable<RunState["pendingReward"]> {
   const baseCoins = ROUND_REWARDS[state.round];
   const handBonus = Math.min(UNUSED_HAND_BONUS_CAP, handsLeft);
@@ -141,13 +147,16 @@ function roundRewardFor(
     ? (state.tags ?? []).filter((tag) => tag === "boss-bounty").length
     : 0;
   const tagBonus = bounties * BOSS_BOUNTY_COINS;
+  const trophy = finalBoss ? null : trophyFromBoss(state);
   return {
     baseCoins,
     handBonus,
     reserveBonus,
     modIncome,
     ...(tagBonus > 0 ? { tagBonus } : {}),
-    total: baseCoins + handBonus + reserveBonus + modIncome + tagBonus,
+    ...(trophy ? { trophy, trophyCoins: TROPHY_COINS } : {}),
+    ...(overflow.length ? { overflow } : {}),
+    total: baseCoins + handBonus + reserveBonus + modIncome + tagBonus + overflow.length,
     nextPhase: finalBoss ? "won" : "shop",
   };
 }
@@ -240,6 +249,7 @@ export function createRun(options: CreateRunOptions = {}): RunState {
 
   return {
     version: 1,
+    rules: RULESET_VERSION,
     runId: `cb-${hashSeed(`${seed}:${options.mode ?? "standard"}`).toString(36)}`,
     seed,
     rngState: firstDraw.rngState,
@@ -283,6 +293,11 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     },
     actionLog: [],
   };
+}
+
+/** The one way real runs begin. Replays rebuild a run from its seed through it. */
+export function createPlayableRun(mode: RunState["mode"], seed: string): RunState {
+  return createRun({ seed, mode, openOnRoute: true, starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0] });
 }
 
 /** Equips one of the 3 Stage-1 Starter MODs for free (or skips if jokerId is null). */
@@ -359,7 +374,13 @@ export function playHand(
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain;
   const pendingReward = roundCleared
-    ? roundRewardFor(state, handsLeft, roundIncome + mintPressBonus, isStandardFinalBoss)
+    ? roundRewardFor(
+        state,
+        handsLeft,
+        roundIncome + mintPressBonus,
+        isStandardFinalBoss,
+        overflowPairs(state.hand.filter((card) => !cardIds.includes(card.id)), newScore, state.target),
+      )
     : null;
   const roundReward = pendingReward?.total ?? 0;
 
@@ -424,6 +445,7 @@ export function playHand(
     coins: state.coins,
     roundIncome: roundCleared ? 0 : roundIncome,
     jokers: calculated.updatedJokers,
+    residues: roundCleared ? [] : calculated.residues,
     starterModChoices: [],
     unoUsedThisAnte:
       state.unoUsedThisAnte || calculated.usedUnoCardId !== undefined,
@@ -466,19 +488,26 @@ export function playHand(
   };
 }
 
-/** Pays a saved reward receipt exactly once, then opens the Garage or win view. */
-export function claimRoundReward(state: RunState): RunState {
+/**
+ * Pays a saved reward receipt exactly once, then opens the Garage or win view.
+ * A boss receipt also hands over its trophy, or coins when the player prefers.
+ */
+export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy"): RunState {
   ensurePhase(state, "reward");
   const reward = state.pendingReward;
   if (!reward) {
     throw new GameRuleError("REWARD_NOT_FOUND", "수령할 라운드 보상이 없습니다.");
   }
 
+  const takesCoins = Boolean(reward.trophy) && bossChoice === "coins";
+  const paid = reward.total + (takesCoins ? reward.trophyCoins ?? 0 : 0);
+
   let nextState = addAction(
     {
       ...state,
       phase: reward.nextPhase,
-      coins: state.coins + reward.total,
+      coins: state.coins + paid,
+      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy] } : {}),
       roundIncome: 0,
       pendingReward: null,
       packOpening: null,
@@ -493,7 +522,8 @@ export function claimRoundReward(state: RunState): RunState {
       handBonus: reward.handBonus,
       reserveBonus: reward.reserveBonus,
       modIncome: reward.modIncome,
-      total: reward.total,
+      total: paid,
+      ...(reward.trophy ? { bossChoice: takesCoins ? "coins" : "trophy" } : {}),
     },
   );
 
@@ -1073,6 +1103,7 @@ function advanceRoute(state: RunState): RunState {
     discardsLeft: DISCARDS_PER_ROUND,
     roundIncome: 0,
     handHistory: [],
+    residues: [],
     shop: null,
     packOpening: null,
     pendingReward: null,
@@ -1108,7 +1139,7 @@ function dealRound(state: RunState): RunState {
     handsLeft: HANDS_PER_ROUND + extraHands,
     discardsLeft: Math.max(
       1,
-      DISCARDS_PER_ROUND + (bossDebuff?.discardDelta ?? 0) + extraDiscards,
+      DISCARDS_PER_ROUND + (bossDebuff?.discardDelta ?? 0) + extraDiscards + countTrophies(state, "freeze-warden"),
     ),
     tags: tags.filter((tag) => tag !== "extra-hand" && tag !== "extra-discard"),
     jokers: state.jokers.map((joker) => ({

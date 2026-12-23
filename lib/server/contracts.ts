@@ -16,6 +16,7 @@ export type ApiErrorCode =
   | "REVISION_CONFLICT"
   | "OPERATION_ID_REUSED"
   | "RUN_MISMATCH"
+  | "RUN_UNVERIFIED"
   | "INTERNAL_ERROR";
 
 export type ApiErrorResponse = {

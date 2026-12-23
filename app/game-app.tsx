@@ -6,7 +6,7 @@ import {
   buyShopOffer,
   chooseStarterMod,
   claimRoundReward,
-  createRun,
+  createPlayableRun,
   discardCards,
   leaveShop,
   playHand,
@@ -20,10 +20,10 @@ import {
 import { evaluateHand } from "../lib/game/hands";
 import {
   CARD_COLORS,
-  DEFAULT_COMMUNITY_UNO_CARDS,
   HAND_RULES,
   JOKER_CATALOG,
   ROUND_INFO,
+  RULESET_VERSION,
   SKIP_TAG_CATALOG,
   JOKER_IDS,
   UNO_MODULE_CATALOG,
@@ -553,7 +553,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         score: state.stats.totalScore,
         ante: state.ante,
         status: runStatus(state),
-        rulesetVersion: state.version,
+        rulesetVersion: state.rules ?? state.version,
       }),
     });
 
@@ -809,15 +809,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
 
 
   function startRun(mode: "standard" | "endless") {
-    const starter = DEFAULT_COMMUNITY_UNO_CARDS[0];
-    const created = createRun({
-      seed: crypto.randomUUID(),
-      mode,
-      startingCoins: 10,
-      starterUno: starter,
-      openOnRoute: true,
-      communityUnoPool: [...DEFAULT_COMMUNITY_UNO_CARDS],
-    });
+    const created = createPlayableRun(mode, crypto.randomUUID());
     cloudRevision.current[mode] = cloudRevision.current[mode] ?? 0;
     replaceRun(created);
     setView("game");
@@ -986,6 +978,10 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       setNotice("공식 기록 제출은 로그인과 온라인 연결이 필요합니다.");
       return;
     }
+    if (run.rules !== RULESET_VERSION) {
+      setNotice("이전 규칙으로 시작한 런이라 랭킹에 올릴 수 없습니다. 새 런부터 기록됩니다.");
+      return;
+    }
     try {
       const revision = await syncCloudRun(run);
       const response = await fetch("/api/leaderboard", {
@@ -994,7 +990,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: run.mode, score: run.stats.totalScore, ante: run.ante, runRevision: revision }),
       });
-      if (!response.ok) throw new Error("기록을 검증하지 못했습니다.");
+      if (response.status === 422) throw new Error("플레이 기록과 점수가 맞지 않아 랭킹에 올리지 못했습니다.");
+      if (!response.ok) throw new Error("기록 제출에 실패했습니다. 잠시 뒤 다시 시도하세요.");
       setNotice("공식 랭킹에 기록을 제출했습니다.");
       setView("leaderboard");
     } catch (cause) {

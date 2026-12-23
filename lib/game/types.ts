@@ -160,6 +160,8 @@ export interface UnoValidationResult {
   readonly errors: readonly string[];
 }
 
+export type BossId = "mute-queen" | "loop-crusher" | "freeze-warden" | "drain-lord" | "mayhem-king";
+
 export interface AppliedEffect {
   readonly sourceId: string;
   readonly sourceName: string;
@@ -170,7 +172,11 @@ export interface AppliedEffect {
   readonly coins?: number;
   /** Lets the presentation resolve a card and its MOD triggers as one beat. */
   readonly sourceCardId?: string;
-  readonly sourceKind?: "card" | "mod" | "mayhem";
+  readonly sourceKind?: "card" | "mod" | "mayhem" | "reaction" | "trophy";
+  /** Reactions only: the other card, the residue slot, and the place in the chain. */
+  readonly partnerCardId?: string;
+  readonly residueSlot?: number;
+  readonly chain?: number;
 }
 
 export interface UnoScoreBreakdown {
@@ -209,6 +215,9 @@ export interface ScoreBreakdown {
   readonly roundReward: number;
   readonly appliedJokers: readonly AppliedEffect[];
   readonly appliedCardEffects?: readonly AppliedEffect[];
+  /** Elemental reactions between neighbouring scoring cards, in play order. */
+  readonly appliedReactions?: readonly AppliedEffect[];
+  readonly appliedTrophies?: readonly AppliedEffect[];
   /** Exact score reduced by the active Boss Blind debuff on this hand, if any. */
   readonly bossScoreLost?: number;
   /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "레드라인", "CMYK 코어"]). */
@@ -321,6 +330,19 @@ export interface PackOpening {
   readonly pickCount: number;
 }
 
+export interface Residue {
+  /** Table slot, counted from the first submitted card. */
+  readonly slot: number;
+  readonly color: CardColor;
+}
+
+/** A beaten boss's power, held for the rest of the run. */
+export interface BossTrophy {
+  readonly bossId: BossId;
+  /** The suit the Mute Queen silenced, which her crown now strengthens. */
+  readonly color?: CardColor;
+}
+
 export interface RoundReward {
   readonly baseCoins: number;
   readonly handBonus: number;
@@ -328,6 +350,11 @@ export interface RoundReward {
   readonly modIncome: number;
   /** Paid by a held boss-bounty skip tag. */
   readonly tagBonus?: number;
+  /** Offered by a beaten boss. The player takes it or `trophyCoins` instead. */
+  readonly trophy?: BossTrophy;
+  readonly trophyCoins?: number;
+  /** Card pairs left in hand that collided into crystals, one coin each. */
+  readonly overflow?: readonly (readonly [string, string])[];
   readonly total: number;
   readonly nextPhase: "shop" | "won";
 }
@@ -426,6 +453,11 @@ export interface RunState {
   readonly starterModChoices?: readonly JokerId[];
   /** Skip rewards waiting for their trigger (next round, shop, or boss clear). */
   readonly tags?: readonly SkipTagId[];
+  readonly trophies?: readonly BossTrophy[];
+  /** Elements the previous hand left on the table this round. */
+  readonly residues?: readonly Residue[];
+  /** Rules this run started under. Missing on runs that predate verification. */
+  readonly rules?: number;
   readonly communityUno: readonly CommunityUnoCard[];
   readonly communityUnoPool: readonly CommunityUnoCard[];
   readonly unoUsedThisAnte: boolean;

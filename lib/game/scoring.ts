@@ -2,11 +2,15 @@ import { HAND_RULES, bossDebuffForRun } from "./constants";
 import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
 import { evaluateHand } from "./hands";
 import { applyJokers } from "./jokers";
+import { reactionEffects, reactionsFor, residuesAfter } from "./reactions";
+import { trophyEffects } from "./trophies";
 import type {
+  AppliedEffect,
   CardColor,
   GameCard,
   JokerInstance,
   PlayHandOptions,
+  Residue,
   RunState,
   ScoreBreakdown,
 } from "./types";
@@ -17,7 +21,12 @@ export interface CalculatedHandScore {
   readonly breakdown: ScoreBreakdown;
   readonly updatedJokers: readonly JokerInstance[];
   readonly usedUnoCardId?: string;
+  readonly residues: readonly Residue[];
 }
+
+const sumChips = (effects: readonly AppliedEffect[]) => effects.reduce((sum, effect) => sum + (effect.chips ?? 0), 0);
+const sumHype = (effects: readonly AppliedEffect[]) => effects.reduce((sum, effect) => sum + (effect.multiplier ?? 0), 0);
+const boostOf = (effects: readonly AppliedEffect[]) => effects.reduce((factor, effect) => factor * (effect.xMultiplier ?? 1), 1);
 
 function findUnoCard(state: RunState, cardId: string) {
   const card = state.communityUno.find((candidate) => candidate.id === cardId);
@@ -101,15 +110,22 @@ export function calculateHandScore(
     }];
   });
 
+  const reactionInput = { playedCards: selectedCards, scoringIds, residues: state.residues };
+  const appliedReactions = reactionEffects(reactionsFor({ ...reactionInput, mutedColor }), state.ante);
+  const appliedTrophies = trophyEffects(state.trophies ?? [], scoringCards, evaluated.type, state.handHistory);
+  const extraChips = sumChips(appliedReactions) + sumChips(appliedTrophies);
+  const extraHype = sumHype(appliedTrophies);
+  const extraBoost = boostOf(appliedReactions) * boostOf(appliedTrophies);
+
   const repeatPenalty =
     bossDebuff?.repeatPenaltyFactor && state.handHistory.includes(evaluated.type)
       ? bossDebuff.repeatPenaltyFactor
       : 1;
   const chipsBeforeUno =
-    baseChips + jokerResult.numericChips + cardChipBonus + jokerResult.jokerChipBonus;
+    baseChips + jokerResult.numericChips + cardChipBonus + jokerResult.jokerChipBonus + extraChips;
   const multiplierBeforeUno =
-    baseMultiplier + cardMultiplierBonus + jokerResult.multiplierBonus;
-  const effectiveXMultiplier = jokerResult.xMultiplier * repeatPenalty;
+    baseMultiplier + cardMultiplierBonus + jokerResult.multiplierBonus + extraHype;
+  const effectiveXMultiplier = jokerResult.xMultiplier * extraBoost * repeatPenalty;
   const scoreBeforeUno = Math.max(
     1,
     Math.floor(chipsBeforeUno * multiplierBeforeUno * effectiveXMultiplier),
@@ -132,16 +148,19 @@ export function calculateHandScore(
       unmutedCardChipBonus += enhancement.power ?? 0;
       unmutedCardMultiplierBonus += enhancement.hype ?? 0;
     }
+    const unmutedReactions = reactionEffects(reactionsFor(reactionInput), state.ante);
     const unmitigatedChips =
       baseChips +
       unmutedJokerResult.numericChips +
       unmutedCardChipBonus +
-      unmutedJokerResult.jokerChipBonus;
+      unmutedJokerResult.jokerChipBonus +
+      sumChips(unmutedReactions) +
+      sumChips(appliedTrophies);
     const unmitigatedMult =
-      rawBaseMultiplier + unmutedCardMultiplierBonus + unmutedJokerResult.multiplierBonus;
+      rawBaseMultiplier + unmutedCardMultiplierBonus + unmutedJokerResult.multiplierBonus + extraHype;
     const unmitigatedScore = Math.max(
       1,
-      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier),
+      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier * boostOf(unmutedReactions) * boostOf(appliedTrophies)),
     );
     bossScoreLost = Math.max(0, unmitigatedScore - scoreBeforeUno);
   }
@@ -209,6 +228,7 @@ export function calculateHandScore(
     recipe.push(effect.sourceName);
     if (seenModNames.size >= 3) break;
   }
+  for (const { sourceName } of appliedReactions) recipe.push(sourceName);
   if (uno) {
     recipe.push(uno.cardName);
   }
@@ -235,10 +255,13 @@ export function calculateHandScore(
       roundReward: 0,
       appliedJokers: jokerResult.appliedEffects,
       appliedCardEffects,
+      ...(appliedReactions.length ? { appliedReactions } : {}),
+      ...(appliedTrophies.length ? { appliedTrophies } : {}),
       ...(bossScoreLost > 0 ? { bossScoreLost } : {}),
       comboRecipe: recipe,
     },
     updatedJokers: jokerResult.updatedJokers,
+    residues: residuesAfter({ ...reactionInput, mutedColor }),
     usedUnoCardId,
   };
 }

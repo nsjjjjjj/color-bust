@@ -1,4 +1,5 @@
 import type {
+  BossId,
   CardColor,
   CommunityUnoCard,
   HandRule,
@@ -10,6 +11,9 @@ import type {
   UnoModuleDefinition,
   UnoModuleId,
 } from "./types";
+
+/** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
+export const RULESET_VERSION = 2;
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
@@ -117,10 +121,10 @@ export const ROUND_TARGETS: Readonly<
   Record<number, Readonly<Record<RoundType, number>>>
 > = {
   1: { small: 300, big: 450, boss: 650 },
-  2: { small: 850, big: 1200, boss: 1650 },
-  3: { small: 1900, big: 2600, boss: 3500 },
-  4: { small: 3800, big: 5200, boss: 7000 },
-  5: { small: 7500, big: 10000, boss: 13500 },
+  2: { small: 1000, big: 1500, boss: 2150 },
+  3: { small: 2600, big: 3600, boss: 4800 },
+  4: { small: 5000, big: 6800, boss: 8200 },
+  5: { small: 9800, big: 13500, boss: 18000 },
 };
 
 export type BossDebuffKind =
@@ -161,7 +165,7 @@ export const ROUND_INFO: Readonly<
   boss: { name: "BOSS", koreanName: "보스전" },
 };
 
-export type BossId = "mute-queen" | "loop-crusher" | "freeze-warden" | "drain-lord" | "mayhem-king";
+export type { BossId };
 
 export interface SkipTagDefinition {
   readonly id: SkipTagId;

@@ -1,5 +1,7 @@
 import { getD1 } from "@/db";
 import type { ChatGPTUser } from "@/app/chatgpt-auth";
+import { RULESET_VERSION } from "@/lib/game/constants";
+import { RunReplayError, verifyFinishedRun } from "@/lib/game/replay";
 import { ApiProblem } from "./api";
 import type {
   CloudRun,
@@ -210,14 +212,14 @@ export async function listLeaderboard(
   const statement =
     mode === "standard"
       ? `SELECT ${LEADERBOARD_COLUMNS}
-         FROM leaderboard_entries WHERE mode = ?
+         FROM leaderboard_entries WHERE mode = ? AND ruleset_version = ?
          ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT ?`
       : `SELECT ${LEADERBOARD_COLUMNS}
-         FROM leaderboard_entries WHERE mode = ?
+         FROM leaderboard_entries WHERE mode = ? AND ruleset_version = ?
          ORDER BY ante DESC, score DESC, updated_at ASC, user_id ASC LIMIT ?`;
   const result = await db
     .prepare(statement)
-    .bind(mode, limit)
+    .bind(mode, RULESET_VERSION, limit)
     .all<LeaderboardRow>();
   return result.results.map((row: LeaderboardRow, index: number) =>
     mapLeaderboard(row, index + 1),
@@ -255,6 +257,9 @@ export async function submitLeaderboard(
     );
   }
 
+  assertRunIsGenuine(run);
+
+  // An entry from older rules is hidden, so any new result replaces it.
   const writeResult = await db
     .prepare(
       `INSERT INTO leaderboard_entries (
@@ -269,6 +274,8 @@ export async function submitLeaderboard(
          ruleset_version = excluded.ruleset_version,
          updated_at = CURRENT_TIMESTAMP
        WHERE
+         leaderboard_entries.ruleset_version < excluded.ruleset_version
+         OR
          (excluded.mode = 'standard' AND
           excluded.score > leaderboard_entries.score)
          OR
@@ -285,7 +292,7 @@ export async function submitLeaderboard(
       input.score,
       input.ante,
       input.runRevision,
-      run.rulesetVersion,
+      RULESET_VERSION,
     )
     .run();
   const improved = resultChanges(writeResult) === 1;
@@ -300,6 +307,19 @@ export async function submitLeaderboard(
   if (!saved) throw new Error("Leaderboard upsert returned no row.");
   const rank = await leaderboardRank(saved);
   return { entry: mapLeaderboard(saved, rank), improved };
+}
+
+/** The client writes the whole snapshot, so its score only counts if a replay reaches it. */
+function assertRunIsGenuine(run: CloudRun): void {
+  let reason = "The run's actions do not produce the submitted result.";
+  try {
+    const result = verifyFinishedRun(run.snapshot);
+    if (result.mode === run.mode && result.score === run.score && result.ante === run.ante) return;
+  } catch (error) {
+    if (!(error instanceof RunReplayError)) throw error;
+    reason = error.message;
+  }
+  throw new ApiProblem(422, "RUN_UNVERIFIED", reason);
 }
 
 async function findOperation(
@@ -320,13 +340,13 @@ async function leaderboardRank(row: LeaderboardRow): Promise<number> {
   const query =
     row.mode === "standard"
       ? `SELECT COUNT(*) AS ahead FROM leaderboard_entries
-         WHERE mode = ? AND (
+         WHERE mode = ? AND ruleset_version = ? AND (
            score > ? OR
            (score = ? AND updated_at < ?) OR
            (score = ? AND updated_at = ? AND user_id < ?)
          )`
       : `SELECT COUNT(*) AS ahead FROM leaderboard_entries
-         WHERE mode = ? AND (
+         WHERE mode = ? AND ruleset_version = ? AND (
            ante > ? OR
            (ante = ? AND score > ?) OR
            (ante = ? AND score = ? AND updated_at < ?) OR
@@ -336,6 +356,7 @@ async function leaderboardRank(row: LeaderboardRow): Promise<number> {
     row.mode === "standard"
       ? [
           row.mode,
+          row.ruleset_version,
           row.score,
           row.score,
           row.updated_at,
@@ -345,6 +366,7 @@ async function leaderboardRank(row: LeaderboardRow): Promise<number> {
         ]
       : [
           row.mode,
+          row.ruleset_version,
           row.ante,
           row.ante,
           row.score,

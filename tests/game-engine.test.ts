@@ -294,7 +294,7 @@ test("enforces Balatro balance curve and Boss Blind debuff mechanics", async () 
     ...createRun({ seed: "boss-repeat-seed" }),
     ante: 2,
     round: "boss",
-    hand: [card("p1", 7, "red"), card("p2", 7, "blue")],
+    hand: [card("p1", 7, "red"), card("p2", 7, "red")],
     handHistory: [],
   };
   const firstPair = previewHand(pairRun, ["p1", "p2"]);

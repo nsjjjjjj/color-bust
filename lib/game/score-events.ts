@@ -7,6 +7,8 @@ export type ScoreEventType =
   | "card-score"
   | "card-effect"
   | "joker-effect"
+  | "reaction-effect"
+  | "trophy-effect"
   | "aggregate-adjustment"
   | "uno-effect"
   | "uno-result"
@@ -42,9 +44,13 @@ export interface ScoreEvent {
   readonly sourceCardId?: string;
   readonly sourceEffectId?: string;
   /** Presentation ownership. Anchored card/MOD events stay on the same card beat. */
-  readonly sourceKind?: "pattern" | "card" | "mod" | "mayhem";
+  readonly sourceKind?: "pattern" | "card" | "mod" | "mayhem" | "reaction" | "trophy";
   /** Non-score rewards such as coins are exposed without changing currentTotal. */
   readonly reward?: number;
+  /** Reactions only; see AppliedEffect. */
+  readonly partnerCardId?: string;
+  readonly residueSlot?: number;
+  readonly chain?: number;
   readonly emphasis: ScoreEventEmphasis;
   /** The score that should be visible after this event has finished. */
   readonly currentTotal: number;
@@ -197,9 +203,12 @@ export function buildScoreEvents(
   const indexedCardEffects: readonly IndexedEffect[] = (
     breakdown.appliedCardEffects ?? []
   ).map((effect, index) => ({ effect, index }));
-  const indexedJokerEffects: readonly IndexedEffect[] = breakdown.appliedJokers.map(
-    (effect, index) => ({ effect, index }),
-  );
+  // Card by card: its MODs and trophies first, then the reaction it completes.
+  const indexedJokerEffects: readonly IndexedEffect[] = [
+    ...breakdown.appliedJokers,
+    ...(breakdown.appliedTrophies ?? []),
+    ...(breakdown.appliedReactions ?? []),
+  ].map((effect, index) => ({ effect, index }));
   const anchoredEffectCardIds = new Set([
     ...indexedCardEffects.map(({ effect }) => effect.sourceCardId),
     ...indexedJokerEffects.map(({ effect }) => effect.sourceCardId),
@@ -226,7 +235,9 @@ export function buildScoreEvents(
       idHint: `${phase}-${index}-${effect.sourceId}`,
       type: phase === "card"
         ? "card-effect"
-        : phase === "joker" ? "joker-effect" : "uno-effect",
+        : phase === "uno"
+          ? "uno-effect"
+          : sourceKind === "reaction" ? "reaction-effect" : sourceKind === "trophy" ? "trophy-effect" : "joker-effect",
       label: effect.sourceName,
       description: effect.description,
       value: effect.chips,
@@ -236,6 +247,9 @@ export function buildScoreEvents(
       sourceEffectId: effect.sourceId,
       sourceKind,
       reward: effect.coins,
+      ...(effect.partnerCardId ? { partnerCardId: effect.partnerCardId } : {}),
+      ...(effect.residueSlot === undefined ? {} : { residueSlot: effect.residueSlot }),
+      ...(effect.chain ? { chain: effect.chain } : {}),
       emphasis: effectEmphasis(effect),
       currentTotal: scoreFor(running),
     });

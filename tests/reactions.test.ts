@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  CARD_COLORS,
+  GameRuleError,
+  JOKER_SLOT_LIMIT,
+  REACTIONS,
+  RunReplayError,
+  buyShopOffer,
+  chooseStarterMod,
+  claimRoundReward,
+  createPlayableRun,
+  createRun,
+  discardCards,
+  leaveShop,
+  playHand,
+  previewHand,
+  reactionBetween,
+  replayRun,
+  rerollShop,
+  sellJoker,
+  skipRound,
+  startRound,
+  takePackChoices,
+  verifyFinishedRun,
+  type CardColor,
+  type GameCard,
+  type RunState,
+} from "../lib/game";
+import { overflowPairs, reactionsFor, residuesAfter } from "../lib/game/reactions";
+
+const card = (id: string, rank: GameCard["rank"], color: CardColor): GameCard => ({ id, rank, color });
+const ids = (cards: readonly GameCard[]) => new Set(cards.map(({ id }) => id));
+const names = (cards: readonly GameCard[], extra = {}) =>
+  reactionsFor({ playedCards: cards, scoringIds: ids(cards), ...extra }).map(({ reaction }) => reaction.id);
+
+test("every pair of different suits has exactly one reaction", () => {
+  for (const left of CARD_COLORS) {
+    for (const right of CARD_COLORS) {
+      assert.equal(Boolean(reactionBetween(left, right)), left !== right);
+      assert.equal(reactionBetween(left, right), reactionBetween(right, left));
+    }
+  }
+  assert.equal(REACTIONS.length, 6);
+});
+
+test("order decides which neighbours react, each kind once, and muted cards break the chain", () => {
+  const [r, b, r2, y] = [card("r", 1, "red"), card("b", 1, "blue"), card("r2", 1, "red"), card("y", 1, "yellow")];
+  assert.deepEqual(names([r, b, r2]), ["steam-burst"]);
+  assert.deepEqual(names([r, b, y]), ["steam-burst", "chain-bolt"]);
+  assert.deepEqual(names([b, r, y]), ["steam-burst", "overcharge"]);
+  assert.deepEqual(names([r, b, y], { mutedColor: "blue" }), []);
+  assert.deepEqual(reactionsFor({ playedCards: [r, b, y], scoringIds: new Set(["r", "y"]) }).map(({ reaction }) => reaction.id), ["overcharge"]);
+});
+
+test("the last scoring cards leave residues that react with the next card in that slot", () => {
+  const first = [card("a", 3, "red"), card("b", 3, "red"), card("c", 3, "blue")];
+  const residues = residuesAfter({ playedCards: first, scoringIds: ids(first) });
+  assert.deepEqual(residues, [{ slot: 1, color: "red" }, { slot: 2, color: "blue" }]);
+
+  const next = [card("d", 5, "green"), card("e", 5, "green"), card("f", 5, "green")];
+  const triggered = reactionsFor({ playedCards: next, scoringIds: ids(next), residues });
+  assert.deepEqual(triggered.map(({ reaction, slot }) => [reaction.id, slot]), [["toxic-blast", 1], ["crystallize", 2]]);
+
+  const run: RunState = { ...createRun({ seed: "residue" }), hand: first, target: 1_000_000 };
+  const played = playHand(run, ["a", "b", "c"]).state;
+  assert.deepEqual(played.residues, residues);
+});
+
+test("three linked reactions add a chain bonus to the score", () => {
+  const cards = [card("a", 5, "red"), card("b", 5, "blue"), card("c", 5, "green"), card("d", 5, "yellow")];
+  const run: RunState = { ...createRun({ seed: "chain" }), hand: cards };
+  const applied = previewHand(run, cards.map(({ id }) => id)).appliedReactions!;
+  assert.deepEqual(applied.map(({ chain }) => chain), [1, 2, 3, 3]);
+  assert.equal(applied[3].sourceId, "chain-burst");
+  const plain = previewHand({ ...run, hand: cards.map((c) => ({ ...c, color: "red" as const })) }, cards.map(({ id }) => id));
+  assert.ok(previewHand(run, cards.map(({ id }) => id)).total > plain.total * 1.1);
+});
+
+test("overflow pairs only reacting cards and is capped", () => {
+  const left = [card("a", 1, "red"), card("b", 1, "red"), card("c", 1, "blue"), card("d", 1, "green"), card("e", 1, "yellow"), card("f", 1, "blue"), card("g", 1, "red"), card("h", 1, "blue")];
+  assert.equal(overflowPairs(left, 100, 100).length, 1);
+  assert.equal(overflowPairs(left, 150, 100).length, 2);
+  assert.equal(overflowPairs(left, 10_000, 100).length, 3);
+  assert.equal(overflowPairs(left.slice(0, 2), 10_000, 100).length, 0);
+  const used = overflowPairs(left, 10_000, 100).flat();
+  assert.equal(new Set(used).size, used.length);
+});
+
+test("a beaten boss leaves a trophy or coins", () => {
+  const base: RunState = { ...createRun({ seed: "trophy" }), round: "boss", ante: 4, target: 1, hand: [card("a", 9, "red")] };
+  const reward = playHand(base, ["a"]).state;
+  assert.deepEqual(reward.pendingReward?.trophy, { bossId: "drain-lord" });
+  const kept = claimRoundReward(reward);
+  assert.deepEqual(kept.trophies, [{ bossId: "drain-lord" }]);
+  const sold = claimRoundReward(reward, "coins");
+  assert.equal(sold.trophies?.length ?? 0, 0);
+  assert.equal(sold.coins, kept.coins + reward.pendingReward!.trophyCoins!);
+
+  const later: RunState = { ...createRun({ seed: "trophy" }), hand: [card("a", 9, "red")] };
+  assert.equal(
+    previewHand({ ...later, trophies: kept.trophies }, ["a"]).multiplierBeforeUno,
+    previewHand(later, ["a"]).multiplierBeforeUno + 2,
+  );
+});
+
+/** Clicks through a run using every kind of action the screens offer. */
+function playThrough(seed: string): RunState {
+  let run = createPlayableRun("standard", seed);
+  run = chooseStarterMod(run, run.starterModChoices![0]);
+  let turn = 0;
+  while (run.phase !== "won" && run.phase !== "lost") {
+    turn += 1;
+    if (run.phase === "select") {
+      run = run.round !== "boss" && turn % 5 === 0 ? skipRound(run) : startRound(run);
+    } else if (run.phase === "reward") {
+      run = claimRoundReward(run, turn % 2 ? "coins" : "trophy");
+    } else if (run.phase === "shop") {
+      for (const offer of run.shop!.offers) {
+        if (offer.price > run.coins) continue;
+        if (offer.kind === "joker" && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
+        if (offer.kind === "community-uno" && run.communityUno.length > 2) continue;
+        const recolor = offer.kind === "deck-work" ? run.deck!.find((c) => reactionBetween(c.color, "red") && reactionBetween(c.color, "blue") && !c.enhancement && c.rank > 1 && c.rank < 8) : undefined;
+        try {
+          run = buyShopOffer(run, offer.id, recolor?.id);
+        } catch (error) {
+          if (!(error instanceof GameRuleError)) throw error;
+          continue;
+        }
+        if (run.packOpening) {
+          const { choices, pickCount } = run.packOpening;
+          if (choices[0].kind === "modifier" && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
+          run = takePackChoices(run, choices.slice(0, pickCount).map(({ id }) => id), choices[0].kind === "upgrade" ? run.deck!.find((c) => !c.enhancement)!.id : undefined);
+        }
+      }
+      if (run.coins > run.shop!.rerollCost) run = rerollShop(run);
+      run = leaveShop(run);
+    } else if (run.discardsLeft > 0 && turn % 3 === 0) {
+      run = discardCards(run, run.hand.slice(0, 2).map(({ id }) => id));
+    } else {
+      const copies = (c: GameCard) => run.hand.filter(({ rank }) => rank === c.rank).length;
+      const best = [...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank);
+      const uno = !run.unoUsedThisAnte && turn % 4 === 0 ? run.communityUno[0] : undefined;
+      run = playHand(run, best.slice(0, 5).map(({ id }) => id), uno ? { unoCardId: uno.id, calledColor: "red" } : {}).state;
+    }
+  }
+  return run;
+}
+
+test("a replay of the saved actions rebuilds the same run", () => {
+  const kinds = new Set<string>();
+  for (let i = 0; i < 60; i += 1) {
+    const run = playThrough(`replay-${i}`);
+    run.actionLog.forEach(({ type }) => kinds.add(type));
+    const saved = JSON.parse(JSON.stringify(run));
+    assert.deepEqual(JSON.parse(JSON.stringify(replayRun(saved))), saved);
+    assert.equal(verifyFinishedRun(saved).score, run.stats.totalScore);
+  }
+  for (const type of ["play-hand", "discard", "claim-reward", "leave-shop", "skip-round", "buy-joker", "sell-joker", "take-pack-choices", "reroll-shop"]) {
+    assert.ok(kinds.has(type), `${type} was never replayed`);
+  }
+});
+
+test("edited saves cannot raise the verified score", () => {
+  const run = JSON.parse(JSON.stringify(playThrough("replay-1")));
+  const real = verifyFinishedRun(run);
+  const edited = { ...run, ante: 5, coins: 999, target: 1, phase: "won", stats: { ...run.stats, totalScore: 9_999_999 } };
+  assert.deepEqual(verifyFinishedRun(edited), real);
+
+  assert.throws(() => replayRun({ ...run, rules: undefined }), RunReplayError);
+  assert.throws(() => verifyFinishedRun({ ...run, actionLog: run.actionLog.slice(0, -1) }), RunReplayError);
+  assert.throws(() => replayRun({ ...run, seed: "another seed" }), RunReplayError);
+  assert.throws(() => replayRun({ ...run, actionLog: [{ type: "claim-reward", payload: {} }] }), RunReplayError);
+  assert.throws(() => replayRun({ ...run, actionLog: [{ type: "set-score", payload: { score: 1e9 } }] }), RunReplayError);
+  assert.throws(() => replayRun(null), RunReplayError);
+});
