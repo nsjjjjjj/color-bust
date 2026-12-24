@@ -1360,6 +1360,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           signedIn={signedIn}
           onRank={submitRank}
           onRestart={() => startRun({ mode: run.mode, deckId: deckOf(run).id })}
+          firstClear={progress.unlockedBy === run.runId}
           onNextDeck={(deckId) => openDecks("standard", deckId)}
           onLobby={() => setView("lobby")}
         />
@@ -1860,6 +1861,7 @@ function ResultView({
   notice,
   signedIn,
   onRank,
+  firstClear,
   onRestart,
   onNextDeck,
   onLobby,
@@ -1868,6 +1870,7 @@ function ResultView({
   notice: string;
   signedIn: boolean;
   onRank: () => void;
+  firstClear: boolean;
   onRestart: () => void;
   onNextDeck: (deckId: DeckId) => void;
   onLobby: () => void;
@@ -2013,7 +2016,7 @@ function ResultView({
           </section>
         )}
 
-        {nextDeck && (
+        {nextDeck && firstClear && (
           <section className="result-unlock" aria-label="해금된 덱">
             <img src={deckBackPath(nextDeck.id)} alt="" />
             <div>

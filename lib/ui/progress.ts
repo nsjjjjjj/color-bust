@@ -10,18 +10,21 @@ export interface Progress {
   readonly guideDone: boolean;
   /** That run, so it cannot switch the guide off again after a replay is asked for. */
   readonly taughtBy?: string;
+  /** The run behind the latest first win, whose result screen announces the new deck. */
+  readonly unlockedBy?: string;
 }
 
 export const NEW_PROGRESS: Progress = { cleared: [], lastDeck: "core", guideDone: false };
 
 /** Reads a stored value of any age or shape. */
 export function readProgress(stored: unknown): Progress {
-  const { cleared, lastDeck, guideDone, taughtBy } = (stored ?? {}) as Partial<Record<keyof Progress, unknown>>;
+  const { cleared, lastDeck, guideDone, taughtBy, unlockedBy } = (stored ?? {}) as Partial<Record<keyof Progress, unknown>>;
   return {
     cleared: Array.isArray(cleared) ? DECK_IDS.filter((id) => cleared.includes(id)) : [],
     lastDeck: DECK_IDS.includes(lastDeck as DeckId) ? (lastDeck as DeckId) : "core",
     guideDone: guideDone === true,
     ...(typeof taughtBy === "string" ? { taughtBy } : {}),
+    ...(typeof unlockedBy === "string" ? { unlockedBy } : {}),
   };
 }
 
@@ -38,7 +41,7 @@ export function progressAfter(progress: Progress, run: RunState): Progress {
   if (!wins && !learned) return progress;
   return {
     ...progress,
-    cleared: wins ? DECK_IDS.filter((deck) => deck === id || progress.cleared.includes(deck)) : progress.cleared,
+    ...(wins ? { cleared: DECK_IDS.filter((deck) => deck === id || progress.cleared.includes(deck)), unlockedBy: run.runId } : {}),
     ...(learned ? { guideDone: true, taughtBy: run.runId } : {}),
   };
 }

@@ -110,6 +110,9 @@ export function replayRun(saved: unknown): RunState {
 
   if (!DECK_IDS.includes(deckId as DeckId)) throw new RunReplayError("Unknown deck.");
 
+  // Only a first standard run is ever guided; its easier stage 1 is not for other runs.
+  if (guided === true && (mode !== "standard" || deckId !== "core")) throw new RunReplayError("Invalid guided run.");
+
   let run = createPlayableRun(mode as RunMode, seed, { deckId: deckId as DeckId, guided: guided === true });
   for (const [index, action] of actionLog.entries()) {
     const { type, payload } = (action ?? {}) as Record<string, unknown>;

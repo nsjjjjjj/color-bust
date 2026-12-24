@@ -56,7 +56,9 @@ test("each win opens the next deck and progress survives odd stored values", () 
 
   const run = open("core");
   assert.equal(progressAfter(NEW_PROGRESS, run), NEW_PROGRESS);
-  assert.deepEqual(progressAfter(NEW_PROGRESS, { ...run, phase: "won", ante: 5 }).cleared, ["core"]);
+  const won = progressAfter(NEW_PROGRESS, { ...run, phase: "won", ante: 5 });
+  assert.deepEqual([won.cleared, won.unlockedBy], [["core"], run.runId]);
+  assert.equal(progressAfter(won, { ...run, runId: "later", phase: "won", ante: 5 }), won, "a second win announces nothing");
   assert.deepEqual(progressAfter(NEW_PROGRESS, { ...run, mode: "endless", ante: 6 }).cleared, ["core"]);
   assert.deepEqual(readProgress(null), NEW_PROGRESS);
   assert.deepEqual(readProgress({ cleared: ["core", "nope"], lastDeck: 3, guideDone: "yes" }).cleared, ["core"]);
@@ -120,4 +122,5 @@ test("replays need the deck and guide a run really used", () => {
   const twin = lose("twin", false);
   assert.throws(() => verifyFinishedRun({ ...twin, deckId: "core" }), RunReplayError);
   assert.throws(() => verifyFinishedRun({ ...twin, deckId: "gift" }), RunReplayError);
+  assert.throws(() => verifyFinishedRun({ ...twin, guided: true }), RunReplayError);
 });

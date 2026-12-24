@@ -102,6 +102,8 @@ export function DeckSelect({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // The confirm dialog over this screen handles its own keys.
+      if (document.querySelector('[role="dialog"]')) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         const prev = DECKS[Math.max(0, selectedIndex - 1)];

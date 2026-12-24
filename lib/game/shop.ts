@@ -201,7 +201,7 @@ export function generateShop(
         ? visible
         : visible.map((offer) => ({ ...offer, price: Math.max(1, Math.ceil(offer.price * priceScale)) })),
       soldOfferIds: [],
-      rerollCost: 2 + rerolls,
+      rerollCost: Math.ceil((2 + rerolls) * deckOf(state).priceFactor),
       rerolls,
       ...(priceFactor === 1 ? {} : { priceFactor }),
     },

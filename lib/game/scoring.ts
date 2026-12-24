@@ -154,18 +154,19 @@ export function calculateHandScore(
       unmutedCardMultiplierBonus += enhancement.hype ?? 0;
     }
     const unmutedReactions = reactionEffects(reactionsFor(reactionInput), state.ante, deck.reactionPower);
+    const unmutedTrophies = trophyEffects(state.trophies ?? [], { ...trophyContext, reacted: unmutedReactions.length > 0 });
     const unmitigatedChips =
       baseChips +
       unmutedJokerResult.numericChips +
       unmutedCardChipBonus +
       unmutedJokerResult.jokerChipBonus +
       sumChips(unmutedReactions) +
-      sumChips(appliedTrophies);
+      sumChips(unmutedTrophies);
     const unmitigatedMult =
       rawBaseMultiplier + unmutedCardMultiplierBonus + unmutedJokerResult.multiplierBonus + extraHype;
     const unmitigatedScore = Math.max(
       1,
-      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier * deck.scoreFactor * boostOf(unmutedReactions) * boostOf(appliedTrophies)),
+      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier * deck.scoreFactor * boostOf(unmutedReactions) * boostOf(unmutedTrophies)),
     );
     bossScoreLost = Math.max(0, unmitigatedScore - scoreBeforeUno);
   }
