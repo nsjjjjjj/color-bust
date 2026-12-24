@@ -17,6 +17,7 @@ export {
   buyJoker,
   buyUnoCard,
   buyHandUpgrade,
+  buyVoucher,
   buyDeckWork,
   buyCardPack,
   choosePackCard,
@@ -42,6 +43,7 @@ export {
   type ReactionId,
   type TriggeredReaction,
 } from "./reactions";
+export { VOUCHER_CATALOG, VOUCHER_IDS, VOUCHER_PRICE, rulesOf, voucherForStage, type TableRules, type VoucherDefinition } from "./vouchers";
 export { TROPHY_COINS, trophyFromBoss, trophyInfo, type TrophyInfo } from "./trophies";
 export { replayRun, RunReplayError, verifyFinishedRun, type VerifiedResult } from "./replay";
 

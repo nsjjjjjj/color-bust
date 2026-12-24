@@ -17,7 +17,7 @@ import { ColorCard } from "./color-card";
 
 function useMeasuredViewport() {
   const elementRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 0, viewportHeight: 0 });
+  const [size, setSize] = useState({ width: 0, viewportHeight: 0, desktopCardHeight: 0 });
 
   useEffect(() => {
     const element = elementRef.current;
@@ -25,15 +25,30 @@ function useMeasuredViewport() {
 
     const measure = () => {
       const forcedLandscape = document.documentElement.classList.contains("is-forced-landscape");
+      const compactLandscape = document.documentElement.classList.contains("is-compact-landscape");
       const rawWidth = element.clientWidth || element.offsetWidth || element.getBoundingClientRect().width;
       const nextWidth = Math.max(1, rawWidth);
       const vvW = window.visualViewport?.width ?? window.innerWidth ?? 0;
       const vvH = window.visualViewport?.height ?? window.innerHeight ?? 0;
       const nextVh = Math.round(forcedLandscape ? Math.min(vvW, vvH) : vvH);
+      let nextCardH = 0;
+      if (
+        !forcedLandscape
+        && !compactLandscape
+        && window.matchMedia("(min-width: 1100px) and (min-height: 600px) and (pointer: fine)").matches
+      ) {
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;height:var(--card-h);";
+        document.documentElement.appendChild(probe);
+        nextCardH = probe.getBoundingClientRect().height;
+        probe.remove();
+      }
       setSize((prev) =>
-        prev.width === nextWidth && prev.viewportHeight === nextVh
+        prev.width === nextWidth
+        && prev.viewportHeight === nextVh
+        && Math.abs(prev.desktopCardHeight - nextCardH) < 0.5
           ? prev
-          : { width: nextWidth, viewportHeight: nextVh },
+          : { width: nextWidth, viewportHeight: nextVh, desktopCardHeight: nextCardH },
       );
     };
     measure();
@@ -64,7 +79,12 @@ function useMeasuredViewport() {
     };
   }, []);
 
-  return { elementRef, width: size.width, viewportHeight: size.viewportHeight };
+  return {
+    elementRef,
+    width: size.width,
+    viewportHeight: size.viewportHeight,
+    desktopCardHeight: size.desktopCardHeight,
+  };
 }
 
 function layoutStyle(
@@ -72,7 +92,40 @@ function layoutStyle(
   availableWidth: number,
   variant: HandLayoutVariant,
   viewportHeight = 0,
+  desktopCardHeight = 0,
 ) {
+  if (desktopCardHeight > 0) {
+    const cardW = desktopCardHeight * (2 / 3);
+    const fallbackWidth = Math.max(320, Math.min(1280, cardCount * cardW));
+    const liftSelected = viewportHeight < 760 ? -20 : -26;
+    const liftHover = viewportHeight < 760 ? -14 : -18;
+    const manager = new HandLayoutManager({
+      cardAspectRatio: 2 / 3,
+      minimumCardWidth: cardW,
+      maximumHandCardWidth: cardW,
+      maximumPlayedCardWidth: cardW,
+      hoverLift: liftHover,
+      selectedLift: liftSelected,
+      scoreLift: -12,
+      hoverScale: 1,
+      selectedScale: 1,
+      scoreScale: 1,
+      maximumFanDrop: viewportHeight < 760 ? 5 : 8,
+    });
+    const layout = manager.calculate({
+      cardCount,
+      availableWidth: availableWidth || fallbackWidth,
+      variant,
+      preferredCardWidth: cardW,
+    });
+    return {
+      layout,
+      style: {
+        ...manager.containerVariables(layout),
+        height: `${layout.height}px`,
+      } as CSSProperties,
+    };
+  }
   const fallbackWidth = Math.max(320, Math.min(1040, cardCount * 132));
   const isShortLandscape = viewportHeight > 0 && viewportHeight < 520 && availableWidth > viewportHeight;
   const isLargeDesktop = viewportHeight >= 960 && availableWidth >= 860;
@@ -131,10 +184,10 @@ export function HandView({
   cue?: GuideCue;
   onToggleCard: (id: string) => void;
 }) {
-  const { elementRef, width, viewportHeight } = useMeasuredViewport();
+  const { elementRef, width, viewportHeight, desktopCardHeight } = useMeasuredViewport();
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "hand", viewportHeight),
-    [cards.length, width, viewportHeight],
+    () => layoutStyle(cards.length, width, "hand", viewportHeight, desktopCardHeight),
+    [cards.length, width, viewportHeight, desktopCardHeight],
   );
 
   return (
@@ -208,19 +261,19 @@ function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
   let tone: CardFeedback["tone"] = "chips";
   if (event.value !== undefined && event.operation !== "set-score") {
     values.push(signed(event.value));
-    units.push("POWER");
+    units.push("연료");
     tone = "chips";
   }
   if (event.multiplierMode === "additive" && event.multiplier !== undefined) {
     values.push(signed(event.multiplier));
-    units.push("HEAT");
+    units.push("온도");
     tone = "mult";
   } else if (
     event.multiplierMode === "multiplicative"
     && event.multiplier !== undefined
   ) {
     values.push(`×${compactMultiplier(event.multiplier)}`);
-    units.push("MELT");
+    units.push("온도 배율");
     tone = "xmult";
   }
   if (event.reward !== undefined) {
@@ -257,10 +310,10 @@ export function PlayedCardsView({
   scoreEventIndex: number;
   playbackPhase: "moving" | "scoring" | "transferring" | "discarding";
 }) {
-  const { elementRef, width, viewportHeight } = useMeasuredViewport();
+  const { elementRef, width, viewportHeight, desktopCardHeight } = useMeasuredViewport();
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "played", viewportHeight),
-    [cards.length, width, viewportHeight],
+    () => layoutStyle(cards.length, width, "played", viewportHeight, desktopCardHeight),
+    [cards.length, width, viewportHeight, desktopCardHeight],
   );
   const feedback = cardFeedback(scoreEvent);
   const cardScorePositions = useMemo(() => {
@@ -365,7 +418,7 @@ export function PlayedCardsView({
             data-card-id={card.id}
             data-card-score-state={cardScoreState}
             data-hit-kind={hitKind}
-            data-balatro-tone={isSource ? feedback?.tone : undefined}
+            data-score-tone={isSource ? feedback?.tone : undefined}
             data-source-kind={isSource ? scoreEvent?.sourceKind : undefined}
             data-react-dir={reactDir}
             data-score-order={scorePosition ? scorePosition.order + 1 : undefined}
@@ -388,9 +441,9 @@ export function PlayedCardsView({
             )}
             {activePopupEvent && activePopupFeedback && (
               <output
-                className={`deck-card-score-popup deck-card-score-popup-${activePopupFeedback.kind} balatro-pop-${activePopupFeedback.tone}${isSource ? " is-fresh" : " is-trailing"}`}
+                className={`deck-card-score-popup deck-card-score-popup-${activePopupFeedback.kind} score-pop-${activePopupFeedback.tone}${isSource ? " is-fresh" : " is-trailing"}`}
                 data-feedback-kind={activePopupFeedback.kind}
-                data-balatro-tone={activePopupFeedback.tone}
+                data-score-tone={activePopupFeedback.tone}
                 key={activePopupEvent.id}
               >
                 <b>{activePopupFeedback.value}</b>

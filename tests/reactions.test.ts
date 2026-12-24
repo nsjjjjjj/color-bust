@@ -134,7 +134,7 @@ test("a beaten boss leaves a trophy or coins", () => {
 });
 
 /** Clicks through a run using every kind of action the screens offer. */
-function playThrough(seed: string): RunState {
+function playThrough(seed: string, packs = new Set<string>()): RunState {
   let run = createPlayableRun("standard", seed);
   run = chooseStarterMod(run, run.starterModChoices![0]);
   let turn = 0;
@@ -147,7 +147,7 @@ function playThrough(seed: string): RunState {
     } else if (run.phase === "shop") {
       for (const offer of run.shop!.offers) {
         if (offer.price > run.coins) continue;
-        if (offer.kind === "joker" && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
+        if ((offer.kind === "joker" || (offer.kind === "card-pack" && offer.packKind === "modifier")) && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
         if (offer.kind === "community-uno" && run.communityUno.length > 2) continue;
         const recolor = offer.kind === "deck-work" ? run.deck!.find((c) => reactionBetween(c.color, "red") && reactionBetween(c.color, "blue") && !c.enhancement && c.rank > 1 && c.rank < 8) : undefined;
         try {
@@ -158,7 +158,11 @@ function playThrough(seed: string): RunState {
         }
         if (run.packOpening) {
           const { choices, pickCount } = run.packOpening;
-          if (choices[0].kind === "modifier" && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
+          packs.add(choices[0].kind);
+          if (turn % 7 === 0) {
+            run = takePackChoices(run, []);
+            continue;
+          }
           run = takePackChoices(run, choices.slice(0, pickCount).map(({ id }) => id), choices[0].kind === "upgrade" ? run.deck!.find((c) => !c.enhancement)!.id : undefined);
         }
       }
@@ -178,16 +182,18 @@ function playThrough(seed: string): RunState {
 
 test("a replay of the saved actions rebuilds the same run", () => {
   const kinds = new Set<string>();
+  const packs = new Set<string>();
   for (let i = 0; i < 60; i += 1) {
-    const run = playThrough(`replay-${i}`);
+    const run = playThrough(`replay-${i}`, packs);
     run.actionLog.forEach(({ type }) => kinds.add(type));
     const saved = JSON.parse(JSON.stringify(run));
     assert.deepEqual(JSON.parse(JSON.stringify(replayRun(saved))), saved);
     assert.equal(verifyFinishedRun(saved).score, run.stats.totalScore);
   }
-  for (const type of ["play-hand", "discard", "claim-reward", "leave-shop", "skip-round", "buy-joker", "sell-joker", "take-pack-choices", "reroll-shop"]) {
+  for (const type of ["play-hand", "discard", "claim-reward", "leave-shop", "skip-round", "buy-joker", "sell-joker", "take-pack-choices", "reroll-shop", "buy-voucher"]) {
     assert.ok(kinds.has(type), `${type} was never replayed`);
   }
+  assert.deepEqual([...packs].sort(), ["card", "catalyst", "modifier", "pattern", "upgrade"]);
 });
 
 test("edited saves cannot raise the verified score", () => {

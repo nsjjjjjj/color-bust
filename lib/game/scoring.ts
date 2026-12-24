@@ -1,6 +1,6 @@
 import { activeBoss, bossHandFactor, isMutedBy } from "./bosses";
 import { HAND_RULES } from "./constants";
-import { deckOf } from "./decks";
+import { rulesOf } from "./vouchers";
 import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
 import { evaluateHand } from "./hands";
 import { applyJokers } from "./jokers";
@@ -57,7 +57,7 @@ export function calculateHandScore(
     ? state.deck
     : [...state.hand, ...state.drawPile, ...state.discardPile];
   const bossDebuff = activeBoss(state);
-  const deck = deckOf(state);
+  const deck = rulesOf(state);
   const isMuted = (card: Pick<GameCard, "color" | "rank">) => isMutedBy(bossDebuff, card);
   const mutedCardIds = scoringCards.filter(isMuted).map(({ id }) => id);
   const handRule = HAND_RULES[evaluated.type];

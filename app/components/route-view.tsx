@@ -8,6 +8,7 @@ import {
   ROUND_ORDER,
   ROUND_REWARDS,
   SKIP_TAG_CATALOG,
+  roundsUntilBoss,
   skipTagForRound,
   SUIT_INFO,
 } from "../../lib/game/constants";
@@ -29,9 +30,8 @@ export interface RouteViewProps {
 type CardPositionState = "done" | "current" | "upcoming";
 
 function roundsUntilBossText(round: RoundType): string {
-  if (round === "small") return "보스까지 2라운드";
-  if (round === "big") return "보스까지 1라운드";
-  return "보스전!";
+  const left = roundsUntilBoss(round);
+  return left === 0 ? "보스전!" : `보스까지 ${left}라운드`;
 }
 
 function isInteractiveElement(el: Element | null): boolean {
@@ -117,7 +117,7 @@ export function RouteView({
         </div>
 
         <div className="dm-route__wallet" aria-label={`보유 코인 ${run.coins}코인`}>
-          <span className="dm-route__wallet-label">COINS</span>
+          <span className="dm-route__wallet-label">코인</span>
           <strong className="dm-route__wallet-value">{run.coins}¢</strong>
         </div>
 
@@ -169,7 +169,7 @@ export function RouteView({
         </div>
       )}
 
-      {/* Three Round Cards */}
+      {/* Round Cards */}
       <section className="dm-route__cards" aria-label="이번 스테이지 라운드 경로">
         {ROUND_ORDER.map((round, index) => {
           const state: CardPositionState =
@@ -200,7 +200,7 @@ export function RouteView({
             >
               <div className="dm-route__card-head">
                 <span className="dm-route__card-kicker">
-                  {isBoss ? "BOSS" : ROUND_INFO[round].name}
+                  {isBoss ? "보스전" : `라운드 ${index + 1}`}
                 </span>
                 <span className={`dm-route__status-pill is-${state}`}>{statusLabel}</span>
               </div>
@@ -216,12 +216,12 @@ export function RouteView({
 
                 <div className="dm-route__card-identity">
                   <h2 className="dm-route__card-title">
-                    {isBoss ? stageBoss.bossName : ROUND_INFO[round].koreanName}
+                    {isBoss ? stageBoss.bossName : ROUND_INFO[round].name}
                   </h2>
 
                   <dl className="dm-route__card-stats">
                     <div className="dm-route__stat is-target">
-                      <dt>목표 점수</dt>
+                      <dt>목표 출력</dt>
                       <dd>{target.toLocaleString()}</dd>
                     </div>
                     <div className="dm-route__stat is-reward">
@@ -275,7 +275,7 @@ export function RouteView({
 
                 {state === "done" && (
                   <div className="dm-route__done-stamp" aria-label="클리어 완료">
-                    PASSED
+                    통과
                   </div>
                 )}
 
@@ -312,7 +312,7 @@ export function RouteView({
                 {!isBoss && state === "upcoming" && !firstLesson && skipTagId && skipDef && (
                   <div className="dm-route__skip-preview">
                     <div className="dm-route__skip-head">
-                      <span className="dm-route__skip-kicker">건너뛰기 보상 미리보기</span>
+                      <span className="dm-route__skip-kicker">건너뛰기 보상</span>
                       <span className="dm-route__timing-chip">{skipDef.timing}</span>
                     </div>
                     <div className="dm-route__skip-body">

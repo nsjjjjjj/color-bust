@@ -41,17 +41,17 @@ const BASE = {
 } as const;
 
 /** Stage 1 of a first run asks for just what its set hands teach. */
-const GUIDED_TARGETS: Readonly<Record<RoundType, number>> = { small: 180, big: 380, boss: 550 };
+const GUIDED_TARGETS: Readonly<Record<RoundType, number>> = { small: 180, surge: 380, big: 420, boss: 600 };
 
 /** Decks in unlock order: beating five bosses with one opens the next. */
 export const DECKS: readonly DeckDefinition[] = [
   { ...BASE, id: "core", name: "표준 노심" },
-  { ...BASE, id: "coolant", name: "냉각 노심", perk: "버리기 +1", penalty: "목표 점수 +25%", discards: 4, targetFactor: 1.25 },
-  { ...BASE, id: "surge", name: "고압 노심", perk: "원소 반응 위력 2배", penalty: "핸드 -1 · 스테이지마다 목표 +15%", reactionPower: 2, hands: 3, targetGrowth: 1.15 },
-  { ...BASE, id: "scrap", name: "고철 노심", perk: "코어 슬롯 +1", penalty: "보급소 +50% · 스테이지마다 목표 +25%", coreSlots: 5, priceFactor: 1.5, targetGrowth: 1.25 },
-  { ...BASE, id: "glass", name: "유리 노심", perk: "모든 점수 ×1.5", penalty: "손패 -2장 · 스테이지마다 목표 +30%", scoreFactor: 1.5, handSize: 6, targetGrowth: 1.3 },
-  { ...BASE, id: "twin", name: "쌍극 노심", perk: "블레이즈와 프로스트만 20장씩", penalty: "목표 점수 2배 · 스테이지마다 +15%", suits: ["red", "blue"], targetFactor: 2, targetGrowth: 1.15 },
-  { ...BASE, id: "collapse", name: "붕괴 노심", perk: "버리기 +1", penalty: "모든 라운드에 보스 능력 · 스테이지마다 목표 +75%", discards: 4, targetGrowth: 1.75 },
+  { ...BASE, id: "coolant", name: "냉각 노심", perk: "배출 +1", penalty: "목표 출력 +25%", discards: 4, targetFactor: 1.25 },
+  { ...BASE, id: "surge", name: "고압 노심", perk: "원소 반응 위력 2배", penalty: "점화 -1 · 스테이지마다 목표 +15%", reactionPower: 2, hands: 3, targetGrowth: 1.15 },
+  { ...BASE, id: "scrap", name: "고철 노심", perk: "코어 슬롯 +1", penalty: "보급소 +50% · 스테이지마다 목표 +10%", coreSlots: 5, priceFactor: 1.5, targetGrowth: 1.1 },
+  { ...BASE, id: "glass", name: "유리 노심", perk: "모든 출력 ×1.5", penalty: "손패 -2장 · 스테이지마다 목표 +20%", scoreFactor: 1.5, handSize: 6, targetGrowth: 1.2 },
+  { ...BASE, id: "twin", name: "쌍극 노심", perk: "블레이즈와 프로스트만 20장씩", penalty: "목표 출력 2배 · 스테이지마다 +15%", suits: ["red", "blue"], targetFactor: 2, targetGrowth: 1.15 },
+  { ...BASE, id: "collapse", name: "붕괴 노심", perk: "배출 +1", penalty: "모든 라운드에 보스 능력 · 스테이지마다 목표 +50%", discards: 4, targetGrowth: 1.5 },
 ];
 
 export const DECK_IDS = DECKS.map(({ id }) => id);

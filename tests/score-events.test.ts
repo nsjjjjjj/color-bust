@@ -159,7 +159,7 @@ test("resolves each card enhancement and card-triggered 코어 before the next c
     appliedJokers: [
       {
         sourceId: "redline-red-four",
-        sourceName: "적열 노심",
+        sourceName: "화염 심장",
         description: "빨강 카드 증폭",
         chips: 3,
         sourceCardId: "red-four",
@@ -167,7 +167,7 @@ test("resolves each card enhancement and card-triggered 코어 before the next c
       },
       {
         sourceId: "buffer-blue-four",
-        sourceName: "냉각 수조",
+        sourceName: "빙하 거북",
         description: "파랑 카드 증폭",
         chips: 3,
         sourceCardId: "blue-four",
@@ -249,7 +249,7 @@ test("keeps an anchored effect on a submitted kicker instead of dropping it", ()
     appliedJokers: [
       {
         sourceId: "splash-kicker",
-        sourceName: "전면 노출",
+        sourceName: "대해일",
         description: "비득점 카드도 파워 계산",
         chips: 10,
         sourceCardId: "kicker",

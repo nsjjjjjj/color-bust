@@ -12,7 +12,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 4;
+export const RULESET_VERSION = 5;
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
@@ -21,14 +21,12 @@ export const DISCARDS_PER_ROUND = 3;
 export const JOKER_SLOT_LIMIT = 4;
 export const UNO_SLOT_LIMIT = 3;
 export const UNO_SCORE_CAP = 2.25;
-export const SHOP_JOKER_OFFERS = 3;
-export const SHOP_HAND_UPGRADE_OFFERS = 1;
-export const SHOP_UNO_OFFERS = 1;
 
-export const ROUND_ORDER: readonly RoundType[] = ["small", "big", "boss"];
+export const ROUND_ORDER: readonly RoundType[] = ["small", "surge", "big", "boss"];
 
 export const ROUND_REWARDS: Readonly<Record<RoundType, number>> = {
-  small: 4,
+  small: 3,
+  surge: 4,
   big: 5,
   boss: 8,
 };
@@ -43,7 +41,8 @@ export const CARD_COLORS: readonly CardColor[] = [
 export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   "high-card": {
     type: "high-card",
-    name: "하이 카드",
+    name: "단핵",
+    recipe: "가장 높은 1장",
     baseChips: 5,
     baseMultiplier: 1,
     chipsPerLevel: 10,
@@ -51,7 +50,8 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
   pair: {
     type: "pair",
-    name: "페어",
+    name: "쌍핵",
+    recipe: "같은 숫자 2장",
     baseChips: 10,
     baseMultiplier: 2,
     chipsPerLevel: 15,
@@ -59,15 +59,17 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
   "two-pair": {
     type: "two-pair",
-    name: "투 페어",
+    name: "이중 쌍핵",
+    recipe: "같은 숫자 2장씩 2쌍",
     baseChips: 20,
     baseMultiplier: 2,
     chipsPerLevel: 20,
-    multiplierPerLevel: 2,
+    multiplierPerLevel: 1,
   },
   "three-of-a-kind": {
     type: "three-of-a-kind",
-    name: "트리플",
+    name: "삼핵",
+    recipe: "같은 숫자 3장",
     baseChips: 30,
     baseMultiplier: 3,
     chipsPerLevel: 25,
@@ -75,7 +77,8 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
   straight: {
     type: "straight",
-    name: "스트레이트",
+    name: "직렬",
+    recipe: "이어지는 숫자 5장",
     baseChips: 45,
     baseMultiplier: 4,
     chipsPerLevel: 30,
@@ -83,15 +86,17 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
   flush: {
     type: "flush",
-    name: "플러시",
-    baseChips: 50,
-    baseMultiplier: 4,
-    chipsPerLevel: 25,
-    multiplierPerLevel: 2,
+    name: "동색",
+    recipe: "같은 원소 5장",
+    baseChips: 60,
+    baseMultiplier: 5,
+    chipsPerLevel: 30,
+    multiplierPerLevel: 3,
   },
   "full-house": {
     type: "full-house",
-    name: "풀 하우스",
+    name: "융합",
+    recipe: "같은 숫자 3장 + 2장",
     baseChips: 55,
     baseMultiplier: 5,
     chipsPerLevel: 35,
@@ -99,7 +104,8 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
   "four-of-a-kind": {
     type: "four-of-a-kind",
-    name: "포 카드",
+    name: "사핵",
+    recipe: "같은 숫자 4장",
     baseChips: 75,
     baseMultiplier: 7,
     chipsPerLevel: 40,
@@ -107,7 +113,8 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
   "straight-flush": {
     type: "straight-flush",
-    name: "스트레이트 플러시",
+    name: "동색 직렬",
+    recipe: "같은 원소로 이어지는 5장",
     baseChips: 120,
     baseMultiplier: 9,
     chipsPerLevel: 55,
@@ -119,11 +126,11 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
 export const ROUND_TARGETS: Readonly<
   Record<number, Readonly<Record<RoundType, number>>>
 > = {
-  1: { small: 300, big: 450, boss: 650 },
-  2: { small: 1000, big: 1500, boss: 2150 },
-  3: { small: 2600, big: 3600, boss: 4800 },
-  4: { small: 5000, big: 6800, boss: 8200 },
-  5: { small: 9800, big: 13500, boss: 18000 },
+  1: { small: 300, surge: 400, big: 520, boss: 700 },
+  2: { small: 1050, surge: 1450, big: 1950, boss: 2600 },
+  3: { small: 3200, surge: 4200, big: 5400, boss: 6900 },
+  4: { small: 7400, surge: 9400, big: 11800, boss: 14500 },
+  5: { small: 16000, surge: 20000, big: 25000, boss: 31500 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */
@@ -137,11 +144,12 @@ export const SUIT_INFO: Readonly<
 };
 
 export const ROUND_INFO: Readonly<
-  Record<RoundType, { readonly name: string; readonly koreanName: string }>
+  Record<RoundType, { readonly name: string }>
 > = {
-  small: { name: "IGNITION", koreanName: "예열" },
-  big: { name: "CRITICAL", koreanName: "임계" },
-  boss: { name: "BOSS", koreanName: "보스전" },
+  small: { name: "예열" },
+  surge: { name: "승압" },
+  big: { name: "임계" },
+  boss: { name: "보스" },
 };
 
 export interface SkipTagDefinition {
@@ -157,8 +165,8 @@ export const SKIP_TAG_CATALOG: Readonly<Record<SkipTagId, SkipTagDefinition>> = 
   overload: { id: "overload", name: "과부하 훈련", description: "가장 많이 낸 패턴의 레벨이 2 오릅니다.", timing: "즉시" },
   "black-market": { id: "black-market", name: "밀수 코어", description: "무작위 코어 1개를 받습니다. 슬롯이 가득 차면 8¢.", timing: "즉시" },
   "deck-surge": { id: "deck-surge", name: "연료 농축", description: "덱의 무작위 카드 3장이 강화됩니다.", timing: "즉시" },
-  "extra-hand": { id: "extra-hand", name: "예비 핸드", description: "다음에 플레이하는 라운드에서 핸드 +1.", timing: "다음 라운드" },
-  "extra-discard": { id: "extra-discard", name: "긴급 배출", description: "다음에 플레이하는 라운드에서 버리기 +2.", timing: "다음 라운드" },
+  "extra-hand": { id: "extra-hand", name: "예비 점화", description: "다음에 플레이하는 라운드에서 점화 +1.", timing: "다음 라운드" },
+  "extra-discard": { id: "extra-discard", name: "긴급 배출", description: "다음에 플레이하는 라운드에서 배출 +2.", timing: "다음 라운드" },
   "half-price": { id: "half-price", name: "반값 보급", description: "다음 보급소의 모든 상품이 반값입니다.", timing: "다음 보급소" },
   "boss-bounty": { id: "boss-bounty", name: "현상금", description: "다음 보스를 처치하면 15¢를 추가로 받습니다.", timing: "보스 처치" },
 };
@@ -171,7 +179,7 @@ const SKIP_TAG_IDS = Object.keys(SKIP_TAG_CATALOG) as SkipTagId[];
 
 /**
  * The reward for skipping a round, fixed by seed so the route screen can show
- * it in advance. The two skippable rounds of a stage never share a reward.
+ * it in advance. The skippable rounds of a stage never share a reward.
  */
 export function skipTagForRound(ante: number, round: RoundType, seed: string): SkipTagId | null {
   if (round === "boss") return null;
@@ -180,262 +188,265 @@ export function skipTagForRound(ante: number, round: RoundType, seed: string): S
     acc = Math.imul(acc ^ ch.charCodeAt(0), 16777619) >>> 0;
   }
   acc = Math.imul(acc ^ (acc >>> 15), 2246822519) >>> 0;
-  const first = (acc >>> 8) % SKIP_TAG_IDS.length;
-  if (round === "small") return SKIP_TAG_IDS[first];
-  const step = 1 + ((acc >>> 16) % (SKIP_TAG_IDS.length - 1));
-  return SKIP_TAG_IDS[(first + step) % SKIP_TAG_IDS.length];
+  const left = [...SKIP_TAG_IDS];
+  for (const earlier of ROUND_ORDER) {
+    const [tag] = left.splice((acc >>> 8) % left.length, 1);
+    if (earlier === round) return tag;
+    acc = Math.imul(acc ^ (acc >>> 13), 3266489909) >>> 0;
+  }
+  return null;
 }
 
 export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "zero-day": {
     id: "zero-day",
-    name: "제로 아워",
-    description: "득점 카드에 0이 있으면 +5 HEAT",
+    name: "영점의 불씨",
+    description: "0이 연소하면 온도 +5",
     rarity: "common",
     price: 4,
   },
   redline: {
     id: "redline",
-    name: "적열 노심",
-    description: "득점한 빨강 카드마다 +12 POWER (최대 +60)",
+    name: "화염 심장",
+    description: "연소한 빨강 카드마다 연료 +12 (최대 +60)",
     rarity: "common",
     price: 4,
   },
   "blue-buffer": {
     id: "blue-buffer",
-    name: "냉각 수조",
-    description: "파랑 카드가 2장 이상 득점하면 +45 POWER",
+    name: "빙하 거북",
+    description: "파랑 카드가 2장 이상 연소하면 연료 +45",
     rarity: "common",
     price: 4,
   },
   "green-loop": {
     id: "green-loop",
-    name: "독성 순환",
-    description: "같은 숫자가 2장 이상 득점하면 +40 POWER",
+    name: "쌍두 독사",
+    description: "같은 숫자가 2장 이상 연소하면 연료 +40",
     rarity: "common",
     price: 4,
   },
   "yellow-ticket": {
     id: "yellow-ticket",
-    name: "방전 배당",
-    description: "라운드 첫 핸드에 노랑 득점 카드가 있으면 3코인 획득",
+    name: "벼락부자",
+    description: "라운드 첫 점화에 노랑이 연소하면 3코인 획득",
     rarity: "common",
     price: 4,
   },
   "odd-signal": {
     id: "odd-signal",
-    name: "홀수 동위체",
-    description: "득점한 홀수 카드마다 +12 POWER (최대 +60)",
+    name: "외눈 파수꾼",
+    description: "연소한 홀수 카드마다 연료 +12 (최대 +60)",
     rarity: "common",
     price: 4,
   },
   "even-signal": {
     id: "even-signal",
-    name: "짝수 동위체",
-    description: "득점한 짝수 카드마다 +12 POWER (최대 +60, 0 포함)",
+    name: "쌍눈 파수꾼",
+    description: "연소한 짝수 카드마다 연료 +12 (최대 +60, 0 포함)",
     rarity: "common",
     price: 4,
   },
   "cache-hit": {
     id: "cache-hit",
-    name: "잔열 회수",
-    description: "이번 라운드에 이미 사용한 패턴이라면 +5 HEAT",
+    name: "메아리 박쥐",
+    description: "이번 라운드에 이미 사용한 패턴이라면 온도 +5",
     rarity: "common",
     price: 4,
   },
   "splash-mode": {
     id: "splash-mode",
-    name: "전면 노출",
-    description: "제출한 모든 카드의 숫자 POWER를 계산",
+    name: "대해일",
+    description: "낸 카드 모두의 숫자 연료를 계산",
     rarity: "uncommon",
     price: 6,
   },
   "spectrum-analyzer": {
     id: "spectrum-analyzer",
-    name: "4원소 분광기",
-    description: "득점 카드에 4색이 모두 있으면 +50 POWER, +5 HEAT",
+    name: "사원소 정령",
+    description: "4색이 모두 연소하면 연료 +50, 온도 +5",
     rarity: "uncommon",
     price: 6,
   },
   "monochrome-monitor": {
     id: "monochrome-monitor",
-    name: "단일 원소로",
-    description: "플러시 계열 패턴에 +60 POWER, +5 HEAT",
+    name: "순혈의 깃발",
+    description: "동색 계열 패턴에 연료 +80, 온도 +8",
     rarity: "uncommon",
     price: 6,
   },
   "sequence-accelerator": {
     id: "sequence-accelerator",
-    name: "연쇄 가속기",
-    description: "스트레이트 계열 패턴에 +9 HEAT",
+    name: "질주하는 전차",
+    description: "직렬 계열 패턴에 온도 +9",
     rarity: "uncommon",
     price: 6,
   },
   "full-stack": {
     id: "full-stack",
-    name: "만재 노심",
-    description: "풀 하우스에 +120 POWER, +4 HEAT",
+    name: "철벽 요새",
+    description: "융합에 연료 +150, 온도 +8",
     rarity: "uncommon",
     price: 6,
   },
   "spare-battery": {
     id: "spare-battery",
-    name: "예비 연료봉",
-    description: "남은 버리기마다 +30 POWER (최대 +90)",
+    name: "비축 두더지",
+    description: "남은 배출마다 연료 +30 (최대 +90)",
     rarity: "uncommon",
     price: 6,
   },
   "last-commit": {
     id: "last-commit",
-    name: "최후의 점화",
-    description: "마지막 핸드에 +12 HEAT",
+    name: "최후의 포효",
+    description: "마지막 점화에 온도 +12",
     rarity: "uncommon",
     price: 6,
   },
   "version-control": {
     id: "version-control",
-    name: "교대 연소",
-    description: "직전 핸드와 다른 패턴이면 +60 POWER",
+    name: "변덕쟁이 여우",
+    description: "직전 점화와 다른 패턴이면 연료 +60",
     rarity: "uncommon",
     price: 6,
   },
   "cmyk-core": {
     id: "cmyk-core",
-    name: "4원소 코어",
-    description: "득점 카드에 4색이 모두 있으면 MELT ×2.0",
+    name: "사원소 왕관",
+    description: "4색이 모두 연소하면 온도 ×2.0",
     rarity: "rare",
     price: 8,
   },
   "combo-compiler": {
     id: "combo-compiler",
-    name: "연쇄 압축기",
-    description: "서로 다른 패턴 연속 사용마다 MELT +×0.25 (최대 ×2.25)",
+    name: "연쇄 톱니마왕",
+    description: "서로 다른 패턴 연속 사용마다 온도 배율 +0.25 (최대 ×2.25)",
     rarity: "rare",
     price: 8,
   },
   "hot-swap": {
     id: "hot-swap",
-    name: "원소 전환기",
-    description: "선택한 색 득점 카드의 숫자 POWER를 두 번 더 계산하고 2장 이상이면 +4 HEAT",
+    name: "원소 카멜레온",
+    description: "선택한 색 카드가 연소하면 숫자 연료를 두 번 더 계산하고 2장 이상이면 온도 +4",
     rarity: "rare",
     price: 8,
   },
   "null-pointer": {
     id: "null-pointer",
-    name: "절대영도",
-    description: "0이 2장 이상 득점하면 MELT ×2.5",
+    name: "공허의 눈",
+    description: "0이 2장 이상 연소하면 온도 ×2.5",
     rarity: "rare",
     price: 8,
   },
   "pattern-archive": {
     id: "pattern-archive",
-    name: "반응 기록기",
-    description: "이번 런에서 현재 패턴을 낸 누적 횟수당 +3 HEAT",
-    rarity: "common",
+    name: "고대 마도서",
+    description: "이번 런에서 현재 패턴을 낸 누적 횟수당 온도 +2 (최대 +18)",
+    rarity: "uncommon",
     price: 5,
   },
   "discard-furnace": {
     id: "discard-furnace",
-    name: "폐기물 용광로",
-    description: "이번 런 누적 버린 카드 2장마다 +1 HEAT (최대 +24)",
+    name: "폐기물 포식자",
+    description: "이번 런 누적 배출한 카드 2장마다 온도 +1 (최대 +15)",
     rarity: "uncommon",
     price: 6,
   },
   "deck-sculptor": {
     id: "deck-sculptor",
-    name: "농축 원심기",
-    description: "덱이 40장보다 1장 줄어들 때마다 MELT +×0.15",
+    name: "솎아내는 낫",
+    description: "덱이 40장보다 1장 줄어들 때마다 온도 배율 +0.15",
     rarity: "rare",
     price: 8,
   },
   "growth-ledger": {
     id: "growth-ledger",
-    name: "축적 반응로",
-    description: "클리어한 라운드마다 +22 POWER, +2 HEAT",
+    name: "자라나는 수정",
+    description: "클리어한 라운드마다 연료 +12",
     rarity: "uncommon",
     price: 6,
   },
   "gold-bullion": {
     id: "gold-bullion",
-    name: "황금 노심",
-    description: "보유한 1¢마다 +4 POWER",
+    name: "황금 골렘",
+    description: "보유한 1¢마다 연료 +4",
     rarity: "uncommon",
     price: 6,
   },
   "mint-press": {
     id: "mint-press",
-    name: "결정 압착기",
+    name: "금화 두꺼비",
     description: "라운드 클리어 시 추가 4코인 획득",
     rarity: "common",
     price: 5,
   },
   "flush-dividend": {
     id: "flush-dividend",
-    name: "결정 배당",
-    description: "플러시 또는 스트레이트 계열 제출 시 3코인 획득",
+    name: "보석 까마귀",
+    description: "동색 또는 직렬 계열로 점화하면 3코인 획득",
     rarity: "uncommon",
     price: 6,
   },
   "high-roller": {
     id: "high-roller",
-    name: "임계 도박사",
-    description: "보유 20¢ 이상 MELT ×1.65 · 40¢ 이상 ×2.1",
+    name: "악마 도박사",
+    description: "보유 20¢ 이상 온도 ×1.65 · 40¢ 이상 ×2.1",
     rarity: "rare",
     price: 8,
   },
   "crimson-prism": {
     id: "crimson-prism",
-    name: "진홍 프리즘",
-    description: "플러시 계열 패턴에 MELT ×1.85",
+    name: "핏빛 프리즘",
+    description: "동색 계열 패턴에 온도 ×2.0",
     rarity: "rare",
     price: 8,
   },
   "straight-reactor": {
     id: "straight-reactor",
-    name: "직렬 반응로",
-    description: "스트레이트 계열 패턴에 MELT ×1.95",
+    name: "꿰뚫는 창",
+    description: "직렬 계열 패턴에 온도 ×1.95",
     rarity: "rare",
     price: 8,
   },
   "overload-forge": {
     id: "overload-forge",
-    name: "과부하 대장간",
-    description: "덱의 강화 카드 1장마다 MELT +×0.2 (최대 ×2.6)",
+    name: "거인의 대장간",
+    description: "덱의 강화 카드 1장마다 온도 배율 +0.2 (최대 ×2.6)",
     rarity: "rare",
     price: 8,
   },
   "minimalist-blade": {
     id: "minimalist-blade",
-    name: "정밀 절단기",
-    description: "3장 이하로 제출하면 MELT ×1.6",
+    name: "일섬의 검",
+    description: "3장 이하로 점화하면 온도 ×1.6",
     rarity: "uncommon",
     price: 7,
   },
   "chromatic-lens": {
     id: "chromatic-lens",
-    name: "융합 렌즈",
-    description: "빨강·노랑 / 파랑·초록을 같은 색으로 판정 (플러시 확장)",
+    name: "혼색 연금술사",
+    description: "빨강·노랑 / 파랑·초록을 같은 색으로 판정 (동색 확장)",
     rarity: "rare",
     price: 8,
   },
   "shortcut-bridge": {
     id: "shortcut-bridge",
-    name: "우회 회로",
-    description: "스트레이트 판정 시 숫자 1칸 건너뛰기 허용",
+    name: "도깨비 다리",
+    description: "직렬 판정 시 숫자 1칸 건너뛰기 허용",
     rarity: "rare",
     price: 8,
   },
   "pocket-baron": {
     id: "pocket-baron",
-    name: "대기 노심",
-    description: "제출 후 손패에 남은 7·8·9 카드마다 +18 POWER, +3 HEAT",
+    name: "그림자 귀족",
+    description: "점화 후 손패에 남은 7·8·9 카드마다 연료 +18, 온도 +3",
     rarity: "rare",
     price: 8,
   },
   "ace-of-zeros": {
     id: "ace-of-zeros",
-    name: "영점 특이점",
-    description: "제출 후 손패에 남은 0 카드마다 MELT ×1.35 (최대 2장)",
+    name: "잠든 특이점",
+    description: "점화 후 손패에 남은 0 카드마다 온도 ×1.35 (최대 2장)",
     rarity: "rare",
     price: 9,
   },
@@ -451,84 +462,84 @@ export const UNO_MODULE_CATALOG: Readonly<
   "color-burst": {
     id: "color-burst",
     name: "원소 폭발",
-    description: "연결 색이 2장 이상 득점하면 +24 POWER, +2 HEAT",
+    description: "연결 색이 2장 이상 연소하면 연료 +24, 온도 +2",
     kind: "positive",
     points: 1,
   },
   "number-echo": {
     id: "number-echo",
     name: "잔향 증폭",
-    description: "최고 숫자 POWER 2배 추가(최대 +20) 및 +2 HEAT",
+    description: "최고 숫자 연료 2배 추가(최대 +20) 및 온도 +2",
     kind: "positive",
     points: 1,
   },
   "steady-mult": {
     id: "steady-mult",
     name: "안정 가열",
-    description: "조건 없이 +4 HEAT",
+    description: "조건 없이 온도 +4",
     kind: "positive",
     points: 1,
   },
   "low-frequency": {
     id: "low-frequency",
     name: "저온 증폭",
-    description: "득점한 0~3 카드마다 +10 POWER, +1 HEAT",
+    description: "연소한 0~3 카드마다 연료 +10, 온도 +1",
     kind: "positive",
     points: 1,
   },
   "double-call": {
     id: "double-call",
-    name: "이중 점화",
-    description: "연결 색 득점 카드마다 +10 POWER, +1 HEAT",
+    name: "이중 연소",
+    description: "연결 색 연소 카드마다 연료 +10, 온도 +1",
     kind: "positive",
     points: 2,
   },
   "spectrum-drive": {
     id: "spectrum-drive",
     name: "다원소 구동",
-    description: "3색 이상 득점 시 +6 HEAT, ×1.25 MELT",
+    description: "3색 이상 연소 시 온도 +6, 온도 ×1.25",
     kind: "positive",
     points: 2,
   },
   "precision-boost": {
     id: "precision-boost",
     name: "정밀 연소",
-    description: "5장 모두 득점하면 촉매 점수 ×1.55",
+    description: "5장 모두 연소하면 촉매 출력 ×1.55",
     kind: "positive",
     points: 2,
   },
   "last-signal": {
     id: "last-signal",
     name: "최후의 섬광",
-    description: "남은 핸드 2회 이하일 때 촉매 점수 ×1.65",
+    description: "남은 점화 2회 이하일 때 촉매 출력 ×1.65",
     kind: "positive",
     points: 2,
   },
   "off-color-tax": {
     id: "off-color-tax",
     name: "불순물 손실",
-    description: "연결하지 않은 색마다 -5 POWER (최대 -20)",
+    description: "연결하지 않은 색마다 연료 -5 (최대 -20)",
     kind: "negative",
     points: -1,
   },
   "signal-loss": {
     id: "signal-loss",
-    name: "출력 손실",
-    description: "촉매 POWER -14",
+    name: "연료 손실",
+    description: "촉매 연료 -14",
     kind: "negative",
     points: -1,
   },
   "mult-drain": {
     id: "mult-drain",
     name: "열 누출",
-    description: "촉매 HEAT -2",
+    description: "촉매 온도 -2",
     kind: "negative",
     points: -1,
   },
   "narrow-band": {
     id: "narrow-band",
     name: "좁은 배관",
-    description: "색상 연결 기본 보너스 상한 +18 POWER",
+    description: "색상 연결 기본 보너스 상한 연료 +18",
     kind: "negative",
     points: -1,
   },
@@ -548,15 +559,15 @@ export const UNO_MODULE_CATALOG: Readonly<
   },
   "weak-start": {
     id: "weak-start",
-    name: "약한 점화",
-    description: "긍정 모듈 추가 POWER 35% 감소",
+    name: "약한 불꽃",
+    description: "긍정 모듈 추가 연료 35% 감소",
     kind: "negative",
     points: -2,
   },
   "hard-cap": {
     id: "hard-cap",
     name: "압력 제한",
-    description: "촉매 점수 상한이 ×2.25에서 ×1.60으로 감소",
+    description: "촉매 출력 상한이 ×2.25에서 ×1.60으로 감소",
     kind: "negative",
     points: -2,
   },
@@ -578,52 +589,52 @@ export const STARTER_MOD_META: Readonly<Partial<Record<JokerId, StarterModMeta>>
   redline: {
     archetype: "색상 집중",
     headline: "빨강 카드 화력 집중",
-    goal: "빨강 카드 비중을 늘려 매 핸드 POWER를 폭발시키세요.",
+    goal: "빨강 카드 비중을 늘려 점화마다 연료를 폭발시키세요.",
   },
   "blue-buffer": {
     archetype: "색상 집중",
     headline: "파랑 2장 이상 안정 화력",
-    goal: "파랑 카드를 2장 이상 섞어 안정적으로 +45 POWER를 챙기세요.",
+    goal: "파랑 카드를 2장 이상 섞어 안정적으로 연료 +45를 챙기세요.",
   },
   "yellow-ticket": {
     archetype: "색상 집중",
-    headline: "노랑 첫 핸드 경제 빌드",
-    goal: "매 라운드 첫 핸드에 노랑 카드를 내 코인을 빠르게 불리세요.",
+    headline: "노랑 첫 점화 경제 빌드",
+    goal: "매 라운드 첫 점화에 노랑 카드를 내 코인을 빠르게 불리세요.",
   },
   "green-loop": {
     archetype: "숫자 · 패턴",
     headline: "같은 숫자 집중 빌드",
-    goal: "페어·트리플·풀하우스 위주로 덱을 압축해 +40 POWER를 반복하세요.",
+    goal: "쌍핵·삼핵·융합 위주로 덱을 압축해 연료 +40을 반복하세요.",
   },
   "zero-day": {
     archetype: "숫자 · 패턴",
-    headline: "0 카드 HEAT 폭주",
-    goal: "0 카드를 복제·강화해 매 핸드 +5 HEAT를 쌓으세요.",
+    headline: "0 카드 온도 폭주",
+    goal: "0 카드를 복제·강화해 매 점화 온도 +5를 쌓으세요.",
   },
   "odd-signal": {
     archetype: "숫자 · 패턴",
     headline: "홀수 덱 개조 빌드",
-    goal: "짝수를 정리하고 홀수 숫자 중심으로 높은 POWER를 노리세요.",
+    goal: "짝수를 정리하고 홀수 숫자 중심으로 높은 연료를 노리세요.",
   },
   "even-signal": {
     archetype: "숫자 · 패턴",
     headline: "짝수·0 연쇄 빌드",
-    goal: "0과 짝수 카드로 덱을 정렬해 안정적으로 점수를 끌어올리세요.",
+    goal: "0과 짝수 카드로 덱을 정렬해 안정적으로 출력을 끌어올리세요.",
   },
   "version-control": {
     archetype: "운영 · 변주",
     headline: "매번 다른 패턴 사용",
-    goal: "직전과 다른 족보를 번갈아 내며 +60 POWER 보너스를 챙기세요.",
+    goal: "직전과 다른 패턴을 번갈아 내며 연료 +60 보너스를 챙기세요.",
   },
   "cache-hit": {
     archetype: "운영 · 변주",
     headline: "주력 패턴 반복 연타",
-    goal: "한 가지 주력 패턴을 레벨업하고 반복 사용해 +5 HEAT를 얻으세요.",
+    goal: "한 가지 주력 패턴을 레벨업하고 반복 사용해 온도 +5를 얻으세요.",
   },
   "spare-battery": {
     archetype: "운영 · 변주",
-    headline: "버리기 보존 POWER",
-    goal: "버리기를 아끼며 최대 +90 POWER를 유지하는 묵직한 운영을 해보세요.",
+    headline: "배출 보존 운영",
+    goal: "배출을 아끼며 연료 +90을 유지하는 묵직한 운영을 해보세요.",
   },
 };
 
@@ -643,7 +654,7 @@ export function pickStarterModChoices(seed: string): readonly JokerId[] {
 export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   {
     id: "community-first-signal",
-    name: "첫 점화",
+    name: "점화의 불씨",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["color-burst"],
@@ -651,7 +662,7 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-color-overdrive",
-    name: "원소 과열",
+    name: "폭주하는 원소",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["double-call"],
@@ -659,7 +670,7 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-precision-glass",
-    name: "균열 플라스크",
+    name: "유리 단검",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["precision-boost"],
@@ -667,7 +678,7 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-low-pulse",
-    name: "저온 파동",
+    name: "심해의 맥동",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["low-frequency", "number-echo"],
@@ -675,7 +686,7 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-prism-surge",
-    name: "다원소 폭주",
+    name: "무지개 폭풍",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["spectrum-drive"],
@@ -683,7 +694,7 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-final-spark",
-    name: "마지막 불꽃",
+    name: "최후의 섬광",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["last-signal"],
@@ -691,7 +702,7 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-echo-chamber",
-    name: "공명 용기",
+    name: "메아리 종",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["number-echo", "steady-mult"],
@@ -699,13 +710,25 @@ export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
   },
   {
     id: "community-crimson-focus",
-    name: "집중 가열",
+    name: "응축된 분노",
     author: "MELTDOWN",
     version: 1,
     positiveModules: ["color-burst", "steady-mult"],
     negativeModules: ["weak-start"],
   },
 ];
+
+/** The round after this one, and whether it opens a new stage. */
+export function roundAfter(round: RoundType): { readonly round: RoundType; readonly newStage: boolean } {
+  const next = ROUND_ORDER.indexOf(round) + 1;
+  return next < ROUND_ORDER.length
+    ? { round: ROUND_ORDER[next], newStage: false }
+    : { round: ROUND_ORDER[0], newStage: true };
+}
+
+export function roundsUntilBoss(round: RoundType): number {
+  return ROUND_ORDER.length - 1 - ROUND_ORDER.indexOf(round);
+}
 
 export function rankChipValue(rank: number): number {
   return rank === 0 ? 10 : rank + 1;

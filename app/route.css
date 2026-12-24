@@ -1436,3 +1436,14 @@ html.is-compact-landscape .dm-route__stage-boss {
   .dm-route__boss-debuff-desc,
   .dm-route__skip-copy p { font-size: 16px; }
 }
+
+/* Smallest phones: the skip reward text needs a third line. */
+@media (max-width: 700px) {
+  html.is-compact-landscape .dm-route__skip-copy p { -webkit-line-clamp: 3; }
+  html.is-compact-landscape .dm-route__skip-panel .dm-route__skip-kicker { white-space: nowrap; }
+  html.is-compact-landscape .dm-route__skip-panel .dm-route__skip-head { flex-wrap: nowrap; }
+  html.is-compact-landscape .dm-route__skip-panel .dm-route__timing-chip { display: none; }
+  html.is-compact-landscape .dm-route__skip-panel .dm-route__skip-footer { flex-wrap: nowrap !important; padding-top: 2px; }
+  html.is-compact-landscape .dm-route__skip-panel .dm-route__skip-warn { word-break: keep-all; }
+  html.is-compact-landscape .dm-route__skip-panel .dm-route__skip-btn { flex: none; min-height: 32px !important; padding: 3px 8px !important; }
+}

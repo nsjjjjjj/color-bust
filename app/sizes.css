@@ -1,0 +1,13 @@
+/*
+ * One card size for the whole game. Hand, table, core and catalyst slots, shop,
+ * packs, and piles all use it, so a card never changes size between places.
+ * Everything else is laid out around it. Cards are 2:3.
+ */
+:root {
+  --card-h: clamp(128px, 19.4vh, 252px);
+  --card-w: calc(var(--card-h) * 2 / 3);
+}
+
+/* Phones play in landscape; a rotated portrait phone measures its height by width. */
+html.is-compact-landscape { --card-h: clamp(80px, 24.4vh, 118px); }
+html.is-forced-landscape { --card-h: clamp(80px, 24.4vw, 118px); }

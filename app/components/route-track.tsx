@@ -5,6 +5,7 @@ import { targetFor } from "../../lib/game/decks";
 import {
   ROUND_INFO,
   ROUND_ORDER,
+  roundsUntilBoss as countRounds,
 } from "../../lib/game/constants";
 import type { RunState } from "../../lib/game/types";
 
@@ -34,7 +35,7 @@ export function RouteTrack({ run }: RouteTrackProps) {
   const currentIdx = ROUND_ORDER.indexOf(run.round);
   const stageBoss = bossForStage(run, run.ante);
   const stageBossTarget = targetFor(run, run.ante, "boss");
-  const roundsUntilBoss = run.round === "small" ? 2 : run.round === "big" ? 1 : 0;
+  const roundsUntilBoss = countRounds(run.round);
   const stageLabel = `STAGE ${run.ante}${run.mode === "standard" ? "/5" : "/∞"}`;
   const bossCountdown = roundsUntilBoss === 0 ? "보스전!" : `보스까지 ${roundsUntilBoss}라운드`;
 
@@ -54,9 +55,9 @@ export function RouteTrack({ run }: RouteTrackProps) {
         {ROUND_ORDER.map((roundType, idx) => {
           const state = idx < currentIdx ? "done" : idx === currentIdx ? "current" : "upcoming";
           const isBoss = roundType === "boss";
-          const shortLabel = isBoss ? ROUND_INFO.boss.name : ROUND_INFO[roundType].name;
+          const shortLabel = ROUND_INFO[roundType].name;
           const ariaName = isBoss && stageBoss
-            ? `${stageBoss.bossName} (${ROUND_INFO.boss.koreanName})`
+            ? `${stageBoss.bossName} (${ROUND_INFO.boss.name})`
             : ROUND_INFO[roundType].name;
           return (
             <li

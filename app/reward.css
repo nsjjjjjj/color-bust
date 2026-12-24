@@ -1,0 +1,734 @@
+/* The round reward receipt. */
+.dm-reward {
+  --dm-ink: #f0faf7;
+  --dm-muted: #b6ceca;
+  --dm-panel: #0d1b1d;
+  --dm-panel-deep: #071113;
+  --dm-line: #315054;
+  --dm-cyan: #43d8e5;
+  --dm-green: #67e08a;
+  --dm-yellow: #f3c94b;
+  --dm-orange: #f28a4b;
+  --dm-red: #ff6767;
+  --dm-violet: #b685ee;
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--dm-ink);
+  background:
+    radial-gradient(circle at 50% 115%, rgba(33, 116, 97, 0.22), transparent 48%),
+    radial-gradient(circle at 82% 12%, rgba(67, 216, 229, 0.11), transparent 28rem),
+    linear-gradient(145deg, #071113 0%, #0b1c1b 50%, #071012 100%);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.dm-reward * {
+  box-sizing: border-box;
+}
+
+.dm-reward button {
+  color: inherit;
+  font: inherit;
+}
+
+.dm-reward button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.dm-reward__backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.dm-reward__backdrop i {
+  position: absolute;
+  width: 18rem;
+  height: 2px;
+  background: var(--dm-cyan);
+  box-shadow: 0 0 20px rgba(67, 216, 229, 0.5);
+  transform: rotate(-28deg);
+}
+
+
+.pixel-suit-icon,
+.pixel-clear-trophy {
+  display: block;
+  image-rendering: pixelated;
+}
+
+
+/* Critical number cards. */
+.number-card.enhancement-overclocked::after { border-color: #dc79ff; box-shadow: inset 0 0 11px rgba(213, 89, 255, 0.62); }
+.enhancement-overclocked .card-enhancement-badge { color: #fff; background: #9f43c5; }
+
+/* ── Round Reward Screen ─────────────────────────────────────────────────── */
+
+.dm-reward {
+  display: grid;
+  padding: clamp(16px, 4vw, 48px);
+  place-items: center;
+}
+
+.dm-reward__backdrop i:nth-child(1) { left: 8%; top: 20%; }
+.dm-reward__backdrop i:nth-child(2) { right: 8%; top: 27%; transform: rotate(28deg); }
+.dm-reward__backdrop i:nth-child(3) { left: 13%; bottom: 18%; transform: rotate(24deg); }
+.dm-reward__backdrop i:nth-child(4) { right: 11%; bottom: 15%; transform: rotate(-34deg); }
+
+.dm-reward__card {
+  position: relative;
+  z-index: 1;
+  width: min(660px, 100%);
+  padding: clamp(18px, 3.2vw, 34px);
+  border: 3px solid #36585d;
+  background: rgba(8, 20, 22, 0.97);
+  box-shadow: 7px 7px 0 #020809, inset 0 0 0 2px rgba(255, 255, 255, 0.025);
+}
+
+.dm-reward__card::before {
+  position: absolute;
+  top: -3px;
+  left: 18px;
+  width: 110px;
+  height: 4px;
+  content: "";
+  background: var(--dm-yellow);
+  box-shadow: 0 0 14px rgba(243, 201, 75, 0.55);
+}
+
+.dm-reward__card.is-empty { text-align: center; }
+.dm-reward__card.is-empty > span { color: var(--dm-red); font-family: "Galmuri11", ui-monospace, monospace; font-size: 0.74rem; }
+.dm-reward__card.is-empty h1 { margin-top: 9px; }
+.dm-reward__card.is-empty p { color: var(--dm-muted); }
+
+.dm-reward__header {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.dm-reward__clear-mark {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  padding: 10px;
+  border: 3px solid #e6c14a;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(247, 199, 59, 0.28), transparent 72%),
+    #181c10;
+  box-shadow: 5px 5px 0 #020809, inset 0 0 0 2px rgba(247, 199, 59, 0.22);
+  transform: rotate(-2deg);
+}
+
+.dm-reward__clear-mark .pixel-clear-trophy {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 6px rgba(247, 199, 59, 0.5));
+}
+
+.dm-reward__header-copy > span {
+  color: var(--dm-yellow);
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.dm-reward__header h1 {
+  margin: 4px 0 0;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-size: clamp(1.75rem, 5vw, 2.55rem);
+  line-height: 1.05;
+  text-shadow: 3px 3px 0 #4c3d0c;
+}
+
+.dm-reward__header p {
+  margin: 7px 0 0;
+  color: var(--dm-muted);
+  font-size: 0.9rem;
+}
+
+.dm-reward__wallets {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  margin-top: 22px;
+  align-items: center;
+}
+.dm-reward__wallets > div { padding: 11px 14px; border: 1px solid #365156; background: #0c1b1d; }
+.dm-reward__wallets span { display: block; color: var(--dm-muted); font-size: 0.72rem; }
+.dm-reward__wallets strong { display: block; margin-top: 2px; font-family: "Galmuri11", ui-monospace, monospace; font-size: 1.35rem; }
+.dm-reward__wallets .is-after { border-color: #8c7430; }
+.dm-reward__wallets .is-after strong { color: var(--dm-yellow); }
+.dm-reward__wallet-arrow { color: var(--dm-yellow) !important; font-family: "Galmuri11", ui-monospace, monospace; font-size: 1.3rem !important; }
+
+.dm-reward__ledger {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-reward__line {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 11px;
+  border: 1px solid #304b50;
+  background: #0c191b;
+  align-items: center;
+  animation: dm-reward-line-in 260ms both;
+}
+.dm-reward__line[data-zero="true"] { opacity: 0.52; }
+.dm-reward__line-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #537176;
+  place-items: center;
+  color: var(--dm-cyan);
+  background: #14282b;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 900;
+}
+.dm-reward__line-copy b,
+.dm-reward__line-copy small { display: block; }
+.dm-reward__line-copy b { font-family: "Galmuri11", ui-monospace, monospace; font-size: 0.76rem; }
+.dm-reward__line-copy small { margin-top: 2px; color: var(--dm-muted); font-size: 0.73rem; }
+.dm-reward__line output { color: var(--dm-green); font-family: "Galmuri11", ui-monospace, monospace; font-size: 1.22rem; font-weight: 900; }
+
+.dm-reward__total {
+  display: flex;
+  margin-top: 10px;
+  padding: 14px;
+  border: 2px solid #9c8030;
+  background: linear-gradient(90deg, #332b11, #181b13);
+  align-items: center;
+  justify-content: space-between;
+}
+.dm-reward__total span,
+.dm-reward__total small { display: block; }
+.dm-reward__total span { color: var(--dm-yellow); font-family: "Galmuri11", ui-monospace, monospace; font-size: 0.8rem; font-weight: 900; }
+.dm-reward__total small { margin-top: 2px; color: #bdb28e; font-size: 0.7rem; }
+.dm-reward__total output { color: var(--dm-yellow); font-family: "Galmuri11", ui-monospace, monospace; font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 900; text-shadow: 2px 2px 0 #4f3f0b; }
+
+.dm-reward__notice {
+  min-height: 35px;
+  margin: 13px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--dm-yellow);
+  color: var(--dm-muted);
+  background: #121c1b;
+  font-size: 0.76rem;
+}
+
+.dm-reward__claim {
+  display: flex;
+  width: 100%;
+  min-height: 68px;
+  margin-top: 13px;
+  padding: 10px 16px;
+  border: 2px solid #ad8c2d;
+  border-radius: 0;
+  cursor: pointer;
+  color: #fff;
+  background: #4f3e0d;
+  box-shadow: 3px 3px 0 #020708;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+.dm-reward__claim:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  filter: brightness(1.14);
+  box-shadow: 4px 4px 0 #020708;
+}
+.dm-reward__claim:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #020708;
+}
+.dm-reward__claim:disabled { cursor: not-allowed; opacity: 0.48; }
+.dm-reward__claim span { color: var(--dm-yellow); font-family: "Galmuri11", ui-monospace, monospace; font-size: 1.18rem; font-weight: 900; }
+.dm-reward__claim strong { font-family: "Galmuri11", ui-monospace, monospace; text-align: right; }
+
+@keyframes dm-reward-line-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Responsive Breakpoints (Tablet, Laptop, Mobile Landscape & Portrait) ─ */
+
+@media (max-width: 760px) {
+
+  .dm-reward { padding: 12px; }
+  .dm-reward__card { padding: 17px; }
+  .dm-reward__header { grid-template-columns: 58px 1fr; gap: 12px; }
+  .dm-reward__clear-mark { width: 54px; height: 54px; padding: 7px; }
+  .dm-reward__header h1 { font-size: 1.55rem; }
+  .dm-reward__header p { font-size: 0.85rem; }
+  .dm-reward__wallets { gap: 6px; }
+  .dm-reward__wallets > div { padding: 8px; }
+  .dm-reward__wallets strong { font-size: 1.1rem; }
+  .dm-reward__line { grid-template-columns: 34px 1fr auto; gap: 7px; }
+  .dm-reward__line-icon { width: 30px; height: 30px; }
+  .dm-reward__line-copy b { font-size: 0.85rem; }
+  .dm-reward__line-copy small { font-size: 0.8rem; }
+  .dm-reward__line output { font-size: 1.05rem; }
+  .dm-reward__claim { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .dm-reward__claim strong { text-align: left; }
+  .dm-reward__mayhem-spotlight {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.dm-reward__mayhem-spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 2px solid #a461ed;
+  background: linear-gradient(135deg, rgba(35, 16, 62, 0.92), rgba(14, 17, 30, 0.95));
+  box-shadow: 3px 3px 0 #020708;
+}
+.dm-reward__mayhem-copy {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.dm-reward__mayhem-copy span {
+  color: #d6a4ff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.dm-reward__mayhem-copy strong {
+  color: #fff;
+  font-size: 13px;
+}
+.dm-reward__mayhem-copy small {
+  color: #cabce0;
+  font-size: 11px;
+}
+
+/* Zero-Scroll Single-Screen Round Reward Receipt on Desktop & Laptop (1280x720 and 1440x900+) */
+@media (min-width: 761px) {
+  .dm-reward {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    padding: 12px 18px;
+    overflow: hidden;
+    place-items: center;
+  }
+  .dm-reward__card {
+    width: min(620px, 100%);
+    max-height: calc(100dvh - 24px);
+    padding: 16px 22px 15px;
+    display: grid;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .dm-reward__header {
+    grid-template-columns: 52px 1fr;
+    gap: 12px;
+    margin-bottom: 0;
+  }
+  .dm-reward__clear-mark {
+    width: 52px;
+    height: 52px;
+    padding: 6px;
+  }
+  .dm-reward__header h1 {
+    font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+    margin: 2px 0 0;
+  }
+  .dm-reward__header p {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+  }
+  .dm-reward__wallets {
+    margin-top: 0;
+    gap: 8px;
+  }
+  .dm-reward__wallets > div {
+    padding: 7px 12px;
+  }
+  .dm-reward__wallets strong {
+    font-size: 1.2rem;
+  }
+  .dm-reward__ledger {
+    margin: 0;
+    gap: 5px;
+  }
+  .dm-reward__line {
+    padding: 6px 10px;
+    grid-template-columns: 32px 1fr auto;
+    gap: 9px;
+  }
+  .dm-reward__line-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+  }
+  .dm-reward__line-copy b {
+    font-size: 0.74rem;
+  }
+  .dm-reward__line-copy small {
+    font-size: 0.7rem;
+  }
+  .dm-reward__line output {
+    font-size: 1.08rem;
+  }
+  .dm-reward__total {
+    margin-top: 0;
+    padding: 9px 14px;
+  }
+  .dm-reward__total output {
+    font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+  }
+  .dm-reward__mayhem-spotlight {
+    margin-top: 0;
+    padding: 8px 11px;
+  }
+  .dm-reward__notice {
+    margin: 0;
+    padding: 5px 10px;
+    min-height: 0;
+    font-size: 0.74rem;
+  }
+  .dm-reward__claim {
+    margin-top: 0;
+    min-height: 50px;
+    padding: 10px 16px;
+  }
+  .dm-reward__claim span {
+    font-size: 1.08rem;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 760px) {
+  .dm-reward {
+    padding: 8px 14px;
+  }
+  .dm-reward__card {
+    padding: 12px 18px;
+    gap: 6px;
+  }
+  .dm-reward__header {
+    grid-template-columns: 44px 1fr;
+  }
+  .dm-reward__clear-mark {
+    width: 44px;
+    height: 44px;
+  }
+  .dm-reward__header h1 {
+    font-size: 1.35rem;
+  }
+  .dm-reward__header p,
+  .dm-reward__notice {
+    display: none;
+  }
+  .dm-reward__line {
+    padding: 5px 9px;
+  }
+  .dm-reward__total {
+    padding: 7px 12px;
+  }
+  .dm-reward__claim {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+}
+
+/* Fluid Card-Fitted Desktop & Large PC Grid: scales cleanly from 1280x720 up to 2560x1440 with zero scroll! */
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-reward * {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ── Wave 10: iPhone Dynamic Island Safe-Area & Mobile Landscape Polish for Shop & Reward ── */
+@media (max-width: 1024px) {
+
+  .dm-reward {
+    min-height: 100dvh;
+    padding: calc(var(--safe-top) + 10px) max(12px, var(--safe-right)) calc(var(--safe-bottom) + 14px) max(12px, var(--safe-left)) !important;
+  }
+
+}
+
+/* Phone Landscape Shop & Reward (e.g. iPhone 852x320 with Safari bar + Dynamic Island): ZERO-SCROLL single-screen layout */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
+
+  /* Zero-Scroll 2-Column Horizontal Round Reward Receipt (Native Phone Landscape) */
+  .dm-reward {
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    place-items: center !important;
+    padding: calc(var(--safe-top) + 4px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 4px) max(10px, var(--safe-left)) !important;
+    box-sizing: border-box !important;
+  }
+  .dm-reward__card {
+    width: min(620px, 100%) !important;
+    max-height: 100% !important;
+    padding: 6px 10px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr) !important;
+    grid-template-rows: auto auto auto auto auto !important;
+    gap: 4px 10px !important;
+    align-items: center !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .dm-reward__header {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    grid-template-columns: 26px 1fr !important;
+    gap: 7px !important;
+    margin: 0 !important;
+  }
+  .dm-reward__clear-mark { width: 26px !important; height: 26px !important; padding: 2px !important; }
+  .dm-reward__header-copy span { font-size: 7.5px !important; }
+  .dm-reward__header h1 { font-size: 13px !important; margin: 0 !important; line-height: 1.05 !important; }
+  .dm-reward__header p,
+  .dm-reward__notice { display: none !important; }
+  .dm-reward__ledger {
+    grid-column: 1 !important;
+    grid-row: 2 / span 3 !important;
+    margin: 0 !important;
+    gap: 2px !important;
+    align-self: stretch !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+  .dm-reward__line {
+    padding: 3px 6px !important;
+    grid-template-columns: 20px 1fr auto !important;
+    gap: 5px !important;
+  }
+  .dm-reward__line-icon { width: 20px !important; height: 20px !important; font-size: 9px !important; }
+  .dm-reward__line-copy b { font-size: 9px !important; line-height: 1.05 !important; }
+  .dm-reward__line-copy small { font-size: 7px !important; margin-top: 1px !important; line-height: 1.05 !important; }
+  .dm-reward__line output { font-size: 11px !important; }
+  .dm-reward__wallets {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    margin: 0 !important;
+    gap: 4px !important;
+  }
+  .dm-reward__wallets > div { padding: 3px 6px !important; }
+  .dm-reward__wallets span { font-size: 7px !important; }
+  .dm-reward__wallets strong { font-size: 12px !important; }
+  .dm-reward__wallet-arrow { font-size: 12px !important; }
+  .dm-reward__total {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    margin: 0 !important;
+    padding: 5px 8px !important;
+  }
+  .dm-reward__total span { font-size: 8px !important; }
+  .dm-reward__total small { font-size: 6.5px !important; }
+  .dm-reward__total output { font-size: 18px !important; }
+  .dm-reward__claim {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    margin: 0 !important;
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  .dm-reward__claim span { font-size: 11px !important; }
+  .dm-reward__claim strong { font-size: 9.5px !important; text-align: right !important; }
+  .dm-reward__mayhem-spotlight {
+    grid-column: 1 / -1 !important;
+    grid-row: 5 !important;
+    margin: 0 !important;
+    padding: 4px 8px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .dm-reward__mayhem-copy span { font-size: 7px !important; }
+  .dm-reward__mayhem-copy strong { font-size: 9.5px !important; }
+  .dm-reward__mayhem-copy small { display: none !important; }
+}
+
+/* Zero-Scroll 2-Column Horizontal Round Reward Receipt (Forced Landscape) */
+html.is-forced-landscape .dm-reward {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  place-items: center !important;
+  padding: calc(var(--safe-top) + 6px) max(10px, var(--safe-right)) calc(var(--safe-bottom) + 6px) max(10px, var(--safe-left)) !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-reward__card {
+  width: min(600px, 100%) !important;
+  max-height: 100% !important;
+  padding: 10px 14px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr) !important;
+  grid-template-rows: auto auto auto auto auto !important;
+  gap: 6px 10px !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html.is-forced-landscape .dm-reward__header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  grid-template-columns: 34px 1fr !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html.is-forced-landscape .dm-reward__clear-mark {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 4px !important;
+}
+html.is-forced-landscape .dm-reward__header-copy span {
+  font-size: 8.5px !important;
+}
+html.is-forced-landscape .dm-reward__header h1 {
+  font-size: 16px !important;
+  margin: 1px 0 0 !important;
+  line-height: 1.05 !important;
+}
+html.is-forced-landscape .dm-reward__header p,
+html.is-forced-landscape .dm-reward__notice {
+  display: none !important;
+}
+html.is-forced-landscape .dm-reward__ledger {
+  grid-column: 1 !important;
+  grid-row: 2 / span 3 !important;
+  margin: 0 !important;
+  gap: 4px !important;
+  align-self: stretch !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+html.is-forced-landscape .dm-reward__line {
+  padding: 5px 8px !important;
+  grid-template-columns: 24px 1fr auto !important;
+  gap: 7px !important;
+}
+html.is-forced-landscape .dm-reward__line-icon {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 10px !important;
+}
+html.is-forced-landscape .dm-reward__line-copy b {
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .dm-reward__line-copy small {
+  font-size: 8px !important;
+  margin-top: 1px !important;
+  line-height: 1.15 !important;
+}
+html.is-forced-landscape .dm-reward__line output {
+  font-size: 13px !important;
+}
+html.is-forced-landscape .dm-reward__wallets {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  gap: 5px !important;
+}
+html.is-forced-landscape .dm-reward__wallets > div {
+  padding: 5px 7px !important;
+}
+html.is-forced-landscape .dm-reward__wallets span {
+  font-size: 8px !important;
+}
+html.is-forced-landscape .dm-reward__wallets strong {
+  font-size: 14px !important;
+}
+html.is-forced-landscape .dm-reward__wallet-arrow {
+  font-size: 14px !important;
+}
+html.is-forced-landscape .dm-reward__total {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+}
+html.is-forced-landscape .dm-reward__total span {
+  font-size: 9px !important;
+}
+html.is-forced-landscape .dm-reward__total small {
+  font-size: 7.5px !important;
+}
+html.is-forced-landscape .dm-reward__total output {
+  font-size: 22px !important;
+}
+html.is-forced-landscape .dm-reward__claim {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  margin: 0 !important;
+  min-height: 40px !important;
+  padding: 6px 10px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+html.is-forced-landscape .dm-reward__claim span {
+  font-size: 12px !important;
+}
+html.is-forced-landscape .dm-reward__claim strong {
+  font-size: 10px !important;
+  text-align: right !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-spotlight {
+  grid-column: 1 / -1 !important;
+  grid-row: 5 !important;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-copy span {
+  font-size: 7.5px !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-copy strong {
+  font-size: 10px !important;
+}
+html.is-forced-landscape .dm-reward__mayhem-copy small {
+  display: none !important;
+}
+

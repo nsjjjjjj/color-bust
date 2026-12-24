@@ -43,7 +43,7 @@ export function StarterDraftModal({ run, onPick, onSkip }: StarterDraftModalProp
               >
                 <div className="dm-starter-card__top">
                   <span className="dm-starter-card__tag">{meta?.archetype ?? "빌드 코어"}</span>
-                  <span className="dm-starter-card__free">FREE</span>
+                  <span className="dm-starter-card__free">무료</span>
                 </div>
                 <div className="dm-starter-card__art" aria-hidden="true">
                   <img src={modArtPath(jokerId)} alt="" />

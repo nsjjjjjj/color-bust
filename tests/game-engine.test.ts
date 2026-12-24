@@ -74,13 +74,13 @@ test("ships 36 jokers and balanced one-turn UNO modules", () => {
   }
 });
 
-test("finishes standard after 15 cleared rounds and continues endless to ante 6", () => {
+test("finishes standard after 20 cleared rounds and continues endless to ante 6", () => {
   function clearOne(state: RunState): RunState {
     const easy = { ...state, target: 1 };
     return playHand(easy, [easy.hand[0].id]).state;
   }
-  let standard = createRun({ seed: "standard-15", mode: "standard" });
-  for (let index = 0; index < 15; index += 1) {
+  let standard = createRun({ seed: "standard-20", mode: "standard" });
+  for (let index = 0; index < 20; index += 1) {
     standard = clearOne(standard);
     assert.equal(standard.phase, "reward");
     standard = claimRoundReward(standard);
@@ -89,8 +89,8 @@ test("finishes standard after 15 cleared rounds and continues endless to ante 6"
   assert.equal(standard.phase, "won");
   assert.equal(standard.ante, 5);
 
-  let endless = createRun({ seed: "endless-15", mode: "endless" });
-  for (let index = 0; index < 15; index += 1) {
+  let endless = createRun({ seed: "endless-20", mode: "endless" });
+  for (let index = 0; index < 20; index += 1) {
     endless = clearOne(endless);
     assert.equal(endless.phase, "reward");
     endless = claimRoundReward(endless);
@@ -315,7 +315,7 @@ test("applies each boss rule to the score and the round", () => {
   assert.equal(against("fog-widow", pair, { handHistory: ["flush"] }).boss.jokerXMultiplier, 1);
 
   const flush = against("drain-lord", cards([1, 3, 5, 7, 9]));
-  assert.deepEqual([flush.calm.baseMultiplier, flush.boss.baseMultiplier], [4, 2]);
+  assert.deepEqual([flush.calm.baseMultiplier, flush.boss.baseMultiplier], [5, 3]);
   assert.equal(against("pack-hydra", cards([1, 3, 5, 7, 9])).boss.jokerXMultiplier, 1);
   assert.equal(against("gravity-titan", cards([1, 3, 5, 7, 9])).boss.numericChips, 2 + 4 + 6);
 
@@ -451,10 +451,10 @@ test("auto-picks optimal CATALYST color, previews live boosts, and recharges eve
   assert.ok((result.breakdown.uno?.scoreAfterUno ?? 0) > (result.breakdown.scoreBeforeUno ?? 0));
   assert.equal(result.state.unoUsedThisAnte, true);
 
-  // Claim reward & move to next round (small -> big) -> catalyst recharges immediately!
+  // Claim reward & move to next round (small -> surge) -> catalyst recharges immediately!
   const shop = claimRoundReward(result.state);
   const next = nextRound(shop);
-  assert.equal(next.round, "big");
+  assert.equal(next.round, "surge");
   assert.equal(next.unoUsedThisAnte, false);
 });
 

@@ -44,8 +44,8 @@ test("deck traits change scores and goals the way they say", () => {
   const base = total(open("core"), pair);
   assert.ok(Math.abs(total(open("glass"), pair) - base * 1.5) < 2);
   assert.ok(total(open("surge"), pair) > base);
-  assert.ok(targetFor({ deckId: "collapse" }, 5, "boss") > targetFor({ deckId: "core" }, 5, "boss") * 6);
-  assert.equal(targetFor({}, 3, "boss"), 4800, "runs from before decks keep the plain goals");
+  assert.ok(targetFor({ deckId: "collapse" }, 5, "boss") > targetFor({ deckId: "core" }, 5, "boss") * 5);
+  assert.equal(targetFor({}, 3, "boss"), 6900, "runs from before decks keep the plain goals");
 });
 
 test("each win opens the next deck and progress survives odd stored values", () => {
@@ -102,9 +102,14 @@ test("a guided first stage teaches one thing per round and can be won by its cue
   run = flush.state;
   assert.ok(run.score > run.target * 0.8);
 
-  const boss = { ...run, round: "boss" as const, roundNumber: 3, communityUno: createPlayableRun("standard", "x").communityUno };
-  assert.equal(guideCue(boss, [], false).button, "catalyst");
-  assert.deepEqual(guideCue({ ...boss, ante: 2 }, [], false), {});
+  // The third round hands over the first catalyst.
+  while (run.phase === "playing") run = playHand(run, [...run.hand.slice(0, 5).map(({ id }) => id)]).state;
+  assert.equal(run.phase, "reward");
+  run = leaveShop(claimRoundReward(run));
+  run = startRound(run);
+  assert.deepEqual([run.round, run.roundNumber, run.communityUno.length], ["big", 3, 1]);
+  assert.equal(guideCue(run, [], false).button, "catalyst");
+  assert.deepEqual(guideCue({ ...run, ante: 2 }, [], false), {});
 });
 
 test("replays need the deck and guide a run really used", () => {

@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./sizes.css";
 import "./game-ui.css";
-import "./garage-ui.css";
+import "./reward.css";
 import "./cards.css";
 import "./route.css";
 import "./lobby.css";
@@ -15,10 +16,11 @@ import "./deck-select.css";
 import "./guide.css";
 import "./piles.css";
 import "./pc.css";
+import "./shop.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
-  "네 가지 색의 숫자 카드로 족보를 만들고, 촉매 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
+  "네 가지 색의 숫자 카드로 패턴을 만들고, 촉매 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
 
 export const viewport: Viewport = {
   width: "device-width",

@@ -183,8 +183,8 @@ export function buildScoreEvents(
   push({
     idHint: "base",
     type: "base-score",
-    label: "기본 조합 점수",
-    description: `${breakdown.baseChips} 칩 × ${breakdown.baseMultiplier} 배수`,
+    label: "패턴 기본 출력",
+    description: `연료 ${breakdown.baseChips} × 온도 ${breakdown.baseMultiplier}`,
     value: breakdown.baseChips,
     multiplier: breakdown.baseMultiplier,
     multiplierMode: "base",
@@ -338,7 +338,7 @@ export function buildScoreEvents(
       idHint,
       type: "aggregate-adjustment",
       label,
-      description: `세부 효과 합계를 실제 배수 ${target}에 맞춤`,
+      description: `세부 효과 합계를 실제 온도 ${target}에 맞춤`,
       multiplier: difference,
       multiplierMode: "additive",
       operation: "add-multiplier",
@@ -364,7 +364,7 @@ export function buildScoreEvents(
       idHint,
       type: "aggregate-adjustment",
       label,
-      description: `세부 효과 합계를 실제 곱 배수 ×${target}에 맞춤`,
+      description: `세부 효과 합계를 실제 온도 배율 ×${target}에 맞춤`,
       multiplier: factor,
       multiplierMode: "multiplicative",
       operation: "multiply-score",
@@ -386,7 +386,7 @@ export function buildScoreEvents(
       idHint,
       type: "aggregate-adjustment",
       label,
-      description: `반올림·상한을 포함한 실제 계산 결과 ${target}점 적용`,
+      description: `반올림·상한을 포함한 실제 출력 ${target}`,
       value: target - visibleTotal,
       operation: "set-score",
       sourceEffectId: idHint,
@@ -404,17 +404,17 @@ export function buildScoreEvents(
   reconcileMultiplier(
     breakdown.multiplierBeforeUno,
     "pre-uno-multiplier-total",
-    "배수 효과 집계",
+    "온도 효과 집계",
   );
   reconcileXMultiplier(
     breakdown.jokerXMultiplier,
     "pre-uno-x-total",
-    "곱 배수 효과 집계",
+    "온도 배율 효과 집계",
   );
   reconcileDisplayedScore(
     breakdown.scoreBeforeUno,
     "pre-uno-score-total",
-    "효과 점수 확정",
+    "효과 출력 확정",
   );
 
   if (breakdown.uno) {
@@ -431,12 +431,12 @@ export function buildScoreEvents(
     reconcileMultiplier(
       breakdown.multiplierBeforeUno + uno.multiplierDelta,
       "uno-multiplier-total",
-      "촉매 배수 집계",
+      "촉매 온도 집계",
     );
     reconcileXMultiplier(
       breakdown.jokerXMultiplier * uno.xMultiplier,
       "uno-x-total",
-      "촉매 곱 배수 집계",
+      "촉매 온도 배율 집계",
     );
     reconcileDisplayedScore(
       uno.uncappedScore,
@@ -446,9 +446,9 @@ export function buildScoreEvents(
 
     const resultReason =
       uno.scoreAfterUno < uno.uncappedScore
-        ? `점수 상한 ×${uno.capMultiplier} 적용`
+        ? `출력 상한 ×${uno.capMultiplier} 적용`
         : uno.scoreAfterUno > uno.uncappedScore
-          ? "기존 점수보다 낮아 점수 보호 적용"
+          ? "기존 출력보다 낮아 출력 보호 적용"
           : "모든 촉매 효과 적용";
     push({
       idHint: `uno-result-${uno.cardId}`,
@@ -469,7 +469,7 @@ export function buildScoreEvents(
       idHint: "authoritative-total",
       type: "aggregate-adjustment",
       label: "최종 합계 보정",
-      description: `게임 엔진의 실제 결과 ${breakdown.total}점 적용`,
+      description: `게임 엔진의 실제 출력 ${breakdown.total}`,
       value: breakdown.total - visibleTotal,
       operation: "set-score",
       sourceEffectId: "authoritative-total",
@@ -482,7 +482,7 @@ export function buildScoreEvents(
   push({
     idHint: "final",
     type: "final-score",
-    label: "최종 점수",
+    label: "최종 출력",
     description: `${breakdown.handName} 계산 완료`,
     value: breakdown.total,
     operation: "set-score",
