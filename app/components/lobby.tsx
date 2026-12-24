@@ -354,7 +354,7 @@ export function Lobby({
               className="dm-lobby__btn dm-lobby__btn--small"
               onClick={onOpenGuide}
             >
-              족보
+              패턴
             </button>
             <button
               type="button"

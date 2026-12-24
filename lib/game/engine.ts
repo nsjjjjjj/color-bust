@@ -12,13 +12,13 @@ import {
   RULESET_VERSION,
   UNO_SLOT_LIMIT,
   pickStarterModChoices,
+  roundAfter,
   skipTagForRound,
 } from "./constants";
 import { drawCards } from "./deck";
 import { deckOf, startingCards, targetFor } from "./decks";
 import {
   MINIMUM_RUN_DECK_SIZE,
-  RESERVE_BONUS_CAP,
   RESERVE_BONUS_STEP,
   UNUSED_HAND_BONUS_CAP,
 } from "./garage-config";
@@ -27,7 +27,7 @@ import { GUIDED_OPENS, guidedOrder } from "./guided";
 import { overflowPairs } from "./reactions";
 import { hashSeed, randomInt, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
-import { generateShop } from "./shop";
+import { generateShop, rerollCost } from "./shop";
 import { TROPHY_COINS, countTrophies, trophyFromBoss } from "./trophies";
 import {
   HAND_TYPES,
@@ -52,6 +52,7 @@ import {
   type SkipTagId,
 } from "./types";
 import { assertValidCommunityUnoCard } from "./uno";
+import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
 export type BossRewardChoice = "trophy" | "coins";
 
@@ -137,7 +138,7 @@ function roundRewardFor(
   const baseCoins = ROUND_REWARDS[state.round];
   const handBonus = Math.min(UNUSED_HAND_BONUS_CAP, handsLeft);
   const reserveBonus = Math.min(
-    RESERVE_BONUS_CAP,
+    rulesOf(state).reserveCap,
     Math.floor(state.coins / RESERVE_BONUS_STEP),
   );
   const bounties = state.round === "boss"
@@ -345,10 +346,10 @@ export function chooseStarterMod(
       "선택할 수 없는 스타터 코어입니다.",
     );
   }
-  if (state.jokers.length >= deckOf(state).coreSlots) {
+  if (state.jokers.length >= rulesOf(state).coreSlots) {
     throw new GameRuleError(
       "JOKER_SLOTS_FULL",
-      `코어 슬롯(${deckOf(state).coreSlots}개)이 가득 찼습니다.`,
+      `코어 슬롯(${rulesOf(state).coreSlots}개)이 가득 찼습니다.`,
     );
   }
 
@@ -378,7 +379,7 @@ export function playHand(
 ): PlayHandResult {
   ensurePhase(state, "playing");
   if (state.handsLeft <= 0) {
-    throw new GameRuleError("NO_HANDS_LEFT", "남은 핸드가 없습니다.");
+    throw new GameRuleError("NO_HANDS_LEFT", "남은 점화가 없습니다.");
   }
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
@@ -579,7 +580,7 @@ export function discardCards(
 ): RunState {
   ensurePhase(state, "playing");
   if (state.discardsLeft <= 0) {
-    throw new GameRuleError("NO_DISCARDS_LEFT", "남은 버리기가 없습니다.");
+    throw new GameRuleError("NO_DISCARDS_LEFT", "남은 배출이 없습니다.");
   }
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
@@ -639,13 +640,13 @@ function payAndMarkSold(
 export function buyJoker(state: RunState, offerId: string): RunState {
   const offer = findOffer(state, offerId);
   if (offer.kind !== "joker") {
-    throw new GameRuleError("NOT_A_JOKER", "이 상품은 조커가 아닙니다.");
+    throw new GameRuleError("NOT_A_JOKER", "이 상품은 코어가 아닙니다.");
   }
-  if (state.jokers.length >= deckOf(state).coreSlots) {
-    throw new GameRuleError("JOKER_SLOTS_FULL", "조커 슬롯이 가득 찼습니다.");
+  if (state.jokers.length >= rulesOf(state).coreSlots) {
+    throw new GameRuleError("JOKER_SLOTS_FULL", "코어 슬롯이 가득 찼습니다.");
   }
   if (state.jokers.some((joker) => joker.jokerId === offer.jokerId)) {
-    throw new GameRuleError("JOKER_ALREADY_OWNED", "이미 보유한 조커입니다.");
+    throw new GameRuleError("JOKER_ALREADY_OWNED", "이미 보유한 코어입니다.");
   }
 
   const purchase = payAndMarkSold(state, offer);
@@ -653,6 +654,7 @@ export function buyJoker(state: RunState, offerId: string): RunState {
     instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-${offer.jokerId}`,
     jokerId: offer.jokerId,
     acquiredRound: state.roundNumber,
+    paid: offer.price,
     ...(offer.jokerId === "combo-compiler" ? { counter: 0 } : {}),
   };
   return addAction(
@@ -696,7 +698,7 @@ export function buyHandUpgrade(state: RunState, offerId: string): RunState {
   if (offer.kind !== "hand-upgrade") {
     throw new GameRuleError(
       "NOT_A_HAND_UPGRADE",
-      "이 상품은 족보 강화가 아닙니다.",
+      "이 상품은 패턴 강화가 아닙니다.",
     );
   }
 
@@ -721,6 +723,38 @@ function deckCardOrThrow(state: RunState, cardId: string): GameCard {
     throw new GameRuleError("DECK_CARD_NOT_FOUND", "런 덱에서 대상 카드를 찾을 수 없습니다.");
   }
   return card;
+}
+
+/** Installs a permanent upgrade. Price upgrades apply to this shop at once. */
+export function buyVoucher(state: RunState, offerId: string): RunState {
+  const offer = findOffer(state, offerId);
+  if (offer.kind !== "voucher") {
+    throw new GameRuleError("NOT_A_VOUCHER", "이 상품은 노심 설비가 아닙니다.");
+  }
+  if (state.vouchers?.includes(offer.voucherId)) {
+    throw new GameRuleError("VOUCHER_ALREADY_OWNED", "이미 설치한 설비입니다.");
+  }
+  const { coins, shop } = payAndMarkSold(state, offer);
+  const next: RunState = { ...state, coins, shop, vouchers: [...(state.vouchers ?? []), offer.voucherId] };
+  const { priceFactor } = rulesOf(next);
+  const repriced = (item: ShopOffer): ShopOffer => offer.voucherId !== "wholesale" ? item : {
+    ...item,
+    price: Math.max(1, Math.round(item.fullPrice === undefined
+      ? item.price * WHOLESALE_FACTOR
+      : item.fullPrice * (shop?.priceFactor ?? 1) * priceFactor)),
+  };
+  return addAction(
+    {
+      ...next,
+      shop: shop && {
+        ...shop,
+        offers: shop.offers.map(repriced),
+        rerollCost: rerollCost(shop.rerolls, rulesOf(next)),
+      },
+    },
+    "buy-voucher",
+    { offerId, voucherId: offer.voucherId, price: offer.price },
+  );
 }
 
 export function buyDeckWork(
@@ -825,7 +859,7 @@ export function buyCardPack(state: RunState, offerId: string): RunState {
   const definition = PACK_DEFINITIONS[offer.packKind];
   if (
     definition.contents === "modifier" &&
-    state.jokers.length + definition.pickCount > deckOf(state).coreSlots
+    state.jokers.length + definition.pickCount > rulesOf(state).coreSlots
   ) {
     throw new GameRuleError("JOKER_SLOTS_FULL", "코어 팩을 받을 빈 슬롯이 부족합니다.");
   }
@@ -835,10 +869,16 @@ export function buyCardPack(state: RunState, offerId: string): RunState {
   ) {
     throw new GameRuleError("NO_UPGRADE_TARGET", "강화할 수 있는 기본 카드가 없습니다.");
   }
+  const heldCatalysts = new Set(state.communityUno.map((card) => card.id));
+  const catalysts = state.communityUnoPool.filter((card) => !heldCatalysts.has(card.id));
+  if (definition.contents === "catalyst" && (state.communityUno.length >= UNO_SLOT_LIMIT || catalysts.length === 0)) {
+    throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
+  }
   const generated = PackGenerator.generate(
     offer.packKind,
     `pack-${state.runId}-${state.actionLog.length + 1}-${offer.packKind}`,
     state.rngState,
+    { ownedCores: state.jokers.map(({ jokerId }) => jokerId), catalysts },
   );
   const purchase = payAndMarkSold(state, offer);
   return addAction(
@@ -901,15 +941,27 @@ export function takePackChoices(
   if (!opening) {
     throw new GameRuleError("PACK_NOT_OPEN", "선택할 카드 팩이 없습니다.");
   }
-  const choices = selectedPackChoices(opening, choiceIds);
+  // Taking nothing is always allowed: a lean deck may not want any of it.
+  const choices = choiceIds.length === 0 ? [] : selectedPackChoices(opening, choiceIds);
   const deck = persistentDeck(state);
   let nextDeck = deck;
   let nextHand = state.hand;
   let nextDrawPile = state.drawPile;
   let nextDiscardPile = state.discardPile;
   let nextJokers = state.jokers;
+  let handLevels = state.handLevels;
+  let communityUno = state.communityUno;
 
-  if (choices.every((choice) => choice.kind === "card")) {
+  if (choices.length === 0) {
+    // The pack is closed unused.
+  } else if (choices.every((choice) => choice.kind === "pattern")) {
+    for (const { handType } of choices) handLevels = { ...handLevels, [handType]: handLevels[handType] + 1 };
+  } else if (choices.every((choice) => choice.kind === "catalyst")) {
+    if (communityUno.length + choices.length > UNO_SLOT_LIMIT) {
+      throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
+    }
+    communityUno = [...communityUno, ...choices.map(({ card }) => card)];
+  } else if (choices.every((choice) => choice.kind === "card")) {
     const cards = choices.map((choice) => choice.card);
     const existingIds = new Set(deck.map((card) => card.id));
     if (cards.some((card) => existingIds.has(card.id))) {
@@ -917,7 +969,7 @@ export function takePackChoices(
     }
     nextDeck = [...deck, ...cards];
   } else if (choices.every((choice) => choice.kind === "modifier")) {
-    if (state.jokers.length + choices.length > deckOf(state).coreSlots) {
+    if (state.jokers.length + choices.length > rulesOf(state).coreSlots) {
       throw new GameRuleError("JOKER_SLOTS_FULL", "코어 슬롯이 부족합니다.");
     }
     const newJokers: JokerInstance[] = choices.map((choice, index) => ({
@@ -956,6 +1008,8 @@ export function takePackChoices(
       drawPile: nextDrawPile,
       discardPile: nextDiscardPile,
       jokers: nextJokers,
+      handLevels,
+      communityUno,
       packOpening: null,
     },
     "take-pack-choices",
@@ -1002,7 +1056,14 @@ export function buyShopOffer(
       return buyDeckWork(state, offerId, targetCardId);
     case "card-pack":
       return buyCardPack(state, offerId);
+    case "voucher":
+      return buyVoucher(state, offerId);
   }
+}
+
+/** Half the list price, but never more than the core cost. */
+export function sellValue({ jokerId, paid = Infinity }: JokerInstance): number {
+  return Math.min(paid, Math.max(1, Math.floor(JOKER_CATALOG[jokerId].price / 2)));
 }
 
 export function sellJoker(state: RunState, instanceId: string): RunState {
@@ -1011,10 +1072,10 @@ export function sellJoker(state: RunState, instanceId: string): RunState {
     (candidate) => candidate.instanceId === instanceId,
   );
   if (!joker) {
-    throw new GameRuleError("JOKER_NOT_FOUND", "판매할 조커를 찾을 수 없습니다.");
+    throw new GameRuleError("JOKER_NOT_FOUND", "판매할 코어를 찾을 수 없습니다.");
   }
 
-  const refund = Math.max(1, Math.floor(JOKER_CATALOG[joker.jokerId].price / 2));
+  const refund = sellValue(joker);
   return addAction(
     {
       ...state,
@@ -1070,7 +1131,7 @@ export function setHotSwapColor(
   if (state.handHistory.length > 0) {
     throw new GameRuleError(
       "HOT_SWAP_ALREADY_LOCKED",
-      "원소 전환기 색은 라운드의 첫 핸드 전에만 바꿀 수 있습니다.",
+      "원소 카멜레온 색은 라운드의 첫 점화 전에만 바꿀 수 있습니다.",
     );
   }
 
@@ -1080,7 +1141,7 @@ export function setHotSwapColor(
       (instanceId === undefined || joker.instanceId === instanceId),
   );
   if (!target) {
-    throw new GameRuleError("HOT_SWAP_NOT_FOUND", "원소 전환기 조커가 없습니다.");
+    throw new GameRuleError("HOT_SWAP_NOT_FOUND", "원소 카멜레온 코어가 없습니다.");
   }
 
   return addAction(
@@ -1108,9 +1169,9 @@ function assertShopCanClose(state: RunState): void {
 }
 
 function advanceRoute(state: RunState): RunState {
-  const round = state.round === "small" ? "big" : state.round === "big" ? "boss" : "small";
-  const ante = state.round === "boss" ? state.ante + 1 : state.ante;
-  const { hands, discards } = deckOf(state);
+  const { round, newStage } = roundAfter(state.round);
+  const ante = state.ante + Number(newStage);
+  const { hands, discards } = rulesOf(state);
   const roundNumber = state.roundNumber + 1;
   return {
     ...state,
@@ -1135,7 +1196,7 @@ function advanceRoute(state: RunState): RunState {
 function dealRound(state: RunState): RunState {
   const { ante, round, roundNumber } = state;
   const deck = persistentDeck(state);
-  const rules = deckOf(state);
+  const rules = rulesOf(state);
   const shuffled = shuffle(deck, state.rngState);
   const draw = drawCards(
     guidedOrder(state, shuffled.values),
@@ -1225,7 +1286,7 @@ function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
     case "black-market": {
       const owned = new Set(state.jokers.map((joker) => joker.jokerId));
       const pool = JOKER_IDS.filter((id) => !owned.has(id));
-      if (state.jokers.length >= deckOf(state).coreSlots || pool.length === 0) {
+      if (state.jokers.length >= rulesOf(state).coreSlots || pool.length === 0) {
         return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
       }
       const roll = randomInt(state.rngState, 0, pool.length);

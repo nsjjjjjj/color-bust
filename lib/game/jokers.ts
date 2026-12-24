@@ -80,7 +80,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       if (input.isMuted?.(card)) continue;
       const chips = rankChipValue(card.rank);
       appliedEffects.push(
-        applied(joker, "비득점 제출 카드도 숫자 POWER 계산", { chips }, card.id),
+        applied(joker, "연소하지 않은 카드도 숫자 연료 계산", { chips }, card.id),
       );
     }
   }
@@ -142,21 +142,21 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
           if (input.handHistory.length !== 0 || !yellow) break;
           coinGain += 3;
           appliedEffects.push(
-            applied(joker, "첫 핸드 노랑 티켓", { coins: 3 }, yellow.id),
+            applied(joker, "첫 점화 노랑 티켓", { coins: 3 }, yellow.id),
           );
         }
         break;
       case "odd-signal": {
         for (const card of input.scoringCards.filter(({ rank }) => rank % 2 === 1)) {
           jokerChipBonus += 12;
-          appliedEffects.push(applied(joker, "홀수 동위체", { chips: 12 }, card.id));
+          appliedEffects.push(applied(joker, "외눈 파수꾼", { chips: 12 }, card.id));
         }
         break;
       }
       case "even-signal": {
         for (const card of input.scoringCards.filter(({ rank }) => rank % 2 === 0)) {
           jokerChipBonus += 12;
-          appliedEffects.push(applied(joker, "짝수 동위체", { chips: 12 }, card.id));
+          appliedEffects.push(applied(joker, "쌍눈 파수꾼", { chips: 12 }, card.id));
         }
         break;
       }
@@ -179,10 +179,10 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "monochrome-monitor":
         if (isFlushType(input.evaluatedHand.type)) {
-          jokerChipBonus += 60;
-          multiplierBonus += 5;
+          jokerChipBonus += 80;
+          multiplierBonus += 8;
           appliedEffects.push(
-            applied(joker, "단색 패턴 감지", { chips: 60, multiplier: 5 }),
+            applied(joker, "단색 패턴 감지", { chips: 80, multiplier: 8 }),
           );
         }
         break;
@@ -194,15 +194,15 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "full-stack":
         if (input.evaluatedHand.type === "full-house") {
-          jokerChipBonus += 120;
-          multiplierBonus += 4;
-          appliedEffects.push(applied(joker, "만재 노심 완성", { chips: 120, multiplier: 4 }));
+          jokerChipBonus += 150;
+          multiplierBonus += 8;
+          appliedEffects.push(applied(joker, "철벽 요새 완성", { chips: 150, multiplier: 8 }));
         }
         break;
       case "spare-battery": {
         const chips = Math.min(90, input.discardsLeft * 30);
         jokerChipBonus += chips;
-        if (chips) appliedEffects.push(applied(joker, "남은 버리기 충전", { chips }));
+        if (chips) appliedEffects.push(applied(joker, "남은 배출 충전", { chips }));
         break;
       }
       case "last-commit":
@@ -233,7 +233,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         const factor = 1 + counter * 0.25;
         xMultiplier *= factor;
         appliedEffects.push(
-          applied(joker, `서로 다른 족보 ${counter}연속`, { xMultiplier: factor }),
+          applied(joker, `서로 다른 패턴 ${counter}연속`, { xMultiplier: factor }),
         );
         return { ...joker, counter };
       }
@@ -246,7 +246,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
             const chips = rankChipValue(card.rank) * 2;
             jokerChipBonus += chips;
             appliedEffects.push(
-              applied(joker, `${joker.selectedColor} POWER 2회 재계산`, { chips }, card.id),
+              applied(joker, `${joker.selectedColor} 연료 2회 재계산`, { chips }, card.id),
             );
           }
           if (matchingCards.length >= 2) {
@@ -260,12 +260,12 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "null-pointer":
         if (input.scoringCards.filter((card) => card.rank === 0).length >= 2) {
           xMultiplier *= 2.5;
-          appliedEffects.push(applied(joker, "0 두 장 이상 득점", { xMultiplier: 2.5 }));
+          appliedEffects.push(applied(joker, "0 두 장 이상 연소", { xMultiplier: 2.5 }));
         }
         break;
       case "pattern-archive": {
         const uses = (input.handTypeCounts?.[input.evaluatedHand.type] ?? 0) + 1;
-        const mult = uses * 3;
+        const mult = Math.min(18, uses * 2);
         multiplierBonus += mult;
         appliedEffects.push(
           applied(joker, `패턴 누적 ${uses}회 기록`, { multiplier: mult }),
@@ -273,11 +273,11 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       }
       case "discard-furnace": {
-        const mult = Math.min(24, Math.floor((input.cardsDiscarded ?? 0) / 2));
+        const mult = Math.min(15, Math.floor((input.cardsDiscarded ?? 0) / 2));
         if (mult > 0) {
           multiplierBonus += mult;
           appliedEffects.push(
-            applied(joker, `누적 버리기 연소 (+${mult} HEAT)`, { multiplier: mult }),
+            applied(joker, `누적 배출 연소 (온도 +${mult})`, { multiplier: mult }),
           );
         }
         break;
@@ -296,12 +296,10 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       }
       case "growth-ledger": {
         const clears = Math.max(1, (input.roundsCleared ?? 0) + 1);
-        const chips = clears * 22;
-        const mult = clears * 2;
+        const chips = clears * 12;
         jokerChipBonus += chips;
-        multiplierBonus += mult;
         appliedEffects.push(
-          applied(joker, `복리 성장 (${clears}단계)`, { chips, multiplier: mult }),
+          applied(joker, `복리 성장 (${clears}단계)`, { chips }),
         );
         break;
       }
@@ -310,7 +308,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         if (chips > 0) {
           jokerChipBonus += chips;
           appliedEffects.push(
-            applied(joker, `보유 자금 ${input.coins ?? 0}¢ 비례 POWER`, { chips }),
+            applied(joker, `보유 자금 ${input.coins ?? 0}¢ 비례 연료`, { chips }),
           );
         }
         break;
@@ -321,7 +319,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         if (isFlushType(input.evaluatedHand.type) || isStraightType(input.evaluatedHand.type)) {
           coinGain += 3;
           appliedEffects.push(
-            applied(joker, "플러시/스트레이트 배당금", { coins: 3 }),
+            applied(joker, "동색/직렬 배당금", { coins: 3 }),
           );
         }
         break;
@@ -329,23 +327,23 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         const bank = input.coins ?? 0;
         if (bank >= 40) {
           xMultiplier *= 2.1;
-          appliedEffects.push(applied(joker, "임계 도박사 40¢+ 잭팟", { xMultiplier: 2.1 }));
+          appliedEffects.push(applied(joker, "악마 도박사 40¢+ 잭팟", { xMultiplier: 2.1 }));
         } else if (bank >= 20) {
           xMultiplier *= 1.65;
-          appliedEffects.push(applied(joker, "임계 도박사 20¢+ 배율", { xMultiplier: 1.65 }));
+          appliedEffects.push(applied(joker, "악마 도박사 20¢+ 배율", { xMultiplier: 1.65 }));
         }
         break;
       }
       case "crimson-prism":
         if (isFlushType(input.evaluatedHand.type)) {
-          xMultiplier *= 1.85;
-          appliedEffects.push(applied(joker, "플러시 프리즘 증폭", { xMultiplier: 1.85 }));
+          xMultiplier *= 2;
+          appliedEffects.push(applied(joker, "동색 프리즘 증폭", { xMultiplier: 2 }));
         }
         break;
       case "straight-reactor":
         if (isStraightType(input.evaluatedHand.type)) {
           xMultiplier *= 1.95;
-          appliedEffects.push(applied(joker, "직렬 반응로 폭주", { xMultiplier: 1.95 }));
+          appliedEffects.push(applied(joker, "꿰뚫는 창 관통", { xMultiplier: 1.95 }));
         }
         break;
       case "overload-forge": {

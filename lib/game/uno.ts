@@ -351,13 +351,13 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
         positiveChips += chips;
         positiveMult += 2;
         appliedEffects.push(
-          effect(moduleId, "최고 숫자 POWER 2배 공명", { chips, multiplier: 2 }),
+          effect(moduleId, "최고 숫자 연료 2배 공명", { chips, multiplier: 2 }),
         );
         break;
       }
       case "steady-mult":
         positiveMult += 4;
-        appliedEffects.push(effect(moduleId, "고정 HEAT 증폭", { multiplier: 4 }));
+        appliedEffects.push(effect(moduleId, "고정 온도 증폭", { multiplier: 4 }));
         break;
       case "low-frequency": {
         const lowCount = input.scoringCards.filter((card) => card.rank <= 3).length;
@@ -395,7 +395,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
       case "precision-boost":
         if (input.scoringCards.length === 5) {
           positiveXMult *= 1.55;
-          appliedEffects.push(effect(moduleId, "5장 정밀 득점", { xMultiplier: 1.55 }));
+          appliedEffects.push(effect(moduleId, "5장 정밀 연소", { xMultiplier: 1.55 }));
         }
         break;
       case "last-signal":
@@ -427,7 +427,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
     const reduction = positiveChips - Math.floor(positiveChips * 0.65);
     positiveChips -= reduction;
     if (reduction) {
-      appliedEffects.push(effect("weak-start", "긍정 POWER 35% 감소", { chips: -reduction }));
+      appliedEffects.push(effect("weak-start", "긍정 연료 35% 감소", { chips: -reduction }));
     }
   }
 
@@ -453,7 +453,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
         appliedEffects.push(effect(moduleId, "열 누출", { multiplier: -2 }));
         break;
       case "narrow-band":
-        appliedEffects.push(effect(moduleId, "색상 연결 기본 상한 +18 POWER", {}));
+        appliedEffects.push(effect(moduleId, "색상 연결 기본 상한 연료 +18", {}));
         break;
       case "glass-output":
         xMultiplier *= 0.82;
@@ -509,7 +509,7 @@ export function isKnownUnoModule(moduleId: string): boolean {
 }
 
 export const UNO_BASE_DESCRIPTION =
-  "라운드당 1회 · 클릭 한 번으로 선택한 카드의 최적 색을 자동 연결(장당 +6 POWER, 최대 +30)하며 최대 ×2.25까지 점수를 증폭합니다.";
+  "라운드당 1회 · 클릭 한 번으로 선택한 카드의 최적 색을 자동 연결(장당 연료 +6, 최대 +30)하며 최대 ×2.25까지 출력을 증폭합니다.";
 
 export const UNO_BUILDER_RULE =
   "긍정 모듈 1~2개와 부정 모듈 1~2개를 선택하고 포인트 합을 0으로 맞춥니다.";

@@ -606,6 +606,10 @@ html.is-compact-landscape .dm-lobby__lockup {
   background: var(--rx-coolant);
 }
 
+.dm-route__card.is-surge::before {
+  background: #8a5cf0;
+}
+
 .dm-route__card.is-big::before {
   background: var(--rx-brass);
 }
@@ -620,6 +624,10 @@ html.is-compact-landscape .dm-lobby__lockup {
     var(--rx-bolts),
     linear-gradient(180deg, #1b2228 0%, #13181c 100%);
   box-shadow: 6px 6px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-route__card.is-current.is-surge {
+  border-color: #8a5cf0;
 }
 
 .dm-route__card.is-current.is-big {
@@ -647,6 +655,10 @@ html.is-compact-landscape .dm-lobby__lockup {
 
 .dm-route__card-kicker {
   color: var(--rx-coolant);
+}
+
+.dm-route__card.is-surge .dm-route__card-kicker {
+  color: #c3a6ff;
 }
 
 .dm-route__card.is-big .dm-route__card-kicker {
@@ -679,6 +691,10 @@ html.is-compact-landscape .dm-lobby__lockup {
   border: 2px solid var(--rx-seam);
   background: var(--rx-void);
   box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-route__art-frame.is-surge {
+  border-color: #8a5cf0;
 }
 
 .dm-route__art-frame.is-big {
@@ -1277,352 +1293,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
   color: #fff3c4;
 }
 
-/* ── 7. SHOP, PACK OPENING & TOOLTIPS ───────────────────────────────────── */
-
-.dm-garage {
-  --dm-ink: var(--rx-text);
-  --dm-muted: var(--rx-muted);
-  --dm-panel: var(--rx-plate);
-  --dm-panel-deep: var(--rx-void);
-  --dm-line: var(--rx-seam);
-  --dm-cyan: var(--rx-coolant);
-  --dm-green: var(--rx-coolant);
-  --dm-yellow: var(--rx-molten-hot);
-  --dm-orange: var(--rx-molten);
-  --dm-red: var(--rx-molten);
-  --dm-violet: var(--rx-brass);
-}
-
-.dm-balatro-sidebar {
-  border: 2px solid var(--rx-seam) !important;
-  border-top: 3px solid var(--rx-brass) !important;
-  background:
-    var(--rx-bolts),
-    linear-gradient(180deg, var(--rx-plate) 0%, #111518 100%) !important;
-  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel) !important;
-}
-
 /* Replace carnival awning with industrial brass & gunmetal louver strip */
-.dm-shop-awning {
-  border: 2px solid var(--rx-brass);
-  border-bottom: 0;
-  background: var(--rx-void);
-}
-
-.dm-shop-awning i {
-  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
-  border-right: 1px solid var(--rx-seam);
-}
-
-.dm-shop-awning i:nth-child(even) {
-  background: linear-gradient(180deg, var(--rx-brass) 0%, var(--rx-brass-dim) 100%);
-}
-
-.dm-shop-signboard .dm-shop-marquee {
-  border: 3px solid var(--rx-brass);
-  background:
-    linear-gradient(180deg, #241913 0%, #140f0d 100%);
-  box-shadow: inset 0 0 0 1px rgba(199, 154, 75, 0.25);
-}
-
-.dm-shop-marquee__sub {
-  color: var(--rx-brass);
-}
-
-.dm-shop-open-pill {
-  border: 1px solid var(--rx-coolant);
-  background: var(--rx-coolant-deep);
-  color: var(--rx-coolant);
-  box-shadow: none;
-}
-
-.dm-shop-signboard .dm-shop-marquee h1 {
-  color: var(--rx-molten-hot);
-  text-shadow: 3px 3px 0 var(--rx-shadow);
-}
-
-.dm-shop-signboard .dm-shop-marquee small {
-  color: var(--rx-muted);
-}
-
-.dm-shop-bulbs i {
-  border: 1px solid var(--rx-brass-dim);
-  background: var(--rx-molten-hot);
-  box-shadow: none;
-}
-
-.dm-shop-bulbs i:nth-child(even) {
-  background: var(--rx-molten);
-  opacity: 0.9;
-}
-
-.dm-shop-lantern {
-  border: 2px solid var(--rx-brass);
-  background: linear-gradient(180deg, var(--rx-molten-hot) 0%, var(--rx-molten) 70%, var(--rx-molten-deep) 100%);
-  box-shadow: none;
-}
-
-.dm-shop-upcoming,
-.dm-shop-wallet-card {
-  border: 2px solid var(--rx-seam);
-  background: var(--rx-void);
-  box-shadow: var(--rx-glass-bevel);
-}
-
-.dm-shop-upcoming__debuff {
-  border: 1px solid var(--rx-molten);
-  background: #1c100c;
-}
-
-.dm-shop-wallet-card strong {
-  color: var(--rx-molten-hot);
-}
-
-.dm-balatro-actions button,
-.dm-balatro-actions button.is-reroll,
-.dm-balatro-actions button.is-hands,
-.dm-balatro-actions button.is-deck {
-  border: 2px solid var(--rx-seam) !important;
-  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%) !important;
-  color: var(--rx-text) !important;
-  box-shadow: 3px 3px 0 var(--rx-shadow) !important;
-  border-radius: 0 !important;
-}
-
-.dm-balatro-actions button.is-reroll {
-  border-color: var(--rx-brass) !important;
-}
-
-.dm-balatro-actions button.is-reroll b {
-  color: var(--rx-molten-hot) !important;
-}
-
-.dm-balatro-actions button.is-hands {
-  border-color: var(--rx-seam) !important;
-}
-
-.dm-balatro-actions button.is-hands b {
-  color: var(--rx-brass) !important;
-}
-
-.dm-balatro-actions button.is-deck {
-  border-color: var(--rx-coolant) !important;
-}
-
-.dm-balatro-actions button.is-deck b {
-  color: var(--rx-coolant) !important;
-}
-
-.dm-balatro-actions button:hover:not(:disabled) {
-  border-color: var(--rx-brass) !important;
-}
-
-.dm-balatro-actions button.is-next {
-  border: 3px solid var(--rx-molten-hot) !important;
-  background: linear-gradient(180deg, #df5316 0%, #a8340b 100%) !important;
-  color: #fffaf0 !important;
-  box-shadow: 0 4px 0 #3f1304 !important;
-}
-
-.dm-balatro-actions button.is-next b {
-  color: #fffaf0 !important;
-}
-
-/* Top owned MOD + Catalyst tray */
-.dm-balatro-tray__group {
-  border: 2px solid var(--rx-seam) !important;
-  background: var(--rx-plate) !important;
-  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
-}
-
-.dm-balatro-tray__mayhem {
-  border-color: var(--rx-brass) !important;
-}
-
-.dm-tray-mod,
-.dm-tray-mayhem {
-  border: 1px solid var(--rx-seam);
-  background: var(--rx-void);
-}
-
-.dm-tray-slot-empty {
-  border-color: #2f373d;
-  background: var(--rx-void);
-  color: #636b70;
-}
-
-.dm-garage-notice {
-  border: 1px solid var(--rx-seam);
-  border-left: 3px solid var(--rx-coolant);
-  background: var(--rx-plate);
-  color: var(--rx-text);
-}
-
-/* Shop Shelves & Cards */
-.dm-shop-floor {
-  border: 2px solid var(--rx-seam) !important;
-  background:
-    var(--rx-bolts),
-    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%) !important;
-  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel) !important;
-}
-
-.dm-shop-shelf-awning {
-  background: repeating-linear-gradient(
-    90deg,
-    var(--rx-plate-hi) 0 18px,
-    var(--rx-brass-dim) 18px 36px
-  );
-  border-bottom: 1px solid var(--rx-seam);
-}
-
-.dm-shop-floor > header span {
-  color: var(--rx-brass);
-}
-
-.dm-shop-floor > header h2 {
-  color: var(--rx-text);
-}
-
-.dm-shop-floor > header p {
-  color: var(--rx-muted);
-}
-
-.dm-shop-slot {
-  border: 2px solid var(--rx-seam);
-  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, #14181c 100%);
-  box-shadow: 4px 4px 0 var(--rx-shadow), var(--rx-plate-bevel);
-}
-
-.dm-shop-slot::after {
-  border-top-color: var(--rx-brass);
-  border-right-color: var(--rx-brass);
-}
-
-.dm-shop-slot[data-rarity="common"] { --rarity-color: #a9adab; border-color: var(--rx-seam); }
-.dm-shop-slot[data-rarity="uncommon"] { --rarity-color: var(--rx-coolant); border-color: var(--rx-coolant); }
-.dm-shop-slot[data-rarity="rare"] { --rarity-color: var(--rx-brass); border-color: var(--rx-brass); }
-.dm-shop-slot[data-rarity="legendary"] { --rarity-color: var(--rx-molten); border-color: var(--rx-molten); }
-
-.dm-shop-slot:hover:not([data-sold]),
-.dm-shop-slot[data-selected] {
-  border-color: var(--rx-molten-hot);
-  box-shadow: 6px 8px 0 var(--rx-shadow);
-}
-
-.dm-shop-slot__art {
-  border: 2px solid var(--rx-seam);
-  background: var(--rx-void);
-  box-shadow: var(--rx-glass-bevel);
-}
-
-.dm-balatro-card-slot .dm-shop-price-tag {
-  border: 2px solid var(--rx-brass);
-  background: var(--rx-void);
-  color: var(--rx-molten-hot);
-  box-shadow: 2px 2px 0 var(--rx-shadow);
-}
-
-.dm-shop-slot__buy,
-.dm-garage .dm-balatro-card-slot .dm-shop-slot__buy {
-  border: 2px solid var(--rx-coolant) !important;
-  background: linear-gradient(180deg, #17343b 0%, #0f2328 100%) !important;
-  color: var(--rx-text) !important;
-  box-shadow: 2px 2px 0 var(--rx-shadow) !important;
-  border-radius: 0 !important;
-}
-
-.dm-shop-slot__buy:hover:not(:disabled),
-.dm-garage .dm-balatro-card-slot .dm-shop-slot__buy:hover:not(:disabled),
-.dm-shop-slot[data-selected] .dm-shop-slot__buy:not(:disabled) {
-  border-color: var(--rx-molten-hot) !important;
-  background: linear-gradient(180deg, #d95114 0%, #a8350b 100%) !important;
-  color: #fffaf0 !important;
-}
-
-/* Shop Tooltips */
-.dm-shop-tooltip,
-.dm-shop-slot__detail {
-  border: 2px solid var(--rx-brass) !important;
-  background: var(--rx-void) !important;
-  box-shadow: 5px 5px 0 var(--rx-shadow) !important;
-  color: var(--rx-text) !important;
-  border-radius: 0 !important;
-}
-
-.dm-shop-tooltip__name {
-  color: var(--rx-molten-hot);
-}
-
-.dm-shop-tooltip__effect {
-  color: var(--rx-text);
-}
-
-.dm-shop-tooltip__detail {
-  color: var(--rx-coolant);
-}
-
-/* Pack Opening & Garage Dialogs */
-.dm-garage-overlay,
-.dm-pack-overlay {
-  background: rgba(6, 8, 10, 0.88);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.dm-garage-dialog,
-.dm-pack-stage {
-  border: 3px solid var(--rx-seam);
-  border-top-color: var(--rx-brass);
-  background:
-    var(--rx-bolts),
-    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%);
-  box-shadow: 8px 8px 0 var(--rx-shadow), var(--rx-plate-bevel);
-}
-
-.dm-pack-stage > header > span,
-.dm-garage-dialog > header span {
-  color: var(--rx-coolant);
-}
-
-.dm-pack-stage > header p {
-  color: var(--rx-molten-hot);
-}
-
-.dm-pack-choice[data-rarity="common"] { --rarity-color: #a9adab; }
-.dm-pack-choice[data-rarity="uncommon"] { --rarity-color: var(--rx-coolant); }
-.dm-pack-choice[data-rarity="rare"] { --rarity-color: var(--rx-brass); }
-.dm-pack-choice[data-rarity="legendary"] { --rarity-color: var(--rx-molten); }
-
-.dm-pack-choice__back,
-.dm-pack-choice__front {
-  border: 3px solid var(--rarity-color, var(--rx-brass));
-  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-void) 100%);
-  box-shadow: 5px 5px 0 var(--rx-shadow);
-}
-
-.dm-pack-choice[data-selected] .dm-pack-choice__front {
-  border-color: var(--rx-molten-hot);
-  box-shadow: 0 0 0 2px var(--rx-molten-hot), 7px 9px 0 var(--rx-shadow);
-}
-
-.dm-pack-choice__icon {
-  border: 2px solid var(--rx-seam);
-  background: var(--rx-void);
-}
-
-.dm-pack-targets {
-  border: 1px solid var(--rx-seam);
-  background: var(--rx-void);
-}
-
-.dm-pack-stage > footer > button {
-  border: 2px solid var(--rx-coolant);
-  background: linear-gradient(180deg, #1b3d45 0%, #11282e 100%);
-  color: var(--rx-text);
-  box-shadow: 3px 3px 0 var(--rx-shadow);
-  border-radius: 0;
-}
 
 /* ── 8. RESULT SCREEN ───────────────────────────────────────────────────── */
 

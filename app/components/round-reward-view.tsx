@@ -39,7 +39,7 @@ export function RoundRewardView({
     return (
       <main className="dm-reward" aria-labelledby="dm-reward-title">
         <section className="dm-reward__card is-empty">
-          <span>REWARD SIGNAL LOST</span>
+          <span>보상 신호 끊김</span>
           <h1 id="dm-reward-title">정산할 보상이 없습니다</h1>
           <p role="status">런 상태를 다시 확인해주세요.</p>
         </section>
@@ -57,31 +57,31 @@ export function RoundRewardView({
   const lines: readonly RewardLine[] = [
     {
       id: "base",
-      label: "TARGET CLEAR",
+      label: "목표 달성",
       description: `${roundLabel} 기본 보상`,
       value: reward.baseCoins,
       symbol: "✓",
     },
     {
       id: "hands",
-      label: "HAND BONUS",
-      description: "남겨둔 핸드 보너스",
+      label: "남은 점화",
+      description: "남겨둔 점화 보너스",
       value: reward.handBonus,
-      symbol: "H",
+      symbol: "점",
     },
     {
       id: "reserve",
-      label: "RESERVE",
-      description: "보유 금액 예비금 보너스",
+      label: "이자",
+      description: "들고 있던 코인의 이자",
       value: reward.reserveBonus,
-      symbol: "R",
+      symbol: "¢",
     },
     {
       id: "mods",
       label: "코어 수입",
       description: "장착 코어가 생성한 수입",
       value: reward.modIncome,
-      symbol: "M",
+      symbol: "코",
     },
     ...(overflowCount > 0
       ? [{
@@ -119,7 +119,7 @@ export function RoundRewardView({
           </div>
           <div className="dm-reward__header-copy">
             <span>STAGE {run.ante} · {roundLabel}</span>
-            <h1 id="dm-reward-title">TARGET CLEARED</h1>
+            <h1 id="dm-reward-title">목표 달성</h1>
             <p>획득한 코인을 확인하고 직접 지갑에 수령하세요.</p>
           </div>
         </header>
@@ -208,7 +208,7 @@ export function RoundRewardView({
 
         <section className="dm-reward__total" aria-label={`총 보상 ${effectiveTotal}코인`}>
           <div>
-            <span>TOTAL PAYOUT</span>
+            <span>총 보상</span>
             <small>{trophy && bossChoice === "trophy" ? "이번 라운드 총 획득 + 보스 전리품" : "이번 라운드 총 획득"}</small>
           </div>
           <output>+{effectiveTotal}¢</output>
@@ -223,7 +223,7 @@ export function RoundRewardView({
                 {roundMoment.wasBoss ? " 덕분에 보스 클리어!" : " 덕분에 라운드 돌파!"}
               </strong>
               <small>
-                {roundMoment.handName}에서 {roundMoment.scoreGain >= 0 ? `+${roundMoment.scoreGain.toLocaleString()}점 증폭` : `${roundMoment.scoreAfter.toLocaleString()}점 확정`}
+                {roundMoment.handName}에서 {roundMoment.scoreGain >= 0 ? `출력 +${roundMoment.scoreGain.toLocaleString()}` : `출력 ${roundMoment.scoreAfter.toLocaleString()}`}
               </small>
             </div>
           </section>

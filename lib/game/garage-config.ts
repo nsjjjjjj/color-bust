@@ -6,9 +6,9 @@ import type {
 
 export const GARAGE_OFFER_COUNTS = {
   mods: 2,
-  deckWork: 1,
-  pattern: 1,
-  mayhem: 1,
+  pattern: 2,
+  /** One cell of the rack holds either deck work or a catalyst. */
+  special: 1,
   packs: 2,
 } as const;
 
@@ -55,13 +55,13 @@ export const DECK_WORK_CONFIG: Readonly<
   },
   charge: {
     name: "연료 주입",
-    description: "선택한 카드에 득점 시 +25 POWER를 부여합니다.",
+    description: "선택한 카드가 연소할 때마다 연료 +25",
     price: 4,
     symbol: "P",
   },
   amplify: {
     name: "과열 코팅",
-    description: "선택한 카드에 득점 시 +4 HEAT를 부여합니다.",
+    description: "선택한 카드가 연소할 때마다 온도 +4",
     price: 5,
     symbol: "H",
   },
@@ -81,22 +81,22 @@ export const CARD_ENHANCEMENT_CONFIG: Readonly<
 > = {
   charged: {
     name: "충전",
-    description: "득점 시 +25 POWER",
+    description: "연소 시 연료 +25",
     power: 25,
   },
   amplified: {
     name: "과열",
-    description: "득점 시 +4 HEAT",
+    description: "연소 시 온도 +4",
     hype: 4,
   },
   minted: {
     name: "결정",
-    description: "득점 시 +2¢",
+    description: "연소 시 +2¢",
     coins: 2,
   },
   overclocked: {
     name: "임계",
-    description: "득점 시 +35 POWER, +5 HEAT",
+    description: "연소 시 연료 +35, 온도 +5",
     power: 35,
     hype: 5,
   },
@@ -142,6 +142,24 @@ export const CARD_PACK_CONFIG: Readonly<
     description: "강화 효과 3개 중 1개를 골라 덱 카드에 부여합니다.",
     price: 5,
     symbol: "UP",
+  },
+  pattern: {
+    name: "패턴 팩",
+    description: "패턴 3개를 공개하고 1개의 레벨을 올립니다.",
+    price: 4,
+    symbol: "PT",
+  },
+  "pattern-large": {
+    name: "대형 패턴 팩",
+    description: "패턴 5개를 공개하고 2개의 레벨을 올립니다.",
+    price: 7,
+    symbol: "PL",
+  },
+  catalyst: {
+    name: "촉매 팩",
+    description: "촉매 카드 3장을 공개하고 1장을 가집니다.",
+    price: 5,
+    symbol: "CT",
   },
   supply: {
     name: "기본 연료팩",

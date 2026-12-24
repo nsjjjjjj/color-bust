@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { activeBoss } from "../../lib/game/bosses";
 import {
   ROUND_INFO,
+  ROUND_ORDER,
   ROUND_REWARDS,
 } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
@@ -43,9 +44,10 @@ function useRollingNumber(target: number, active: boolean, durationMs = 170): nu
 }
 
 const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
-  small: "첫 번째 TARGET",
-  big: "두 번째 TARGET",
-  boss: "스테이지 최종 TARGET",
+  small: "첫 번째 목표",
+  surge: "두 번째 목표",
+  big: "세 번째 목표",
+  boss: "스테이지 최종 목표",
 };
 
 function formatMultiplier(value: number): string {
@@ -137,30 +139,30 @@ export function GameLeftRail({
     : isResolving
       ? "현재 계산"
       : showingLastHand
-        ? "지난 핸드"
-        : "핸드 결과";
+        ? "지난 점화"
+        : "점화 결과";
   const handName = isSelecting
     ? previewHandName
     : visibleBreakdown
       ? `${visibleBreakdown.handName} · 레벨 ${visibleBreakdown.handLevel}`
       : "카드를 선택하세요";
   const totalLabel = isSelecting
-    ? "점수는 제출 후 공개"
+    ? "출력은 점화 후 공개"
     : isTransferring
-      ? "라운드 점수로 이동"
+      ? "라운드 출력으로 이동"
       : scorePhase === "discarding"
         ? "반영 완료"
         : showingLastHand
-          ? "지난 점수"
-          : "제출 후 공개";
+          ? "지난 출력"
+          : "점화 후 공개";
   const previewAnnouncement = isSelecting
-    ? `선택한 패턴은 ${previewHandName}입니다. 점수는 제출 후 공개됩니다.`
+    ? `선택한 패턴은 ${previewHandName}입니다. 출력은 점화하면 공개됩니다.`
     : scorePhase === "transferring"
-      ? `${visibleBreakdown?.total.toLocaleString() ?? 0}점을 라운드 점수에 반영합니다.`
+      ? `${visibleBreakdown?.total.toLocaleString() ?? 0}만큼 라운드 출력에 더합니다.`
       : scorePhase === "discarding"
-        ? `${visibleBreakdown?.total.toLocaleString() ?? 0}점 반영을 완료했습니다.`
+        ? `출력 ${visibleBreakdown?.total.toLocaleString() ?? 0} 반영을 완료했습니다.`
         : scoreEvent?.type === "final-score"
-          ? `제출 점수 ${visibleBreakdown?.total.toLocaleString() ?? 0}점이 확정되었습니다.`
+          ? `출력 ${visibleBreakdown?.total.toLocaleString() ?? 0} 확정.`
           : "";
 
   return (
@@ -174,7 +176,7 @@ export function GameLeftRail({
       <section className="mobile-run-rail-round" aria-labelledby="mobile-run-rail-title">
         <header className="mobile-run-rail-blind">
           <span className="mobile-run-rail-blind-mark" aria-hidden="true">
-            {run.round === "small" ? "S" : run.round === "big" ? "B" : (
+            {run.round !== "boss" ? ROUND_ORDER.indexOf(run.round) + 1 : (
               <svg width="16" height="16" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
                 <path fill="currentColor" d="M2 0h5v1h1v1h1v4H8v1H7v2H6V7H5v2H4V7H3v2H2V7H1V6H0V2h1V1h1V0zm0 3v2h2V3H2zm3 0v2h2V3H5z" />
               </svg>
@@ -185,7 +187,7 @@ export function GameLeftRail({
             <h2 id="mobile-run-rail-title">{roundTitle}</h2>
             {bossDebuff && (
               <div className="mobile-run-rail-round-effect">
-                <b>보스 디버프</b>
+                <b>보스 능력</b>
                 <strong>{bossDebuff.title}</strong>
                 <p>{bossDebuff.description}</p>
               </div>
@@ -194,19 +196,19 @@ export function GameLeftRail({
         </header>
         <div className="mobile-run-rail-round-goal">
           <div>
-            <span>목표 점수</span>
+            <span>목표 출력</span>
             <strong><i aria-hidden="true">✦</i>{run.target.toLocaleString()}</strong>
           </div>
           <div>
             <span>클리어 보상</span>
-            <strong>{ROUND_REWARDS[run.round]}¢ <small>+ 남은 핸드</small></strong>
+            <strong>{ROUND_REWARDS[run.round]}¢ <small>+ 남은 점화</small></strong>
           </div>
         </div>
       </section>
 
-      <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 점수" data-score-receiving={isTransferring || undefined}>
+      <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 출력" data-score-receiving={isTransferring || undefined}>
         <div className="mobile-run-rail-current">
-          <span>라운드 점수</span>
+          <span>라운드 출력</span>
           <strong>{visibleRoundScore.toLocaleString()}</strong>
           <small className="mobile-run-rail-score-target">
             목표 {run.target.toLocaleString()}
@@ -222,13 +224,13 @@ export function GameLeftRail({
           className="mobile-run-rail-progress dm-sr-only"
           max={100}
           value={progress}
-          aria-label={`목표 점수 진행률 ${Math.floor(progress)}%`}
+          aria-label={`목표 출력 진행률 ${Math.floor(progress)}%`}
         >
           {Math.floor(progress)}%
         </progress>
       </section>
 
-      <section className="mobile-run-rail-preview" aria-label="선택 또는 제출한 핸드 결과" data-score-visibility={isSelecting ? "hand-only" : isTransferring ? "transferring" : finalScoreRevealed ? "settled" : "calculation"}>
+      <section className="mobile-run-rail-preview" aria-label="선택 또는 제출한 점화 결과" data-score-visibility={isSelecting ? "hand-only" : isTransferring ? "transferring" : finalScoreRevealed ? "settled" : "calculation"}>
         <strong className="mobile-run-rail-hand-name">
           <small>{handNameLabel}</small>
           {handName}
@@ -259,14 +261,14 @@ export function GameLeftRail({
               data-score-tier={scoreTier}
             >
               <div className={`mobile-run-rail-chips${activeStat === "chips" ? " is-hit" : ""}`}>
-                <span>POWER</span>
+                <span>연료</span>
                 <strong key={activeStat === "chips" ? `chips-${scoreEvent?.id}` : "chips-steady"} className={activeStat === "chips" ? "is-tick" : undefined}>
                   {calculationStarted ? animatedChips.toLocaleString() : "—"}
                 </strong>
               </div>
               <b className="mobile-run-rail-equation-sign" aria-hidden="true">×</b>
               <div className={`mobile-run-rail-mult${activeStat === "mult" || activeStat === "xmult" ? " is-hit" : ""}${activeStat === "xmult" ? " is-xmult" : ""}`}>
-                <span>HEAT</span>
+                <span>온도</span>
                 <strong key={activeStat === "mult" || activeStat === "xmult" ? `mult-${scoreEvent?.id}` : "mult-steady"} className={activeStat === "xmult" ? "is-xmult-tick" : activeStat === "mult" ? "is-tick" : undefined}>
                   {calculationStarted ? formatMultiplier(animatedMultiplier) : "—"}
                 </strong>
@@ -279,7 +281,7 @@ export function GameLeftRail({
           <strong>{finalScoreRevealed ? visibleHandScore.toLocaleString() : "—"}</strong>
         </output>
         {finalScoreRevealed && visibleBreakdown?.comboRecipe && visibleBreakdown.comboRecipe.length > 1 && (
-          <div className="rail-combo-recipe" aria-label="점수 핵심 조합">
+          <div className="rail-combo-recipe" aria-label="출력 핵심 조합">
             <span>핵심 원인</span>
             <b>{visibleBreakdown.comboRecipe.join(" × ")}</b>
           </div>
@@ -326,11 +328,11 @@ export function GameLeftRail({
         <div className="mobile-run-rail-lower-stats">
           <dl className="mobile-run-rail-resources" aria-label="남은 게임 자원">
             <div>
-              <dt>핸드</dt>
+              <dt>점화</dt>
               <dd>{run.handsLeft}</dd>
             </div>
             <div>
-              <dt>버리기</dt>
+              <dt>배출</dt>
               <dd>{run.discardsLeft}</dd>
             </div>
           </dl>

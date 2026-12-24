@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { DEFAULT_COMMUNITY_UNO_CARDS } from "../lib/game/constants";
+import { DECKS, deckOf } from "../lib/game/decks";
+import {
+  buyCardPack,
+  buyJoker,
+  buyVoucher,
+  chooseStarterMod,
+  claimRoundReward,
+  createRun,
+  leaveShop,
+  playHand,
+  rerollShop,
+  sellJoker,
+  startRound,
+  takePackChoices,
+} from "../lib/game/engine";
+import type { CardPackKind, RunState, VoucherId } from "../lib/game/types";
+import { VOUCHER_IDS, rulesOf, voucherForStage } from "../lib/game/vouchers";
+
+const clear = (state: RunState) => claimRoundReward(playHand({ ...state, target: 1 }, [state.hand[0].id]).state);
+const inShop = (seed = "shop", coins = 60): RunState => ({
+  ...clear(startRound(chooseStarterMod(createRun({ seed, openOnRoute: true }), null))),
+  coins,
+});
+const withOffer = (state: RunState, offer: RunState["shop"] extends infer S ? S extends { offers: readonly (infer O)[] } ? O : never : never): RunState => ({
+  ...state,
+  shop: { ...state.shop!, offers: [...state.shop!.offers, offer] },
+});
+const openPack = (state: RunState, packKind: CardPackKind) =>
+  buyCardPack(withOffer(state, { id: "test-pack", kind: "card-pack", price: 1, packKind }), "test-pack");
+const install = (state: RunState, voucherId: VoucherId) =>
+  buyVoucher(withOffer(state, { id: `test-${voucherId}`, kind: "voucher", price: 1, voucherId }), `test-${voucherId}`);
+
+test("the counter always holds a five-card rack, one voucher, and two packs", () => {
+  for (let index = 0; index < 40; index += 1) {
+    const kinds = inShop(`stock-${index}`).shop!.offers.map(({ kind }) => kind);
+    assert.deepEqual(kinds.slice(0, 4), ["joker", "joker", "hand-upgrade", "hand-upgrade"]);
+    assert.ok(["community-uno", "deck-work"].includes(kinds[4]));
+    assert.deepEqual(kinds.slice(5), ["voucher", "card-pack", "card-pack"]);
+  }
+});
+
+test("a reroll changes the rack and leaves packs, voucher, and what was sold", () => {
+  const shop = inShop();
+  const pack = shop.shop!.offers.find(({ kind }) => kind === "card-pack")!;
+  const opened = takePackChoices(buyCardPack(shop, pack.id), []);
+  const rerolled = rerollShop(opened);
+  const lower = (run: RunState) => run.shop!.offers.filter(({ kind }) => kind === "voucher" || kind === "card-pack");
+  assert.deepEqual(lower(rerolled), lower(opened));
+  assert.deepEqual(rerolled.shop!.soldOfferIds, [pack.id]);
+  assert.notDeepEqual(rerolled.shop!.offers.slice(0, 5), opened.shop!.offers.slice(0, 5));
+});
+
+test("one voucher waits per stage and a bought one is gone until the next", () => {
+  const shop = inShop();
+  const offer = shop.shop!.offers.find(({ kind }) => kind === "voucher")!;
+  const bought = buyVoucher(shop, offer.id);
+  assert.equal(bought.coins, shop.coins - 10);
+  assert.throws(() => buyVoucher(bought, offer.id));
+  const nextShop = clear(startRound(leaveShop(bought)));
+  assert.equal(nextShop.ante, 1);
+  assert.ok(!nextShop.shop!.offers.some(({ kind }) => kind === "voucher"));
+  assert.ok(voucherForStage({ ...bought, ante: 2 }));
+  for (const { id, coreSlots } of DECKS) {
+    const seen = VOUCHER_IDS.map((_, index) => voucherForStage({ seed: "s", deckId: id, ante: index + 1 }));
+    assert.equal(seen.includes("core-socket"), coreSlots < 5, id);
+  }
+});
+
+test("each voucher changes exactly the rule it names", () => {
+  const shop = inShop();
+  const base = rulesOf(shop);
+  const after = (id: VoucherId) => rulesOf(install(shop, id));
+  assert.equal(after("spare-hand").hands, base.hands + 1);
+  assert.equal(after("spare-discard").discards, base.discards + 1);
+  assert.equal(after("wide-hand").handSize, base.handSize + 1);
+  assert.equal(after("core-socket").coreSlots, base.coreSlots + 1);
+  assert.equal(after("interest").reserveCap, 10);
+  assert.equal(after("reactor-amp").reactionPower, base.reactionPower * 1.5);
+
+  const next = startRound(leaveShop(install(install(install(shop, "spare-hand"), "spare-discard"), "wide-hand")));
+  assert.deepEqual([next.handsLeft, next.discardsLeft, next.hand.length], [base.hands + 1, base.discards + 1, base.handSize + 1]);
+
+  assert.equal(install(shop, "reroll-valve").shop!.rerollCost, shop.shop!.rerollCost - 2);
+  const cheap = install(shop, "wholesale").shop!.offers;
+  shop.shop!.offers.forEach((offer, index) => assert.ok(cheap[index].price < offer.price || offer.price === 1, offer.id));
+  assert.equal(deckOf(shop).hands, base.hands, "the deck itself is untouched");
+});
+
+test("pattern packs raise the chosen patterns and catalyst packs fill a slot", () => {
+  const shop = inShop();
+  const large = openPack(shop, "pattern-large");
+  const picks = large.packOpening!.choices.slice(0, 2);
+  assert.equal(new Set(large.packOpening!.choices.map((choice) => choice.kind === "pattern" && choice.handType)).size, 5);
+  const raised = takePackChoices(large, picks.map(({ id }) => id));
+  for (const pick of picks) {
+    assert.ok(pick.kind === "pattern");
+    assert.equal(raised.handLevels[pick.handType], shop.handLevels[pick.handType] + 1);
+  }
+
+  const bare = { ...shop, communityUno: [] };
+  const opened = openPack(bare, "catalyst");
+  const got = takePackChoices(opened, [opened.packOpening!.choices[0].id]);
+  assert.equal(got.communityUno.length, 1);
+  assert.throws(() => openPack({ ...shop, communityUno: DEFAULT_COMMUNITY_UNO_CARDS.slice(0, 3) }, "catalyst"));
+});
+
+test("a pack can be closed without taking anything", () => {
+  const shop = inShop();
+  for (const kind of ["standard", "large", "premium", "modifier", "upgrade", "pattern", "catalyst"] as const) {
+    const opened = openPack({ ...shop, communityUno: [] }, kind);
+    const closed = takePackChoices(opened, []);
+    assert.ok(!closed.packOpening);
+    assert.deepEqual([closed.deck, closed.jokers, closed.handLevels, closed.communityUno], [opened.deck, opened.jokers, opened.handLevels, opened.communityUno]);
+  }
+  assert.throws(() => takePackChoices(openPack(shop, "large"), ["nope"]));
+});
+
+test("stacked discounts round once and a discounted core never sells for a profit", () => {
+  const stocked = withOffer(inShop(), { id: "cheap", kind: "joker", jokerId: "crimson-prism", price: 4, fullPrice: 8 });
+  const half: RunState = { ...stocked, shop: { ...stocked.shop!, priceFactor: 0.5 } };
+  const cheap = buyVoucher(withOffer(withOffer(half, { id: "w", kind: "voucher", voucherId: "wholesale", price: 1 }), { id: "three", kind: "hand-upgrade", handType: "pair", price: 2, fullPrice: 3 }), "w");
+  assert.equal(cheap.shop!.offers.find(({ id }) => id === "three")!.price, 1);
+  const owned = buyJoker(cheap, "cheap");
+  assert.equal(owned.coins, cheap.coins - 3);
+  assert.equal(sellJoker(owned, owned.jokers.at(-1)!.instanceId).coins, cheap.coins);
+});

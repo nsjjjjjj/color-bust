@@ -712,7 +712,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
   .hero-panel, .lobby-lower > *, .shop-header, .shop-summary > div, .shop-card, .shop-actions, .leaderboard-table, .guestbook-form, .guest-entry, .uno-card, .creator-layout, .modal-panel, .result-card { box-shadow: 3px 3px 0 rgba(0,0,0,.75); }
 }
 
-/* Mobile-first felt table — Balatro-like composition with pixel-styled pieces */
+/* Mobile-first felt table — composition with pixel-styled pieces */
 :root {
   --felt: #1f684b;
   --felt-deep: #124332;
@@ -723,17 +723,13 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
   --pixel-edge: #070a0c;
 }
 
-.app-shell:has(.balatro-mobile-game),
-.app-shell:has(.balatro-mobile-shop) { padding: 0; }
-.app-shell:has(.balatro-mobile-game) > .topbar,
-.app-shell:has(.balatro-mobile-game) > .mobile-nav,
-.app-shell:has(.balatro-mobile-shop) > .topbar,
-.app-shell:has(.balatro-mobile-shop) > .mobile-nav { display: none; }
+.app-shell:has(.play-screen){ padding: 0; }
+.app-shell:has(.play-screen) > .topbar,
+.app-shell:has(.play-screen) > .mobile-nav{ display: none; }
 
 /* Shared game and shop surface */
-.balatro-mobile-game,
-.balatro-mobile-shop { width: 100%; max-width: none; min-height: 100vh; min-height: 100dvh; height: 100vh; height: 100dvh; margin: 0; padding: 0; overflow: hidden; background: #05090b; }
-.balatro-mobile-game { display: block; grid-template-rows: none; }
+.play-screen{ width: 100%; max-width: none; min-height: 100vh; min-height: 100dvh; height: 100vh; height: 100dvh; margin: 0; padding: 0; overflow: hidden; background: #05090b; }
+.play-screen { display: block; grid-template-rows: none; }
 .mobile-game-shell,
 .mobile-shop-shell { width: 100%; height: 100vh; height: 100dvh; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: clamp(150px, 18vw, 220px) minmax(0, 1fr); overflow: hidden; }
 .felt-table { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(circle at 58% 40%, rgba(77,151,105,.22), transparent 31%), radial-gradient(ellipse at 18% 90%, rgba(14,49,38,.5), transparent 44%), repeating-linear-gradient(128deg, rgba(255,255,255,.018) 0 2px, transparent 2px 11px), linear-gradient(135deg, var(--felt-light), var(--felt) 45%, var(--felt-deep)); box-shadow: inset 0 0 0 3px rgba(4,19,14,.42), inset 0 0 70px rgba(1,11,8,.32); }
@@ -847,8 +843,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 @media (orientation: portrait) and (max-width: 760px) {
   .rotate-hint { position: static; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: none; padding: max(6px, env(safe-area-inset-top)) 10px 6px; border: 0; border-bottom: 2px solid #e9be38; transform: none; color: #fff1b7; background: rgba(16,20,18,.96); box-shadow: none; font-size: 9px; pointer-events: none; }
   .rotate-hint span { color:#f0d147;font-size:13px; }
-  .balatro-mobile-game,
-  .balatro-mobile-shop { height:auto;min-height:100vh;min-height:100dvh;overflow:auto; }
+  .play-screen{ height:auto;min-height:100vh;min-height:100dvh;overflow:auto; }
   .mobile-game-shell,
   .mobile-shop-shell { height:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow:visible; }
   .mobile-run-rail.pixel-panel,
@@ -858,7 +853,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
   .shop-felt { flex:0 0 auto;min-height:700px; }.shop-owned-tray { left:7px;right:71px;top:9px;height:90px; }.shop-owned-tray .joker-rack { overflow-x:auto;grid-template-columns:repeat(4,110px); }.shop-window { left:8px;right:8px;top:112px;bottom:95px; }.shop-window .shop-shelf { display:flex;overflow-x:auto;scroll-snap-type:x mandatory; }.shop-window .shop-card { width:215px;min-width:215px;scroll-snap-align:center; }.shop-table-deck { right:13px;bottom:10px; }
 }
 
-/* Reference pass: original pixel assets + compact Balatro-like mobile staging. */
+/* Reference pass: original pixel assets + compact mobile staging. */
 .felt-table {
   background-color: #236a4d;
   background-image:
@@ -1354,6 +1349,4 @@ html.is-forced-landscape .dm-hand-guide__level {
   padding: 1px 6px;
   font-size: 9.5px;
 }
-
-
 

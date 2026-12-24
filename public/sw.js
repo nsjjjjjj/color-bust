@@ -1,4 +1,4 @@
-const CACHE_VERSION = "meltdown-v2";
+const CACHE_VERSION = "meltdown-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

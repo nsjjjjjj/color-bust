@@ -144,6 +144,9 @@ function buildStrength(state: RunState, deals: readonly (readonly GameCard[])[])
   return sum / deals.length;
 }
 
+/** Offers looked at with the money to buy them, by kind; printed with TALLY=1. */
+const tally: Record<string, number> = {};
+
 function shop(state: RunState, bot: Bot, random: () => number): RunState {
   let run = state;
   for (let visit = 0; visit < (bot === "skilled" ? 3 : 1); visit += 1) {
@@ -161,7 +164,7 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
         if (offer.kind === "joker") {
           const mod = { instanceId: "probe", jokerId: offer.jokerId, acquiredRound: 0, selectedColor: "red" as const };
           const value = (mods: RunState["jokers"]) => buildStrength({ ...run, jokers: mods }, deals);
-          if (run.jokers.length < G.deckOf(run).coreSlots) {
+          if (run.jokers.length < G.rulesOf(run).coreSlots) {
             if (bot === "casual" || value([...run.jokers, mod]) > now * 1.05) run = G.buyJoker(run, offer.id);
           } else if (bot === "skilled") {
             const swaps = run.jokers.map((old) => ({ old, score: value([...run.jokers.filter((m) => m !== old), mod]) }));
@@ -172,6 +175,9 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
           run = G.buyUnoCard(run, offer.id);
         } else if (offer.kind === "hand-upgrade" && (bot === "casual" ? random() < 0.5 : offer.handType === favourite || ["flush", "straight", "two-pair", "full-house"].includes(offer.handType))) {
           run = G.buyHandUpgrade(run, offer.id);
+        } else if (offer.kind === "voucher") {
+          // A skilled player installs early; a casual one only with money to spare.
+          if (bot === "skilled" || run.coins >= offer.price + 6) run = G.buyVoucher(run, offer.id);
         } else if (offer.kind === "deck-work" && ["charge", "amplify", "clone"].includes(offer.work)) {
           const target = [...(run.deck ?? [])].filter((card) => !card.enhancement).sort((a, b) => b.rank - a.rank)[0];
           if (target) run = G.buyDeckWork(run, offer.id, target.id);
@@ -179,8 +185,12 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
           run = G.buyCardPack(run, offer.id);
           const { choices, pickCount } = run.packOpening!;
           const target = [...(run.deck ?? [])].filter((card) => !card.enhancement).sort((a, b) => b.rank - a.rank)[0];
-          run = G.takePackChoices(run, choices.slice(0, pickCount).map((c) => c.id), choices[0].kind === "upgrade" ? target.id : undefined);
+          const liked = [favourite, "two-pair", "full-house", "straight", "flush"];
+          const rank = (c: Game.PackChoice) => (c.kind === "pattern" && liked.includes(c.handType) ? liked.indexOf(c.handType) : 9);
+          const picks = bot === "skilled" ? [...choices].sort((a, b) => rank(a) - rank(b)) : choices;
+          run = G.takePackChoices(run, picks.slice(0, pickCount).map((c) => c.id), choices[0].kind === "upgrade" ? target.id : undefined);
         }
+        tally[offer.kind] = (tally[offer.kind] ?? 0) + 1;
       } catch (error) {
         if (!(error instanceof G.GameRuleError)) throw error;
         if (run.packOpening) throw error;
@@ -250,6 +260,7 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
   for (const bot of bots) {
     const log: Log = { byStage: {}, hands: {} };
     const ends: Record<string, number> = {};
+    const cores: Record<string, [number, number]> = {};
     const bosses: Record<string, [number, number]> = {};
     let won = 0;
     for (let i = first; i < first + runs; i += 1) {
@@ -259,9 +270,14 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
         if (stage < run.ante || run.phase === "won" || run.round === "boss") tally[1] += 1;
         if (stage === run.ante && run.phase === "lost" && run.round === "boss") tally[0] += 1;
       }
+      for (const { jokerId } of run.jokers) {
+        const entry = (cores[jokerId] ??= [0, 0]);
+        entry[0] += Number(run.phase === "won");
+        entry[1] += 1;
+      }
       if (run.phase === "won") won += 1;
       else {
-        const place = `${run.ante}${{ small: "s", big: "b", boss: "B" }[run.round]}`;
+        const place = `${run.ante}${{ small: "s", surge: "u", big: "b", boss: "B" }[run.round]}`;
         ends[place] = (ends[place] ?? 0) + 1;
       }
     }
@@ -271,6 +287,8 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
       bossLossPct: Object.fromEntries(Object.entries(bosses).map(([id, [lost, met]]) => [id, `${Math.round((lost / Math.max(1, met)) * 100)}/${met}`])),
       lostAt: Object.fromEntries(Object.entries(ends).sort()),
       hands: Object.fromEntries(Object.entries(log.hands).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round((v / played) * 100)])),
+      ...(process.env.CORES ? { cores } : {}),
+      ...(process.env.TALLY ? { tally } : {}),
       ...(Object.keys(log.byStage).length ? { reactionPct: Object.fromEntries(Object.entries(log.byStage).map(([k, [r, t]]) => [k, +((r / t) * 100).toFixed(1)])) } : {}),
     }));
   }

@@ -1,8 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../app/globals.css";
+import "../app/sizes.css";
 import "../app/game-ui.css";
-import "../app/garage-ui.css";
+import "../app/reward.css";
 import "../app/cards.css";
 import "../app/route.css";
 import "../app/lobby.css";
@@ -15,6 +16,7 @@ import "../app/deck-select.css";
 import "../app/guide.css";
 import "../app/piles.css";
 import "../app/pc.css";
+import "../app/shop.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");

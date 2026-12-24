@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type FocusEvent } from "react";
+import { cardFramePath } from "./pixel-art";
 
 import { SUIT_INFO } from "../../lib/game/constants";
 import type { CardColor, CardRank, GameCard } from "../../lib/game/types";
@@ -220,7 +221,7 @@ export function comparePileToReference(
 }
 
 function pileName(variant: PileInspectorVariant): string {
-  return variant === "draw" ? "뽑기 더미" : "버린 카드 더미";
+  return variant === "draw" ? "뽑기 더미" : "배출한 카드 더미";
 }
 
 function buildAccessibleDescription(
@@ -248,7 +249,7 @@ function buildAccessibleDescription(
     ? `. 맨 위 카드는 ${PILE_COLOR_ACCESSIBILITY[summary.topCard.color].koreanLabel} ${PILE_COLOR_ACCESSIBILITY[summary.topCard.color].colorLabel} ${summary.topCard.rank}`
     : "";
 
-  return `${label}, 총 ${summary.total}장. ${colors}${topCard}. 탭하거나 클릭하면 버린 카드를 엽니다.`;
+  return `${label}, 총 ${summary.total}장. ${colors}${topCard}. 탭하거나 클릭하면 배출한 카드를 엽니다.`;
 }
 
 function DrawPilePreview({
@@ -369,7 +370,7 @@ function DiscardPilePreview({ summary }: { summary: PileSummary }) {
 
   return (
     <div className="deck-pile-discard-preview">
-      <div className="deck-pile-color-counts" aria-label="색상별 버린 카드 수">
+      <div className="deck-pile-color-counts" aria-label="색상별 배출한 카드 수">
         {summary.colors.map((item) => (
           <div
             className={`deck-pile-color deck-pile-color-${item.color}`}
@@ -387,8 +388,8 @@ function DiscardPilePreview({ summary }: { summary: PileSummary }) {
       </div>
 
       <div className="deck-pile-rank-section">
-        <span className="deck-pile-rank-heading">숫자별 버린 카드</span>
-        <div className="deck-pile-rank-counts" aria-label="숫자별 버린 카드 수">
+        <span className="deck-pile-rank-heading">숫자별 배출한 카드</span>
+        <div className="deck-pile-rank-counts" aria-label="숫자별 배출한 카드 수">
           {RANK_ORDER.map((rank) => (
             <span
               className={`deck-pile-rank${summary.byRank[rank] === 0 ? " deck-pile-rank-zero" : ""}`}
@@ -472,17 +473,13 @@ export function PileInspector({
           if (event.key === "Escape") setPreviewOpen(false);
         }}
       >
-        <span className="deck-pile-button-label">{variant === "draw" ? "덱" : "버림"}</span>
+        <span className="deck-pile-button-label">{variant === "draw" ? "덱" : "배출"}</span>
         <span
           className={`deck-pile-card${topCard ? ` deck-pile-card-face deck-pile-card-${topCard.color}` : " deck-pile-card-back"}`}
+          style={topCard ? { backgroundImage: `url("${cardFramePath(topCard.color)}")` } : undefined}
           aria-hidden="true"
         >
-          {topCard ? (
-            <>
-              <b>{topCard.rank}</b>
-              <i>{PILE_COLOR_ACCESSIBILITY[topCard.color].symbol}</i>
-            </>
-          ) : (
+          {topCard ? <b>{topCard.rank}</b> : (
             <i>{summary.total > 0 ? "◇" : "—"}</i>
           )}
         </span>
@@ -500,7 +497,7 @@ export function PileInspector({
         hidden={!previewOpen}
       >
         <header className="deck-pile-popover-header">
-          <span>{variant === "draw" ? "남은 덱" : "버린 카드"}</span>
+          <span>{variant === "draw" ? "남은 덱" : "배출한 카드"}</span>
           <strong>{variant === "draw" && fallbackTotal !== undefined ? `${summary.total}/${fallbackTotal}장` : `${summary.total}장`}</strong>
         </header>
 
@@ -515,7 +512,7 @@ export function PileInspector({
           <DiscardPilePreview summary={summary} />
         )}
 
-        <p className="deck-pile-popover-hint">{variant === "draw" ? "클릭하면 남은 덱을 봅니다." : "클릭하면 버린 카드를 봅니다."}</p>
+        <p className="deck-pile-popover-hint">{variant === "draw" ? "클릭하면 남은 덱을 봅니다." : "클릭하면 배출한 카드를 봅니다."}</p>
       </section>
     </div>
   );

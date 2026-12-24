@@ -99,8 +99,8 @@ export function chainFactor(length: number): number {
 /** `power` is the deck's reaction strength. */
 export function reactionEffectText(reaction: ReactionDefinition, stage: number, power = 1): string {
   return [
-    reaction.powerPerStage ? `+${reaction.powerPerStage * stage * power} POWER` : "",
-    reaction.boost ? `MELT ×${1 + reaction.boost * power}` : "",
+    reaction.powerPerStage ? `연료 +${reaction.powerPerStage * stage * power}` : "",
+    reaction.boost ? `온도 ×${1 + reaction.boost * power}` : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -122,7 +122,7 @@ export function reactionEffects(triggered: readonly TriggeredReaction[], stage: 
     effects.push({
       sourceId: "chain-burst",
       sourceName: `${triggered.length}연쇄 폭주`,
-      description: `연쇄 보너스 · MELT ×${factor}`,
+      description: `연쇄 보너스 · 온도 ×${factor}`,
       xMultiplier: factor,
       chain: triggered.length,
       sourceKind: "reaction",

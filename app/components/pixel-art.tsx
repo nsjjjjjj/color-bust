@@ -7,9 +7,16 @@ import type {
   DeckWorkKind,
   HandType,
   JokerId,
+  VoucherId,
 } from "../../lib/game/types";
+import { DEFAULT_COMMUNITY_UNO_CARDS } from "../../lib/game/constants";
 
-export const MAYHEM_CARD_ART = "/art/mayhem-card.png";
+const CATALYST_ART_IDS = new Set(DEFAULT_COMMUNITY_UNO_CARDS.map(({ id }) => id));
+
+/** Cards made by players in older versions have no picture of their own. */
+export function catalystArtPath(cardId: string): string {
+  return CATALYST_ART_IDS.has(cardId) ? `/art/catalysts/${cardId}.png` : "/art/mayhem-card.png";
+}
 
 export function cardFramePath(color: CardColor): string {
   return `/art/card-frame-${color}.png`;
@@ -23,6 +30,23 @@ export function packArtPath(packKind: CardPackKind): string {
   if (packKind === "supply") return "/art/packs/standard.png";
   if (packKind === "glitch") return "/art/packs/premium.png";
   return `/art/packs/${packKind}.png`;
+}
+
+export function patternArtPath(handType: HandType): string {
+  return `/art/patterns/${handType}.png`;
+}
+
+export function voucherArtPath(voucherId: VoucherId): string {
+  return `/art/vouchers/${voucherId}.png`;
+}
+
+export function workArtPath(work: DeckWorkKind, targetColor?: CardColor): string {
+  return `/art/works/${work === "recolor" ? `recolor-${targetColor ?? "red"}` : work}.png`;
+}
+
+export function enhancementArtPath(enhancement: CardEnhancement): string {
+  const art = { charged: "charge", amplified: "amplify", minted: "minted", overclocked: "overclocked" } as const;
+  return `/art/works/${art[enhancement]}.png`;
 }
 
 /**
@@ -212,408 +236,6 @@ export function SuitPixelIcon({
       palette={sprite.palette}
       className={className ? `pixel-suit-icon ${className}` : "pixel-suit-icon"}
     />
-  );
-}
-
-/* ── 7 Deck Lab Tool Emblems ────────────────────────────────────────────── */
-
-const DECK_WORK_SPRITES: Readonly<
-  Record<
-    DeckWorkKind,
-    { readonly rows: readonly string[]; readonly palette: Readonly<Record<string, string>> }
-  >
-> = {
-  remove: {
-    palette: {
-      k: "#080b0e",
-      s: "#9cb2ba",
-      h: "#e6f4f7",
-      d: "#4c5f68",
-      r: "#ff4c44",
-      o: "#ff9b4a",
-      y: "#ffe875",
-    },
-    rows: [
-      "................",
-      "..kkk......kkk..",
-      ".khhsk....kshhk.",
-      ".khshk....khshk.",
-      "..kshsk..kshsk..",
-      "...kshskkshsk...",
-      "....kddyyddk....",
-      "..y..kdyydk..y..",
-      ".ory.krrrrk.yro.",
-      "....krdkkdrk....",
-      "...krrk..krrk...",
-      "..krrk....krrk..",
-      "..krk......krk..",
-      ".krrk......krrk.",
-      ".kkk........kkk.",
-      "................",
-    ],
-  },
-  clone: {
-    palette: {
-      k: "#071014",
-      c: "#45e2f0",
-      b: "#177e99",
-      w: "#e5fdff",
-      d: "#0d2a33",
-      g: "#8ef7ff",
-    },
-    rows: [
-      "......kkkkkkkk..",
-      ".....kcccccccck.",
-      ".....kcdddddwck.",
-      ".kkkkkkkkdddwck.",
-      "kcccccccckddwck.",
-      "kcddddddckddwck.",
-      "kcddggddckddwck.",
-      "kcddggddckddwck.",
-      "kcddggddckddwck.",
-      "kcddggddckbbwck.",
-      "kcddddddckcccck.",
-      "kcddddddckkkkk..",
-      "kccbbbbcck......",
-      "kkkkkkkkkk......",
-      "................",
-      "................",
-    ],
-  },
-  recolor: {
-    palette: {
-      k: "#070c10",
-      r: "#ff4e42",
-      y: "#ffd847",
-      g: "#46e07f",
-      b: "#42b4ff",
-      w: "#f6fbff",
-      d: "#273740",
-    },
-    rows: [
-      ".....kkkkkk.....",
-      "...kkrrrrrrkk...",
-      "..krrryyyyrrrk..",
-      ".krrryyyyyyrrrk.",
-      ".krrkyywwyykbbk.",
-      "krrrkywwwwykbbbk",
-      "krrrkwwwwwwkbbbk",
-      "kgggkwwwwwwkbbbk",
-      "kgggkwwwwwwkbbbk",
-      "kgggkywwwwykbbbk",
-      ".kggkggwwbbkbbk.",
-      ".kggggggggbbbbk.",
-      "..kggggggbbbbk..",
-      "...kkggggbbkk...",
-      ".....kkkkkk.....",
-      "................",
-    ],
-  },
-  "shift-up": {
-    palette: {
-      k: "#120d04",
-      d: "#a66c11",
-      g: "#ffca3a",
-      l: "#fff28c",
-      w: "#fffde3",
-      c: "#5ce8ff",
-    },
-    rows: [
-      ".......kk.......",
-      "......kwwk......",
-      ".....kwllwk.....",
-      "....kwlgglwk....",
-      "...kwlgggglwk...",
-      "..kwlgggggglwk..",
-      ".kwwggggggggwwk.",
-      ".kkkdggggggdkkk.",
-      "....kdggggdk....",
-      "..c.kdgglgdk.c..",
-      "....kdgglgdk....",
-      "....kdgglgdk....",
-      ".c..kddggddk..c.",
-      "....kddddddk....",
-      "....kkkkkkkk....",
-      "................",
-    ],
-  },
-  "shift-down": {
-    palette: {
-      k: "#080d18",
-      d: "#2a4594",
-      b: "#548bff",
-      c: "#8ad4ff",
-      w: "#e8f8ff",
-      v: "#9f7aff",
-    },
-    rows: [
-      "....kkkkkkkk....",
-      "....kddddddk....",
-      ".v..kddbbddk..v.",
-      "....kdbbcbdk....",
-      "....kdbbcbdk....",
-      "..v.kdbbcbdk.v..",
-      "....kdbbbbdk....",
-      ".kkkdbbbbbbdkkk.",
-      ".kccbbbbbbbbcck.",
-      "..kccbbbbbbcck..",
-      "...kccbbbbcck...",
-      "....kccbbcck....",
-      ".....kcccck.....",
-      "......kwwk......",
-      ".......kk.......",
-      "................",
-    ],
-  },
-  charge: {
-    palette: {
-      k: "#061017",
-      m: "#537585",
-      d: "#14536e",
-      c: "#45e2f5",
-      l: "#a8faff",
-      w: "#efffff",
-    },
-    rows: [
-      ".....kkkkkk.....",
-      "....kmmmmmmk....",
-      "...kkddddddkk...",
-      "..kddccccccddk..",
-      "..kdccclllccdk..",
-      ".ckdccclwlccdkc.",
-      "..kdccclwlccdk..",
-      "..kdccclllccdk..",
-      "..kdccccccccdk..",
-      ".ckdccclllccdkc.",
-      "..kdccclwlccdk..",
-      "..kdccccccccdk..",
-      "...kkddddddkk...",
-      "....kmmmmmmk....",
-      ".....kkkkkk.....",
-      "................",
-    ],
-  },
-  amplify: {
-    palette: {
-      k: "#140716",
-      d: "#7a1d6c",
-      p: "#ff57d2",
-      l: "#ffb3eb",
-      w: "#fff0fb",
-      g: "#ffd84d",
-    },
-    rows: [
-      ".....kkkkkk.....",
-      "....kpppppdk....",
-      "...kpplllppdk...",
-      "..kppplwllppdk..",
-      "..kpplwwwlppdk..",
-      ".gkpplwwwlppdkg.",
-      "..kpplllwlppdk..",
-      "..kpppllllppdk..",
-      "..kpppppppppdk..",
-      "...kddddddddk...",
-      "..kkggggggggkk..",
-      "..kgddddddddgk..",
-      "..kggddddddggk..",
-      "..kkkkkkkkkkkk..",
-      "................",
-      "................",
-    ],
-  },
-};
-
-export function DeckWorkPixelArt({
-  work,
-  targetColor,
-  className,
-}: {
-  readonly work: DeckWorkKind;
-  readonly targetColor?: CardColor;
-  readonly className?: string;
-}) {
-  const sprite = DECK_WORK_SPRITES[work];
-  return (
-    <span className={className ? `pixel-work-art ${className}` : "pixel-work-art"}>
-      <PixelSprite rows={sprite.rows} palette={sprite.palette} className="pixel-work-svg" />
-      {work === "recolor" && targetColor && (
-        <span className={`pixel-work-swatch is-${targetColor}`} aria-hidden="true">
-          <SuitPixelIcon color={targetColor} />
-        </span>
-      )}
-    </span>
-  );
-}
-
-/* ── 4 Card Enhancement Emblems (for Upgrade Pack) ──────────────────────── */
-
-const ENHANCEMENT_SPRITES: Readonly<
-  Record<
-    CardEnhancement,
-    { readonly rows: readonly string[]; readonly palette: Readonly<Record<string, string>> }
-  >
-> = {
-  charged: DECK_WORK_SPRITES.charge,
-  amplified: DECK_WORK_SPRITES.amplify,
-  minted: {
-    palette: {
-      k: "#1a1204",
-      d: "#a66c11",
-      g: "#ffd23f",
-      l: "#fff39c",
-      w: "#fffce3",
-    },
-    rows: [
-      "....kkkkkkkk....",
-      "...kggggggggk...",
-      "..kggllllllggk..",
-      ".kggllwwwwllggk.",
-      ".kgglwggggwlggk.",
-      "kggllwgddgwllggk",
-      "kggllwgdggwllggk",
-      "kggllwgdggwllggk",
-      "kggllwgddgwllggk",
-      "kggllwggggwllggk",
-      ".kggllwwwwllggk.",
-      ".kgggllllllgggk.",
-      "..kddggggggddk..",
-      "...kddddddddk...",
-      "....kkkkkkkk....",
-      "................",
-    ],
-  },
-  overclocked: {
-    palette: {
-      k: "#10061a",
-      v: "#9f4bff",
-      p: "#f266ff",
-      y: "#ffe14d",
-      w: "#ffffff",
-      c: "#5ce8ff",
-    },
-    rows: [
-      ".......kk.......",
-      "......kppk......",
-      ".....kpwwpk.....",
-      "....kppwyyyk....",
-      "...kvvpyyyyk....",
-      "..kvvpyywwk..c..",
-      ".kvvpyywwwyyk...",
-      ".kvvppyyyyyvk...",
-      "..kvvvppyyvk....",
-      "..c..kpyyvk.....",
-      "....kpyyvk......",
-      "...kpyyvk.......",
-      "...kpyvk........",
-      "....kvk.........",
-      ".....k..........",
-      "................",
-    ],
-  },
-};
-
-export function EnhancementPixelArt({
-  enhancement,
-  className,
-}: {
-  readonly enhancement: CardEnhancement;
-  readonly className?: string;
-}) {
-  const sprite = ENHANCEMENT_SPRITES[enhancement];
-  return (
-    <PixelSprite
-      rows={sprite.rows}
-      palette={sprite.palette}
-      className={className ? `pixel-enhancement-svg ${className}` : "pixel-enhancement-svg"}
-    />
-  );
-}
-
-/* ── 9 Pattern Core Mini-Hand Diagrams ──────────────────────────────────── */
-
-type PatternChip = {
-  readonly rank: string;
-  readonly color: CardColor;
-  readonly accent?: boolean;
-};
-
-const PATTERN_PREVIEW: Readonly<Record<HandType, readonly PatternChip[]>> = {
-  "high-card": [
-    { rank: "9", color: "red", accent: true },
-  ],
-  pair: [
-    { rank: "7", color: "red", accent: true },
-    { rank: "7", color: "blue", accent: true },
-  ],
-  "two-pair": [
-    { rank: "8", color: "red", accent: true },
-    { rank: "8", color: "yellow", accent: true },
-    { rank: "4", color: "green", accent: true },
-    { rank: "4", color: "blue", accent: true },
-  ],
-  "three-of-a-kind": [
-    { rank: "6", color: "red", accent: true },
-    { rank: "6", color: "green", accent: true },
-    { rank: "6", color: "blue", accent: true },
-  ],
-  straight: [
-    { rank: "3", color: "red", accent: true },
-    { rank: "4", color: "yellow", accent: true },
-    { rank: "5", color: "green", accent: true },
-    { rank: "6", color: "blue", accent: true },
-    { rank: "7", color: "red", accent: true },
-  ],
-  flush: [
-    { rank: "1", color: "blue", accent: true },
-    { rank: "4", color: "blue", accent: true },
-    { rank: "6", color: "blue", accent: true },
-    { rank: "8", color: "blue", accent: true },
-    { rank: "9", color: "blue", accent: true },
-  ],
-  "full-house": [
-    { rank: "9", color: "red", accent: true },
-    { rank: "9", color: "green", accent: true },
-    { rank: "9", color: "blue", accent: true },
-    { rank: "0", color: "yellow", accent: true },
-    { rank: "0", color: "red", accent: true },
-  ],
-  "four-of-a-kind": [
-    { rank: "0", color: "red", accent: true },
-    { rank: "0", color: "yellow", accent: true },
-    { rank: "0", color: "green", accent: true },
-    { rank: "0", color: "blue", accent: true },
-  ],
-  "straight-flush": [
-    { rank: "5", color: "yellow", accent: true },
-    { rank: "6", color: "yellow", accent: true },
-    { rank: "7", color: "yellow", accent: true },
-    { rank: "8", color: "yellow", accent: true },
-    { rank: "9", color: "yellow", accent: true },
-  ],
-};
-
-export function PatternPixelArt({
-  handType,
-  className,
-}: {
-  readonly handType: HandType;
-  readonly className?: string;
-}) {
-  const chips = PATTERN_PREVIEW[handType];
-  return (
-    <span
-      className={className ? `pixel-pattern-art ${className}` : "pixel-pattern-art"}
-      data-count={chips.length}
-      aria-hidden="true"
-    >
-      <span className="pixel-pattern-cards">
-        {chips.map((chip, index) => (
-          <i key={`${chip.rank}-${chip.color}-${index}`} className={`is-${chip.color}`}>
-            {chip.rank}
-          </i>
-        ))}
-      </span>
-    </span>
   );
 }
 

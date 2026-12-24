@@ -68,20 +68,20 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
     <Modal title="패턴 레벨 가이드" onClose={onClose} wide>
       <div className="dm-hand-guide" style={bodyStyle}>
         <p className="dm-hand-guide__intro" style={{ margin: 0, color: "var(--muted)", fontSize: 11, lineHeight: 1.6 }}>
-          패턴의 기본 능력치와 이번 런에서 적용되는 현재 레벨을 확인하세요.
+          출력 = 연료 × 온도. 레벨이 오르면 둘 다 커집니다.
         </p>
         <div className="dm-hand-guide__wrap" style={tableWrapStyle}>
           <table className="dm-hand-guide__table" style={tableStyle}>
             <caption style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-              패턴별 기본 POWER, 기본 HEAT, 현재 레벨과 현재 능력치
+              패턴별 기본 연료, 기본 온도, 현재 레벨과 현재 능력치
             </caption>
             <thead>
               <tr>
                 <th scope="col" style={headerCellStyle}>패턴</th>
                 <th scope="col" style={headerCellStyle}>현재 레벨</th>
-                <th scope="col" style={headerCellStyle}>현재 POWER × HEAT</th>
-                <th scope="col" className="dm-hand-guide__base-col" style={headerCellStyle}>기본 POWER</th>
-                <th scope="col" className="dm-hand-guide__base-col" style={headerCellStyle}>기본 HEAT</th>
+                <th scope="col" style={headerCellStyle}>현재 연료 × 온도</th>
+                <th scope="col" className="dm-hand-guide__base-col" style={headerCellStyle}>기본 연료</th>
+                <th scope="col" className="dm-hand-guide__base-col" style={headerCellStyle}>기본 온도</th>
               </tr>
             </thead>
             <tbody>
@@ -95,7 +95,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
 
                 return (
                   <tr key={type} className={isUpgraded ? "dm-hand-guide__row is-upgraded" : "dm-hand-guide__row"}>
-                    <th scope="row" style={{ ...cellStyle, fontWeight: 800 }}>{rule.name}</th>
+                    <th scope="row" style={{ ...cellStyle, fontWeight: 800 }}>{rule.name}<small style={{ display: "block", marginTop: 3, color: "var(--muted)", fontWeight: 400 }}>{rule.recipe}</small></th>
                     <td style={{ ...cellStyle, ...numberStyle }}>
                       <span className={isUpgraded ? "dm-hand-guide__level is-upgraded" : "dm-hand-guide__level"}>
                         Lv.{level}
@@ -118,7 +118,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
         <section className="rp-guide-reactions" aria-labelledby="rp-guide-reactions-title">
           <header className="rp-guide-reactions__head">
             <h3 id="rp-guide-reactions-title">원소 반응</h3>
-            <small>STAGE {stage} 기준 · 선택한 순서대로 인접한 서로 다른 원소가 반응</small>
+            <small>스테이지 {stage} 기준 · 선택한 순서대로 인접한 서로 다른 원소가 반응</small>
           </header>
 
           <ul className="rp-guide-reaction-list">
@@ -145,11 +145,11 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
           <dl className="rp-guide-rules">
             <div>
               <dt>잔류 원소</dt>
-              <dd>마지막에 득점한 카드 두 장의 원소가 테이블 슬롯에 남아, 다음 핸드에 같은 슬롯으로 낸 다른 원소 카드와 반응합니다.</dd>
+              <dd>마지막에 연소한 카드 두 장의 원소가 테이블 슬롯에 남아, 다음 점화에 같은 슬롯으로 낸 다른 원소 카드와 반응합니다.</dd>
             </div>
             <div>
               <dt>연쇄 보너스</dt>
-              <dd>한 핸드에서 원소 반응이 3회 이상 이어지면 연쇄 폭주가 발동해 추가 MELT 배율(3연쇄 ×1.1, 5연쇄 ×1.2)을 얻습니다.</dd>
+              <dd>한 점화에서 원소 반응이 3회 이상 이어지면 연쇄 폭주가 발동해 추가 온도 배율(3연쇄 ×1.1, 5연쇄 ×1.2)을 얻습니다.</dd>
             </div>
             <div>
               <dt>오버플로우 결정</dt>
@@ -220,7 +220,7 @@ function DrawPileView({ drawPile, discardPile, hand }: Pick<DeckInspectorProps, 
 
 /** What is gone this round, the latest card first. */
 function DiscardPileView({ discardPile }: Pick<DeckInspectorProps, "discardPile">) {
-  if (discardPile.length === 0) return <p className="pile-view__empty">아직 낸 카드도 버린 카드도 없습니다.</p>;
+  if (discardPile.length === 0) return <p className="pile-view__empty">아직 낸 카드도 배출한 카드도 없습니다.</p>;
   return (
     <>
       <ul className="pile-view__counts">
@@ -240,10 +240,10 @@ function DiscardPileView({ discardPile }: Pick<DeckInspectorProps, "discardPile"
 export function DeckInspector({ view, onView, drawPile, discardPile, hand, onClose }: DeckInspectorProps) {
   const tabs = [
     { id: "draw", label: "남은 덱", count: drawPile.length },
-    { id: "discard", label: "버린 카드", count: discardPile.length },
+    { id: "discard", label: "배출한 카드", count: discardPile.length },
   ] as const;
   return (
-    <Modal title={view === "draw" ? "남은 덱" : "버린 카드"} onClose={onClose} wide>
+    <Modal title={view === "draw" ? "남은 덱" : "배출한 카드"} onClose={onClose} wide>
       <div className="pile-view" data-view={view}>
         <div className="pile-view__tabs" role="group" aria-label="더미 선택">
           {tabs.map(({ id, label, count }) => (
@@ -253,7 +253,7 @@ export function DeckInspector({ view, onView, drawPile, discardPile, hand, onClo
           ))}
         </div>
         <p className="pile-view__note">
-          {view === "draw" ? "밝은 카드가 앞으로 나올 카드입니다." : "이번 라운드에 내거나 버린 카드입니다. 최근 카드가 앞에 옵니다."}
+          {view === "draw" ? "밝은 카드가 앞으로 나올 카드입니다." : "이번 라운드에 점화하거나 배출한 카드입니다. 최근 카드가 앞에 옵니다."}
         </p>
         {view === "draw"
           ? <DrawPileView drawPile={drawPile} discardPile={discardPile} hand={hand} />
@@ -270,12 +270,12 @@ export interface ShortcutDefinition {
 
 export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
   { keys: ["1–8"], description: "해당 위치의 손패를 선택하거나 해제" },
-  { keys: ["Enter"], description: "선택한 카드로 핸드 제출" },
-  { keys: ["D"], description: "선택한 카드 버리기" },
+  { keys: ["Enter"], description: "선택한 카드로 점화" },
+  { keys: ["D"], description: "선택한 카드 배출" },
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },
   { keys: ["U"], description: "촉매 카드 선택 또는 해제" },
-  { keys: ["H"], description: "족보 가이드 열기" },
-  { keys: ["K"], description: "남은 덱과 버린 카드 보기" },
+  { keys: ["H"], description: "패턴 가이드 열기" },
+  { keys: ["K"], description: "남은 덱과 배출한 카드 보기" },
   { keys: ["?"], description: "단축키 도움말 열기" },
   { keys: ["Esc"], description: "열린 창 닫기 또는 카드 선택 해제" },
 ] as const;

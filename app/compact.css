@@ -1,10 +1,3 @@
-/* ==========================================================================
-   DECK MAYHEM — Compact Phone Layout, RouteTrack, Play/Shop Tidying
-   Loaded LAST in app/layout.tsx.
-   Phone layout is keyed to html.is-compact-landscape (real & rotated).
-   PC-only fixes live in the clearly separated block at the bottom.
-   ========================================================================== */
-
 /* --------------------------------------------------------------------------
    1. Shared: RouteTrack strip (top of left rail on both PC and phone)
    -------------------------------------------------------------------------- */
@@ -271,7 +264,7 @@ html.is-compact-landscape .deck-game-shell {
   min-height: 0 !important;
   max-height: 100% !important;
   display: grid !important;
-  grid-template-columns: clamp(174px, 25.5%, 214px) minmax(0, 1fr) !important;
+  grid-template-columns: clamp(168px, 25%, 212px) minmax(0, 1fr) !important;
   grid-template-rows: minmax(0, 1fr) !important;
   gap: 0 !important;
   padding: 0 !important;
@@ -285,12 +278,11 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.pixel-panel {
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100% !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto !important;
-  align-content: stretch !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
   gap: 3px !important;
-  padding: 3px 4px !important;
+  padding: 4px 5px !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -336,8 +328,10 @@ html.is-compact-landscape .route-track__label {
 }
 
 html.is-compact-landscape .route-track__boss-line {
-  padding: 1px 3px !important;
+  padding: 1px 2px !important;
+  gap: 2px !important;
   font-size: 10px !important;
+  letter-spacing: -0.04em !important;
 }
 
 /* Round header + goal inside compact phone rail */
@@ -421,8 +415,8 @@ html.is-compact-landscape .mobile-run-rail-round-goal > div {
   display: flex !important;
   align-items: baseline !important;
   justify-content: space-between !important;
-  gap: 3px !important;
-  padding: 2px 5px !important;
+  gap: 2px !important;
+  padding: 2px 3px !important;
   min-height: 0 !important;
 }
 
@@ -476,8 +470,9 @@ html.is-compact-landscape .mobile-run-rail-progress-wrap {
 
 /* Hand preview (POWER x HYPE) inside compact phone rail */
 html.is-compact-landscape .deck-game-view .mobile-run-rail-preview {
+  flex: 0 0 auto !important;
   min-height: 0 !important;
-  padding: 3px 5px !important;
+  padding: 4px 5px !important;
   gap: 2px !important;
   border-width: 1px !important;
   display: flex !important;
@@ -673,7 +668,7 @@ html.is-compact-landscape .deck-play-table {
   display: grid !important;
   grid-template-rows: auto minmax(0, 1fr) auto !important;
   gap: 3px !important;
-  padding: 4px 72px 4px 6px !important;
+  padding: 3px calc(var(--card-w) + 12px) 3px 6px !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -682,12 +677,21 @@ html.is-compact-landscape .deck-stage-header {
   display: none !important;
 }
 
-/* Compact top MOD / MAYHEM bar */
-html.is-compact-landscape .deck-play-table .modifier-rail-root {
-  min-height: 36px !important;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) !important;
-  gap: 4px !important;
+/* Top MOD / MAYHEM bar: real card-size slots (--card-w x --card-h), full art, edge label, overlap when tight */
+html.is-compact-landscape .deck-play-table .modifier-rail-root,
+html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
+  container-type: inline-size;
+  min-height: var(--card-h) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 6px !important;
   padding: 0 !important;
+  overflow: visible !important;
 }
 
 html.is-compact-landscape .deck-play-table .modifier-rail-header {
@@ -695,41 +699,262 @@ html.is-compact-landscape .deck-play-table .modifier-rail-header {
 }
 
 html.is-compact-landscape .deck-play-table .modifier-rail-section {
-  padding: 2px 4px !important;
-  gap: 2px !important;
+  position: relative !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  overflow: visible !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-section-header {
+  position: absolute !important;
+  top: 0 !important;
+  left: 2px !important;
+  z-index: 8 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 1px 4px !important;
+  background: rgba(6, 12, 16, 0.86) !important;
+  border: 1px solid rgba(94, 230, 242, 0.28) !important;
+  pointer-events: none !important;
+  white-space: nowrap !important;
 }
 
 html.is-compact-landscape .deck-play-table .modifier-rail-section-header h2,
 html.is-compact-landscape .deck-play-table .modifier-rail-section-header span {
   font-size: 10px !important;
   line-height: 1 !important;
+  margin: 0 !important;
 }
 
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-trigger,
-html.is-compact-landscape .deck-play-table .modifier-rail-empty-slot {
-  min-height: 24px !important;
-  padding: 2px 3px !important;
+html.is-compact-landscape .deck-play-table .modifier-rail-slots {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
   gap: 3px !important;
+  grid-template-columns: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-slot {
+  position: relative !important;
+  flex: 0 0 var(--card-w) !important;
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  min-width: var(--card-w) !important;
+  min-height: var(--card-h) !important;
+  max-width: var(--card-w) !important;
+  box-sizing: border-box !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-empty-slot {
+  flex: 0 0 var(--card-w) !important;
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  min-width: var(--card-w) !important;
+  min-height: var(--card-h) !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  place-items: center !important;
+  gap: 0 !important;
+  border: 2px dashed rgba(120, 165, 175, 0.36) !important;
+  background: rgba(8, 16, 20, 0.45) !important;
+  box-sizing: border-box !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-empty-slot > span {
+  font-size: 16px !important;
+  line-height: 1 !important;
+  opacity: 0.6 !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-empty-slot small {
+  display: none !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-slot-trigger {
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  min-width: var(--card-w) !important;
+  min-height: var(--card-h) !important;
+  display: block !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 
 html.is-compact-landscape .deck-play-table .modifier-rail-slot-icon {
-  width: 18px !important;
-  height: 20px !important;
+  flex: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  border: 0 !important;
 }
 
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-copy strong {
-  font-size: 10px !important;
+html.is-compact-landscape .deck-play-table .modifier-rail-slot-sprite,
+html.is-compact-landscape .deck-play-table .modifier-rail-slot-card-art {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
 }
 
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-copy small,
+html.is-compact-landscape .deck-play-table .modifier-rail-slot-copy,
 html.is-compact-landscape .deck-play-table .modifier-rail-slot-status {
   display: none !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-tooltip {
+  top: calc(100% + 4px) !important;
+  bottom: auto !important;
+  z-index: 90 !important;
+  max-width: min(240px, 60vw) !important;
+}
+
+/* Trophies remain a compact icon group */
+html.is-compact-landscape .deck-play-table .rp-trophy-section {
+  flex: 0 0 auto !important;
+  align-self: flex-end !important;
+  padding: 16px 4px 3px !important;
+  border: 1px solid rgba(180, 140, 60, 0.45) !important;
+  background: rgba(12, 18, 22, 0.72) !important;
+}
+
+html.is-compact-landscape .deck-play-table .rp-trophy-section .modifier-rail-slot {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+}
+
+/*
+ * Tight play tables: every slot may give up width while its card keeps its size,
+ * so the row fans out evenly. The last card of a group always shows in full.
+ */
+html.is-compact-landscape .deck-play-table .modifier-rail-slots > .modifier-rail-slot {
+  flex: 0 1 var(--card-w) !important;
+  min-width: 0 !important;
+}
+html.is-compact-landscape .deck-play-table .modifier-rail-slots > .modifier-rail-slot:last-child {
+  flex-shrink: 0 !important;
+}
+@container (max-width: 500px) {
+  html.is-compact-landscape .deck-play-table .modifier-rail-slots { gap: 0 !important; }
+}
+@media (max-width: 700px) {
+  html.is-compact-landscape .mobile-run-rail-round-goal strong > i { display: none !important; }
+}
+
+/* Table slots: exact card size (--card-w x --card-h), centered */
+html.is-compact-landscape .rp-table {
+  position: relative !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  justify-content: center !important;
+  padding: 0 4px !important;
+  gap: 0 !important;
+}
+
+html.is-compact-landscape .rp-summary {
+  position: absolute !important;
+  top: calc(100% + 1px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 6 !important;
+  white-space: nowrap !important;
+  min-height: 0 !important;
+  padding: 1px 6px !important;
+}
+
+html.is-compact-landscape .rp-summary:has(.rp-summary-hint) {
+  display: none !important;
+}
+
+html.is-compact-landscape .rp-slot-unit,
+html.is-compact-landscape .rp-slot-unit:first-child {
+  flex: 0 0 auto !important;
+}
+
+html.is-compact-landscape .rp-slot {
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  min-width: var(--card-w) !important;
+  min-height: var(--card-h) !important;
+  box-sizing: border-box !important;
+}
+
+/* Hand & Played cards: exact card size (--card-w x --card-h), no size change on select */
+html.is-compact-landscape .deck-played-layout {
+  height: var(--card-h) !important;
+}
+
+html.is-compact-landscape .deck-played-card {
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  --hand-card-scale: 1 !important;
+}
+
+html.is-compact-landscape .deck-hand-stage .deck-hand-layout {
+  height: calc(var(--card-h) + 10px) !important;
+}
+
+html.is-compact-landscape .deck-hand-card {
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  --hand-card-y: 10px !important;
+  --hand-card-scale: 1 !important;
+}
+
+html.is-compact-landscape .deck-hand-card[data-selected="true"] {
+  --hand-card-lift: -10px !important;
+  --hand-card-scale: 1 !important;
+}
+
+html.is-compact-landscape .deck-game-view .number-card .card-number {
+  font-size: calc(var(--card-h) * 0.34) !important;
+}
+
+html.is-compact-landscape .deck-game-view .number-card .card-corner.top {
+  font-size: calc(var(--card-h) * 0.125) !important;
+}
+
+html.is-compact-landscape .deck-game-view .number-card .card-corner.bottom {
+  font-size: max(10px, calc(var(--card-h) * 0.105)) !important;
+}
+
+html.is-compact-landscape .deck-game-view .number-card .card-corner-suit {
+  width: calc(var(--card-h) * 0.115) !important;
+  height: calc(var(--card-h) * 0.115) !important;
+}
+
+html.is-compact-landscape .deck-game-view .number-card .card-type-label {
+  font-size: 10px !important;
+  letter-spacing: -0.04em !important;
 }
 
 /* Resolve zone */
 html.is-compact-landscape .deck-resolve-zone {
   min-height: 0 !important;
-  padding: 2px !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 /* Hand stage + compact selection tools + action dock */
@@ -740,7 +965,8 @@ html.is-compact-landscape .deck-hand-stage {
 
 html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools {
   min-height: 22px !important;
-  padding: 1px 6px !important;
+  height: 22px !important;
+  padding: 0 6px !important;
   gap: 5px !important;
 }
 
@@ -753,18 +979,69 @@ html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools out
   font-size: 10px !important;
 }
 
-html.is-compact-landscape .deck-hand-stage .table-action-dock {
-  width: min(440px, 100%) !important;
+/* Keep non-empty catalyst quickbar inline and same height as selection tools */
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar:not(:has(.deck-effect-empty)) {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
   min-width: 0 !important;
-  min-height: 34px !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1fr) !important;
+  max-width: none !important;
+  min-height: 22px !important;
+  padding: 1px 4px !important;
+  gap: 3px !important;
+  margin: 0 !important;
+}
+
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar > header {
+  display: none !important;
+}
+
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar > div {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar button {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  min-height: 20px !important;
+  height: 20px !important;
+  padding: 1px 6px 1px 3px !important;
   gap: 4px !important;
+  border-width: 1px !important;
+}
+
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar button > span.quickbar-mayhem-icon {
+  flex: 0 0 13px !important;
+  width: 13px !important;
+  height: 16px !important;
+}
+
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar button b {
+  font-size: 10px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+html.is-compact-landscape .deck-game-view .deck-effect-quickbar button small {
+  display: none !important;
+}
+
+html.is-compact-landscape .deck-hand-stage .table-action-dock {
+  width: min(352px, 100%) !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  grid-template-columns: minmax(0, 120px) minmax(0, 1fr) minmax(0, 120px) !important;
+  gap: 5px !important;
 }
 
 html.is-compact-landscape .deck-hand-stage .table-action,
 html.is-compact-landscape .deck-hand-stage .discard-action {
-  min-height: 34px !important;
-  padding: 2px 4px !important;
+  min-height: 40px !important;
+  padding: 2px 6px !important;
   border-width: 2px !important;
   font-size: 12px !important;
 }
@@ -774,7 +1051,7 @@ html.is-compact-landscape .deck-hand-stage .table-action kbd {
 }
 
 html.is-compact-landscape .deck-sort-control {
-  min-height: 34px !important;
+  min-height: 40px !important;
   padding: 2px 3px !important;
   gap: 2px !important;
 }
@@ -784,43 +1061,70 @@ html.is-compact-landscape .deck-sort-control > span {
 }
 
 html.is-compact-landscape .deck-sort-control button {
-  min-height: 26px !important;
+  min-height: 32px !important;
   padding: 2px 4px !important;
   font-size: 10px !important;
 }
 
-/* Pile dock on compact phone landscape */
+/* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) */
 html.is-compact-landscape .deck-pile-dock {
   right: 4px !important;
   bottom: 4px !important;
-  width: 62px !important;
+  top: auto !important;
+  width: calc(var(--card-w) + 6px) !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 4px !important;
+  align-items: center !important;
+  gap: 6px !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-button {
-  min-height: 74px !important;
-  padding: 4px 2px !important;
-}
-
-html.is-compact-landscape .deck-pile-draw .deck-pile-card {
-  width: 34px !important;
-}
-
-html.is-compact-landscape .deck-pile-draw .deck-pile-count {
-  position: static !important;
-  transform: none !important;
-  font-size: 10px !important;
-}
-
+html.is-compact-landscape .deck-pile-draw .deck-pile-button,
 html.is-compact-landscape .deck-pile-discard .deck-pile-button {
-  min-height: 44px !important;
-  padding: 3px 2px !important;
+  position: relative !important;
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  min-width: var(--card-w) !important;
+  min-height: var(--card-h) !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: visible !important;
 }
 
+html.is-compact-landscape .deck-pile-draw .deck-pile-card,
 html.is-compact-landscape .deck-pile-discard .deck-pile-card {
-  width: 22px !important;
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  aspect-ratio: 2 / 3 !important;
+}
+
+html.is-compact-landscape .deck-pile-button-label {
+  position: absolute !important;
+  top: 2px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 4 !important;
+  padding: 0 4px !important;
+  background: rgba(6, 12, 16, 0.86) !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+html.is-compact-landscape .deck-pile-draw .deck-pile-count,
+html.is-compact-landscape .deck-pile-discard .deck-pile-count {
+  position: absolute !important;
+  bottom: 2px !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 4 !important;
+  padding: 0 4px !important;
+  background: rgba(6, 12, 16, 0.9) !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
 }
 
 /* ==========================================================================
@@ -974,100 +1278,21 @@ html.is-compact-landscape .deck-pile-discard .deck-pile-card {
     font-size: 11px !important;
   }
 
-  /* --- Shop on PC: fill full width sensibly + crisp pixel font --- */
-  html:not(.is-compact-landscape) .dm-garage :is(p, small, span, button, dt) {
-    font-family: "Galmuri11", ui-monospace, monospace !important;
   }
-
-  html:not(.is-compact-landscape) .dm-balatro-main {
-    --shop-board-w: 100% !important;
-    --shop-card-w: minmax(0, 1fr) !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-balatro-main .dm-shop-floor--main,
-  html:not(.is-compact-landscape) .dm-balatro-main .dm-shop-bottom-row {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-grid--main {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    justify-content: stretch !important;
-    gap: clamp(10px, 1.2vw, 18px) !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-bottom-row {
-    grid-template-columns: minmax(210px, 0.34fr) minmax(0, 0.66fr) !important;
-    gap: clamp(10px, 1.2vw, 18px) !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-grid--voucher {
-    grid-template-columns: minmax(0, 1fr) !important;
-    justify-content: stretch !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-grid--packs {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    justify-content: stretch !important;
-    gap: clamp(10px, 1.2vw, 18px) !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-garage-notice {
-    font-size: 12px !important;
-    color: #cde3e0 !important;
-    letter-spacing: 0.01em !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-floor > header span {
-    font-size: 11px !important;
-    color: #66e4f0 !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-floor > header p {
-    font-size: 12px !important;
-    color: #bfd4d0 !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-shop-slot__title {
-    font-size: 13px !important;
-  }
-
-  html:not(.is-compact-landscape) .dm-balatro-card-slot .dm-shop-slot__buy {
-    font-size: 12px !important;
-  }
-}
 
 /* The table always fills the phone screen, idle or scoring. */
 html.is-compact-landscape .deck-game-shell > .deck-play-table {
   grid-template-rows: auto minmax(0, 1fr) auto !important;
 }
 
-/* Phones name only the round being played; the others are a number or skull. */
+/* Phones name only the round being played; the others are a number or skull (works for 3 or 4 nodes). */
 html.is-compact-landscape .route-track__nodes { grid-template-columns: none; display: flex; }
-html.is-compact-landscape .route-track__node { flex: 0 0 auto; min-width: 26px; }
+html.is-compact-landscape .route-track__node { flex: 0 0 auto; min-width: 20px; padding: 1px 3px; }
 html.is-compact-landscape .route-track__node.is-current { flex: 1 1 auto; }
 html.is-compact-landscape .route-track__node:not(.is-current) .route-track__label { display: none; }
 
 /* Phone shop and payout: one pixel font, nothing below a readable size. */
-html.is-compact-landscape main.dm-garage :is(span, b, strong, em, small, p, h1, h2, h3, button) {
-  font-family: "Galmuri11", ui-monospace, monospace !important;
-  font-synthesis: none;
-}
-html.is-compact-landscape main.dm-garage :is(
-  .dm-shop-open-pill,
-  .dm-shop-upcoming__head > span,
-  .dm-shop-upcoming__target > span,
-  .dm-shop-upcoming__debuff-head > span,
-  .dm-shop-upcoming__debuff-head > em,
-  .dm-shop-upcoming__debuff > b,
-  .dm-shop-wallet-card > span,
-  .dm-tray-mod__info > strong,
-  .dm-tray-slot-empty > span,
-  .dm-shop-price-tag,
-  .dm-shop-slot__title,
-  p
-) { font-size: 10px !important; line-height: 1.25 !important; }
-html.is-compact-landscape main.dm-garage :is(.is-next, .is-reroll, .is-hands, .is-deck) > :is(span, b) { font-size: 11px !important; }
+
 html.is-compact-landscape main.dm-reward :is(small, span, b, strong) { font-size: max(10px, 1em); }
 html.is-compact-landscape main.dm-reward :is(.dm-reward__line-copy > b, .dm-reward__claim > strong) { font-size: 12px !important; }
 html.is-compact-landscape main.dm-reward :is(
@@ -1076,17 +1301,298 @@ html.is-compact-landscape main.dm-reward :is(
   .dm-reward__line-icon,
   .dm-reward__wallet-arrow
 ) { font-size: 10px !important; }
-html.is-compact-landscape .deck-hand-card .card-type-label { font-size: 9px !important; }
+html.is-compact-landscape .deck-hand-card .card-type-label { font-size: 10px !important; }
 html.is-compact-landscape :is(.deck-pile-button-label, .deck-hand-meta span) { font-size: 10px !important; }
-html.is-compact-landscape main.dm-garage .is-next > span { display: none; }
-html.is-compact-landscape main.dm-garage .is-next { justify-content: center; }
-html.is-compact-landscape .dm-shop-upcoming__debuff-head { flex-wrap: wrap; row-gap: 2px; }
-html.is-compact-landscape .dm-shop-upcoming__debuff-head > span { word-break: keep-all; }
-html.is-compact-landscape main.dm-garage .dm-shop-slot__title { letter-spacing: -.5px; }
-html.is-compact-landscape main.dm-garage :is(.dm-shop-wallet-card > span, .dm-balatro-tray__group :is(header, h2, h3, div) > :is(span, b)) { font-size: 10px !important; }
+
 html.is-compact-landscape main.dm-reward :is(.dm-reward__wallets, .dm-reward__total) :is(span, small) { font-size: 10px !important; }
 /* "클리어 보상" is too long for a phone rail, so it reads "보상". */
 html.is-compact-landscape .mobile-run-rail-round-goal > div:last-child > span { font-size: 0 !important; }
 html.is-compact-landscape .mobile-run-rail-round-goal > div:last-child > span::after { content: "보상"; font-size: 11px; }
 html.is-compact-landscape .mobile-run-rail-round-goal span { white-space: nowrap; }
-html.is-compact-landscape .mobile-run-rail-round-goal { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) !important; }
+html.is-compact-landscape .mobile-run-rail-round-goal { grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.9fr) !important; }
+
+/* --------------------------------------------------------------------------
+   5. Phone Proportions: Route (3 or 4 cols), Reward, Lobby, Starter Draft
+   -------------------------------------------------------------------------- */
+
+/* Route: hug content (equal height driven by fullest), 3 or 4 equal columns, boss strip right below, centered */
+html.is-compact-landscape .dm-route {
+  padding: 5px 8px;
+  gap: 6px;
+}
+
+html.is-compact-landscape .dm-route__cards {
+  flex: 0 1 auto !important;
+  grid-template-columns: none !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+  gap: 6px !important;
+  padding: 0 !important;
+}
+
+html.is-compact-landscape .dm-route__card {
+  padding: 6px 7px !important;
+  gap: 5px !important;
+}
+
+html.is-compact-landscape .dm-route__card-hero {
+  gap: 6px !important;
+}
+
+html.is-compact-landscape .dm-route__art-frame,
+html.is-compact-landscape .dm-route__art-frame.is-boss {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 3px !important;
+}
+
+html.is-compact-landscape .dm-route__skip-footer {
+  flex-wrap: wrap !important;
+}
+
+html.is-compact-landscape .dm-route__card-stats {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) !important;
+  gap: 3px !important;
+}
+
+html.is-compact-landscape .dm-route__stat {
+  padding: 2px 4px !important;
+}
+
+html.is-compact-landscape .dm-route__start-btn {
+  min-height: 40px !important;
+  padding: 5px 8px !important;
+}
+
+html.is-compact-landscape .dm-route__skip-btn {
+  min-height: 36px !important;
+  padding: 4px 8px !important;
+}
+
+html.is-compact-landscape .dm-route__done-stamp {
+  padding: 5px 8px !important;
+}
+
+html.is-compact-landscape .dm-route__stages {
+  margin-top: 0 !important;
+  margin-bottom: auto !important;
+}
+
+/* Reward ("TARGET CLEARED"): compact ~36-40px rows, right column grouped, dialog hugs content */
+html.is-compact-landscape .dm-reward {
+  display: grid !important;
+  place-items: center !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding: 6px 12px !important;
+  overflow: hidden !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) {
+  width: min(580px, 100%) !important;
+  height: auto !important;
+  max-height: 100% !important;
+  padding: 10px 14px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr) !important;
+  grid-template-rows: auto auto auto auto auto !important;
+  gap: 6px 12px !important;
+  align-items: center !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  grid-template-columns: 30px 1fr !important;
+  gap: 8px !important;
+  margin: 0 0 2px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__clear-mark {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 3px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__header h1 {
+  font-size: 15px !important;
+  margin: 0 !important;
+  line-height: 1.05 !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__ledger {
+  grid-column: 1 !important;
+  grid-row: 2 / span 3 !important;
+  margin: 0 !important;
+  gap: 4px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__line {
+  min-height: 36px !important;
+  padding: 4px 8px !important;
+  grid-template-columns: 22px 1fr auto !important;
+  gap: 7px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__line-icon {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__line output {
+  font-size: 13px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__wallets {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  align-self: end !important;
+  margin: 0 !important;
+  gap: 5px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__wallets > div {
+  padding: 5px 8px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__wallets strong {
+  font-size: 14px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__total {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  align-self: center !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__total output {
+  font-size: 20px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__claim {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  align-self: start !important;
+  margin: 0 !important;
+  min-height: 40px !important;
+  padding: 6px 10px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+
+html.is-compact-landscape .dm-reward__card:not(.has-trophy) .dm-reward__claim span {
+  font-size: 12px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__claim {
+  min-height: 40px !important;
+}
+
+/* Lobby: narrow button column (~280px) balanced with logo */
+html.is-compact-landscape .dm-lobby__stage {
+  width: min(740px, 100%) !important;
+  margin-inline: auto !important;
+  grid-template-columns: minmax(0, 1fr) minmax(232px, 280px) !important;
+  gap: 18px !important;
+}
+
+html.is-compact-landscape .dm-lobby__menu {
+  width: 100% !important;
+  max-width: 280px !important;
+  justify-self: center !important;
+  gap: 7px !important;
+  padding-top: 10px !important;
+}
+
+html.is-compact-landscape .dm-lobby__primary,
+html.is-compact-landscape .dm-lobby__secondary {
+  gap: 7px !important;
+}
+
+html.is-compact-landscape .dm-lobby__utility {
+  gap: 6px !important;
+}
+
+html.is-compact-landscape .dm-lobby__btn--primary,
+html.is-compact-landscape .dm-lobby__btn--new-inline {
+  min-height: 46px !important;
+  padding: 6px 12px !important;
+}
+
+html.is-compact-landscape .dm-lobby__btn--secondary {
+  min-height: 38px !important;
+  padding: 5px 10px !important;
+}
+
+html.is-compact-landscape .dm-lobby__btn--small {
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+}
+
+/* Starter-core draft dialog: hug content, centered, readable >= 10px text */
+html.is-compact-landscape .dm-starter-panel {
+  width: min(650px, 100%) !important;
+  max-height: 100% !important;
+  padding: 9px 12px !important;
+  gap: 7px !important;
+}
+
+html.is-compact-landscape .dm-starter-header {
+  grid-template-columns: 1fr !important;
+}
+
+html.is-compact-landscape .dm-starter-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+html.is-compact-landscape .dm-starter-card {
+  grid-template-columns: var(--card-w) minmax(0, 1fr) !important;
+  padding: 7px !important;
+  gap: 5px 7px !important;
+}
+
+html.is-compact-landscape .dm-starter-card__art {
+  width: var(--card-w) !important;
+  height: var(--card-h) !important;
+  border: 0 !important;
+  background: none !important;
+}
+
+html.is-compact-landscape .dm-starter-card__tag,
+html.is-compact-landscape .dm-starter-card__free,
+html.is-compact-landscape .dm-starter-card__desc {
+  font-size: 10px !important;
+}
+
+html.is-compact-landscape .dm-starter-card__body h3 {
+  font-size: 12px !important;
+}
+
+html.is-compact-landscape .dm-starter-card__pick {
+  min-height: 40px !important;
+  padding: 5px 8px !important;
+  font-size: 11px !important;
+}
+
+html.is-compact-landscape .dm-starter-footer {
+  justify-content: flex-end !important;
+}
+
+html.is-compact-landscape .dm-starter-skip {
+  width: auto !important;
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+}

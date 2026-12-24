@@ -70,6 +70,7 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
     case "buy-uno":
     case "upgrade-hand":
     case "buy-card-pack":
+    case "buy-voucher":
     case "buy-deck-work":
       return buyShopOffer(run, text(payload, "offerId"), optionalText(payload, "targetCardId"));
     case "take-pack-choices":

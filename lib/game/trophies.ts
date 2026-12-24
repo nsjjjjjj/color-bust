@@ -26,26 +26,26 @@ export function trophyInfo(trophy: BossTrophy): TrophyInfo {
     case "mute-queen":
       return {
         name: "침묵의 왕관",
-        description: `득점한 ${SUIT_INFO[trophy.color ?? "red"].name} 카드마다 +${MUTE_CROWN_POWER} POWER`,
+        description: `연소한 ${SUIT_INFO[trophy.color ?? "red"].name} 카드마다 연료 +${MUTE_CROWN_POWER}`,
       };
     case "loop-crusher":
-      return { name: "루프 톱니", description: `이번 라운드에 낸 패턴을 다시 내면 MELT ×${1 + LOOP_GEAR_BOOST}` };
+      return { name: "루프 톱니", description: `이번 라운드에 낸 패턴을 다시 내면 온도 ×${1 + LOOP_GEAR_BOOST}` };
     case "freeze-warden":
-      return { name: "빙결 심장", description: "라운드마다 버리기 +1" };
+      return { name: "빙결 심장", description: "라운드마다 배출 +1" };
     case "drain-lord":
-      return { name: "흡수 코일", description: `모든 핸드에 +${DRAIN_COIL_HYPE} HEAT` };
+      return { name: "흡수 코일", description: `모든 점화에 온도 +${DRAIN_COIL_HYPE}` };
     case "mayhem-king":
-      return { name: "광대의 홀", description: `모든 핸드에 MELT ×${1 + KING_SCEPTER_BOOST}` };
+      return { name: "광대의 홀", description: `모든 점화에 온도 ×${1 + KING_SCEPTER_BOOST}` };
     case "null-knight":
-      return { name: "공명 파편", description: `원소 반응이 일어난 핸드에 MELT ×${1 + KNIGHT_SHARD_BOOST}` };
+      return { name: "공명 파편", description: `원소 반응이 일어난 점화에 온도 ×${1 + KNIGHT_SHARD_BOOST}` };
     case "hour-reaper":
-      return { name: "멈춘 초침", description: `마지막 핸드에 MELT ×${1 + REAPER_CLOCK_BOOST}` };
+      return { name: "멈춘 초침", description: `마지막 점화에 온도 ×${1 + REAPER_CLOCK_BOOST}` };
     case "gravity-titan":
-      return { name: "중력핵", description: `득점한 7 이상 카드마다 +${TITAN_CORE_POWER} POWER` };
+      return { name: "중력핵", description: `연소한 7 이상 카드마다 연료 +${TITAN_CORE_POWER}` };
     case "fog-widow":
-      return { name: "안개 등불", description: `라운드 첫 핸드에 MELT ×${1 + WIDOW_LANTERN_BOOST}` };
+      return { name: "안개 등불", description: `라운드 첫 점화에 온도 ×${1 + WIDOW_LANTERN_BOOST}` };
     case "pack-hydra":
-      return { name: "히드라 송곳니", description: `5장을 내면 +${HYDRA_FANG_POWER} POWER` };
+      return { name: "히드라 송곳니", description: `5장을 내면 연료 +${HYDRA_FANG_POWER}` };
   }
 }
 

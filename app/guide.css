@@ -45,5 +45,5 @@
 .result-unlock small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; }
 .result-unlock small b { color: #8ef7a8; font-weight: 400; }
 .result-unlock small i { color: #ff8d6b; font-style: normal; }
-.dm-shop-bottom-row[hidden] { display: none; }
+
 html.is-compact-landscape .result-unlock { grid-column: 2; }

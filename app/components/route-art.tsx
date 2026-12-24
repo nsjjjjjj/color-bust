@@ -1,6 +1,6 @@
 "use client";
 
-import type { BossId, SkipTagId } from "../../lib/game/types";
+import type { BossId, RoundType, SkipTagId } from "../../lib/game/types";
 
 interface PixelGrid {
   readonly rows: readonly string[];
@@ -503,10 +503,10 @@ export function BossPortrait({
   );
 }
 
-/* ── Round Emblems (24x24) for IGNITION (small) & CRITICAL (big) ──────── */
+/* ── Round emblems (24x24) ──────── */
 
-const ROUND_EMBLEM_SPRITES: Readonly<Record<"small" | "big", PixelGrid>> = {
-  // IGNITION: Emerald/cyan tactical signal diamond shield
+const ROUND_EMBLEM_SPRITES: Readonly<Record<Exclude<RoundType, "boss">, PixelGrid>> = {
+  // Emerald/cyan tactical signal diamond shield
   small: {
     palette: {
       k: "#061214",
@@ -545,7 +545,38 @@ const ROUND_EMBLEM_SPRITES: Readonly<Record<"small" | "big", PixelGrid>> = {
     ],
   },
 
-  // CRITICAL: High-voltage amber/orange double-chevron warning core
+  // Violet pressure gauge with rising chevrons
+  surge: {
+    palette: { k: "#0d0818", d: "#4a2c8f", p: "#8a5cf0", l: "#e3d2ff", n: "#1b1236", c: "#5fd4ff", w: "#f3fbff" },
+    rows: [
+      "..........kkkk..........",
+      ".......kkkkppkkkk.......",
+      ".....kkppppplppppkk.....",
+      "....kkplpppppppplpkk....",
+      "...kkpppkkknnkkkpppkk...",
+      "..kkpppknnnnnnnnkpddkk..",
+      "..kpppknnnnwwnnnnkdddk..",
+      ".kplpknnnnwccwnnnnkdldk.",
+      ".kppknnnnwcnncwnnnnkddk.",
+      ".kppknnnwcnnnncwnnnkddk.",
+      "kkppknnwcnnnnnncwnnkddkk",
+      "kplpnnwcnnnccnnncwnndddk",
+      "kpppnncnnncddcnnncnndldk",
+      "kkppknnnncdnndcnnnnkddkk",
+      ".kppknnncdnnnndcnnnkddk.",
+      ".kppknncdnnnnnndcnnkddk.",
+      ".kplpkcdnnnnnnnndckdldk.",
+      "..kpppdnnnnnnnnnnddddk..",
+      "..kkpddknnnnnnnnkdddkk..",
+      "...kkdddkkknnkkkdddkk...",
+      "....kkddddddddddddkk....",
+      ".....kkddddddddddkk.....",
+      ".......kkkkddkkkk.......",
+      "..........kkkk..........",
+    ],
+  },
+
+  // High-voltage amber/orange double-chevron warning core
   big: {
     palette: {
       k: "#140904",
@@ -589,7 +620,7 @@ export function RoundEmblem({
   round,
   className,
 }: {
-  readonly round: "small" | "big";
+  readonly round: Exclude<RoundType, "boss">;
   readonly className?: string;
 }) {
   const sprite = ROUND_EMBLEM_SPRITES[round];

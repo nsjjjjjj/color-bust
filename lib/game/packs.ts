@@ -1,19 +1,22 @@
 import { CARD_COLORS, JOKER_CATALOG, JOKER_IDS } from "./constants";
 import { nextRandom, randomInt } from "./rng";
-import type {
-  CardEnhancement,
-  CardPackKind,
-  CardRank,
-  CardRarity,
-  GameCard,
-  JokerId,
-  PackChoice,
+import {
+  HAND_TYPES,
+  type CardEnhancement,
+  type CardPackKind,
+  type CardRank,
+  type CardRarity,
+  type CommunityUnoCard,
+  type GameCard,
+  type HandType,
+  type JokerId,
+  type PackChoice,
 } from "./types";
 
 export interface PackDefinition {
   readonly revealCount: number;
   readonly pickCount: number;
-  readonly contents: "card" | "modifier" | "upgrade";
+  readonly contents: "card" | "modifier" | "upgrade" | "pattern" | "catalyst";
   readonly weights: Readonly<Record<CardRarity, number>>;
 }
 
@@ -55,6 +58,24 @@ export const PACK_DEFINITIONS: Readonly<Record<CardPackKind, PackDefinition>> = 
     contents: "upgrade",
     weights: { common: 55, uncommon: 30, rare: 13, legendary: 2 },
   },
+  pattern: {
+    revealCount: 3,
+    pickCount: 1,
+    contents: "pattern",
+    weights: { common: 45, uncommon: 35, rare: 16, legendary: 4 },
+  },
+  "pattern-large": {
+    revealCount: 5,
+    pickCount: 2,
+    contents: "pattern",
+    weights: { common: 45, uncommon: 35, rare: 16, legendary: 4 },
+  },
+  catalyst: {
+    revealCount: 3,
+    pickCount: 1,
+    contents: "catalyst",
+    weights: { common: 0, uncommon: 0, rare: 100, legendary: 0 },
+  },
   supply: {
     revealCount: 3,
     pickCount: 1,
@@ -74,6 +95,18 @@ const UPGRADE_RARITY: Readonly<Record<CardEnhancement, CardRarity>> = {
   charged: "uncommon",
   amplified: "rare",
   overclocked: "legendary",
+};
+
+export const PATTERN_RARITY: Readonly<Record<HandType, CardRarity>> = {
+  "high-card": "common",
+  pair: "common",
+  "two-pair": "common",
+  "three-of-a-kind": "uncommon",
+  straight: "uncommon",
+  flush: "uncommon",
+  "full-house": "rare",
+  "four-of-a-kind": "rare",
+  "straight-flush": "legendary",
 };
 
 function modifierRarity(jokerId: JokerId): CardRarity {
@@ -167,93 +200,59 @@ function generateCardChoices(
   return { choices, rngState };
 }
 
-function generateModifierChoices(
-  packKind: CardPackKind,
-  idPrefix: string,
+/** Draws distinct items, rarity first, so rare ones stay rare in any pool. */
+function drawByRarity<Item>(
+  definition: PackDefinition,
+  items: readonly Item[],
+  rarityOf: (item: Item) => CardRarity,
   initialRngState: number,
-): { readonly choices: readonly PackChoice[]; readonly rngState: number } {
-  const definition = PACK_DEFINITIONS[packKind];
-  const pool = [...JOKER_IDS];
+): { readonly drawn: readonly { readonly item: Item; readonly rarity: CardRarity }[]; readonly rngState: number } {
+  const pool = [...items];
+  const drawn: { item: Item; rarity: CardRarity }[] = [];
   let rngState = initialRngState;
-  const choices: PackChoice[] = [];
-
-  for (let index = 0; index < definition.revealCount; index += 1) {
-    const availableRarities = new Set(
-      pool.map((jokerId) => modifierRarity(jokerId)),
-    );
-    const rarityRoll = availableWeightedRarity(
-      definition.weights,
-      availableRarities,
-      rngState,
-    );
-    rngState = rarityRoll.rngState;
-    const candidates = pool.filter(
-      (jokerId) => modifierRarity(jokerId) === rarityRoll.rarity,
-    );
-    const candidateRoll = randomInt(rngState, 0, candidates.length);
-    rngState = candidateRoll.nextState;
-    const jokerId = candidates[candidateRoll.value];
-    pool.splice(pool.indexOf(jokerId), 1);
-    choices.push({
-      id: `${idPrefix}-choice-${index}-${jokerId}`,
-      kind: "modifier",
-      rarity: rarityRoll.rarity,
-      jokerId,
-    });
+  while (drawn.length < definition.revealCount && pool.length > 0) {
+    const roll = availableWeightedRarity(definition.weights, new Set(pool.map(rarityOf)), rngState);
+    const candidates = pool.filter((item) => rarityOf(item) === roll.rarity);
+    const pick = randomInt(roll.rngState, 0, candidates.length);
+    rngState = pick.nextState;
+    const item = candidates[pick.value];
+    pool.splice(pool.indexOf(item), 1);
+    drawn.push({ item, rarity: roll.rarity });
   }
-  return { choices, rngState };
+  return { drawn, rngState };
 }
 
-function generateUpgradeChoices(
-  packKind: CardPackKind,
-  idPrefix: string,
-  initialRngState: number,
-): { readonly choices: readonly PackChoice[]; readonly rngState: number } {
-  const definition = PACK_DEFINITIONS[packKind];
-  const pool = Object.keys(UPGRADE_RARITY) as CardEnhancement[];
-  let rngState = initialRngState;
-  const choices: PackChoice[] = [];
-
-  for (let index = 0; index < definition.revealCount; index += 1) {
-    const availableRarities = new Set(
-      pool.map((enhancement) => UPGRADE_RARITY[enhancement]),
-    );
-    const rarityRoll = availableWeightedRarity(
-      definition.weights,
-      availableRarities,
-      rngState,
-    );
-    rngState = rarityRoll.rngState;
-    const candidates = pool.filter(
-      (enhancement) => UPGRADE_RARITY[enhancement] === rarityRoll.rarity,
-    );
-    const candidateRoll = randomInt(rngState, 0, candidates.length);
-    rngState = candidateRoll.nextState;
-    const enhancement = candidates[candidateRoll.value];
-    pool.splice(pool.indexOf(enhancement), 1);
-    choices.push({
-      id: `${idPrefix}-choice-${index}-${enhancement}`,
-      kind: "upgrade",
-      rarity: rarityRoll.rarity,
-      enhancement,
-    });
-  }
-  return { choices, rngState };
+/** What the run already holds never comes out of a pack again. */
+export interface PackPool {
+  readonly ownedCores: readonly JokerId[];
+  readonly catalysts: readonly CommunityUnoCard[];
 }
+
+const EMPTY_POOL: PackPool = { ownedCores: [], catalysts: [] };
 
 export const PackGenerator = {
   generate(
     packKind: CardPackKind,
     idPrefix: string,
-    rngState: number,
+    initialRngState: number,
+    { ownedCores, catalysts }: PackPool = EMPTY_POOL,
   ): { readonly choices: readonly PackChoice[]; readonly rngState: number } {
-    const contents = PACK_DEFINITIONS[packKind].contents;
-    if (contents === "modifier") {
-      return generateModifierChoices(packKind, idPrefix, rngState);
+    const definition = PACK_DEFINITIONS[packKind];
+    const draw = <Item>(items: readonly Item[], rarityOf: (item: Item) => CardRarity, toChoice: (item: Item, rarity: CardRarity, id: string) => PackChoice) => {
+      const { drawn, rngState } = drawByRarity(definition, items, rarityOf, initialRngState);
+      return { choices: drawn.map(({ item, rarity }, index) => toChoice(item, rarity, `${idPrefix}-choice-${index}`)), rngState };
+    };
+    switch (definition.contents) {
+      case "modifier":
+        return draw(JOKER_IDS.filter((id) => !ownedCores.includes(id)), modifierRarity, (jokerId, rarity, id) => ({ id: `${id}-${jokerId}`, kind: "modifier", rarity, jokerId }));
+      case "upgrade":
+        return draw(Object.keys(UPGRADE_RARITY) as CardEnhancement[], (enhancement) => UPGRADE_RARITY[enhancement], (enhancement, rarity, id) => ({ id: `${id}-${enhancement}`, kind: "upgrade", rarity, enhancement }));
+      case "pattern":
+        return draw(HAND_TYPES, (handType) => PATTERN_RARITY[handType], (handType, rarity, id) => ({ id: `${id}-${handType}`, kind: "pattern", rarity, handType }));
+      case "catalyst":
+        return draw(catalysts, () => "rare", (card, rarity, id) => ({ id: `${id}-${card.id}`, kind: "catalyst", rarity, card }));
+      case "card":
+        return generateCardChoices(packKind, idPrefix, initialRngState);
     }
-    if (contents === "upgrade") {
-      return generateUpgradeChoices(packKind, idPrefix, rngState);
-    }
-    return generateCardChoices(packKind, idPrefix, rngState);
   },
 } as const;

@@ -30,7 +30,6 @@
 .app-shell.is-immersive > main.deck-game-view,
 .app-shell.is-immersive > main.dm-route,
 .app-shell.is-immersive > main.dm-reward,
-.app-shell.is-immersive > main.dm-garage,
 .app-shell.is-immersive > main.mobile-menu-screen,
 html.is-forced-landscape .app-shell > main.deck-game-view {
   background: transparent !important;
@@ -38,7 +37,6 @@ html.is-forced-landscape .app-shell > main.deck-game-view {
 .app-shell .deck-game-shell {
   background: transparent !important;
 }
-.dm-garage__backdrop,
 .dm-reward__backdrop,
 .mobile-menu-background,
 .app-shell main.dm-route::before,

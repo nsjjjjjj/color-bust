@@ -20,7 +20,7 @@ const DEALS: Readonly<Record<number, readonly string[]>> = {
 };
 
 /** Round from which a first run sees each part of the shop and table. */
-export const GUIDED_OPENS = { starterCore: 2, deckWorkAndPacks: 2, catalyst: 3 } as const;
+export const GUIDED_OPENS = { starterCore: 2, deckWorkAndPacks: 2, catalyst: 3, voucher: 4 } as const;
 
 /** Moves the scripted cards to the front of the shuffled deck, where dealing starts. */
 export function guidedOrder(run: Pick<RunState, "guided" | "roundNumber">, shuffled: readonly GameCard[]): readonly GameCard[] {

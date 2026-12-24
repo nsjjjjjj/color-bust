@@ -31,7 +31,7 @@ export const HAND_TYPES = [
 export type HandType = (typeof HAND_TYPES)[number];
 export type RunMode = "standard" | "endless";
 export type RunPhase = "select" | "playing" | "reward" | "shop" | "won" | "lost";
-export type RoundType = "small" | "big" | "boss";
+export type RoundType = "small" | "surge" | "big" | "boss";
 /** Rewards granted for skipping a non-boss round on the route screen. */
 export type SkipTagId =
   | "cash-drop"
@@ -42,11 +42,23 @@ export type SkipTagId =
   | "half-price"
   | "boss-bounty"
   | "deck-surge";
+/** Permanent run upgrades. One is on sale per stage. */
+export type VoucherId =
+  | "spare-hand"
+  | "spare-discard"
+  | "wide-hand"
+  | "core-socket"
+  | "wholesale"
+  | "reroll-valve"
+  | "interest"
+  | "reactor-amp";
 export type JokerRarity = "common" | "uncommon" | "rare";
 
 export interface HandRule {
   readonly type: HandType;
   readonly name: string;
+  /** What to play for it, in a few words. */
+  readonly recipe: string;
   readonly baseChips: number;
   readonly baseMultiplier: number;
   readonly chipsPerLevel: number;
@@ -111,6 +123,8 @@ export interface JokerInstance {
   readonly acquiredRound: number;
   readonly selectedColor?: CardColor;
   readonly counter?: number;
+  /** What the shop charged. Selling never pays back more. */
+  readonly paid?: number;
 }
 
 export type UnoPositiveModuleId =
@@ -235,7 +249,7 @@ export interface ScoreBreakdown {
   readonly appliedTrophies?: readonly AppliedEffect[];
   /** Exact score reduced by the active Boss Blind debuff on this hand, if any. */
   readonly bossScoreLost?: number;
-  /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "적열 노심", "4원소 core"]). */
+  /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "화염 심장", "사원소 왕관"]). */
   readonly comboRecipe?: readonly string[];
 }
 
@@ -283,6 +297,9 @@ export type CardPackKind =
   | "premium"
   | "modifier"
   | "upgrade"
+  | "pattern"
+  | "pattern-large"
+  | "catalyst"
   /** Legacy save aliases. New shops never generate these values. */
   | "supply"
   | "glitch";
@@ -294,12 +311,24 @@ export interface CardPackShopOffer {
   readonly packKind: CardPackKind;
 }
 
-export type ShopOffer =
+export interface VoucherShopOffer {
+  readonly id: string;
+  readonly kind: "voucher";
+  readonly price: number;
+  readonly voucherId: VoucherId;
+}
+
+export type ShopOffer = (
   | JokerShopOffer
   | HandUpgradeShopOffer
   | UnoShopOffer
   | DeckWorkShopOffer
-  | CardPackShopOffer;
+  | CardPackShopOffer
+  | VoucherShopOffer
+) & {
+  /** Price before any discount. Missing on shops saved by older versions. */
+  readonly fullPrice?: number;
+};
 
 export interface ShopState {
   readonly id: string;
@@ -333,10 +362,26 @@ export interface UpgradePackChoice {
   readonly enhancement: CardEnhancement;
 }
 
+export interface PatternPackChoice {
+  readonly id: string;
+  readonly kind: "pattern";
+  readonly rarity: CardRarity;
+  readonly handType: HandType;
+}
+
+export interface CatalystPackChoice {
+  readonly id: string;
+  readonly kind: "catalyst";
+  readonly rarity: CardRarity;
+  readonly card: CommunityUnoCard;
+}
+
 export type PackChoice =
   | CardPackChoice
   | ModifierPackChoice
-  | UpgradePackChoice;
+  | UpgradePackChoice
+  | PatternPackChoice
+  | CatalystPackChoice;
 
 export interface PackOpening {
   readonly offerId: string;
@@ -422,6 +467,7 @@ export type RunActionType =
   | "buy-uno"
   | "buy-deck-work"
   | "buy-card-pack"
+  | "buy-voucher"
   | "choose-pack-card"
   | "take-pack-choices"
   | "upgrade-hand"
@@ -469,6 +515,7 @@ export interface RunState {
   /** Skip rewards waiting for their trigger (next round, shop, or boss clear). */
   readonly tags?: readonly SkipTagId[];
   readonly trophies?: readonly BossTrophy[];
+  readonly vouchers?: readonly VoucherId[];
   /** Elements the previous hand left on the table this round. */
   readonly residues?: readonly Residue[];
   /** Rules this run started under. Missing on runs that predate verification. */
