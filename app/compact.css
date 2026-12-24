@@ -158,10 +158,6 @@
       compactly right above the action dock (not floating over the table)
    -------------------------------------------------------------------------- */
 
-.deck-effect-quickbar:has(.deck-effect-empty) {
-  display: none !important;
-}
-
 .deck-hand-stage {
   display: flex !important;
   flex-direction: column !important;
@@ -694,10 +690,6 @@ html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
   overflow: visible !important;
 }
 
-html.is-compact-landscape .deck-play-table .modifier-rail-header {
-  display: none !important;
-}
-
 html.is-compact-landscape .deck-play-table .modifier-rail-section {
   position: relative !important;
   flex: 0 1 auto !important;
@@ -803,42 +795,25 @@ html.is-compact-landscape .deck-play-table .modifier-rail-slot-icon {
   border: 0 !important;
 }
 
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-sprite,
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-card-art {
+html.is-compact-landscape .deck-play-table .modifier-rail-slot-sprite{
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
   display: block !important;
 }
 
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-copy,
-html.is-compact-landscape .deck-play-table .modifier-rail-slot-status {
-  display: none !important;
-}
-
-html.is-compact-landscape .deck-play-table .modifier-rail-tooltip {
-  top: calc(100% + 4px) !important;
-  bottom: auto !important;
-  z-index: 90 !important;
-  max-width: min(240px, 60vw) !important;
-}
-
-/* Trophies remain a compact icon group */
+/* Trophies share the same card-sized block as Core & Catalyst */
 html.is-compact-landscape .deck-play-table .rp-trophy-section {
   flex: 0 0 auto !important;
-  align-self: flex-end !important;
-  padding: 16px 4px 3px !important;
-  border: 1px solid rgba(180, 140, 60, 0.45) !important;
-  background: rgba(12, 18, 22, 0.72) !important;
 }
 
-html.is-compact-landscape .deck-play-table .rp-trophy-section .modifier-rail-slot {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  height: auto !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-width: none !important;
+html.is-compact-landscape .deck-play-table .rp-trophy-grid {
+  padding: 13px 3px 3px;
+  gap: 2px;
+}
+
+html.is-compact-landscape .deck-play-table .rp-trophy-grid[data-cols="1"] {
+  padding: 14px 5px 5px;
 }
 
 /*
@@ -884,6 +859,15 @@ html.is-compact-landscape .rp-summary {
 html.is-compact-landscape .rp-summary:has(.rp-summary-hint) {
   display: none !important;
 }
+
+/* The first run's one-line lessons sit on the foot of the table. */
+html.is-compact-landscape [data-lesson] .rp-summary:has(.rp-summary-hint) {
+  display: flex !important;
+  top: auto !important;
+  bottom: 2px !important;
+  background: rgb(6 12 16 / 0.92) !important;
+}
+html.is-compact-landscape [data-lesson] .rp-summary-hint { font-size: 12px !important; }
 
 html.is-compact-landscape .rp-slot-unit,
 html.is-compact-landscape .rp-slot-unit:first-child {
@@ -980,55 +964,6 @@ html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools out
 }
 
 /* Keep non-empty catalyst quickbar inline and same height as selection tools */
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar:not(:has(.deck-effect-empty)) {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  min-height: 22px !important;
-  padding: 1px 4px !important;
-  gap: 3px !important;
-  margin: 0 !important;
-}
-
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar > header {
-  display: none !important;
-}
-
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar > div {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: 3px !important;
-}
-
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar button {
-  display: inline-flex !important;
-  align-items: center !important;
-  min-width: 0 !important;
-  min-height: 20px !important;
-  height: 20px !important;
-  padding: 1px 6px 1px 3px !important;
-  gap: 4px !important;
-  border-width: 1px !important;
-}
-
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar button > span.quickbar-mayhem-icon {
-  flex: 0 0 13px !important;
-  width: 13px !important;
-  height: 16px !important;
-}
-
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar button b {
-  font-size: 10px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-
-html.is-compact-landscape .deck-game-view .deck-effect-quickbar button small {
-  display: none !important;
-}
 
 html.is-compact-landscape .deck-hand-stage .table-action-dock {
   width: min(352px, 100%) !important;
@@ -1066,20 +1001,19 @@ html.is-compact-landscape .deck-sort-control button {
   font-size: 10px !important;
 }
 
-/* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) */
+/* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) aligned with hand row */
 html.is-compact-landscape .deck-pile-dock {
   right: 4px !important;
-  bottom: 4px !important;
+  bottom: 70px !important;
   top: auto !important;
   width: calc(var(--card-w) + 6px) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 0 !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-button,
-html.is-compact-landscape .deck-pile-discard .deck-pile-button {
+html.is-compact-landscape .deck-pile-draw .deck-pile-button {
   position: relative !important;
   width: var(--card-w) !important;
   height: var(--card-h) !important;
@@ -1091,8 +1025,7 @@ html.is-compact-landscape .deck-pile-discard .deck-pile-button {
   overflow: visible !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-card,
-html.is-compact-landscape .deck-pile-discard .deck-pile-card {
+html.is-compact-landscape .deck-pile-draw .deck-pile-card {
   width: var(--card-w) !important;
   height: var(--card-h) !important;
   aspect-ratio: 2 / 3 !important;
@@ -1111,8 +1044,7 @@ html.is-compact-landscape .deck-pile-button-label {
   white-space: nowrap !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-count,
-html.is-compact-landscape .deck-pile-discard .deck-pile-count {
+html.is-compact-landscape .deck-pile-draw .deck-pile-count {
   position: absolute !important;
   bottom: 2px !important;
   left: 50% !important;
@@ -1233,10 +1165,6 @@ html.is-compact-landscape .deck-pile-discard .deck-pile-count {
     gap: 6px !important;
   }
 
-  html:not(.is-compact-landscape) .deck-play-table .modifier-rail-header {
-    display: none !important;
-  }
-
   html:not(.is-compact-landscape) .deck-play-table .modifier-rail-section {
     padding: 4px 6px !important;
     gap: 4px !important;
@@ -1251,10 +1179,6 @@ html.is-compact-landscape .deck-pile-discard .deck-pile-count {
   html:not(.is-compact-landscape) .deck-play-table .modifier-rail-empty-slot {
     min-height: 36px !important;
     padding: 3px 5px !important;
-  }
-
-  html:not(.is-compact-landscape) .deck-play-table .modifier-rail-slot-copy strong {
-    font-size: 11px !important;
   }
 
   /* Compact PC rail round header so RouteTrack + round fit effortlessly */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_COMMUNITY_UNO_CARDS } from "../lib/game/constants";
+import { CATALYST_IDS, CATALYST_SLOTS } from "../lib/game/catalysts";
 import { DECKS, deckOf } from "../lib/game/decks";
 import {
   buyCardPack,
@@ -37,7 +37,7 @@ test("the counter always holds a five-card rack, one voucher, and two packs", ()
   for (let index = 0; index < 40; index += 1) {
     const kinds = inShop(`stock-${index}`).shop!.offers.map(({ kind }) => kind);
     assert.deepEqual(kinds.slice(0, 4), ["joker", "joker", "hand-upgrade", "hand-upgrade"]);
-    assert.ok(["community-uno", "deck-work"].includes(kinds[4]));
+    assert.ok(["catalyst", "deck-work"].includes(kinds[4]));
     assert.deepEqual(kinds.slice(5), ["voucher", "card-pack", "card-pack"]);
   }
 });
@@ -100,20 +100,20 @@ test("pattern packs raise the chosen patterns and catalyst packs fill a slot", (
     assert.equal(raised.handLevels[pick.handType], shop.handLevels[pick.handType] + 1);
   }
 
-  const bare = { ...shop, communityUno: [] };
+  const bare = { ...shop, catalysts: [] };
   const opened = openPack(bare, "catalyst");
   const got = takePackChoices(opened, [opened.packOpening!.choices[0].id]);
-  assert.equal(got.communityUno.length, 1);
-  assert.throws(() => openPack({ ...shop, communityUno: DEFAULT_COMMUNITY_UNO_CARDS.slice(0, 3) }, "catalyst"));
+  assert.equal(got.catalysts.length, 1);
+  assert.throws(() => openPack({ ...shop, catalysts: CATALYST_IDS.slice(0, CATALYST_SLOTS) }, "catalyst"));
 });
 
 test("a pack can be closed without taking anything", () => {
   const shop = inShop();
   for (const kind of ["standard", "large", "premium", "modifier", "upgrade", "pattern", "catalyst"] as const) {
-    const opened = openPack({ ...shop, communityUno: [] }, kind);
+    const opened = openPack({ ...shop, catalysts: [] }, kind);
     const closed = takePackChoices(opened, []);
     assert.ok(!closed.packOpening);
-    assert.deepEqual([closed.deck, closed.jokers, closed.handLevels, closed.communityUno], [opened.deck, opened.jokers, opened.handLevels, opened.communityUno]);
+    assert.deepEqual([closed.deck, closed.jokers, closed.handLevels, closed.catalysts], [opened.deck, opened.jokers, opened.handLevels, opened.catalysts]);
   }
   assert.throws(() => takePackChoices(openPack(shop, "large"), ["nope"]));
 });

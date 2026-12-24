@@ -224,8 +224,7 @@
   animation: dm-lobby-drop 560ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
 }
 
-.dm-lobby__title-deck,
-.dm-lobby__title-mayhem {
+.dm-lobby__title-deck{
   display: block;
   font-family: "Galmuri11", ui-monospace, monospace;
   font-weight: 900;
@@ -244,23 +243,6 @@
     0 6px 0 #16303d,
     5px 8px 0 #050a0e,
     0 12px 24px rgba(0, 0, 0, 0.65);
-}
-
-.dm-lobby__title-mayhem {
-  margin-top: 2px;
-  font-size: clamp(54px, 9.2vh, 96px);
-  color: #ffd84d;
-  -webkit-text-stroke: 2.5px #1a0b10;
-  paint-order: stroke fill;
-  text-shadow:
-    3px 0 0 #1a0b10,
-    -3px 0 0 #1a0b10,
-    0 3px 0 #1a0b10,
-    0 -3px 0 #1a0b10,
-    0 6px 0 #8a2029,
-    0 10px 0 #340b12,
-    6px 12px 0 #07090c,
-    0 16px 28px rgba(0, 0, 0, 0.72);
 }
 
 @keyframes dm-lobby-drop {
@@ -559,18 +541,6 @@ html.is-compact-landscape .dm-lobby__title-deck {
     0 -2px 0 #091218,
     0 4px 0 #16303d,
     4px 6px 0 #050a0e;
-}
-
-html.is-compact-landscape .dm-lobby__title-mayhem {
-  font-size: 46px;
-  -webkit-text-stroke: 2px #1a0b10;
-  text-shadow:
-    2px 0 0 #1a0b10,
-    -2px 0 0 #1a0b10,
-    0 2px 0 #1a0b10,
-    0 -2px 0 #1a0b10,
-    0 5px 0 #8a2029,
-    4px 8px 0 #07090c;
 }
 
 html.is-compact-landscape .dm-lobby__tagline {

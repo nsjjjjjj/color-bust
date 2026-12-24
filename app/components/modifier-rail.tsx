@@ -1,33 +1,14 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
-import { rulesOf } from "../../lib/game/vouchers";
-import {
-  JOKER_CATALOG,
-  UNO_MODULE_CATALOG,
-  UNO_SLOT_LIMIT,
-} from "../../lib/game/constants";
-import type {
-  AppliedEffect,
-  CardColor,
-  CommunityUnoCard,
-  JokerId,
-  JokerInstance,
-  RunState,
-  ScoreBreakdown,
-  UnoModuleId,
-} from "../../lib/game/types";
+import { CATALYST_SLOTS, catalystBlock } from "../../lib/game/catalysts";
+import type { CardColor, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import { trophyInfo } from "../../lib/game/trophies";
-import { catalystArtPath, modArtPath } from "./pixel-art";
+import { rulesOf } from "../../lib/game/vouchers";
+import { EffectText, InfoCopy, catalystInfo, coreInfo, type CardInfo } from "./card-info";
 import { BossPortrait } from "./route-art";
-
-const RARITY_LABELS = {
-  common: "STANDARD",
-  uncommon: "UNCOMMON",
-  rare: "RARE",
-} as const;
 
 const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
   red: "빨강",
@@ -41,6 +22,11 @@ export interface ModifierRailProps {
   /** The hand currently resolving, or the most recently resolved hand. */
   breakdown?: ScoreBreakdown | null;
   scoreEvent?: ScoreEvent | null;
+  /** Hand cards picked right now; some catalysts act on them. */
+  selectedCount: number;
+  locked: boolean;
+  cueCatalyst: boolean;
+  onUseCatalyst: (id: CatalystId) => void;
   className?: string;
 }
 
@@ -48,47 +34,16 @@ function safeId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "-");
 }
 
-function signed(value: number): string {
-  return value > 0 ? `+${value}` : String(value);
+function coreNote(core: JokerInstance): string | undefined {
+  if (core.selectedColor) return `선택 색상: ${COLOR_LABELS[core.selectedColor]}`;
+  return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
 }
 
-function effectValue(effect: AppliedEffect): string {
-  const values: string[] = [];
-  if (effect.chips) values.push(`연료 ${signed(effect.chips)}`);
-  if (effect.multiplier) values.push(`온도 ${signed(effect.multiplier)}`);
-  if (effect.xMultiplier && effect.xMultiplier !== 1) {
-    values.push(`×${effect.xMultiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`);
-  }
-  if (effect.coins) values.push(`${signed(effect.coins)}¢`);
-  return values.join(" · ") || effect.description;
-}
-
-function mayhemCopy(value: string): string {
-  return value
-    .replace(/UNO/g, "촉매");
-}
-
-function jokerCondition(joker: JokerInstance): string {
-  if (joker.selectedColor) return `선택 색상: ${COLOR_LABELS[joker.selectedColor]}`;
-  if (joker.counter !== undefined) return `연속 스택: ${joker.counter}/5`;
-  return `획득 라운드: ${joker.acquiredRound}`;
-}
-
-function jokerLevel(joker: JokerInstance): string {
-  if (joker.counter !== undefined) return `연속 ${joker.counter}/5`;
-  if (joker.selectedColor) return COLOR_LABELS[joker.selectedColor];
-  return "패시브";
-}
-
-function moduleIds(card: CommunityUnoCard): readonly UnoModuleId[] {
-  return [...card.positiveModules, ...card.negativeModules];
-}
-
-function unoPointTotal(card: CommunityUnoCard): number {
-  return moduleIds(card).reduce(
-    (total, moduleId) => total + UNO_MODULE_CATALOG[moduleId].points,
-    0,
-  );
+function firedValue({ multiplierMode, multiplier, value, reward }: ScoreEvent): string {
+  if (multiplierMode === "multiplicative" && multiplier) return `×${Number(multiplier.toFixed(2))}`;
+  if (multiplierMode === "additive" && multiplier) return `온도 +${multiplier}`;
+  if (value) return `연료 +${value}`;
+  return reward ? `+${reward}¢` : "발동!";
 }
 
 function isFineHoverPointer(): boolean {
@@ -97,15 +52,23 @@ function isFineHoverPointer(): boolean {
     && !document.documentElement.classList.contains("is-forced-landscape");
 }
 
-export function ModifierRail({ run, breakdown, scoreEvent, className }: ModifierRailProps) {
+function emptySlots(count: number, label: string): ReactNode {
+  return Array.from({ length: Math.max(0, count) }, (_, index) => (
+    <div className="modifier-rail-slot modifier-rail-empty-slot" role="img" aria-label={`빈 ${label} 슬롯`} key={`empty-${index}`}>
+      <span aria-hidden="true">+</span>
+    </div>
+  ));
+}
+
+export function ModifierRail({ run, breakdown, scoreEvent, selectedCount, locked, cueCatalyst, onUseCatalyst, className }: ModifierRailProps) {
   const reactId = safeId(useId());
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
-  const appliedJokerEffects = breakdown?.appliedJokers ?? [];
   const appliedTrophyEffects = breakdown?.appliedTrophies ?? [];
-  const appliedUno = breakdown?.uno;
   const trophies = run.trophies ?? [];
-  const appliedCount = appliedJokerEffects.length + appliedTrophyEffects.length + (appliedUno ? 1 : 0);
+  const { coreSlots } = rulesOf(run);
   const anyTrophyCurrent = scoreEvent?.sourceKind === "trophy";
+  const anyTrophyApplied = scoreEvent ? anyTrophyCurrent : appliedTrophyEffects.length > 0;
+  const trophyCols = trophies.length <= 1 ? 1 : trophies.length <= 4 ? 2 : 3;
   const outerClassName = [
     "modifier-rail-root",
     trophies.length > 0 ? "has-trophies" : "",
@@ -132,278 +95,84 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
     setOpenTooltip((current) => (current === key ? null : key));
   };
 
-  return (
-    <aside className={outerClassName} aria-label="보유 효과와 이번 점화 적용 상태">
-      <header className="modifier-rail-header">
-        <span className="modifier-rail-header-icon" aria-hidden="true">✦</span>
-        <div className="modifier-rail-header-copy">
-          <strong>보유 효과</strong>
-          <small>
-            코어 {run.jokers.length} · 촉매 {run.communityUno.length}
-            {trophies.length > 0 ? ` · 전리품 ${trophies.length}` : ""}
-          </small>
+  /** One held card: its art, and the same detail panel the shop shows. */
+  const slot = (key: string, info: CardInfo, state: string, extra?: ReactNode, action?: ReactNode, catalystId?: CatalystId) => {
+    const isOpen = openTooltip === key;
+    const panelId = `${reactId}-${safeId(key)}`;
+    return (
+      <article
+        className={`modifier-rail-slot${state}${isOpen ? " modifier-rail-slot-open" : ""}`}
+        key={key}
+        data-catalyst={catalystId}
+        onMouseEnter={() => isFineHoverPointer() && showTooltip(key)}
+        onMouseLeave={() => isFineHoverPointer() && hideTooltip(key)}
+      >
+        <button
+          type="button"
+          className="modifier-rail-slot-trigger"
+          aria-label={`${info.name}, ${info.kind}`}
+          aria-describedby={panelId}
+          aria-expanded={isOpen}
+          onKeyDown={(event) => event.key === "Escape" && hideTooltip(key)}
+          onClick={() => (isFineHoverPointer() ? showTooltip(key) : toggleTooltip(key))}
+        >
+          <span className="modifier-rail-slot-icon" aria-hidden="true">
+            <img src={info.art} alt="" className="modifier-rail-slot-sprite" />
+          </span>
+        </button>
+        {extra}
+        <div className="modifier-rail-panel" id={panelId} hidden={!isOpen}>
+          <div className="sx-panel sx-info">
+            <InfoCopy info={info} />
+            {action}
+          </div>
         </div>
-      </header>
+      </article>
+    );
+  };
 
-      <section className="modifier-rail-section" aria-labelledby={`${reactId}-jokers-title`}>
+  return (
+    <aside className={outerClassName} aria-label="보유한 코어와 촉매">
+      <section className="modifier-rail-section" aria-labelledby={`${reactId}-cores-title`}>
         <header className="modifier-rail-section-header">
-          <h2 id={`${reactId}-jokers-title`}>코어</h2>
-          <span>{run.jokers.length}/{rulesOf(run).coreSlots}</span>
+          <h2 id={`${reactId}-cores-title`}>코어</h2>
+          <span>{run.jokers.length}/{coreSlots}</span>
         </header>
-        <div className="modifier-rail-slots modifier-rail-joker-slots">
-          {run.jokers.slice(0, rulesOf(run).coreSlots).map((joker) => {
-            const definition = JOKER_CATALOG[joker.jokerId];
-            const key = `joker-${joker.instanceId}`;
-            const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
-            const effects = appliedJokerEffects.filter(
-              (effect) => effect.sourceId === joker.jokerId,
-            );
-            const isCurrent = scoreEvent?.sourceKind === "mod"
-              && scoreEvent.sourceEffectId === joker.jokerId;
-            const isApplied = scoreEvent ? isCurrent : effects.length > 0;
-            const isOpen = openTooltip === key;
-            const statusLabel = isApplied ? "이번 점화 적용됨" : "이번 점화 미적용";
-
-            return (
-              <article
-                className={`modifier-rail-slot modifier-rail-joker-slot modifier-rail-rarity-${definition.rarity}${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
-                key={joker.instanceId}
-                onMouseEnter={() => {
-                  if (isFineHoverPointer()) showTooltip(key);
-                }}
-                onMouseLeave={(event) => {
-                  if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
-                    hideTooltip(key);
-                  }
-                }}
-              >
-                <button
-                  type="button"
-                  className="modifier-rail-slot-trigger"
-                  aria-label={`${definition.name}, ${RARITY_LABELS[definition.rarity]}, ${jokerCondition(joker)}, ${statusLabel}`}
-                  aria-describedby={tooltipId}
-                  aria-controls={tooltipId}
-                  aria-expanded={isOpen}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      event.preventDefault();
-                      hideTooltip(key);
-                    }
-                  }}
-                  onClick={(event) => {
-                    toggleTooltip(key);
-                    event.currentTarget.blur();
-                  }}
-                >
-                  <span className="modifier-rail-slot-icon" aria-hidden="true">
-                    <img src={modArtPath(joker.jokerId)} alt="" className="modifier-rail-slot-sprite" />
-                  </span>
-                  <span className="modifier-rail-slot-copy">
-                    <strong>{definition.name}</strong>
-                    <small>{jokerLevel(joker)}</small>
-                  </span>
-                  <i className="modifier-rail-slot-status" aria-hidden="true">
-                    {isApplied ? "적용" : "—"}
-                  </i>
-                </button>
-                {isCurrent && scoreEvent && (
-                  <span className="modifier-rail-fire-pop" aria-hidden="true">
-                    {scoreEvent.multiplierMode === "multiplicative" && scoreEvent.multiplier
-                      ? `×${scoreEvent.multiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`
-                      : scoreEvent.multiplierMode === "additive" && scoreEvent.multiplier
-                        ? `온도 +${scoreEvent.multiplier}`
-                        : scoreEvent.value
-                          ? `연료 +${scoreEvent.value}`
-                          : scoreEvent.reward
-                            ? `+${scoreEvent.reward}¢`
-                            : "발동!"}
-                  </span>
-                )}
-
-                <div
-                  className="modifier-rail-tooltip"
-                  id={tooltipId}
-                  role="tooltip"
-                  hidden={!isOpen}
-                >
-                  <header className="modifier-rail-tooltip-header">
-                    <span aria-hidden="true">
-                      <img src={modArtPath(joker.jokerId)} alt="" className="modifier-rail-slot-sprite" />
-                    </span>
-                    <div>
-                      <strong>{definition.name}</strong>
-                      <small>{RARITY_LABELS[definition.rarity]} 코어</small>
-                    </div>
-                  </header>
-                  <p className="modifier-rail-tooltip-description">{definition.description}</p>
-                  <dl className="modifier-rail-tooltip-meta">
-                    <div>
-                      <dt>현재 조건</dt>
-                      <dd>{jokerCondition(joker)}</dd>
-                    </div>
-                    <div>
-                      <dt>이번 점화</dt>
-                      <dd>{statusLabel}</dd>
-                    </div>
-                  </dl>
-                  {effects.length > 0 && (
-                    <ul className="modifier-rail-tooltip-effects">
-                      {effects.map((effect, index) => (
-                        <li key={`${effect.sourceId}-${index}`}>
-                          <span>{mayhemCopy(effect.description)}</span>
-                          <b>{effectValue(effect)}</b>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </article>
+        <div className="modifier-rail-slots">
+          {run.jokers.map((core) => {
+            const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
+            const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
+            return slot(
+              core.instanceId,
+              { ...coreInfo(core.jokerId), note: coreNote(core) },
+              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}`,
+              isCurrent && scoreEvent && <span className="modifier-rail-fire-pop" aria-hidden="true">{firedValue(scoreEvent)}</span>,
             );
           })}
-
-          {Array.from(
-            { length: Math.max(0, rulesOf(run).coreSlots - run.jokers.length) },
-            (_, index) => (
-              <div
-                className="modifier-rail-slot modifier-rail-empty-slot"
-                role="img"
-                aria-label={`빈 코어 슬롯 ${run.jokers.length + index + 1}`}
-                key={`empty-joker-${index}`}
-              >
-                <span aria-hidden="true">+</span>
-                <small>빈 슬롯</small>
-              </div>
-            ),
-          )}
+          {emptySlots(coreSlots - run.jokers.length, "코어")}
         </div>
       </section>
 
-      <section className="modifier-rail-section" aria-labelledby={`${reactId}-uno-title`}>
+      <section className={`modifier-rail-section is-catalysts${cueCatalyst ? " is-cue" : ""}`} aria-labelledby={`${reactId}-catalysts-title`}>
         <header className="modifier-rail-section-header">
-          <h2 id={`${reactId}-uno-title`}>촉매 카드</h2>
-          <span>{run.communityUno.length}/{UNO_SLOT_LIMIT}</span>
+          <h2 id={`${reactId}-catalysts-title`}>촉매</h2>
+          <span>{run.catalysts.length}/{CATALYST_SLOTS}</span>
         </header>
-        <div className="modifier-rail-slots modifier-rail-uno-slots">
-          {run.communityUno.slice(0, UNO_SLOT_LIMIT).map((card) => {
-            const key = `uno-${card.id}`;
-            const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
-            const isApplied = appliedUno?.cardId === card.id;
-            const isOpen = openTooltip === key;
-            const points = unoPointTotal(card);
-            const condition = run.unoUsedThisAnte
-              ? "이번 라운드 사용 완료"
-              : "사용 가능 · 라운드당 1회";
-            const statusLabel = isApplied ? "이번 점화 적용됨" : "이번 점화 미적용";
-            const appliedModuleIds = new Set(
-              isApplied ? appliedUno.appliedEffects.map((effect) => effect.sourceId) : [],
-            );
-
-            return (
-              <article
-                className={`modifier-rail-slot modifier-rail-uno-slot${isApplied ? " modifier-rail-slot-applied" : ""}${run.unoUsedThisAnte ? " modifier-rail-slot-used" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
-                key={card.id}
-                onMouseEnter={() => {
-                  if (isFineHoverPointer()) showTooltip(key);
-                }}
-                onMouseLeave={(event) => {
-                  if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
-                    hideTooltip(key);
-                  }
-                }}
+        <div className="modifier-rail-slots">
+          {run.catalysts.map((id) => {
+            const blocked = catalystBlock(run, id, selectedCount);
+            return slot(id, catalystInfo(id), blocked ? "" : " is-usable", null, (
+              <button
+                type="button"
+                className="sx-btn is-go"
+                disabled={locked || Boolean(blocked)}
+                onClick={() => { setOpenTooltip(null); onUseCatalyst(id); }}
               >
-                <button
-                  type="button"
-                  className="modifier-rail-slot-trigger"
-                  aria-label={`${card.name}, 촉매 카드, 균형 ${points}점, ${condition}, ${statusLabel}`}
-                  aria-describedby={tooltipId}
-                  aria-controls={tooltipId}
-                  aria-expanded={isOpen}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      event.preventDefault();
-                      hideTooltip(key);
-                    }
-                  }}
-                  onClick={(event) => {
-                    toggleTooltip(key);
-                    event.currentTarget.blur();
-                  }}
-                >
-                  <span className="modifier-rail-slot-icon modifier-rail-slot-icon-mayhem" aria-hidden="true">
-                    <img src={catalystArtPath(card.id)} alt="" className="modifier-rail-slot-card-art" />
-                  </span>
-                  <span className="modifier-rail-slot-copy">
-                    <strong>{card.name}</strong>
-                    <small>버전 {card.version} · {points > 0 ? "+" : ""}{points}</small>
-                  </span>
-                  <i className="modifier-rail-slot-status" aria-hidden="true">
-                    {isApplied ? "적용" : run.unoUsedThisAnte ? "사용함" : "1회"}
-                  </i>
-                </button>
-
-                <div
-                  className="modifier-rail-tooltip"
-                  id={tooltipId}
-                  role="tooltip"
-                  hidden={!isOpen}
-                >
-                  <header className="modifier-rail-tooltip-header">
-                    <span className="modifier-rail-slot-icon-mayhem" aria-hidden="true">
-                      <img src={catalystArtPath(card.id)} alt="" className="modifier-rail-slot-card-art" />
-                    </span>
-                    <div>
-                      <strong>{card.name}</strong>
-                      <small>촉매 · 균형 {points}점</small>
-                    </div>
-                  </header>
-                  <p className="modifier-rail-tooltip-description">
-                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 촉매 카드입니다.
-                  </p>
-                  <dl className="modifier-rail-tooltip-meta">
-                    <div>
-                      <dt>현재 조건</dt>
-                      <dd>{condition}</dd>
-                    </div>
-                    <div>
-                      <dt>이번 점화</dt>
-                      <dd>{statusLabel}</dd>
-                    </div>
-                  </dl>
-                  <ul className="modifier-rail-tooltip-modules">
-                    {moduleIds(card).map((moduleId) => {
-                      const moduleDefinition = UNO_MODULE_CATALOG[moduleId];
-                      const moduleApplied = appliedModuleIds.has(moduleId);
-                      return (
-                        <li
-                          className={`modifier-rail-module modifier-rail-module-${moduleDefinition.kind}${moduleApplied ? " modifier-rail-module-applied" : ""}`}
-                          key={moduleId}
-                        >
-                          <b>{signed(moduleDefinition.points)} · {moduleDefinition.name}</b>
-                          <span>{mayhemCopy(moduleDefinition.description)}</span>
-                          {isApplied && <i>{moduleApplied ? "적용" : "조건 불충족"}</i>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </article>
-            );
+                {blocked ?? "사용"}
+              </button>
+            ), id);
           })}
-
-          {Array.from(
-            { length: Math.max(0, UNO_SLOT_LIMIT - run.communityUno.length) },
-            (_, index) => (
-              <div
-                className="modifier-rail-slot modifier-rail-empty-slot modifier-rail-empty-uno-slot"
-                role="img"
-                aria-label={`빈 촉매 카드 슬롯 ${run.communityUno.length + index + 1}`}
-                key={`empty-uno-${index}`}
-              >
-                <span aria-hidden="true">+</span>
-                <small>빈 슬롯</small>
-              </div>
-            ),
-          )}
+          {emptySlots(CATALYST_SLOTS - run.catalysts.length, "촉매")}
         </div>
       </section>
 
@@ -414,169 +183,61 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
             <span>{trophies.length}</span>
           </header>
 
-          {/* Desktop / tablet individual trophy badges */}
-          <div className="rp-trophy-badges">
-            {trophies.map((trophy, index) => {
-              const info = trophyInfo(trophy);
-              const effectId = `trophy-${trophy.bossId}`;
-              const key = `trophy-${trophy.bossId}-${trophy.color ?? "base"}-${index}`;
-              const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
-              const isCurrent = scoreEvent?.sourceKind === "trophy"
-                && scoreEvent.sourceEffectId === effectId;
-              const isApplied = scoreEvent
-                ? isCurrent
-                : appliedTrophyEffects.some((effect) => effect.sourceId === effectId);
-              const isOpen = openTooltip === key;
-
-              return (
-                <article
-                  className={`modifier-rail-slot rp-trophy-slot${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
-                  key={key}
-                  onMouseEnter={() => {
-                    if (isFineHoverPointer()) showTooltip(key);
-                  }}
-                  onMouseLeave={(event) => {
-                    if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
-                      hideTooltip(key);
-                    }
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="rp-trophy-badge"
-                    aria-label={`${info.name}, 보스 전리품, ${info.description}`}
-                    aria-describedby={tooltipId}
-                    aria-controls={tooltipId}
-                    aria-expanded={isOpen}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        event.preventDefault();
-                        hideTooltip(key);
-                      }
-                    }}
-                    onClick={(event) => {
-                      toggleTooltip(key);
-                      event.currentTarget.blur();
-                    }}
-                  >
-                    <BossPortrait bossId={trophy.bossId} className="rp-trophy-portrait" />
-                  </button>
-
-                  <div
-                    className="modifier-rail-tooltip rp-trophy-tooltip"
-                    id={tooltipId}
-                    role="tooltip"
-                    hidden={!isOpen}
-                  >
-                    <header className="modifier-rail-tooltip-header">
-                      <span aria-hidden="true">
-                        <BossPortrait bossId={trophy.bossId} className="rp-trophy-tooltip-portrait" />
+          <div className="modifier-rail-slots rp-trophy-slots">
+            <article
+              className={`modifier-rail-slot rp-trophy-card${anyTrophyApplied ? " modifier-rail-slot-applied" : ""}${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophies" ? " modifier-rail-slot-open" : ""}`}
+              onMouseEnter={() => isFineHoverPointer() && showTooltip("trophies")}
+              onMouseLeave={() => isFineHoverPointer() && hideTooltip("trophies")}
+            >
+              <button
+                type="button"
+                className="modifier-rail-slot-trigger rp-trophy-trigger"
+                aria-label={`보유 전리품 ${trophies.length}개 보기`}
+                aria-describedby={`${reactId}-trophies-panel`}
+                aria-expanded={openTooltip === "trophies"}
+                onKeyDown={(event) => event.key === "Escape" && hideTooltip("trophies")}
+                onClick={() => (isFineHoverPointer() ? showTooltip("trophies") : toggleTooltip("trophies"))}
+              >
+                <span className="rp-trophy-grid" data-cols={trophyCols} aria-hidden="true">
+                  {trophies.map((trophy, index) => {
+                    const effectId = `trophy-${trophy.bossId}`;
+                    const isCurrent = scoreEvent?.sourceKind === "trophy"
+                      && scoreEvent.sourceEffectId === effectId;
+                    const isApplied = scoreEvent
+                      ? isCurrent
+                      : appliedTrophyEffects.some((effect) => effect.sourceId === effectId);
+                    return (
+                      <span
+                        key={`${trophy.bossId}-${trophy.color ?? "base"}-${index}`}
+                        className={`rp-trophy-cell${isApplied ? " is-applied" : ""}${isCurrent ? " is-current" : ""}`}
+                      >
+                        <BossPortrait bossId={trophy.bossId} className="rp-trophy-portrait" />
                       </span>
-                      <div>
-                        <strong>{info.name}</strong>
-                        <small>보스 전리품</small>
-                      </div>
-                    </header>
-                    <p className="modifier-rail-tooltip-description">{info.description}</p>
-                  </div>
-                </article>
-              );
-            })}
+                    );
+                  })}
+                </span>
+              </button>
+
+              <div className="modifier-rail-panel" id={`${reactId}-trophies-panel`} hidden={openTooltip !== "trophies"}>
+                <ul className="sx-panel sx-info rp-trophy-list">
+                  {trophies.map((trophy, index) => {
+                    const { name, description } = trophyInfo(trophy);
+                    return (
+                      <li key={`${trophy.bossId}-${trophy.color ?? "base"}-${index}`}>
+                        <BossPortrait bossId={trophy.bossId} className="rp-trophy-list-portrait" />
+                        <div>
+                          <strong className="sx-info__name">{name}</strong>
+                          <p className="sx-info__effect"><EffectText text={description} /></p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </article>
           </div>
-
-          {/* Compact phone counter badge */}
-          <article
-            className={`modifier-rail-slot rp-trophy-compact${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophy-compact" ? " modifier-rail-slot-open" : ""}`}
-          >
-            <button
-              type="button"
-              className="rp-trophy-compact-trigger"
-              aria-label={`보유 전리품 ${trophies.length}개 보기`}
-              aria-controls={`${reactId}-trophy-compact-tooltip`}
-              aria-expanded={openTooltip === "trophy-compact"}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  hideTooltip("trophy-compact");
-                }
-              }}
-              onClick={(event) => {
-                toggleTooltip("trophy-compact");
-                event.currentTarget.blur();
-              }}
-            >
-              <BossPortrait bossId={trophies[0].bossId} className="rp-trophy-portrait" />
-              <b>×{trophies.length}</b>
-            </button>
-
-            <div
-              className="modifier-rail-tooltip rp-trophy-compact-tooltip"
-              id={`${reactId}-trophy-compact-tooltip`}
-              role="tooltip"
-              hidden={openTooltip !== "trophy-compact"}
-            >
-              <header className="rp-trophy-compact-head">
-                <strong>보유 보스 전리품 ({trophies.length})</strong>
-              </header>
-              <ul className="rp-trophy-compact-list">
-                {trophies.map((trophy, index) => {
-                  const info = trophyInfo(trophy);
-                  return (
-                    <li key={`compact-${trophy.bossId}-${trophy.color ?? "base"}-${index}`}>
-                      <BossPortrait bossId={trophy.bossId} className="rp-trophy-tooltip-portrait" />
-                      <div>
-                        <b>{info.name}</b>
-                        <small>{info.description}</small>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </article>
         </section>
       )}
-
-      <section className="modifier-rail-summary" aria-live="polite" aria-label="이번 점화 적용 효과 요약">
-        <header className="modifier-rail-summary-header">
-          <span>점화 결과</span>
-          <strong>{breakdown ? `효과 ${appliedCount}개` : "비공개"}</strong>
-        </header>
-        {!breakdown && (
-          <p className="modifier-rail-summary-empty">카드를 내면 적용 결과를 표시합니다.</p>
-        )}
-        {breakdown && appliedCount === 0 && (
-          <p className="modifier-rail-summary-empty">현재 조건을 만족한 효과가 없습니다.</p>
-        )}
-        {breakdown && appliedCount > 0 && (
-          <ul className="modifier-rail-summary-effects">
-            {appliedJokerEffects.map((effect, index) => (
-              <li key={`joker-effect-${effect.sourceId}-${index}`}>
-                <span className="modifier-rail-summary-effect-icon" aria-hidden="true">
-                  {effect.sourceId in JOKER_CATALOG ? (
-                    <img src={modArtPath(effect.sourceId as JokerId)} alt="" className="modifier-rail-slot-sprite" />
-                  ) : "+"}
-                </span>
-                <span>
-                  <b>{effect.sourceName}</b>
-                  <small>{mayhemCopy(effect.description)}</small>
-                </span>
-                <strong>{effectValue(effect)}</strong>
-              </li>
-            ))}
-            {appliedUno && (
-              <li className="modifier-rail-summary-uno-effect">
-                <span className="modifier-rail-summary-effect-icon" aria-hidden="true">+</span>
-                <span>
-                  <b>{appliedUno.cardName}</b>
-                  <small>{COLOR_LABELS[appliedUno.calledColor]} 호출</small>
-                </span>
-                <strong>{signed(appliedUno.scoreAfterUno - appliedUno.scoreBeforeUno)}</strong>
-              </li>
-            )}
-          </ul>
-        )}
-      </section>
     </aside>
   );
 }

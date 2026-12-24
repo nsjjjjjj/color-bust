@@ -17,37 +17,34 @@ import {
   skipRound,
   startRound,
   takePackChoices,
+  spendCatalyst,
 } from "../lib/game/engine";
 import { deckAfter, deckOf } from "../lib/game/decks";
+import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
 import { evaluateHand } from "../lib/game/hands";
 import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
   CARD_COLORS,
-  DEFAULT_COMMUNITY_UNO_CARDS,
   HAND_RULES,
   JOKER_CATALOG,
   ROUND_INFO,
   RULESET_VERSION,
   SKIP_TAG_CATALOG,
   JOKER_IDS,
-  UNO_MODULE_CATALOG,
   skipTagForRound,
 } from "../lib/game/constants";
 import { REACTIONS, bestChainLength } from "../lib/game/reactions";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
-import {
-  pickOptimalMayhemColor,
-  previewMayhemActivation,
-} from "../lib/game/uno";
 import { HAND_TYPES } from "../lib/game/types";
+import { upgradeRun } from "../lib/game/upgrade-run";
 import { rulesOf, VOUCHER_IDS } from "../lib/game/vouchers";
 import type {
   CardColor,
+  CatalystId,
   DeckId,
   GameCard,
   JokerId,
   HandType,
-  MayhemMoment,
   RunState,
   ScoreBreakdown,
 } from "../lib/game/types";
@@ -71,8 +68,9 @@ import {
 } from "../lib/ui/hand-order";
 import { guideCue } from "../lib/ui/guide-cue";
 import { NEW_PROGRESS, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
+import { EffectText } from "./components/card-info";
 import { DeckSelect, deckBackPath } from "./components/deck-select";
-import { DeckInspector, HandGuide, ShortcutGuide, type PileView } from "./components/game-reference";
+import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { ShopView } from "./components/shop-view";
 import { GameLeftRail } from "./components/game-side-panels";
 import { HandView, PlayedCardsView } from "./components/hand-view";
@@ -101,7 +99,7 @@ import {
 
 type View = "lobby" | "decks" | "game" | "leaderboard" | "guestbook";
 type StartChoice = { readonly mode: RunState["mode"]; readonly deckId: DeckId };
-type UtilityModal = "hands" | PileView | "shortcuts" | null;
+type UtilityModal = "hands" | "deck" | "shortcuts" | null;
 type InitialUser = Pick<UserProfile, "displayName" | "email"> & { userId?: string };
 type SyncConflict = {
   local: RunState;
@@ -186,7 +184,6 @@ function formatScoreEventValue(event: ScoreEvent | null): string {
 function isMultiplierSpikeEvent(event: ScoreEvent | null | undefined): boolean {
   if (!event) return false;
   if (event.operation === "multiply-score" && (event.multiplier ?? 1) > 1) return true;
-  if (event.type === "uno-result" && (event.value ?? 0) > 0) return true;
   if (event.multiplierMode === "additive" && (event.multiplier ?? 0) >= 4) return true;
   return false;
 }
@@ -242,7 +239,7 @@ function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect:
 }
 
 /** Plays the visual side of one scoring step: particles, backdrop, and shake. */
-function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: number, ratio: number, catalystId = ""): void {
+function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: number, ratio: number): void {
   const build = Math.min(1, step / CHAIN_PEAK);
   const source = shellQuery(".deck-played-card.is-source .number-card");
   if (event.type === "final-score") {
@@ -264,8 +261,8 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
     fx.hit({ shake: shake + 0.06, theme: "gold", from: source ?? shellQuery(".deck-played-layout"), power: 1.2 });
     return;
   }
-  if (event.sourceKind === "mayhem" || event.type === "uno-effect" || event.type === "uno-result") {
-    fx.hit({ shake: shake + 0.12, theme: "prism", from: shellQuery(".deck-played-layout"), power: 1.6, art: catalystArtPath(catalystId) });
+  if (event.sourceKind === "catalyst") {
+    fx.hit({ shake: shake + 0.12, theme: "prism", from: shellQuery(".deck-played-layout"), power: 1.6, art: catalystArtPath(event.sourceEffectId as CatalystId) });
     return;
   }
   if (card) {
@@ -313,7 +310,7 @@ function scoreEventPlaybackDelay(
   if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 620;
   // An explosion needs room to go off; a long chain still speeds up.
   if (chain > 0) return Math.max(330, 560 - chain * 40);
-  const impactBeat = event.operation === "multiply-score" || event.type === "uno-result"
+  const impactBeat = event.operation === "multiply-score"
     ? 120
     : isMultiplierSpikeEvent(event)
       ? 70
@@ -336,10 +333,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [view, setView] = useState<View>("lobby");
   const [run, setRun] = useState<RunState | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [selectedUnoId, setSelectedUnoId] = useState<string | null>(null);
-  const [manualMayhemColor, setManualMayhemColor] = useState<CardColor | null>(null);
   const [lastBreakdown, setLastBreakdown] = useState<ScoreBreakdown | null>(null);
-  const [mayhemSpotlight, setMayhemSpotlight] = useState<MayhemMoment | null>(null);
   const [online, setOnline] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [utilityModal, setUtilityModal] = useState<UtilityModal>(null);
@@ -371,7 +365,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   useEffect(() => {
     const urls = [
       ...CARD_COLORS.map((color) => cardFramePath(color)),
-      ...DEFAULT_COMMUNITY_UNO_CARDS.map(({ id }) => catalystArtPath(id)),
+      ...CATALYST_IDS.map(catalystArtPath),
       ...JOKER_IDS.map(modArtPath),
       ...HAND_TYPES.map(patternArtPath),
       ...VOUCHER_IDS.map(voucherArtPath),
@@ -388,15 +382,13 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     };
   }, []);
 
-  const replaceRun = useCallback((state: RunState) => {
+  const replaceRun = useCallback((saved: RunState) => {
+    const state = upgradeRun(saved);
     setRun(state);
     setSelectedIds([]);
-    setSelectedUnoId(null);
-    setManualMayhemColor(null);
     setLastBreakdown(null);
     setScorePlayback(null);
     setDiscardPlayback(null);
-    setMayhemSpotlight(null);
     setHandOrder({
       scope: `${state.runId}:${state.roundNumber}`,
       ids: state.hand.map((card) => card.id),
@@ -843,7 +835,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       "joker-effect",
       "trophy-effect",
       "reaction-effect",
-      "uno-effect",
+      "catalyst-effect",
       "final-score",
     ]);
     if (!audibleTypes.has(currentScoreSoundEvent.type)) return;
@@ -865,7 +857,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       showReaction(event, card, playEffect);
       return;
     }
-    showScoreImpact(event, card, eventStep, ratio, scorePlayback.breakdown.uno?.cardId);
+    showScoreImpact(event, card, eventStep, ratio);
 
     if (event.type === "final-score") {
       playEffect("score-slam", { gain: 0.55 + ratio * 0.35, playbackRate: 1.12 - ratio * 0.16, maxVoices: 1 });
@@ -881,7 +873,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     if (event.sourceKind === "mod") {
       const [theme, semitones] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit", 0];
       playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones, maxVoices: 2 });
-    } else if (event.sourceKind === "mayhem" || event.type === "uno-effect") {
+    } else if (event.sourceKind === "catalyst") {
       playEffect("fx-prism", { maxVoices: 1 });
     } else if (card) {
       playEffect(FX_THEMES[SUIT_FX[card.color]].sound, {
@@ -981,21 +973,10 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       const playedCards = selectedIds
         .map((id) => run.hand.find((card) => card.id === id))
         .filter((card): card is GameCard => Boolean(card));
-      const resolvedMayhemColor = manualMayhemColor ?? pickOptimalMayhemColor(playedCards);
-      const result = playHand(
-        run,
-        selectedIds,
-        selectedUnoId ? { unoCardId: selectedUnoId, calledColor: resolvedMayhemColor } : {},
-      );
+      const result = playHand(run, selectedIds);
       const scoreEvents = buildScoreEvents(result.breakdown, playedCards);
       setRun(result.state);
       setLastBreakdown(result.breakdown);
-      const latestMoments = result.state.stats.mayhemMoments ?? [];
-      if (selectedUnoId && latestMoments.length > (run.stats.mayhemMoments?.length ?? 0)) {
-        setMayhemSpotlight(latestMoments[latestMoments.length - 1]);
-      } else {
-        setMayhemSpotlight(null);
-      }
       setScorePlayback({
         key: Date.now(),
         breakdown: result.breakdown,
@@ -1009,14 +990,22 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         phase: "moving",
       });
       setSelectedIds([]);
-      if (selectedUnoId) audio.playEffect("uno", { maxVoices: 1 });
       audio.playEffect("card-play");
-      setSelectedUnoId(null);
-      setManualMayhemColor(null);
       setNotice("점화했습니다. 출력을 계산합니다.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "점화할 수 없습니다.");
     }
+  }
+
+  function handleUseCatalyst(id: CatalystId) {
+    if (!run || scorePlayback || discardPlayback) return;
+    const source = shellQuery(`[data-catalyst="${id}"]`);
+    if (!updateRun(() => spendCatalyst(run, id, CATALYSTS[id].targets ? selectedIds : []))) return;
+    fx.hit({ shake: 0.2, theme: "prism", from: source, power: 1.4, art: catalystArtPath(id) });
+    audio.playEffect("catalyst", { maxVoices: 1 });
+    // The storm sweeps the whole hand away; every other catalyst keeps the picked cards.
+    if (id === "prism-surge") setSelectedIds([]);
+    setNotice(`${CATALYSTS[id].name}: ${CATALYSTS[id].description}`);
   }
 
   function handleDiscard() {
@@ -1096,31 +1085,21 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           ids: sortHandOnce(run.hand, current.scope === scope ? current.ids : [], next),
         }));
         nextShortcutSortRef.current = next === "rank" ? "color" : "rank";
-      } else if (key === "u" && !run.unoUsedThisAnte && run.communityUno.length > 0) {
-        event.preventDefault();
-        setSelectedUnoId((current) => {
-          const next = current ? null : run.communityUno[0].id;
-          if (!next) setManualMayhemColor(null);
-          return next;
-        });
       } else if (key === "h") {
         event.preventDefault();
         setUtilityModal("hands");
       } else if (key === "k") {
         event.preventDefault();
-        setUtilityModal("draw");
+        setUtilityModal("deck");
       } else if (event.key === "Escape") {
         if (selectedIds.length > 0) {
           setSelectedIds([]);
-        } else if (selectedUnoId) {
-          setSelectedUnoId(null);
-          setManualMayhemColor(null);
         }
       }
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handOrder, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, selectedUnoId, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handOrder, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run || !signedIn || !navigator.onLine) {
@@ -1209,8 +1188,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           <GameTable
             run={run}
             selectedIds={selectedIds}
-            selectedUnoId={selectedUnoId}
-            manualMayhemColor={manualMayhemColor}
             lastBreakdown={lastBreakdown}
             scorePlayback={scorePlayback}
             discardPlayback={discardPlayback}
@@ -1218,27 +1195,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             transferRemainingScore={transferRemainingScore}
             notice={notice}
             handOrderIds={handOrder.scope === `${run.runId}:${run.roundNumber}` ? handOrder.ids : []}
-            mayhemSpotlight={!scorePlayback ? mayhemSpotlight : null}
             onToggleCard={handleToggleCard}
-            onSelectUno={(id) => {
-              setSelectedUnoId(id);
-              setManualMayhemColor(null);
-              audio.playEffect("card-select");
-              if (id) {
-                const picked = run.communityUno.find((c) => c.id === id);
-                if (picked) setNotice(`촉매 "${picked.name}" 장전 완료 · 최적 색상이 자동 연결됩니다!`);
-              }
-            }}
-            onManualMayhemColor={(color) => {
-              setManualMayhemColor(color);
-              audio.playEffect("card-select", { playbackRate: 1.15 });
-              if (color === null) {
-                setNotice("촉매 색상 연결: 자동 최적화 모드");
-              } else {
-                const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[color];
-                setNotice(`촉매 색상 연결: ${colorName} 고정`);
-              }
-            }}
+            onUseCatalyst={handleUseCatalyst}
             onSort={changeSort}
             onClear={() => {
               if (selectedIds.length > 0) {
@@ -1247,10 +1205,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
               setSelectedIds([]);
             }}
             onSkipPlayback={skipScorePlayback}
-            onDismissMayhemSpotlight={() => setMayhemSpotlight(null)}
             onOpenGuide={() => setUtilityModal("hands")}
-            onOpenDeck={() => setUtilityModal("draw")}
-            onOpenDiscard={() => setUtilityModal("discard")}
+            onOpenDeck={() => setUtilityModal("deck")}
             onOpenShortcuts={() => setUtilityModal("shortcuts")}
             onOpenLobby={() => setView("lobby")}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -1273,7 +1229,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           onStart={() => {
             if (!updateRun(() => startRound(run))) return;
             setLastBreakdown(null);
-            setMayhemSpotlight(null);
             setSelectedIds([]);
             if (run.round === "boss") {
               setBossIntroKey(`${run.runId}:${run.roundNumber}`);
@@ -1291,7 +1246,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             fx.hit({ shake: 0.25, surge: 0.7, color: "#ffd447" });
             setNotice(`${SKIP_TAG_CATALOG[tag].name} 획득! ${SKIP_TAG_CATALOG[tag].description}`);
           }}
-          onOpenDeck={() => setUtilityModal("draw")}
+          onOpenDeck={() => setUtilityModal("deck")}
           onOpenGuide={() => setUtilityModal("hands")}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenLobby={() => setView("lobby")}
@@ -1364,11 +1319,10 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
           onOpenHands={() => setUtilityModal("hands")}
-          onOpenDeck={() => setUtilityModal("draw")}
+          onOpenDeck={() => setUtilityModal("deck")}
           onNext={() => {
             if (updateRun(() => leaveShop(run))) audio.playEffect("card-select");
             setLastBreakdown(null);
-            setMayhemSpotlight(null);
             setSelectedIds([]);
           }}
         />
@@ -1391,7 +1345,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       {loadingSave && <div className="loading-save" role="status">저장된 런 확인 중…</div>}
       {settingsOpen && <SettingsModal user={initialUser} online={online} audio={audio} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} guideDone={progress.guideDone} onReplayGuide={() => { setProgress((current) => ({ ...current, guideDone: false })); setNotice("다음 표준 노심 새 게임부터 첫 판 안내가 다시 나옵니다."); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
       {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} reactionPower={run ? deckOf(run).reactionPower : 1} onClose={() => setUtilityModal(null)} />}
-      {(utilityModal === "draw" || utilityModal === "discard") && run && <DeckInspector view={utilityModal} onView={setUtilityModal} drawPile={run.phase === "shop" && run.deck ? run.deck : run.drawPile} discardPile={run.phase === "shop" ? [] : run.discardPile} hand={run.phase === "shop" ? [] : run.hand} onClose={() => setUtilityModal(null)} />}
+      {utilityModal === "deck" && run && <DeckInspector drawPile={run.phase === "shop" && run.deck ? run.deck : run.drawPile} discardPile={run.phase === "shop" ? [] : run.discardPile} hand={run.phase === "shop" ? [] : run.hand} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "shortcuts" && <ShortcutGuide onClose={() => setUtilityModal(null)} />}
       {pendingSellId && run && (() => {
         const owned = run.jokers.find((joker) => joker.instanceId === pendingSellId);
@@ -1401,7 +1355,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         return <Modal title="코어 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 코어를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
       })()}
       {pendingStart && run && <Modal title="새 런 시작" onClose={() => setPendingStart(null)}><div className="confirm-body"><p>진행 중인 <strong>{deckOf(run).name}</strong> 런을 끝내고 새로 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>STAGE {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStart(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const choice = pendingStart; setPendingStart(null); startRun(choice); }}>새 런 시작</button></div></div></Modal>}
-      {syncConflict && <Modal title="진행 상황 충돌" onClose={() => setSyncConflict(null)} wide><div className="confirm-body"><p>다른 기기에서 같은 모드의 런이 업데이트되었습니다. 자동으로 덮어쓰지 않고 선택을 기다립니다.</p><div className="conflict-grid"><div className="conflict-card"><span>이 기기</span><b>STAGE {syncConflict.local.ante} · {ROUND_LABEL[syncConflict.local.round]}</b><small>{syncConflict.local.stats.totalScore.toLocaleString()} 누적점</small></div><div className="conflict-card remote"><span>클라우드 · {new Date(syncConflict.remoteUpdatedAt).toLocaleString("ko-KR")}</span><b>STAGE {syncConflict.remote.ante} · {ROUND_LABEL[syncConflict.remote.round]}</b><small>{syncConflict.remote.stats.totalScore.toLocaleString()} 누적점</small></div></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.remote.mode] = conflict.remoteRevision; replaceRun(conflict.remote); setSyncConflict(null); setNotice("클라우드 진행을 불러왔습니다."); }}>클라우드 불러오기</button><button type="button" className="primary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.local.mode] = conflict.remoteRevision; setSyncConflict(null); syncCloudRun(conflict.local).then(() => setNotice("이 기기의 진행으로 클라우드를 갱신했습니다.")).catch((cause) => setNotice(cause instanceof Error ? cause.message : "동기화에 실패했습니다.")); }}>이 기기 진행 유지</button></div></div></Modal>}
+      {syncConflict && <Modal title="진행 상황 충돌" onClose={() => setSyncConflict(null)} wide><div className="confirm-body"><p>다른 기기에서 같은 모드의 런이 업데이트되었습니다. 자동으로 덮어쓰지 않고 선택을 기다립니다.</p><div className="conflict-grid"><div className="conflict-card"><span>이 기기</span><b>STAGE {syncConflict.local.ante} · {ROUND_LABEL[syncConflict.local.round]}</b><small>{syncConflict.local.stats.totalScore.toLocaleString()} 누적 출력</small></div><div className="conflict-card remote"><span>클라우드 · {new Date(syncConflict.remoteUpdatedAt).toLocaleString("ko-KR")}</span><b>STAGE {syncConflict.remote.ante} · {ROUND_LABEL[syncConflict.remote.round]}</b><small>{syncConflict.remote.stats.totalScore.toLocaleString()} 누적 출력</small></div></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.remote.mode] = conflict.remoteRevision; replaceRun(conflict.remote); setSyncConflict(null); setNotice("클라우드 진행을 불러왔습니다."); }}>클라우드 불러오기</button><button type="button" className="primary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.local.mode] = conflict.remoteRevision; setSyncConflict(null); syncCloudRun(conflict.local).then(() => setNotice("이 기기의 진행으로 클라우드를 갱신했습니다.")).catch((cause) => setNotice(cause instanceof Error ? cause.message : "동기화에 실패했습니다.")); }}>이 기기 진행 유지</button></div></div></Modal>}
     </div>
   );
 }
@@ -1409,8 +1363,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
 function GameTable({
   run,
   selectedIds,
-  selectedUnoId,
-  manualMayhemColor,
   lastBreakdown,
   scorePlayback,
   discardPlayback,
@@ -1418,17 +1370,13 @@ function GameTable({
   transferRemainingScore,
   notice,
   handOrderIds,
-  mayhemSpotlight,
   onToggleCard,
-  onSelectUno,
-  onManualMayhemColor,
+  onUseCatalyst,
   onSort,
   onClear,
   onSkipPlayback,
-  onDismissMayhemSpotlight,
   onOpenGuide,
   onOpenDeck,
-  onOpenDiscard,
   onOpenShortcuts,
   onOpenLobby,
   onOpenSettings,
@@ -1438,8 +1386,6 @@ function GameTable({
 }: {
   run: RunState;
   selectedIds: string[];
-  selectedUnoId: string | null;
-  manualMayhemColor: CardColor | null;
   lastBreakdown: ScoreBreakdown | null;
   scorePlayback: ScorePlayback | null;
   discardPlayback: DiscardPlayback | null;
@@ -1447,17 +1393,13 @@ function GameTable({
   transferRemainingScore?: number;
   notice: string;
   handOrderIds: readonly string[];
-  mayhemSpotlight: MayhemMoment | null;
   onToggleCard: (id: string) => void;
-  onSelectUno: (id: string | null) => void;
-  onManualMayhemColor: (color: CardColor | null) => void;
+  onUseCatalyst: (id: CatalystId) => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;
   onSkipPlayback: () => void;
-  onDismissMayhemSpotlight: () => void;
   onOpenGuide: () => void;
   onOpenDeck: () => void;
-  onOpenDiscard: () => void;
   onOpenShortcuts: () => void;
   onOpenLobby: () => void;
   onOpenSettings: () => void;
@@ -1472,12 +1414,6 @@ function GameTable({
   const selectedCards = selectedIds
     .map((id) => run.hand.find((card) => card.id === id))
     .filter((card): card is GameCard => Boolean(card));
-  const activeMayhemCard = selectedUnoId
-    ? run.communityUno.find((card) => card.id === selectedUnoId) ?? null
-    : null;
-  const mayhemPreview = activeMayhemCard
-    ? previewMayhemActivation(activeMayhemCard, selectedCards, run.handsLeft, manualMayhemColor)
-    : null;
   const allowShortcut = run.jokers.some((joker) => joker.jokerId === "shortcut-bridge");
   const mergeColorPairs = run.jokers.some((joker) => joker.jokerId === "chromatic-lens");
   const selectedHandName = selectedCards.length > 0
@@ -1495,16 +1431,10 @@ function GameTable({
     ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
     : run.hand;
   const displayHand = orderHand(cardsLeftInHand, handOrderIds);
-  const cue = inputLocked ? {} : guideCue(run, selectedIds, Boolean(selectedUnoId));
+  const cue = inputLocked ? {} : guideCue(run, selectedIds);
   const reactiveCardIds = useMemo(
     () => reactiveCardIdsForNextSlot(run, displayHand, selectedIds, inputLocked),
     [run, displayHand, selectedIds, inputLocked],
-  );
-  const reactionPreviewOptions = useMemo(
-    () => (activeMayhemCard
-      ? { unoCardId: activeMayhemCard.id, calledColor: mayhemPreview?.color ?? manualMayhemColor ?? undefined }
-      : undefined),
-    [activeMayhemCard, mayhemPreview?.color, manualMayhemColor],
   );
   const scorePhase = scorePlayback?.phase
     ?? (discardPlayback ? "direct-discard" : selectedHandName ? "selecting" : "idle");
@@ -1598,7 +1528,7 @@ function GameTable({
             <p role="status" aria-live="polite">{notice || (selectedIds.length ? `${selectedIds.length}/5 카드 선택됨` : "")}</p>
           </header>
 
-          <ModifierRail run={run} breakdown={shown} scoreEvent={currentScoreEvent} className="deck-modifier-rail" />
+          <ModifierRail run={run} breakdown={shown} scoreEvent={currentScoreEvent} selectedCount={selectedIds.length} locked={inputLocked} cueCatalyst={cue.button === "catalyst"} onUseCatalyst={onUseCatalyst} className="deck-modifier-rail" />
 
           <section
             className={`deck-resolve-zone${scorePlayback ? " has-played-cards" : ""}${scorePlayback?.phase === "discarding" ? " is-discarding" : ""}${multiplierSpike ? " is-multiplier-spike" : ""}${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
@@ -1661,168 +1591,28 @@ function GameTable({
                   {Array.from({ length: 8 }, (_, index) => <i key={index} />)}
                 </div>
               </>
-            ) : mayhemSpotlight ? (
-              <div className="deck-mayhem-spotlight" role="status">
-                <img src={catalystArtPath(mayhemSpotlight.cardId)} alt="" className="deck-mayhem-spotlight__art" />
-                <div className="deck-mayhem-spotlight__copy">
-                  <span>촉매 발동 기록</span>
-                  <strong>
-                    “{mayhemSpotlight.cardName}”
-                    {mayhemSpotlight.scoreGain > 0
-                      ? ` · +${mayhemSpotlight.scoreGain.toLocaleString()} 출력 증폭!`
-                      : ` · ${mayhemSpotlight.scoreAfter.toLocaleString()} 출력 확정`}
-                  </strong>
-                  <small>{mayhemSpotlight.handName}에서 촉매 효과가 발동했습니다.</small>
-                </div>
-                <div className="deck-mayhem-spotlight__actions">
-                  <button type="button" className="deck-mayhem-spotlight__close" onClick={onDismissMayhemSpotlight} aria-label="닫기">×</button>
-                </div>
-              </div>
             ) : (
               <ReactionTable
                 run={run}
                 selectedIds={selectedIds}
                 selectedCards={selectedCards}
-                previewOptions={reactionPreviewOptions}
                 hint={cue.line}
               />
             )}
           </section>
 
-          <aside className="deck-pile-dock" aria-label="뽑기 더미와 배출 더미">
-            <PileInspector variant="draw" cards={displayedDrawPile} referenceCards={deckReferenceCards} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
-            <PileInspector variant="discard" cards={displayedDiscardPile} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDiscard} disabled={inputLocked} />
+          <aside className="deck-pile-dock" aria-label="덱">
+            <PileInspector cards={displayedDrawPile} referenceCards={deckReferenceCards} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
           </aside>
-
-          {activeMayhemCard && mayhemPreview && !inputLocked && (
-            <section className="mayhem-live-hud" aria-label="장전된 촉매 카드 실시간 효과">
-              <div className="mayhem-live-hud__head">
-                <div className="mayhem-live-hud__title">
-                  <b>{activeMayhemCard.name}</b>
-                  <em className={`mayhem-live-hud__status${mayhemPreview.readyLabel.includes("최적") ? " is-optimal" : ""}`}>
-                    {mayhemPreview.readyLabel}
-                  </em>
-                </div>
-                <div className="mayhem-live-hud__colors" role="group" aria-label="연결 색상 빠른 변경">
-                  <button
-                    type="button"
-                    className={`mayhem-color-auto${mayhemPreview.isAutoColor ? " is-active" : ""}`}
-                    onClick={() => onManualMayhemColor(null)}
-                    title="선택한 카드에 맞춰 가장 유리한 색을 자동 연결"
-                  >
-                    자동
-                  </button>
-                  {CARD_COLORS.map((c) => {
-                    const label = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[c];
-                    const isCurrent = mayhemPreview.color === c;
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        className={`mayhem-color-dot is-${c}${isCurrent ? " is-current" : ""}${!mayhemPreview.isAutoColor && isCurrent ? " is-locked" : ""}`}
-                        aria-label={`${label} 색상 연결`}
-                        aria-pressed={isCurrent}
-                        title={`${label} 연결`}
-                        onClick={() => onManualMayhemColor(c)}
-                      >
-                        <i aria-hidden="true" />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="mayhem-live-hud__body">
-                <div className="mayhem-live-hud__chips">
-                  {mayhemPreview.positiveStatuses.map((mod) => (
-                    <span
-                      key={mod.id}
-                      className={`mayhem-mod-chip is-pos${mod.triggered ? " is-lit" : ""}`}
-                      title={mod.description}
-                    >
-                      {mod.triggered ? "✓" : "○"} {mod.name}
-                    </span>
-                  ))}
-                  {mayhemPreview.negativeStatuses.map((mod) => (
-                    <span
-                      key={mod.id}
-                      className={`mayhem-mod-chip is-neg${mod.triggered ? " is-lit" : ""}`}
-                      title={mod.description}
-                    >
-                      △ {mod.name}
-                    </span>
-                  ))}
-                </div>
-                <div className="mayhem-live-hud__estimate" aria-live="polite">
-                  {selectedCards.length > 0 ? (
-                    <>
-                      {mayhemPreview.estimatedPowerDelta !== 0 && (
-                        <b className="is-power">
-                          {mayhemPreview.estimatedPowerDelta > 0 ? "+" : ""}{mayhemPreview.estimatedPowerDelta}P
-                        </b>
-                      )}
-                      {mayhemPreview.estimatedHypeDelta !== 0 && (
-                        <b className="is-hype">
-                          {mayhemPreview.estimatedHypeDelta > 0 ? "+" : ""}{mayhemPreview.estimatedHypeDelta}H
-                        </b>
-                      )}
-                      {mayhemPreview.estimatedXMultiplier !== 1 && (
-                        <b className="is-xmult">×{mayhemPreview.estimatedXMultiplier}</b>
-                      )}
-                      {mayhemPreview.estimatedPowerDelta === 0 && mayhemPreview.estimatedHypeDelta === 0 && mayhemPreview.estimatedXMultiplier === 1 && (
-                        <small>기본 안전 보장</small>
-                      )}
-                    </>
-                  ) : (
-                    <small>손패 선택 시 예상치 표시</small>
-                  )}
-                </div>
-              </div>
-            </section>
-          )}
 
           <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
             <div className="deck-hand-meta">
-              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}${cue.button === "catalyst" ? " is-cue" : ""}`} aria-label="사용할 촉매 카드 선택">
-                <header>
-                  <span>촉매 카드</span>
-                  <b>{run.unoUsedThisAnte ? "이번 라운드 사용함" : selectedUnoId ? "발동 대기 · 1클릭 해제" : "라운드당 1회 · 1클릭 장전"}</b>
-                </header>
-                <div>
-                  {run.communityUno.length ? run.communityUno.map((card) => {
-                    const modules = [...card.positiveModules, ...card.negativeModules].map((id) => UNO_MODULE_CATALOG[id].name).join(" · ");
-                    const isActive = selectedUnoId === card.id;
-                    const resolvedColor = isActive && mayhemPreview
-                      ? mayhemPreview.color
-                      : pickOptimalMayhemColor(selectedCards, "red");
-                    const colorName = ({ red: "빨강", blue: "파랑", green: "초록", yellow: "노랑" } as const)[resolvedColor];
-                    return (
-                      <div className={`quickbar-mayhem-group${isActive ? " is-active" : ""}`} key={card.id} data-called-color={isActive ? resolvedColor : undefined}>
-                        <button
-                          type="button"
-                          disabled={run.unoUsedThisAnte || inputLocked}
-                          className={isActive ? "active" : ""}
-                          data-called-color={isActive ? resolvedColor : undefined}
-                          aria-label={`${card.name}, ${modules}`}
-                          aria-pressed={isActive}
-                          onClick={() => onSelectUno(isActive ? null : card.id)}
-                        >
-                          <span className="quickbar-mayhem-icon" aria-hidden="true"><img src={catalystArtPath(card.id)} alt="" /></span>
-                          <b>{card.name}</b>
-                          {isActive ? (
-                            <span className={`quickbar-color-pill is-${resolvedColor}`}>
-                              <i aria-hidden="true" />
-                              {colorName}{mayhemPreview?.isAutoColor ? " 자동" : " 고정"}
-                            </span>
-                          ) : (
-                            <small>장전</small>
-                          )}
-                        </button>
-                      </div>
-                    );
-                  }) : <span className="deck-effect-empty">빈 슬롯</span>}
-                </div>
-              </section>
+              {run.charged?.map((id) => (
+                <p className="deck-charged" key={id}>
+                  <img src={catalystArtPath(id)} alt="" />
+                  <EffectText text={CATALYSTS[id].description} />
+                </p>
+              ))}
               <div className="table-hand-tools selection-tools">
                 <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><kbd>ESC</kbd><span>해제</span></button>
                 <output>{selectedIds.length}/5</output>
@@ -1923,12 +1713,6 @@ function ResultView({
     ? bestHand.recipe.join(" × ")
     : "단일 점화";
 
-  // Best catalyst moment of the run
-  const moments = run.stats.mayhemMoments ?? [];
-  const topMoment = moments.length > 0
-    ? [...moments].sort((a, b) => (Number(b.wasBoss && b.clearedRound) - Number(a.wasBoss && a.clearedRound)) || (b.scoreGain - a.scoreGain))[0]
-    : null;
-
   // Synthesize actionable "What to change next run" hints on Game Over
   const tips: string[] = [];
   if (!won) {
@@ -1946,8 +1730,8 @@ function ResultView({
     if (topPatternEntry && (topPatternEntry[0] === "high-card" || topPatternEntry[0] === "pair") && tips.length < 3) {
       tips.push(`${HAND_RULES[topPatternEntry[0]].name} 비중이 높았습니다. 배출(3회)로 동색·직렬을 만들거나 패턴 강화로 주력 패턴 레벨을 올려보세요.`);
     }
-    if (run.stats.unoUses === 0 && tips.length < 3) {
-      tips.push("라운드마다 1회 무료인 촉매 카드를 아직 사용하지 않았습니다. 클릭 한 번으로 최적 색이 자동 연결되니 승부수로 적극 활용해 보세요.");
+    if (run.catalysts.length > 0 && tips.length < 3) {
+      tips.push(`쓰지 않은 촉매가 ${run.catalysts.length}장 남았습니다. 보스전에서 아끼지 말고 쓰세요.`);
     }
     if (tips.length === 0) {
       tips.push("초반 스타터 코어 방향에 맞춰 덱 개조(강화·색상 변경·제거)로 덱을 압축하면 중후반 폭발력이 크게 올라갑니다.");
@@ -2020,24 +1804,6 @@ function ResultView({
             </small>
           </article>
         </div>
-
-        {topMoment && (
-          <section className="result-mayhem-recap" aria-label="이번 런의 촉매 카드 활약">
-            <img src={catalystArtPath(topMoment.cardId)} alt="" />
-            <div className="result-mayhem-recap__copy">
-              <span>최고의 촉매</span>
-              <strong>
-                “{topMoment.cardName}”
-                {topMoment.wasBoss && topMoment.clearedRound
-                  ? " — 이 카드 덕분에 보스 클리어!"
-                  : topMoment.clearedRound
-                    ? " — 이 카드로 라운드 돌파!"
-                    : ` — ${topMoment.handName}에서 출력 +${Math.max(0, topMoment.scoreGain).toLocaleString()}`}
-              </strong>
-              <small>STAGE {topMoment.ante} · {ROUND_LABEL[topMoment.round]}</small>
-            </div>
-          </section>
-        )}
 
         {nextDeck && firstClear && (
           <section className="result-unlock" aria-label="해금된 덱">

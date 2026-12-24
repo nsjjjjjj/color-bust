@@ -1,4 +1,4 @@
-const CACHE_VERSION = "meltdown-v3";
+const CACHE_VERSION = "meltdown-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -10,7 +10,6 @@ const APP_SHELL = [
   "/art/card-frame-yellow.png",
   "/art/card-frame-green.png",
   "/art/card-frame-blue.png",
-  "/art/mayhem-card.png",
   "/fonts/Galmuri11.woff2",
   "/fonts/Galmuri11-Bold.woff2",
 ];
@@ -59,7 +58,7 @@ const AUDIO_ASSETS = [
   "/audio/fx-paper.wav",
   "/audio/card-select.wav",
   "/audio/buy.wav",
-  "/audio/uno.wav",
+  "/audio/catalyst.wav",
   "/audio/pack-open.wav",
   "/audio/pack-reveal.wav",
   "/audio/win.wav",

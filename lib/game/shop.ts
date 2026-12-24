@@ -1,3 +1,4 @@
+import { CATALYST_IDS, CATALYST_PRICE } from "./catalysts";
 import {
   HAND_TYPES,
   type CardPackKind,
@@ -118,17 +119,16 @@ export function generateShop(
     rack.push({ id: `${idBase}-upgrade-${index}-${handType}`, kind: "hand-upgrade", price, handType });
   }
 
-  const ownedUno = new Set(state.communityUno.map((card) => card.id));
-  const availableUno = isOpen(catalyst) ? state.communityUnoPool.filter((card) => !ownedUno.has(card.id)) : [];
+  const catalysts = isOpen(catalyst) ? CATALYST_IDS.filter((id) => !state.catalysts.includes(id)) : [];
   const works = isOpen(deckWorkAndPacks) ? Object.keys(DECK_WORK_CONFIG) as DeckWorkKind[] : [];
   for (let index = 0; index < GARAGE_OFFER_COUNTS.special; index += 1) {
     const coin = nextRandom(rngState);
     rngState = coin.nextState;
-    if (availableUno.length > 0 && (coin.value < CATALYST_SHARE || works.length === 0)) {
-      const selected = randomInt(rngState, 0, availableUno.length);
+    if (catalysts.length > 0 && (coin.value < CATALYST_SHARE || works.length === 0)) {
+      const selected = randomInt(rngState, 0, catalysts.length);
       rngState = selected.nextState;
-      const [card] = availableUno.splice(selected.value, 1);
-      rack.push({ id: `${idBase}-uno-${index}-${card.id}`, kind: "community-uno", price: 4, card });
+      const [catalystId] = catalysts.splice(selected.value, 1);
+      rack.push({ id: `${idBase}-catalyst-${index}-${catalystId}`, kind: "catalyst", price: CATALYST_PRICE, catalystId });
     } else if (works.length > 0) {
       const selected = randomInt(rngState, 0, works.length);
       rngState = selected.nextState;

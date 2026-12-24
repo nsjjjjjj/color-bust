@@ -1007,9 +1007,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
   background: #24170e;
 }
 
-.modifier-rail-slot-icon,
-.modifier-rail-tooltip-header > span,
-.modifier-rail-summary-effect-icon {
+.modifier-rail-slot-icon{
   background: var(--rx-plate-hi) !important;
   border: 1px solid var(--rx-brass-dim);
   color: var(--rx-molten-hot) !important;
@@ -1019,17 +1017,6 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
   border-style: dashed;
   border-color: #2f373d;
   color: #636b70;
-}
-
-.modifier-rail-tooltip {
-  border: 2px solid var(--rx-brass);
-  background: var(--rx-void);
-  box-shadow: 5px 5px 0 var(--rx-shadow);
-  color: var(--rx-text);
-}
-
-.modifier-rail-tooltip-description {
-  color: var(--rx-muted);
 }
 
 /* Hand Dock Buttons */
@@ -1321,8 +1308,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
 
 .result-card .result-metric,
 .result-card .result-shortfall-bar,
-.result-card .result-tips,
-.result-card .result-mayhem-recap {
+.result-card .result-tips{
   border: 2px solid var(--rx-seam);
   background: var(--rx-void);
   box-shadow: var(--rx-glass-bevel);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { bossForStage } from "../lib/game/bosses";
+import { CATALYSTS, CATALYST_SLOTS, catalystBlock } from "../lib/game/catalysts";
 import {
   CARD_COLORS,
   GameRuleError,
@@ -24,6 +25,7 @@ import {
   skipRound,
   startRound,
   takePackChoices,
+  spendCatalyst,
   verifyFinishedRun,
   type CardColor,
   type GameCard,
@@ -128,8 +130,8 @@ test("a beaten boss leaves a trophy or coins", () => {
 
   const later: RunState = { ...createRun({ seed: "trophy" }), hand: [card("a", 9, "red")] };
   assert.equal(
-    previewHand({ ...later, trophies: kept.trophies }, ["a"]).multiplierBeforeUno,
-    previewHand(later, ["a"]).multiplierBeforeUno + 2,
+    previewHand({ ...later, trophies: kept.trophies }, ["a"]).multiplier,
+    previewHand(later, ["a"]).multiplier + 2,
   );
 });
 
@@ -148,7 +150,7 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
       for (const offer of run.shop!.offers) {
         if (offer.price > run.coins) continue;
         if ((offer.kind === "joker" || (offer.kind === "card-pack" && offer.packKind === "modifier")) && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
-        if (offer.kind === "community-uno" && run.communityUno.length > 2) continue;
+        if (offer.kind === "catalyst" && run.catalysts.length >= CATALYST_SLOTS) continue;
         const recolor = offer.kind === "deck-work" ? run.deck!.find((c) => reactionBetween(c.color, "red") && reactionBetween(c.color, "blue") && !c.enhancement && c.rank > 1 && c.rank < 8) : undefined;
         try {
           run = buyShopOffer(run, offer.id, recolor?.id);
@@ -173,8 +175,12 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
     } else {
       const copies = (c: GameCard) => run.hand.filter(({ rank }) => rank === c.rank).length;
       const best = [...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank);
-      const uno = !run.unoUsedThisAnte && turn % 4 === 0 ? run.communityUno[0] : undefined;
-      run = playHand(run, best.slice(0, 5).map(({ id }) => id), uno ? { unoCardId: uno.id, calledColor: "red" } : {}).state;
+      for (const id of run.catalysts) {
+        const targets = best.slice(0, CATALYSTS[id].targets?.min ?? 0).map((card) => card.id);
+        if (!catalystBlock(run, id, targets.length)) run = spendCatalyst(run, id, targets);
+      }
+      best.splice(0, best.length, ...[...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank));
+      run = playHand(run, best.slice(0, 5).map(({ id }) => id)).state;
     }
   }
   return run;

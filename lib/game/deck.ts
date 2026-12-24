@@ -26,9 +26,8 @@ export interface DrawResult {
 }
 
 /**
- * Draws up to count cards. Discarded and played cards stay out for the entire
- * round; the full persistent run deck is shuffled only when the next round
- * starts.
+ * Draws up to count cards. Used cards stay out until the draw pile runs dry;
+ * only then are they shuffled back in, so a round can never run out of cards.
  */
 export function drawCards(
   drawPileInput: readonly GameCard[],
@@ -40,16 +39,20 @@ export function drawCards(
     throw new RangeError("draw count must be a non-negative integer");
   }
 
-  const drawPile = [...drawPileInput];
-  const discardPile = [...discardPileInput];
-  const rngState = rngStateInput;
+  let drawPile = [...drawPileInput];
+  let discardPile = [...discardPileInput];
+  let rngState = rngStateInput;
   const drawn: GameCard[] = [];
 
   while (drawn.length < count) {
-    if (drawPile.length === 0) break;
-
-    const card = drawPile.pop();
-    if (card) drawn.push(card);
+    if (drawPile.length === 0) {
+      if (discardPile.length === 0) break;
+      const shuffled = shuffle(discardPile, rngState);
+      drawPile = [...shuffled.values];
+      rngState = shuffled.nextState;
+      discardPile = [];
+    }
+    drawn.push(drawPile.pop()!);
   }
 
   return { drawn, drawPile, discardPile, rngState };

@@ -4,18 +4,16 @@ import type {
   CardColor,
   CardEnhancement,
   CardPackKind,
+  CatalystId,
   DeckWorkKind,
   HandType,
   JokerId,
   VoucherId,
 } from "../../lib/game/types";
-import { DEFAULT_COMMUNITY_UNO_CARDS } from "../../lib/game/constants";
 
-const CATALYST_ART_IDS = new Set(DEFAULT_COMMUNITY_UNO_CARDS.map(({ id }) => id));
 
-/** Cards made by players in older versions have no picture of their own. */
-export function catalystArtPath(cardId: string): string {
-  return CATALYST_ART_IDS.has(cardId) ? `/art/catalysts/${cardId}.png` : "/art/mayhem-card.png";
+export function catalystArtPath(id: CatalystId): string {
+  return `/art/catalysts/${id}.png`;
 }
 
 export function cardFramePath(color: CardColor): string {
@@ -274,6 +272,87 @@ export function ClearBadgePixelArt({ className }: { readonly className?: string 
       rows={CLEAR_TROPHY_ROWS}
       palette={CLEAR_TROPHY_PALETTE}
       className={className ? `pixel-clear-trophy ${className}` : "pixel-clear-trophy"}
+    />
+  );
+}
+
+/* ── Shop Reactor Control Icons ─────────────────────────────────────────── */
+
+const REACTOR_CORE_ROWS = [
+  "....kkkkkkkk....",
+  "..kksshhhhsskk..",
+  ".kskbkddddkbksk.",
+  ".ksdkkooookkdsk.",
+  "kshdkooyyookdhsk",
+  "kshkoyywwyyokhsk",
+  "ksdkoywwwwyokdsk",
+  "ksdkoywwwwyokdsk",
+  "ksdkoywwwwyokdsk",
+  "ksdkoywwwwyokdsk",
+  "kshkoyywwyyokhsk",
+  "kshdkooyyookdhsk",
+  ".ksdkkooookkdsk.",
+  ".kskbkddddkbksk.",
+  "..kksshhhhsskk..",
+  "....kkkkkkkk....",
+] as const;
+
+const REACTOR_CORE_PALETTE = {
+  k: "#0b0d10",
+  d: "#272e34",
+  s: "#525e67",
+  h: "#8b98a2",
+  b: "#c79a4b",
+  o: "#ff6a1f",
+  y: "#ffd36b",
+  w: "#fff6dc",
+} as const;
+
+export function ReactorCoreIcon({ className }: { readonly className?: string }) {
+  return (
+    <PixelSprite
+      rows={REACTOR_CORE_ROWS}
+      palette={REACTOR_CORE_PALETTE}
+      className={className}
+    />
+  );
+}
+
+const SUPPLY_HATCH_ROWS = [
+  ".kkkkkkkkkkkkkk.",
+  "kshhhhhhhhhhhhsk",
+  "ksdccccccccccdsk",
+  "ksdkvvvvvvvvvksk",
+  "ksdkvvcllllvvksk",
+  "ksdkvlcvvvllvksk",
+  "ksdkvvcvvvvlvksk",
+  "ksdkvvvvvvvvvksk",
+  "ksdkvvvvvvvvvksk",
+  "ksdklvvvvcvvvksk",
+  "ksdkllvvvclvvksk",
+  "ksdkvllllcvvvksk",
+  "ksdkvvvvvvvvvksk",
+  "ksdccccccccccdsk",
+  "kssssssssssssssk",
+  ".kkkkkkkkkkkkkk.",
+] as const;
+
+const SUPPLY_HATCH_PALETTE = {
+  k: "#0b0d10",
+  v: "#10191f",
+  d: "#28323a",
+  s: "#505d67",
+  h: "#8c9ba6",
+  c: "#2d93a3",
+  l: "#7ce8f5",
+} as const;
+
+export function SupplyHatchIcon({ className }: { readonly className?: string }) {
+  return (
+    <PixelSprite
+      rows={SUPPLY_HATCH_ROWS}
+      palette={SUPPLY_HATCH_PALETTE}
+      className={className}
     />
   );
 }

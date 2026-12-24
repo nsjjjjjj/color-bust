@@ -5,10 +5,6 @@
  * share these rules.
  */
 .sx-shop {
-  --sx-s: clamp(13px, calc(var(--card-h) * 0.074), 19px);
-  --sx-m: clamp(14px, calc(var(--card-h) * 0.088), 23px);
-  --sx-l: clamp(16px, calc(var(--card-h) * 0.13), 36px);
-  --sx-gap: calc(var(--card-h) * 0.055);
   position: relative;
   display: grid;
   grid-template-columns: var(--pc-rail-w, 300px) minmax(0, 1fr);
@@ -23,9 +19,9 @@
 .app-shell.is-immersive > .sx-shop { height: 100dvh; }
 html.is-forced-landscape .app-shell.is-immersive > .sx-shop { height: 100%; }
 .sx-shop *, .sx-shop *::before { box-sizing: border-box; }
-.sx-shop :is(h1, h2, p, ul) { margin: 0; padding: 0; }
-.sx-shop button { font: inherit; border-radius: 0; cursor: pointer; }
-.sx-shop button:disabled { cursor: not-allowed; }
+:is(.sx-shop, .sx-info) :is(h1, h2, p, ul) { margin: 0; padding: 0; }
+:is(.sx-shop, .sx-info) button { font: inherit; border-radius: 0; cursor: pointer; }
+:is(.sx-shop, .sx-info) button:disabled { cursor: not-allowed; }
 .sx-shop img { display: block; image-rendering: pixelated; }
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
@@ -119,14 +115,101 @@ html.is-forced-landscape .app-shell.is-immersive > .sx-shop { height: 100%; }
   border: 3px solid #d9541e;
   background: rgb(20 24 28 / 0.96);
 }
-.sx-actions { display: grid; gap: calc(var(--sx-gap) * 0.9); }
-.sx-actions button { border: 0; color: #fffaf0; font-size: calc(var(--sx-m) * 1.12) !important; line-height: 1.25; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.28), 0 3px 0 var(--rx-shadow); text-shadow: 2px 2px 0 rgb(0 0 0 / 0.4); }
-.sx-actions button:not(:disabled):hover { filter: brightness(1.14); }
-.sx-actions button:not(:disabled):active { transform: translateY(2px); }
-.sx-actions button:disabled { background: #2b3136; color: #8d959a; text-shadow: none; }
-.sx-next-btn { background: #dc4327; }
-.sx-reroll-btn { background: #1f8f5f; }
-.sx-reroll-btn b { display: block; font-size: 1.35em; line-height: 1.1; }
+.sx-actions { display: grid; grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: calc(var(--sx-gap) * 0.85); min-width: 0; }
+.sx-actions button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-width: 0;
+  padding: 0.45em 0.45em 0.35em;
+  overflow: hidden;
+  text-align: center;
+  word-break: keep-all;
+  transition: transform 70ms steps(2), border-color 100ms, box-shadow 70ms steps(2), background 100ms;
+}
+.sx-actions button:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.55), 0 1px 0 var(--rx-shadow);
+}
+.sx-actions button:focus-visible { outline: 3px solid #ffd36b; outline-offset: 2px; z-index: 2; }
+.sx-actions button:disabled {
+  border-color: #363f46;
+  background: #171c20;
+  color: #939da4;
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.35), 0 2px 0 var(--rx-shadow);
+  text-shadow: none;
+}
+.sx-actions button:disabled::before { filter: grayscale(1) brightness(0.45); }
+.sx-actions button:disabled .sx-act__icon { filter: grayscale(1) brightness(0.65); opacity: 0.7; }
+.sx-actions button:disabled .sx-act__sub { color: #939da4; }
+.sx-actions button:disabled .sx-coin-plate { border-color: #465058; background: #101418; color: #939da4; box-shadow: none; }
+.sx-next-btn {
+  padding-top: calc(0.45em + 6px);
+  border: 2px solid #c79a4b;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(255 112 31 / 0.44) 0%, rgb(176 54 12 / 0.26) 44%, rgb(22 27 32 / 0.96) 82%),
+    linear-gradient(180deg, #272f36 0%, #171c20 100%);
+  box-shadow: inset 0 2px 0 rgb(255 211 107 / 0.2), inset 0 -4px 0 rgb(10 12 15 / 0.68), 0 4px 0 var(--rx-shadow);
+  color: #fff6dc;
+  text-shadow: 2px 2px 0 #1b0b04;
+}
+.sx-next-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  border-bottom: 2px solid #0b0d10;
+  background: repeating-linear-gradient(-45deg, #f2b61c 0 7px, #161310 7px 14px);
+}
+.sx-next-btn:not(:disabled):hover {
+  border-color: #ffd36b;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(255 138 48 / 0.56) 0%, rgb(206 68 18 / 0.34) 48%, rgb(26 32 38 / 0.96) 84%),
+    linear-gradient(180deg, #2e373f 0%, #1b2126 100%);
+  box-shadow: inset 0 0 12px rgb(255 120 36 / 0.4), inset 0 -4px 0 rgb(10 12 15 / 0.68), 0 4px 0 var(--rx-shadow);
+}
+.sx-reroll-btn {
+  padding-top: calc(0.4em + 4px);
+  border: 2px solid #3c8c99;
+  background: linear-gradient(180deg, #222b32 0%, #141a1f 100%);
+  box-shadow: inset 0 2px 0 rgb(124 232 245 / 0.16), inset 0 -4px 0 rgb(6 10 14 / 0.72), 0 4px 0 var(--rx-shadow);
+  color: #e4f8fb;
+  text-shadow: 2px 2px 0 #091318;
+}
+.sx-reroll-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  border-bottom: 1px solid #0b0d10;
+  background: linear-gradient(90deg, #1b4b54 0 14%, #4fd0e0 14% 86%, #1b4b54 86% 100%);
+}
+.sx-reroll-btn:not(:disabled):hover {
+  border-color: #7ce8f5;
+  background: linear-gradient(180deg, #283842 0%, #17232b 100%);
+  box-shadow: inset 0 0 10px rgb(79 208 224 / 0.26), inset 0 -4px 0 rgb(6 10 14 / 0.72), 0 4px 0 var(--rx-shadow);
+}
+.sx-reroll-btn:focus-visible { outline-color: #7ce8f5; }
+.sx-act__head { display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; max-width: 100%; min-width: 0; }
+.sx-act__icon { flex: 0 0 auto; width: clamp(16px, calc(var(--card-h) * 0.13), 26px); height: clamp(16px, calc(var(--card-h) * 0.13), 26px); }
+.sx-act__title { font-size: var(--sx-m); font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.sx-act__sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffd36b; font-size: var(--sx-s); line-height: 1.2; }
+.sx-coin-plate {
+  display: inline-block;
+  padding: 0.08em 0.55em;
+  border: 2px solid #c79a4b;
+  background: #0d1216;
+  box-shadow: inset 0 1px 0 rgb(255 211 107 / 0.2);
+  color: #ffd36b;
+  font-size: var(--sx-s);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .sx-rack { grid-column: 2 / -1; padding: calc(var(--sx-gap) * 1.1) var(--sx-gap) calc(var(--sx-gap) * 0.5); background: #2a3238; }
 .sx-box { display: grid; grid-template-columns: auto minmax(0, 1fr); min-width: 0; border: 2px solid #3a444c; background: #0f1316; }
 .sx-box h2 { padding: 0.4em 0.35em; background: #232a30; color: #9aa4aa; font-size: var(--sx-s); font-weight: 400; letter-spacing: 0.12em; text-align: center; writing-mode: vertical-rl; text-orientation: upright; }
@@ -222,7 +305,7 @@ html.is-forced-landscape .app-shell.is-immersive > .sx-shop { height: 100%; }
 .reduced-motion :is(.sx-pack__sealed img, .sx-choice__card > *, .sx-wallet strong) { animation: none !important; }
 
 /* ── Phones: three card rows in under 400px of height ────────────────────── */
-html.is-compact-landscape .sx-shop { --sx-s: 11px; --sx-m: 13px; grid-template-columns: clamp(148px, 23vw, 196px) minmax(0, 1fr); }
+html.is-compact-landscape .sx-shop { grid-template-columns: clamp(148px, 23vw, 196px) minmax(0, 1fr); }
 html.is-forced-landscape .sx-shop { grid-template-columns: clamp(148px, 23vh, 196px) minmax(0, 1fr); }
 html.is-compact-landscape .sx-rail { gap: 5px; padding: 6px 6px 6px max(6px, env(safe-area-inset-left)); border-right-width: 2px; }
 html.is-compact-landscape .sx-sign { padding: 6px; outline-offset: -6px; }
@@ -235,6 +318,17 @@ html.is-compact-landscape .sx-counter { padding: 5px; gap: 5px; border-width: 2p
 html.is-compact-landscape .sx-rack, html.is-compact-landscape .sx-box .sx-row { padding: 9px 4px 2px; }
 html.is-compact-landscape .sx-stand { gap: 8px; }
 html.is-compact-landscape .sx-counter { grid-template-columns: calc(var(--card-w) * 1.35) minmax(0, 0.9fr) minmax(0, 1.1fr); }
+html.is-compact-landscape .sx-actions { gap: 4px; }
+html.is-compact-landscape .sx-actions button { padding: 4px 3px 3px; gap: 2px; }
+html.is-compact-landscape .sx-next-btn { padding-top: 8px; }
+html.is-compact-landscape .sx-next-btn::before { height: 4px; border-bottom-width: 1px; }
+html.is-compact-landscape .sx-reroll-btn { padding-top: 6px; }
+html.is-compact-landscape .sx-reroll-btn::before { height: 3px; }
+html.is-compact-landscape .sx-act__head { gap: 3px; }
+html.is-compact-landscape .sx-act__icon { width: 13px; height: 13px; }
+html.is-compact-landscape .sx-act__title { font-size: 11px; letter-spacing: -0.5px; }
+html.is-compact-landscape .sx-act__sub { font-size: 10px; letter-spacing: -0.3px; }
+html.is-compact-landscape .sx-coin-plate { padding: 0 5px; border-width: 1px; font-size: 11px; }
 html.is-compact-landscape .sx-name { margin-top: 1px; overflow: visible; line-height: 1.15; letter-spacing: -0.5px; }
 html.is-compact-landscape .sx-installed small { display: none; }
 html.is-compact-landscape .sx-installed img { width: calc(var(--card-w) * 0.36); height: calc(var(--card-h) * 0.36); }

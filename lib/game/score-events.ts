@@ -10,8 +10,7 @@ export type ScoreEventType =
   | "reaction-effect"
   | "trophy-effect"
   | "aggregate-adjustment"
-  | "uno-effect"
-  | "uno-result"
+  | "catalyst-effect"
   | "final-score";
 
 export type ScoreEventEmphasis = "subtle" | "normal" | "strong" | "final";
@@ -44,7 +43,7 @@ export interface ScoreEvent {
   readonly sourceCardId?: string;
   readonly sourceEffectId?: string;
   /** Presentation ownership. Anchored card/core events stay on the same card beat. */
-  readonly sourceKind?: "pattern" | "card" | "mod" | "mayhem" | "reaction" | "trophy";
+  readonly sourceKind?: "pattern" | "card" | "mod" | "catalyst" | "reaction" | "trophy";
   /** Non-score rewards such as coins are exposed without changing currentTotal. */
   readonly reward?: number;
   /** Reactions only; see AppliedEffect. */
@@ -204,10 +203,12 @@ export function buildScoreEvents(
     breakdown.appliedCardEffects ?? []
   ).map((effect, index) => ({ effect, index }));
   // Card by card: its core and trophies first, then the reaction it completes.
+  // Catalysts belong to no card, so they land last.
   const indexedJokerEffects: readonly IndexedEffect[] = [
     ...breakdown.appliedJokers,
     ...(breakdown.appliedTrophies ?? []),
     ...(breakdown.appliedReactions ?? []),
+    ...(breakdown.appliedCatalysts ?? []),
   ].map((effect, index) => ({ effect, index }));
   const anchoredEffectCardIds = new Set([
     ...indexedCardEffects.map(({ effect }) => effect.sourceCardId),
@@ -222,22 +223,18 @@ export function buildScoreEvents(
   const applyEffect = (
     effect: AppliedEffect,
     index: number,
-    phase: "card" | "joker" | "uno",
+    phase: "card" | "joker",
   ): void => {
     running.chips += effect.chips ?? 0;
     running.multiplier += effect.multiplier ?? 0;
     running.xMultiplier *= effect.xMultiplier ?? 1;
 
-    const sourceKind = effect.sourceKind ?? (
-      phase === "card" ? "card" : phase === "joker" ? "mod" : "mayhem"
-    );
+    const sourceKind = effect.sourceKind ?? (phase === "card" ? "card" : "mod");
     push({
       idHint: `${phase}-${index}-${effect.sourceId}`,
       type: phase === "card"
         ? "card-effect"
-        : phase === "uno"
-          ? "uno-effect"
-          : sourceKind === "reaction" ? "reaction-effect" : sourceKind === "trophy" ? "trophy-effect" : "joker-effect",
+        : sourceKind === "mod" || sourceKind === "card" ? "joker-effect" : `${sourceKind}-effect`,
       label: effect.sourceName,
       description: effect.description,
       value: effect.chips,
@@ -397,72 +394,25 @@ export function buildScoreEvents(
   };
 
   reconcileChips(
-    breakdown.chipsBeforeUno,
-    "pre-uno-chip-total",
+    breakdown.chips,
+    "chip-total",
     "칩 효과 집계",
   );
   reconcileMultiplier(
-    breakdown.multiplierBeforeUno,
-    "pre-uno-multiplier-total",
+    breakdown.multiplier,
+    "multiplier-total",
     "온도 효과 집계",
   );
   reconcileXMultiplier(
     breakdown.jokerXMultiplier,
-    "pre-uno-x-total",
+    "x-total",
     "온도 배율 효과 집계",
   );
   reconcileDisplayedScore(
-    breakdown.scoreBeforeUno,
-    "pre-uno-score-total",
+    breakdown.total,
+    "score-total",
     "효과 출력 확정",
   );
-
-  if (breakdown.uno) {
-    const uno = breakdown.uno;
-    uno.appliedEffects.forEach((effect, index) => {
-      applyEffect(effect, index, "uno");
-    });
-
-    reconcileChips(
-      breakdown.chipsBeforeUno + uno.chipDelta,
-      "uno-chip-total",
-      "촉매 칩 집계",
-    );
-    reconcileMultiplier(
-      breakdown.multiplierBeforeUno + uno.multiplierDelta,
-      "uno-multiplier-total",
-      "촉매 온도 집계",
-    );
-    reconcileXMultiplier(
-      breakdown.jokerXMultiplier * uno.xMultiplier,
-      "uno-x-total",
-      "촉매 온도 배율 집계",
-    );
-    reconcileDisplayedScore(
-      uno.uncappedScore,
-      "uno-uncapped-score",
-      "촉매 효과 합계",
-    );
-
-    const resultReason =
-      uno.scoreAfterUno < uno.uncappedScore
-        ? `출력 상한 ×${uno.capMultiplier} 적용`
-        : uno.scoreAfterUno > uno.uncappedScore
-          ? "기존 출력보다 낮아 출력 보호 적용"
-          : "모든 촉매 효과 적용";
-    push({
-      idHint: `uno-result-${uno.cardId}`,
-      type: "uno-result",
-      label: uno.cardName,
-      description: `${COLOR_NAMES[uno.calledColor]} 호출 · ${resultReason}`,
-      value: uno.scoreAfterUno - uno.scoreBeforeUno,
-      operation: "set-score",
-      sourceEffectId: uno.cardId,
-      sourceKind: "mayhem",
-      emphasis: "strong",
-      currentTotal: uno.scoreAfterUno,
-    });
-  }
 
   if (visibleTotal !== breakdown.total) {
     push({

@@ -727,18 +727,6 @@
   background: #19153d var(--deck-back, url("/art/backs/core.png")) center / cover no-repeat;
 }
 
-.deck-pile-card-face {
-  border: 0;
-  background: center / 100% 100% no-repeat;
-  image-rendering: pixelated;
-}
-.deck-pile-card-face b {
-  color: #fff4d0;
-  font-size: calc(var(--card-h) * 0.27);
-  line-height: 1;
-  text-shadow: 2px 2px 0 #050708, -1px -1px 0 #050708;
-}
-
 .deck-pile-count {
   position: absolute;
   right: 5px;
@@ -769,17 +757,14 @@
 
 .deck-pile-popover[hidden] { display: none; }
 
-.deck-pile-popover-header,
-.deck-pile-top-card {
+.deck-pile-popover-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.deck-pile-popover-header span,
-.deck-pile-rank-heading,
-.deck-pile-top-card > span {
+.deck-pile-popover-header span {
   color: var(--dm-info);
   font-size: 8px;
 }
@@ -813,15 +798,6 @@
 .deck-pile-color-green .deck-pile-color-symbol { color: #65ae7e; }
 .deck-pile-color-blue .deck-pile-color-symbol { color: #6eafd1; }
 
-.deck-pile-rank-section { display: grid; gap: 6px; }
-.deck-pile-rank-counts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.deck-pile-rank { display: grid; place-items: center; gap: 2px; padding: 5px 2px; border: 1px solid var(--dm-line-soft); background: #070d10; }
-.deck-pile-rank b { font-size: 8px; }
-.deck-pile-rank small { color: var(--dm-score); font-size: 7px; }
-.deck-pile-rank-zero { opacity: .35; }
-.deck-pile-top-card { padding-top: 8px; border-top: 1px solid var(--dm-line-soft); }
-.deck-pile-top-card strong { font-size: 8px; }
-.deck-pile-top-card i { margin-right: 4px; font-style: normal; }
 .deck-pile-popover-hint { margin: 0; color: var(--dm-muted); font-size: 7px; }
 
 /* Hand and action strip. */
@@ -845,66 +821,6 @@
   justify-content: center;
   gap: var(--dm-space-1);
 }
-
-.deck-effect-quickbar {
-  min-width: 190px;
-  max-width: 360px;
-  display: grid;
-  gap: 4px;
-  padding: 5px;
-  border: 2px solid rgba(141,106,195,.65);
-  background: rgba(18,13,27,.92);
-}
-
-.deck-effect-quickbar > header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--dm-effect);
-  font-size: 7px;
-}
-
-.deck-effect-quickbar > div {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-}
-
-.deck-effect-quickbar button {
-  min-width: 104px;
-  min-height: 31px;
-  display: grid;
-  grid-template-columns: 22px 1fr auto;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 5px;
-  border: 2px solid #514268;
-  color: var(--dm-text);
-  background: #241b31;
-  text-align: left;
-}
-
-.deck-effect-quickbar button > span {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 22px;
-  border: 2px solid #a88bd0;
-  color: #d8c5f1;
-  font-size: 9px;
-}
-
-.deck-effect-quickbar button b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 7px;
-}
-
-.deck-effect-quickbar button small { color: var(--dm-muted); font-size: 6px; }
-.deck-effect-quickbar button.active { border-color: var(--dm-score); background: #382b28; }
-.deck-effect-quickbar.is-used { opacity: .58; }
-.deck-effect-empty { padding: 7px; color: var(--dm-muted); font-size: 7px; }
 
 .deck-hand-stage .table-hand-tools {
   min-height: 42px;
@@ -989,31 +905,6 @@
     #0c1215;
 }
 
-.modifier-rail-header {
-  min-height: 56px;
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 2px solid #4f4262;
-  background: #17131e;
-}
-
-.modifier-rail-header-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  color: #c4a8e5;
-  background: #2e2440;
-  font-size: 14px;
-}
-
-.modifier-rail-header-copy { display: grid; gap: 4px; }
-.modifier-rail-header-copy strong { font-size: 11px; }
-.modifier-rail-header-copy small { color: var(--dm-muted); font-size: 7px; }
-
 .modifier-rail-section {
   display: grid;
   gap: 6px;
@@ -1068,13 +959,7 @@
   font-size: 12px;
 }
 
-.modifier-rail-slot-copy { min-width: 0; display: grid; gap: 3px; }
-.modifier-rail-slot-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; }
-.modifier-rail-slot-copy small { color: var(--dm-muted); font-size: 6px; }
-.modifier-rail-slot-status { color: var(--dm-muted); font-size: 6px; font-style: normal; }
 .modifier-rail-slot-applied .modifier-rail-slot-trigger { border-color: var(--dm-score); }
-.modifier-rail-slot-applied .modifier-rail-slot-status { color: var(--dm-score); }
-.modifier-rail-slot-used { opacity: .58; }
 
 .modifier-rail-empty-slot {
   grid-template-columns: 30px 1fr;
@@ -1085,74 +970,7 @@
 .modifier-rail-empty-slot > span { font-size: 15px; text-align: center; }
 .modifier-rail-empty-slot small { font-size: 6px; }
 
-.modifier-rail-tooltip {
-  position: absolute;
-  z-index: 100;
-  right: calc(100% + 12px);
-  top: 50%;
-  width: 310px;
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 3px solid var(--dm-effect);
-  transform: translateY(-50%);
-  color: var(--dm-text);
-  background: #0b0e13;
-  box-shadow: 7px 7px var(--dm-shadow);
-}
-
-.modifier-rail-tooltip[hidden] { display: none; }
-.modifier-rail-tooltip-header { display: grid; grid-template-columns: 36px 1fr; align-items: center; gap: 8px; }
-.modifier-rail-tooltip-header > span { width: 34px; height: 38px; display: grid; place-items: center; color: #dbc8f0; background: #302342; font-size: 13px; }
-.modifier-rail-tooltip-header > div { display: grid; gap: 3px; }
-.modifier-rail-tooltip-header strong { font-size: 11px; }
-.modifier-rail-tooltip-header small { color: var(--dm-muted); font-size: 7px; }
-.modifier-rail-tooltip-description { margin: 0; color: #bec7c5; font-size: 8px; line-height: 1.55; }
-.modifier-rail-tooltip-meta { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
-.modifier-rail-tooltip-meta div { padding: 7px; border: 1px solid var(--dm-line-soft); }
-.modifier-rail-tooltip-meta dt { color: var(--dm-muted); font-size: 6px; }
-.modifier-rail-tooltip-meta dd { margin: 4px 0 0; font-size: 8px; }
-.modifier-rail-tooltip-effects,
-.modifier-rail-tooltip-modules { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.modifier-rail-tooltip-effects li,
-.modifier-rail-module { display: grid; gap: 3px; padding: 7px; border-left: 3px solid var(--dm-info); background: var(--dm-panel); }
-.modifier-rail-tooltip-effects span,
-.modifier-rail-module span { color: var(--dm-muted); font-size: 7px; line-height: 1.4; }
-.modifier-rail-tooltip-effects b,
-.modifier-rail-module b { color: var(--dm-info); font-size: 8px; }
-.modifier-rail-module-negative { border-left-color: var(--dm-danger); }
-.modifier-rail-module-negative b { color: #e77c73; }
-.modifier-rail-module i { color: var(--dm-score); font-size: 6px; font-style: normal; }
-
-.modifier-rail-summary {
-  display: grid;
-  gap: 7px;
-  margin-top: auto;
-  padding: 9px;
-  border: 2px solid var(--dm-line-soft);
-  background: #090f12;
-}
-
-.modifier-rail-summary-header { display: flex; justify-content: space-between; gap: 8px; }
-.modifier-rail-summary-header span { color: var(--dm-muted); font-size: 7px; }
-.modifier-rail-summary-header strong { color: var(--dm-score); font-size: 7px; }
-.modifier-rail-summary-empty { margin: 0; color: var(--dm-muted); font-size: 7px; line-height: 1.45; }
-.modifier-rail-summary-effects { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.modifier-rail-summary-effects li { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items: center; gap: 5px; padding: 5px; background: var(--dm-panel); }
-.modifier-rail-summary-effect-icon { display: grid; place-items: center; width: 21px; height: 23px; color: #d8c1ed; background: #302342; font-size: 7px; }
-.modifier-rail-summary-effects li > span:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
-.modifier-rail-summary-effects b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7px; }
-.modifier-rail-summary-effects small { overflow: hidden; color: var(--dm-muted); text-overflow: ellipsis; white-space: nowrap; font-size: 6px; }
-.modifier-rail-summary-effects strong { color: var(--dm-score); font-size: 7px; }
-
 /* Detailed deck modal. */
-
-.shop-window .shop-community-uno .shop-type-art {
-  border-radius: 0 !important;
-  background-color: #2b213a !important;
-  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 4px, transparent 4px 9px) !important;
-  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px) !important;
-}
 
 /* Shop: compact front faces, details on hover/focus. */
 .shop-window .shop-card { overflow: visible; }
@@ -1353,12 +1171,7 @@
 
   .deck-hand-stage { grid-template-rows: 35px 98px 41px !important; }
   .deck-hand-meta { gap: 3px; }
-  .deck-effect-quickbar { min-width: 115px; max-width: 165px; gap: 2px; padding: 2px; border-width: 1px; }
-  .deck-effect-quickbar > header { font-size: 4px; }
-  .deck-effect-quickbar button { min-width: 72px; min-height: 22px; grid-template-columns: 15px 1fr; padding: 2px; border-width: 1px; }
-  .deck-effect-quickbar button > span { width: 14px; height: 15px; border-width: 1px; font-size: 5px; }
-  .deck-effect-quickbar button b { font-size: 4px; }
-  .deck-effect-quickbar button small { display: none; }
+
   .deck-hand-stage .table-hand-tools { min-height: 26px; gap: 2px; padding: 2px; border-width: 1px; }
   .deck-hand-stage .table-hand-tools button { min-height: 21px; padding: 2px 4px; border-width: 1px; font-size: 5px; }
   .deck-hand-stage .table-hand-tools kbd { display: none; }
@@ -1383,10 +1196,7 @@
   .deck-color-link { right: 65px !important; bottom: 44px !important; }
 
   .modifier-rail-root { gap: 3px; padding: 4px max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) 4px; border-left-width: 2px; }
-  .modifier-rail-header { min-height: 34px; grid-template-columns: 23px 1fr; gap: 4px; padding: 4px; border-width: 1px; }
-  .modifier-rail-header-icon { width: 22px; height: 23px; font-size: 8px; }
-  .modifier-rail-header-copy strong { font-size: 6px; }
-  .modifier-rail-header-copy small { display: none; }
+
   .modifier-rail-section { gap: 3px; padding: 3px; border-width: 1px; }
   .modifier-rail-section-header h2,
   .modifier-rail-section-header span { font-size: 4px; }
@@ -1394,13 +1204,10 @@
   .modifier-rail-slot-trigger,
   .modifier-rail-empty-slot { min-height: 30px; grid-template-columns: 23px minmax(0,1fr); gap: 3px; padding: 3px; border-width: 1px; }
   .modifier-rail-slot-icon { width: 22px; height: 24px; border-width: 1px; font-size: 7px; }
-  .modifier-rail-slot-copy strong { font-size: 5px; }
-  .modifier-rail-slot-copy small { display: none; }
-  .modifier-rail-slot-status { display: none; }
+
   .modifier-rail-empty-slot > span { font-size: 8px; }
   .modifier-rail-empty-slot small { font-size: 4px; }
-  .modifier-rail-summary { display: none; }
-  .modifier-rail-tooltip { right: calc(100% + 5px); width: 230px; gap: 5px; padding: 6px; border-width: 2px; }
+
 }
 
 /* Portrait uses a readable vertical flow; tap opens the same detail surfaces. */
@@ -1457,16 +1264,11 @@
     border-bottom: 3px solid var(--dm-line-soft);
   }
 
-  .modifier-rail-header { min-height: 100%; grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .modifier-rail-section { min-height: 100%; }
   .modifier-rail-slots { grid-template-columns: repeat(4, minmax(0,1fr)); }
-  .modifier-rail-uno-slots { grid-template-columns: repeat(3, minmax(0,1fr)); }
+
   .modifier-rail-slot-trigger,
   .modifier-rail-empty-slot { min-height: 52px; grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .modifier-rail-slot-copy,
-  .modifier-rail-slot-status { display: none; }
-  .modifier-rail-summary { display: none; }
-  .modifier-rail-tooltip { position: fixed; z-index: 120; left: 12px; right: 12px; top: 50%; width: auto; transform: translateY(-50%); }
 
   .deck-play-table {
     order: 3;
@@ -1484,7 +1286,7 @@
 
   .deck-hand-stage { grid-template-rows: auto 152px 52px !important; }
   .deck-hand-meta { align-items: stretch; flex-direction: column; }
-  .deck-effect-quickbar { max-width: none; }
+
   .deck-hand-stage .table-hand-tools { align-self: center; }
   .deck-hand-stage .mobile-table-hand.hand-zone {
     justify-content: flex-start;
@@ -1787,17 +1589,6 @@
   background: transparent;
 }
 
-.deck-play-table .modifier-rail-header {
-  min-height: 64px;
-  grid-template-columns: 28px 1fr;
-  gap: 7px;
-  padding: 7px;
-}
-
-.deck-play-table .modifier-rail-header-icon { width: 27px; height: 29px; font-size: 10px; }
-.deck-play-table .modifier-rail-header-copy strong { font-size: 8px; }
-.deck-play-table .modifier-rail-header-copy small { font-size: 5px; }
-
 .deck-play-table .modifier-rail-section {
   min-width: 0;
   grid-template-rows: auto 1fr;
@@ -1813,10 +1604,6 @@
   gap: 3px;
 }
 
-.deck-play-table .modifier-rail-uno-slots {
-  grid-template-columns: repeat(3, minmax(48px, 1fr));
-}
-
 .deck-play-table .modifier-rail-slot-trigger,
 .deck-play-table .modifier-rail-empty-slot {
   min-height: 38px;
@@ -1827,13 +1614,9 @@
 }
 
 .deck-play-table .modifier-rail-slot-icon { width: 26px; height: 29px; border-width: 1px; font-size: 8px; }
-.deck-play-table .modifier-rail-slot-copy strong { font-size: 6px; }
-.deck-play-table .modifier-rail-slot-copy small { font-size: 5px; }
-.deck-play-table .modifier-rail-slot-status { display: none; }
+
 .deck-play-table .modifier-rail-empty-slot { grid-template-columns: 1fr; justify-items: center; }
 .deck-play-table .modifier-rail-empty-slot small { display: none; }
-.deck-play-table .modifier-rail-summary { display: none; }
-.deck-play-table .modifier-rail-tooltip { left: 0; right: auto; top: calc(100% + 7px); transform: none; }
 
 .deck-resolve-zone {
   min-height: 0;
@@ -1923,11 +1706,6 @@
 
 .deck-hand-meta {
   align-items: center;
-}
-
-.deck-effect-quickbar {
-  min-width: 180px;
-  max-width: 320px;
 }
 
 .deck-hand-stage .table-hand-tools {
@@ -2081,11 +1859,6 @@
 
 .deck-pile-button { min-height: 112px; }
 .deck-pile-count { min-width: 34px; white-space: nowrap; }
-.deck-pile-discard .deck-pile-button { min-height: 62px; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; }
-.deck-pile-discard .deck-pile-button-label { grid-column: 1 / -1; }
-.deck-pile-discard .deck-pile-card { width: 29px; grid-row: 2; }
-.deck-pile-discard .deck-pile-count { position: static; grid-row: 2; }
-.deck-pile-discard .deck-pile-open-hint { display: none; }
 .deck-pile-popover { top: auto; bottom: 0; transform: none; }
 
 @keyframes dm-card-feedback {
@@ -2139,17 +1912,13 @@
   .deck-play-table { grid-template-rows: 30px auto minmax(80px, 1.5fr) auto minmax(16px, 1fr); gap: 5px; padding: 8px var(--dm-pile-reserve) 8px 8px; }
   .deck-stage-header { min-height: 30px; }
   .deck-play-table .modifier-rail-root { min-height: 52px; grid-template-columns: 76px minmax(280px, 1.15fr) minmax(210px, .85fr); gap: 5px; }
-  .deck-play-table .modifier-rail-header { min-height: 52px; grid-template-columns: 23px 1fr; gap: 4px; padding: 4px; }
-  .deck-play-table .modifier-rail-header-icon { width: 22px; height: 24px; font-size: 8px; }
-  .deck-play-table .modifier-rail-header-copy strong { font-size: 6px; }
-  .deck-play-table .modifier-rail-header-copy small { display: none; }
+
   .deck-play-table .modifier-rail-section { padding: 3px; }
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot { min-height: 30px; grid-template-columns: 22px minmax(0,1fr); }
   .deck-play-table .modifier-rail-slot-icon { width: 21px; height: 23px; }
   .deck-hand-stage { grid-template-rows: 32px minmax(145px, 22vh) 89px !important; }
-  .deck-effect-quickbar { min-width: 150px; max-width: 250px; }
-  .deck-effect-quickbar button { min-width: 86px; min-height: 26px; }
+
   .deck-hand-stage .table-hand-tools { min-height: 30px; }
   .deck-hand-stage .table-action-dock { width: min(540px, 78%); min-width: 410px; grid-template-columns: minmax(170px,1.25fr) minmax(128px,.75fr) minmax(130px,1fr); }
   .deck-hand-stage .table-action-dock { margin-top: 36px; }
@@ -2158,7 +1927,6 @@
   .deck-pile-dock { right: 8px; bottom: 94px; width: 70px; }
   .deck-pile-button { min-height: 89px; padding: 5px; }
   .deck-pile-card { width: 42px; }
-  .deck-pile-discard .deck-pile-button { min-height: 52px; }
 }
 
 /* Phone landscape keeps the two anchors and compresses detail, not the cards. */
@@ -2211,9 +1979,7 @@
   .deck-play-table { grid-template-rows: 24px auto minmax(38px, 3fr) auto minmax(4px, 1fr); gap: 3px; padding: 4px var(--dm-pile-reserve) max(4px, env(safe-area-inset-bottom)) 4px; }
   .deck-stage-header { min-height: 24px; padding: 2px 4px; }
   .deck-play-table .modifier-rail-root { min-height: 34px; grid-template-columns: 40px minmax(190px,1.15fr) minmax(135px,.85fr); gap: 3px; }
-  .deck-play-table .modifier-rail-header { min-height: 34px; grid-template-columns: 1fr; place-items: center; padding: 2px; }
-  .deck-play-table .modifier-rail-header-icon { width: 20px; height: 21px; font-size: 7px; }
-  .deck-play-table .modifier-rail-header-copy { display: none; }
+
   .deck-play-table .modifier-rail-section { gap: 2px; padding: 2px; border-width: 1px; }
   .deck-play-table .modifier-rail-section-header h2,
   .deck-play-table .modifier-rail-section-header span { font-size: 3px; }
@@ -2221,11 +1987,10 @@
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot { min-height: 20px; grid-template-columns: 17px 1fr; padding: 1px; }
   .deck-play-table .modifier-rail-slot-icon { width: 16px; height: 17px; font-size: 5px; }
-  .deck-play-table .modifier-rail-slot-copy strong { font-size: 3px; }
-  .deck-play-table .modifier-rail-slot-copy small { display: none; }
+
   .deck-hand-stage { grid-template-rows: 27px minmax(94px, 27vh) 80px !important; }
   .deck-hand-meta { gap: 3px; }
-  .deck-effect-quickbar { min-width: 108px; max-width: 155px; }
+
   .deck-hand-stage .table-hand-tools { min-height: 24px; }
   .deck-hand-stage .table-hand-tools button { min-height: 19px; }
   .deck-hand-stage .table-action-dock { width: min(370px, 92%); min-width: 300px; grid-template-columns: minmax(110px,1.25fr) minmax(92px,.75fr) minmax(94px,1fr); gap: 3px; }
@@ -2237,8 +2002,6 @@
   .deck-pile-dock { right: 4px; bottom: 43px; width: 51px; gap: 3px; }
   .deck-pile-button { min-height: 60px; padding: 2px; }
   .deck-pile-card { width: 27px; }
-  .deck-pile-discard .deck-pile-button { min-height: 36px; }
-  .deck-pile-discard .deck-pile-card { width: 19px; }
 }
 
 /* Portrait keeps the HUD compact, then gives the hand a full-width table. */
@@ -2270,8 +2033,6 @@
     overflow-y: visible;
   }
 
-  .deck-play-table .modifier-rail-header { min-height: 56px; }
-  .deck-play-table .modifier-rail-slot-copy { display: none; }
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot { grid-template-columns: 1fr; justify-items: center; }
   .deck-hand-stage { grid-template-rows: auto 150px 74px !important; }
@@ -2283,7 +2044,6 @@
   .deck-pile-dock { right: 7px; bottom: 104px; width: 53px; }
   .deck-pile-button { min-height: 78px; padding: 3px; }
   .deck-pile-card { width: 32px; }
-  .deck-pile-discard .deck-pile-button { min-height: 45px; }
 }
 
 .reduced-motion .deck-hand-card,
@@ -2533,27 +2293,17 @@
     grid-template-columns: 126px minmax(360px, 1.15fr) minmax(300px, .85fr);
     gap: 9px;
   }
-  .deck-play-table .modifier-rail-header { min-height: 104px; grid-template-columns: 44px 1fr; gap: 9px; padding: 10px; }
-  .deck-play-table .modifier-rail-header-icon { width: 42px; height: 48px; font-size: 17px; }
-  .deck-play-table .modifier-rail-header-copy strong { font-size: 13px; }
-  .deck-play-table .modifier-rail-header-copy small { font-size: 11px; }
+
   .deck-play-table .modifier-rail-section { gap: 6px; padding: 8px; }
   .deck-play-table .modifier-rail-section-header h2,
   .deck-play-table .modifier-rail-section-header span { font-size: 11px; font-weight: 700; }
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot { min-height: 62px; grid-template-columns: 44px minmax(0,1fr); gap: 7px; padding: 6px; }
   .deck-play-table .modifier-rail-slot-icon { width: 42px; height: 48px; font-size: 14px; }
-  .deck-play-table .modifier-rail-slot-copy strong { font-size: 12px; }
-  .deck-play-table .modifier-rail-slot-copy small { display: block; font-size: 10px; }
 
   .deck-hand-stage { grid-template-rows: auto minmax(218px, 24vh) 126px !important; }
   .deck-hand-meta { gap: 10px; }
-  .deck-effect-quickbar { min-width: 270px; max-width: 390px; }
-  .deck-effect-quickbar header span,
-  .deck-effect-quickbar header b { font-size: 11px; }
-  .deck-effect-quickbar button { min-height: 42px; min-width: 142px; }
-  .deck-effect-quickbar button b { font-size: 12px; }
-  .deck-effect-quickbar button small { font-size: 10px; }
+
   .deck-hand-stage .table-hand-tools { min-height: 48px; gap: 6px; padding: 5px; }
   .deck-hand-stage .table-hand-tools button { min-height: 38px; font-size: 12px; }
   .deck-hand-stage .table-hand-tools output { font-size: 14px; }
@@ -2597,15 +2347,6 @@
     background: transparent;
     font-size: 20px;
   }
-  .deck-pile-discard .deck-pile-button {
-    min-height: 78px;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
-    padding: 6px;
-  }
-  .deck-pile-discard .deck-pile-card { width: 38px; grid-row: auto; }
-  .deck-pile-discard .deck-pile-count { grid-row: auto; font-size: 13px; }
-
   .deck-pile-popover {
     right: calc(100% + 18px);
     top: auto;
@@ -2618,20 +2359,13 @@
     transform: none;
     border-width: 4px;
   }
-  .deck-pile-discard .deck-pile-popover { width: 360px; }
-  .deck-pile-popover-header span,
-  .deck-pile-rank-heading,
-  .deck-pile-top-card > span { font-size: 15px; font-weight: 700; }
+  .deck-pile-popover-header span { font-size: 15px; font-weight: 700; }
   .deck-pile-popover-header strong { font-size: 21px; }
   .deck-pile-color { grid-template-columns: 30px 1fr auto; gap: 8px; padding: 9px; }
   .deck-pile-color-symbol { font-size: 18px; }
   .deck-pile-color-copy b { font-size: 13px; }
   .deck-pile-color-copy small { font-size: 11px; }
   .deck-pile-color-count { font-size: 18px; }
-  .deck-pile-draw .deck-pile-rank-section { display: none; }
-  .deck-pile-rank b { font-size: 13px; }
-  .deck-pile-rank small { font-size: 12px; }
-  .deck-pile-top-card strong { font-size: 14px; }
   .deck-pile-popover-hint { font-size: 12px; }
 
   .deck-pile-mini-section { gap: 10px; padding-top: 12px; border-top-width: 2px; }
@@ -2711,33 +2445,26 @@
   .deck-stage-header strong { font-size: 12px; }
   .deck-stage-header p { font-size: 9px; }
   .deck-play-table .modifier-rail-root { min-height: 70px; grid-template-columns: 82px minmax(280px,1.15fr) minmax(215px,.85fr); }
-  .deck-play-table .modifier-rail-header { min-height: 70px; grid-template-columns: 28px 1fr; padding: 6px; }
-  .deck-play-table .modifier-rail-header-icon { width: 27px; height: 31px; font-size: 10px; }
-  .deck-play-table .modifier-rail-header-copy strong { font-size: 9px; }
-  .deck-play-table .modifier-rail-header-copy small { font-size: 8px; }
+
   .deck-play-table .modifier-rail-section-header h2,
   .deck-play-table .modifier-rail-section-header span { font-size: 8px; }
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot { min-height: 41px; grid-template-columns: 28px minmax(0,1fr); }
   .deck-play-table .modifier-rail-slot-icon { width: 27px; height: 31px; }
-  .deck-play-table .modifier-rail-slot-copy strong { font-size: 9px; }
-  .deck-play-table .modifier-rail-slot-copy small { display: none; }
+
   .deck-hand-stage { grid-template-rows: auto minmax(175px, 24vh) 88px !important; }
-  .deck-effect-quickbar { min-width: 180px; max-width: 270px; }
+
   .deck-hand-stage .table-action-dock { width: min(650px, 84%); min-width: 590px; min-height: 76px; margin-top: 14px; grid-template-columns: minmax(185px,1fr) minmax(170px,.9fr) minmax(185px,1fr); gap: 7px; }
   .deck-hand-stage .table-action,
   .deck-hand-stage .discard-action { min-height: 66px; font-size: 15px; }
   .deck-sort-control { min-height: 72px; gap: 3px; padding: 5px; }
   .deck-sort-control > span { font-size: 10px; text-align: center; }
   .deck-sort-control button { min-height: 30px; font-size: 10px; }
-  .deck-pile-dock { right: 14px; bottom: 78px; width: 147px; display: grid; grid-template-columns: 100px 40px; align-items: end; gap: 7px; }
+  .deck-pile-dock { right: 14px; bottom: 78px; width: 100px; display: grid; grid-template-columns: 1fr; align-items: end; gap: 0; }
   .deck-pile-draw .deck-pile-button { min-height: 150px; }
   .deck-pile-draw .deck-pile-card { width: 68px; }
   .deck-pile-draw .deck-pile-count { left: 50%; right: auto; top: auto; bottom: -25px; padding: 0; border: 0; transform: translateX(-50%); background: transparent; font-size: 14px; }
-  .deck-pile-discard .deck-pile-button { min-height: 58px; padding: 3px; }
-  .deck-pile-discard .deck-pile-card { width: 27px; }
   .deck-pile-popover { right: calc(100% + 12px); top: auto; bottom: 0; width: 390px; max-height: 620px; overflow: auto; transform: none; }
-  .deck-pile-discard .deck-pile-popover { width: 300px; }
   .deck-pile-popover-header span,
   .deck-pile-mini-header span { font-size: 12px; }
   .deck-pile-popover-header strong { font-size: 16px; }
@@ -2747,7 +2474,6 @@
   .deck-pile-mini-header small { font-size: 8px; }
   .deck-pile-mini-group { grid-template-columns: 74px minmax(0,1fr); }
   .deck-pile-mini-card b { font-size: 9px; }
-  .deck-pile-draw .deck-pile-rank-section { display: none; }
 }
 
 /* 1440×810 keeps the large hierarchy without forcing the HUD to scroll. */
@@ -2810,32 +2536,26 @@
   .deck-stage-header strong { font-size: 14px; }
   .deck-stage-header p { font-size: 10px; }
   .deck-play-table .modifier-rail-root { min-height: 82px; grid-template-columns: 94px minmax(300px,1.15fr) minmax(235px,.85fr); gap: 6px; }
-  .deck-play-table .modifier-rail-header { min-height: 82px; grid-template-columns: 32px 1fr; gap: 6px; padding: 7px; }
-  .deck-play-table .modifier-rail-header-icon { width: 31px; height: 35px; font-size: 12px; }
-  .deck-play-table .modifier-rail-header-copy strong { font-size: 10px; }
-  .deck-play-table .modifier-rail-header-copy small { font-size: 10px; }
+
   .deck-play-table .modifier-rail-section { padding: 5px; }
   .deck-play-table .modifier-rail-section-header h2,
   .deck-play-table .modifier-rail-section-header span { font-size: 9px; }
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot { min-height: 47px; grid-template-columns: 31px minmax(0,1fr); padding: 4px; }
   .deck-play-table .modifier-rail-slot-icon { width: 30px; height: 34px; font-size: 10px; }
-  .deck-play-table .modifier-rail-slot-copy strong { font-size: 10px; }
-  .deck-play-table .modifier-rail-slot-copy small { display: none; }
+
   .deck-hand-stage { grid-template-rows: auto minmax(190px,23vh) 104px !important; }
-  .deck-effect-quickbar { min-width: 210px; max-width: 300px; }
+
   .deck-hand-stage .table-action-dock { width: min(700px,82%); min-width: 640px; min-height: 88px; margin-top: 17px; grid-template-columns: minmax(195px,1fr) minmax(180px,.9fr) minmax(195px,1fr); gap: 8px; }
   .deck-hand-stage .table-action,
   .deck-hand-stage .discard-action { min-height: 76px; font-size: 17px; }
   .deck-sort-control { min-height: 82px; gap: 4px; padding: 6px; }
   .deck-sort-control > span { font-size: 11px; }
   .deck-sort-control button { min-height: 34px; font-size: 12px; }
-  .deck-pile-dock { right: 18px; bottom: 88px; width: 168px; grid-template-columns: 112px 48px; gap: 8px; }
+  .deck-pile-dock { right: 18px; bottom: 88px; width: 112px; grid-template-columns: 1fr; gap: 0; }
   .deck-pile-draw .deck-pile-button { min-height: 170px; }
   .deck-pile-draw .deck-pile-card { width: 76px; }
   .deck-pile-draw .deck-pile-count { bottom: -28px; font-size: 16px; }
-  .deck-pile-discard .deck-pile-button { min-height: 64px; }
-  .deck-pile-discard .deck-pile-card { width: 31px; }
   .deck-pile-popover { width: 390px; max-height: 680px; }
   .deck-pile-mini-group { grid-template-columns: 72px minmax(0,1fr); }
 }
@@ -2887,15 +2607,9 @@
   .deck-play-table .modifier-rail-root {
     grid-template-columns: 36px minmax(0, 1.15fr) minmax(0, .85fr);
   }
-  .deck-play-table .modifier-rail-joker-slots {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .deck-play-table .modifier-rail-uno-slots {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+
   .deck-play-table .modifier-rail-section-header h2,
   .deck-play-table .modifier-rail-section-header span,
-  .deck-play-table .modifier-rail-slot-copy strong,
   .deck-sort-control > span,
   .deck-sort-control button { font-size: 8px; }
   .deck-sort-control button { min-height: 22px; }
@@ -3121,7 +2835,7 @@
 }
 .deck-card-score-popup-enhancement { color:#7cecff; border-color:#44cbe2; }
 .deck-card-score-popup-mod { color:#d49aff; border-color:#a665e8; }
-.deck-card-score-popup-mayhem { color:#ff8adb; border-color:#f14eb8; }
+
 .deck-card-score-popup small { font-size:9px; line-height:1.2; letter-spacing:.03em; }
 .deck-resolve-zone[data-score-event="card-score"] > .deck-score-event {
   visibility: hidden;
@@ -3138,8 +2852,7 @@
 }
 
 .deck-pile-draw-summary,
-.deck-pile-card-matrix,
-.deck-pile-discard-preview {
+.deck-pile-card-matrix {
   min-width: 0;
   display: grid;
   align-content: start;
@@ -3407,18 +3120,12 @@
 
 .deck-stage-header p,
 .mobile-run-rail-round-effect p,
-.modifier-rail-tooltip-description,
-.modifier-rail-module span,
-.modifier-rail-summary-empty,
 .deck-score-event small,
 .deck-pile-reference-note {
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
 
-.modifier-rail-tooltip-description,
-.modifier-rail-module span,
-.modifier-rail-summary-empty,
 .deck-score-event small,
 .deck-pile-popover-hint {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif !important;
@@ -3428,9 +3135,6 @@
 }
 
 @media (orientation: landscape) and (min-width: 1001px) {
-  .modifier-rail-tooltip-description,
-  .modifier-rail-module span,
-  .modifier-rail-summary-empty,
   .deck-score-event small,
   .deck-pile-popover-hint { font-size: 11px; }
 }
@@ -3456,12 +3160,6 @@
   transform: none;
   background: #070b0e;
   line-height: 1;
-}
-
-.deck-pile-discard .deck-pile-button {
-  min-height: 0 !important;
-  height: auto;
-  align-content: center;
 }
 
 .deck-pile-button-label,
@@ -3627,8 +3325,7 @@
 
 .deck-game-view .mobile-run-rail-round-effect p,
 .deck-game-view .deck-stage-header p,
-.deck-game-view .deck-score-event small,
-.deck-game-view .modifier-rail-tooltip-description {
+.deck-game-view .deck-score-event small{
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif !important;
   font-weight: 500;
   line-height: 1.5;
@@ -3651,15 +3348,11 @@
   .deck-game-view .mobile-run-rail-run-meta dt,
   .deck-game-view .deck-stage-header span,
   .deck-game-view .modifier-rail-section-header span,
-  .deck-game-view .deck-effect-quickbar header,
   .deck-game-view .deck-pile-button-label,
   .deck-game-view .deck-pile-open-hint { font-size: 11px; }
 
   .deck-game-view .mobile-run-rail-round-effect p,
   .deck-game-view .deck-stage-header p,
-  .deck-game-view .modifier-rail-slot-copy strong,
-  .deck-game-view .deck-effect-quickbar button b,
-  .deck-game-view .deck-effect-quickbar button small,
   .deck-game-view .mobile-run-rail-tools button { font-size: 12px; }
 
   .deck-sort-control-two-way > span { font-size: 12px; }
@@ -3678,15 +3371,11 @@
   .deck-game-view .mobile-run-rail-run-meta dt,
   .deck-game-view .deck-stage-header span,
   .deck-game-view .modifier-rail-section-header span,
-  .deck-game-view .deck-effect-quickbar header,
   .deck-game-view .deck-pile-button-label,
   .deck-game-view .deck-pile-open-hint { font-size: 10px; }
 
   .deck-game-view .mobile-run-rail-round-effect p,
   .deck-game-view .deck-stage-header p,
-  .deck-game-view .modifier-rail-slot-copy strong,
-  .deck-game-view .deck-effect-quickbar button b,
-  .deck-game-view .deck-effect-quickbar button small,
   .deck-game-view .mobile-run-rail-tools button { font-size: 11px; }
 
   .deck-sort-control-two-way > span { font-size: 10px; }
@@ -3704,10 +3393,6 @@
   .deck-game-view .mobile-run-rail-wallet span,
   .deck-game-view .mobile-run-rail-run-meta dt,
   .deck-game-view .modifier-rail-section-header span,
-  .deck-game-view .modifier-rail-slot-copy strong,
-  .deck-game-view .deck-effect-quickbar header,
-  .deck-game-view .deck-effect-quickbar button b,
-  .deck-game-view .deck-effect-quickbar button small,
   .deck-game-view .deck-pile-button-label { font-size: 9px; }
 
   .deck-game-view .mobile-run-rail-tools button,
@@ -3721,11 +3406,9 @@
   .deck-game-view .deck-stage-header span,
   .deck-game-view .deck-resolve-idle strong,
   .deck-game-view .deck-pile-open-hint,
-  .deck-game-view .deck-effect-quickbar button > span,
   .deck-game-view .table-hand-tools button span,
   .deck-game-view .table-hand-tools output { font-size: 9px; }
 
-  .deck-game-view .modifier-rail-header-icon,
   .deck-game-view .modifier-rail-slot-icon,
   .deck-game-view .deck-pile-button .pile-card i { font-size: 8px; }
 
@@ -3949,7 +3632,6 @@
 }
 
 .deck-game-view .mobile-run-rail-round-effect p,
-.deck-game-view .modifier-rail-tooltip-description,
 .deck-game-view .deck-stage-header p {
   color: #dbe8e6;
 }
@@ -3967,19 +3649,14 @@
 
 .deck-game-view .deck-stage-header span { font-size: 11px; color: #9fd8de; }
 .deck-game-view .deck-stage-header p { font-size: 12px; }
-.deck-game-view .deck-effect-quickbar header span,
-.deck-game-view .deck-effect-quickbar header b { font-size: 11px; }
-.deck-game-view .deck-effect-quickbar button b { font-size: 12px; }
-.deck-game-view .deck-effect-quickbar button small { font-size: 11px; color: #c7d9d7; }
+
 .deck-game-view .table-hand-tools button { font-size: 12px; }
 .deck-game-view .table-hand-tools output { font-size: 13px; }
 .deck-hand-card .card-hover-info b { font-size: 13px; }
 .deck-hand-card .card-hover-info small { color: #d5e4e2; font-size: 11px; line-height: 1.45; }
 
 /* Modifier rail & quickbar pixel art sprites */
-.modifier-rail-slot-icon,
-.modifier-rail-tooltip-icon,
-.modifier-rail-summary-mark {
+.modifier-rail-slot-icon{
   overflow: hidden;
   padding: 2px;
 }
@@ -3988,42 +3665,6 @@
   width: 92%;
   height: 92%;
   object-fit: contain;
-  image-rendering: pixelated;
-  display: block;
-}
-
-.modifier-rail-slot-icon-mayhem {
-  padding: 0;
-  border-color: #d5abff;
-  background: #140c24;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.modifier-rail-slot-card-art {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  image-rendering: pixelated;
-  display: block;
-}
-
-.deck-effect-quickbar button > span.quickbar-mayhem-icon {
-  padding: 0;
-  border: 1px solid #c994ff;
-  background: #140c24;
-  overflow: hidden;
-  width: 24px;
-  height: 34px;
-}
-
-.deck-effect-quickbar button > span.quickbar-mayhem-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   image-rendering: pixelated;
   display: block;
 }
@@ -4037,15 +3678,6 @@
 
 .deck-game-view .mobile-run-rail-tools .rail-tool-mini,
 .deck-game-view .mobile-run-rail-tools .rail-tool-mini b {
-  white-space: nowrap;
-}
-
-.deck-play-table .modifier-rail-header-copy {
-  min-width: 0;
-}
-
-.deck-play-table .modifier-rail-header-copy strong,
-.deck-play-table .modifier-rail-header-copy small {
   white-space: nowrap;
 }
 
@@ -4159,28 +3791,6 @@
     background: #071014;
     font-size: 15px;
   }
-  .deck-pile-discard .deck-pile-button {
-    min-height: 102px;
-    display: grid;
-    grid-template-columns: 44px 1fr;
-    grid-template-rows: auto auto;
-    align-items: center;
-    justify-items: center;
-    gap: 6px 8px;
-    padding: 9px 10px;
-  }
-  .deck-pile-discard .deck-pile-button-label {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  .deck-pile-discard .deck-pile-card {
-    width: 40px;
-    border-width: 2px;
-  }
-  .deck-pile-discard .deck-pile-count {
-    justify-self: end;
-    font-size: 15px;
-  }
 }
 
 /* Mid-desktop 1367-1600px (e.g., 1440x900): matched vertical dock + generous table room */
@@ -4198,17 +3808,7 @@
     grid-template-columns: 132px minmax(275px, 1.15fr) minmax(205px, .85fr);
     gap: 6px;
   }
-  .deck-play-table .modifier-rail-header {
-    grid-template-columns: 30px minmax(0, 1fr);
-    padding: 6px;
-  }
-  .deck-play-table .modifier-rail-header-copy strong {
-    font-size: 12px;
-  }
-  .deck-play-table .modifier-rail-header-copy small {
-    font-size: 10px;
-    color: #bed3d1;
-  }
+
   .deck-resolve-card .number-card {
     width: clamp(70px, 6vw, 96px);
   }
@@ -4254,28 +3854,6 @@
     background: #071014;
     font-size: 14px;
   }
-  .deck-pile-discard .deck-pile-button {
-    min-height: 92px;
-    display: grid;
-    grid-template-columns: 40px 1fr;
-    grid-template-rows: auto auto;
-    align-items: center;
-    justify-items: center;
-    gap: 5px 8px;
-    padding: 8px 10px;
-  }
-  .deck-pile-discard .deck-pile-button-label {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  .deck-pile-discard .deck-pile-card {
-    width: 36px;
-    border-width: 2px;
-  }
-  .deck-pile-discard .deck-pile-count {
-    justify-self: end;
-    font-size: 14px;
-  }
 }
 
 /* Laptop 1001-1366px (e.g., 1280x720): matched vertical dock, crisp 10-12px text */
@@ -4290,16 +3868,7 @@
   .deck-play-table .modifier-rail-root {
     grid-template-columns: 118px minmax(250px, 1.15fr) minmax(185px, .85fr);
   }
-  .deck-play-table .modifier-rail-header {
-    grid-template-columns: 26px minmax(0, 1fr);
-    padding: 5px;
-  }
-  .deck-play-table .modifier-rail-header-icon {
-    width: 24px;
-    height: 28px;
-  }
-  .deck-play-table .modifier-rail-header-copy strong { font-size: 11px; }
-  .deck-play-table .modifier-rail-header-copy small { font-size: 10px; }
+
   .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
     font-size: 10px;
     padding: 3px 1px;
@@ -4331,28 +3900,6 @@
     padding: 2px 8px;
     border: 1px solid #486970;
     background: #071014;
-    font-size: 13px;
-  }
-  .deck-pile-discard .deck-pile-button {
-    min-height: 84px;
-    display: grid;
-    grid-template-columns: 36px 1fr;
-    grid-template-rows: auto auto;
-    align-items: center;
-    justify-items: center;
-    gap: 4px 6px;
-    padding: 7px 9px;
-  }
-  .deck-pile-discard .deck-pile-button-label {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  .deck-pile-discard .deck-pile-card {
-    width: 32px;
-    border-width: 2px;
-  }
-  .deck-pile-discard .deck-pile-count {
-    justify-self: end;
     font-size: 13px;
   }
   .deck-hand-stage {
@@ -4455,8 +4002,7 @@
     grid-template-columns: 1fr;
     gap: 6px;
   }
-  .deck-pile-draw .deck-pile-button,
-  .deck-pile-discard .deck-pile-button {
+  .deck-pile-draw .deck-pile-button {
     min-height: 0;
     display: grid;
     grid-template-columns: 1fr;
@@ -4469,10 +4015,6 @@
   }
   .deck-pile-draw .deck-pile-card {
     width: 38px;
-    border-width: 2px;
-  }
-  .deck-pile-discard .deck-pile-card {
-    width: 28px;
     border-width: 2px;
   }
   .deck-pile-count {
@@ -4505,20 +4047,7 @@
     gap: 6px;
     overflow: visible;
   }
-  .deck-play-table .modifier-rail-header {
-    min-height: 0;
-    grid-template-columns: 28px 1fr;
-    align-items: center;
-    padding: 5px 8px;
-  }
-  .deck-play-table .modifier-rail-header-copy {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .deck-play-table .modifier-rail-header-copy strong { font-size: 12px; }
-  .deck-play-table .modifier-rail-header-copy small { font-size: 11px; }
+
   .deck-play-table .modifier-rail-section {
     min-width: 0;
     width: 100%;
@@ -4528,14 +4057,7 @@
   .deck-play-table .modifier-rail-section-header span {
     font-size: 11px;
   }
-  .deck-play-table .modifier-rail-joker-slots {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .deck-play-table .modifier-rail-uno-slots {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
+
   .deck-play-table .modifier-rail-slot-trigger,
   .deck-play-table .modifier-rail-empty-slot {
     min-height: 46px;
@@ -4550,12 +4072,11 @@
     width: 100%;
     grid-row: 5;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 8px;
     margin-top: 2px;
   }
-  .deck-pile-draw .deck-pile-button,
-  .deck-pile-discard .deck-pile-button {
+  .deck-pile-draw .deck-pile-button {
     min-height: 58px;
     width: 100%;
     display: grid;
@@ -4566,8 +4087,7 @@
     gap: 8px;
     padding: 7px 10px;
   }
-  .deck-pile-draw .deck-pile-card,
-  .deck-pile-discard .deck-pile-card {
+  .deck-pile-draw .deck-pile-card {
     order: 1;
     position: static;
     width: 28px;
@@ -4575,8 +4095,7 @@
     grid-column: 1;
     grid-row: 1;
   }
-  .deck-pile-draw .deck-pile-button-label,
-  .deck-pile-discard .deck-pile-button-label {
+  .deck-pile-draw .deck-pile-button-label {
     order: 2;
     position: static;
     grid-column: 2;
@@ -4585,8 +4104,7 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  .deck-pile-draw .deck-pile-count,
-  .deck-pile-discard .deck-pile-count {
+  .deck-pile-draw .deck-pile-count {
     order: 3;
     position: static;
     grid-column: 3;
@@ -5048,57 +4566,6 @@
 }
 
 /* 4. Community MAYHEM Post-Trigger Spotlight (in-table) */
-.deck-mayhem-spotlight {
-  width: min(560px, 100%);
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 2px solid #b46cff;
-  background: linear-gradient(135deg, rgba(35, 16, 62, 0.95), rgba(14, 15, 29, 0.96));
-  box-shadow: 5px 5px 0 #020708, 0 0 24px rgba(180, 108, 255, 0.28);
-}
-.deck-mayhem-spotlight__art {
-  width: 44px;
-  aspect-ratio: 0.69;
-  object-fit: cover;
-  image-rendering: pixelated;
-  border: 1px solid #d7a6ff;
-}
-.deck-mayhem-spotlight__copy {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-  text-align: left;
-}
-.deck-mayhem-spotlight__copy span {
-  color: #d6a4ff;
-  font-size: 10px;
-  font-weight: 800;
-}
-.deck-mayhem-spotlight__copy strong {
-  color: #fff;
-  font-size: 13px;
-}
-.deck-mayhem-spotlight__copy small {
-  color: #cbbfe0;
-  font-size: 11px;
-}
-.deck-mayhem-spotlight__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.deck-mayhem-spotlight__close {
-  width: 28px;
-  height: 28px;
-  border: 1px solid #6b5494;
-  background: rgba(15, 10, 26, 0.85);
-  color: #d7c9f0;
-  font-size: 14px;
-  cursor: pointer;
-}
 
 /* 5. Post-Mortem ResultView (Game Over & Victory Recap) */
 .result-card--postmortem {
@@ -5200,38 +4667,7 @@
   line-height: 1.38;
   word-break: keep-all;
 }
-.result-mayhem-recap {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 12px;
-  border: 2px solid #9e5ce6;
-  background: rgba(29, 14, 52, 0.9);
-}
-.result-mayhem-recap img {
-  width: 44px;
-  aspect-ratio: 0.69;
-  object-fit: cover;
-  image-rendering: pixelated;
-}
-.result-mayhem-recap__copy {
-  display: grid;
-  gap: 3px;
-}
-.result-mayhem-recap__copy span {
-  color: #d7a6ff;
-  font-size: 10px;
-  font-weight: 800;
-}
-.result-mayhem-recap__copy strong {
-  color: #fff;
-  font-size: 13px;
-}
-.result-mayhem-recap__copy small {
-  color: #c7b8df;
-  font-size: 11px;
-}
+
 .result-tips {
   padding: 12px 14px;
   border: 2px solid #3c7c85;
@@ -5275,15 +4711,7 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .deck-mayhem-spotlight {
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 8px;
-    padding: 8px 10px;
-  }
-  .deck-mayhem-spotlight__actions {
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-  }
+
   .result-top {
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 12px;
@@ -5297,12 +4725,7 @@
   .result-postmortem-grid {
     grid-template-columns: 1fr;
   }
-  .result-mayhem-recap {
-    grid-template-columns: 36px minmax(0, 1fr);
-  }
-  .result-mayhem-recap > button {
-    grid-column: 1 / -1;
-  }
+
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -5637,156 +5060,9 @@
 }
 
 /* 4. Color Link Auto-Close Popover + Clear Selected Color Pill on Quickbar */
-.deck-game-view .deck-effect-quickbar {
-  max-width: min(520px, 100%) !important;
-}
-.deck-game-view .deck-effect-quickbar > div {
-  overflow-x: visible;
-  flex-wrap: wrap;
-}
-.quickbar-mayhem-group {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 6px;
-  max-width: 100%;
-}
-.deck-game-view .deck-effect-quickbar button {
-  grid-template-columns: 22px minmax(0, auto) auto !important;
-  gap: 8px !important;
-  padding: 5px 10px !important;
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: auto !important;
-  height: auto !important;
-  min-width: 0 !important;
-  padding: 3px 9px !important;
-  gap: 5px !important;
-  border-radius: 3px !important;
-  font-size: 11px !important;
-  font-weight: 900 !important;
-  line-height: 1.15 !important;
-  white-space: nowrap !important;
-  flex-shrink: 0 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ffffff;
-  flex-shrink: 0;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-red {
-  background: #d62d39 !important;
-  border: 1px solid #ff9fa6 !important;
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-blue {
-  background: #1d6be3 !important;
-  border: 1px solid #9ccbff !important;
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-green {
-  background: #1b9450 !important;
-  border: 1px solid #96f5be !important;
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-yellow {
-  background: #d99b0e !important;
-  border: 1px solid #ffec94 !important;
-  color: #1c1000 !important;
-}
-.deck-game-view .deck-effect-quickbar button > span.quickbar-color-pill.is-yellow i {
-  background: #1c1000;
-}
-
-.deck-effect-quickbar button.active[data-called-color="red"] {
-  border-color: #ff6b74 !important;
-  box-shadow: 0 0 14px rgba(255, 86, 98, 0.45) !important;
-}
-.deck-effect-quickbar button.active[data-called-color="blue"] {
-  border-color: #5ca8ff !important;
-  box-shadow: 0 0 14px rgba(72, 156, 255, 0.45) !important;
-}
-.deck-effect-quickbar button.active[data-called-color="green"] {
-  border-color: #52dc8b !important;
-  box-shadow: 0 0 14px rgba(64, 214, 126, 0.45) !important;
-}
-.deck-effect-quickbar button.active[data-called-color="yellow"] {
-  border-color: #ffd84d !important;
-  box-shadow: 0 0 14px rgba(255, 212, 64, 0.45) !important;
-}
-
-.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 64px !important;
-  width: auto !important;
-  padding: 5px 10px !important;
-  border: 2px solid #597b82;
-  background: #10252a;
-  color: #e6f6f8;
-  font-size: 11px !important;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn:hover {
-  filter: brightness(1.18);
-  transform: translateY(-1px);
-}
-.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-red { border-color: #e35b64; }
-.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-blue { border-color: #4f9cf5; }
-.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-green { border-color: #49cc7f; }
-.deck-game-view .deck-effect-quickbar button.quickbar-recolor-btn.is-yellow { border-color: #e6bf3e; }
 
 /* Centered sleek horizontal Color Link popover (never covers hand cards!) */
-.table-uno-popover.deck-color-link {
-  position: absolute !important;
-  left: 50% !important;
-  right: auto !important;
-  bottom: clamp(270px, 37vh, 340px) !important;
-  transform: translateX(-50%) !important;
-  z-index: 65 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 10px !important;
-  width: auto !important;
-  min-width: 340px !important;
-  max-width: min(92vw, 460px) !important;
-  padding: 12px 16px !important;
-  border: 2px solid #a87bf0 !important;
-  border-radius: 6px !important;
-  background: linear-gradient(180deg, rgba(28, 19, 44, 0.97), rgba(16, 12, 26, 0.98)) !important;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(154, 102, 240, 0.3) !important;
-}
-.table-uno-popover.deck-color-link > div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  text-align: center;
-}
-.table-uno-popover.deck-color-link > div b {
-  font-size: 13px !important;
-  letter-spacing: 0.04em;
-  color: #e0ccff !important;
-}
-.table-uno-popover.deck-color-link > div small {
-  font-size: 11px !important;
-  color: #b7c9c7 !important;
-}
-.table-uno-popover.deck-color-link .color-call {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(76px, 1fr)) !important;
-  gap: 8px !important;
-  width: 100% !important;
-}
+
 .color-call button {
   min-width: 72px;
   min-height: 36px;
@@ -5818,17 +5094,6 @@
 .color-call button.blue .color-call__dot { background: #4da3ff; }
 .color-call button.green .color-call__dot { background: #48db84; }
 .color-call button.yellow .color-call__dot { background: #ffd84d; }
-
-@media (max-width: 760px) {
-  .table-uno-popover.deck-color-link {
-    min-width: 0 !important;
-    width: min(92vw, 340px) !important;
-    bottom: 260px !important;
-  }
-  .table-uno-popover.deck-color-link .color-call {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-}
 
 /* ── Wave 8: Yu-Gi-Oh! ×  Tactical Duel Playmat + 60fps Chip Juice + Big Score Fireworks ── */
 
@@ -6272,25 +5537,7 @@
 }
 
 /* ── Wave 7: Zero-Friction 1-Click Live MAYHEM HUD ── */
-.mayhem-live-hud {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(354px, 42.5vh, 405px);
-  transform: translateX(-50%);
-  z-index: 48;
-  width: min(560px, calc(100% - 24px));
-  padding: 9px 13px;
-  border: 1.5px solid rgba(176, 126, 255, 0.72);
-  border-radius: 7px;
-  background: linear-gradient(180deg, rgba(22, 15, 40, 0.94) 0%, rgba(12, 10, 26, 0.96) 100%);
-  box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.68),
-    0 0 22px rgba(154, 96, 248, 0.24),
-    inset 0 1px 0 rgba(232, 206, 255, 0.16);
-  display: grid;
-  gap: 7px;
-  animation: dm-mayhem-hud-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+
 @keyframes dm-mayhem-hud-in {
   from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.97); }
   to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
@@ -6298,194 +5545,6 @@
 @keyframes dm-mayhem-hud-in-mobile {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-.mayhem-live-hud__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-}
-.mayhem-live-hud__title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.mayhem-live-hud__title b {
-  color: #f4e8ff;
-  font-size: 13px;
-  font-weight: 900;
-  white-space: nowrap;
-}
-.mayhem-live-hud__title small {
-  color: #a998c9;
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-.mayhem-live-hud__status {
-  padding: 2px 7px;
-  border-radius: 99px;
-  border: 1px solid rgba(164, 136, 232, 0.55);
-  background: rgba(96, 62, 178, 0.32);
-  color: #dfd0ff;
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.mayhem-live-hud__status.is-optimal {
-  border-color: #66f0a2;
-  background: rgba(24, 128, 72, 0.42);
-  color: #b4ffd4;
-}
-
-.mayhem-live-hud__colors {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.mayhem-color-auto {
-  padding: 3px 7px;
-  border: 1px solid rgba(168, 148, 224, 0.45);
-  border-radius: 4px;
-  background: rgba(34, 24, 58, 0.85);
-  color: #cbbbe8;
-  font-size: 10px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-.mayhem-color-auto.is-active {
-  border-color: #d6b6ff;
-  background: #5b38a8;
-  color: #ffffff;
-  box-shadow: 0 0 8px rgba(176, 124, 255, 0.45);
-}
-
-.mayhem-color-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-  background: rgba(16, 16, 28, 0.85);
-  color: #c8d2de;
-  font-size: 10px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-.mayhem-color-dot i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.mayhem-color-dot.is-red i { background: #ff5964; }
-.mayhem-color-dot.is-blue i { background: #4da3ff; }
-.mayhem-color-dot.is-green i { background: #48db84; }
-.mayhem-color-dot.is-yellow i { background: #ffd84d; }
-
-.mayhem-color-dot.is-current {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-}
-.mayhem-color-dot.is-red.is-current { border-color: #ff7a84; box-shadow: 0 0 8px rgba(255, 89, 100, 0.45); }
-.mayhem-color-dot.is-blue.is-current { border-color: #74b8ff; box-shadow: 0 0 8px rgba(77, 163, 255, 0.45); }
-.mayhem-color-dot.is-green.is-current { border-color: #6ce89e; box-shadow: 0 0 8px rgba(72, 219, 132, 0.45); }
-.mayhem-color-dot.is-yellow.is-current { border-color: #ffe374; box-shadow: 0 0 8px rgba(255, 216, 77, 0.45); }
-
-.mayhem-live-hud__body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-}
-.mayhem-live-hud__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.mayhem-mod-chip {
-  padding: 2px 7px;
-  border-radius: 3px;
-  font-size: 10.5px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.mayhem-mod-chip.is-pos {
-  border: 1px solid rgba(130, 174, 164, 0.35);
-  background: rgba(20, 34, 34, 0.65);
-  color: #8ca8a4;
-}
-.mayhem-mod-chip.is-pos.is-lit {
-  border-color: #5ee69c;
-  background: rgba(20, 104, 62, 0.45);
-  color: #c2ffdc;
-}
-.mayhem-mod-chip.is-neg {
-  border: 1px solid rgba(226, 152, 86, 0.35);
-  background: rgba(54, 32, 18, 0.55);
-  color: #e6ba8a;
-}
-.mayhem-mod-chip.is-neg.is-lit {
-  border-color: rgba(255, 132, 106, 0.65);
-  color: #ffb8a8;
-}
-
-.mayhem-live-hud__estimate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: auto;
-}
-.mayhem-live-hud__estimate b {
-  padding: 2px 7px;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: 900;
-}
-.mayhem-live-hud__estimate b.is-power {
-  background: #1857c2;
-  border: 1px solid #88c2ff;
-  color: #eef7ff;
-}
-.mayhem-live-hud__estimate b.is-hype {
-  background: #c62839;
-  border: 1px solid #ff9aa4;
-  color: #fff2f4;
-}
-.mayhem-live-hud__estimate b.is-xmult {
-  background: linear-gradient(135deg, #c91e4a, #d97614);
-  border: 1px solid #ffe47a;
-  color: #fffbe6;
-}
-.mayhem-live-hud__estimate small {
-  color: #9cb4be;
-  font-size: 10.5px;
-}
-
-@media (max-width: 760px) {
-  .mayhem-live-hud {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    transform: none;
-    width: 100%;
-    margin-bottom: 4px;
-    padding: 8px 10px;
-    animation: dm-mayhem-hud-in-mobile 180ms ease-out both;
-  }
-  .mayhem-color-dot span {
-    display: none;
-  }
-  .mayhem-color-dot {
-    padding: 4px 6px;
-  }
 }
 
 /* ── Wave 10: iPhone Dynamic Island Safe-Area & Mobile Browser-Bar Proportions ── */
@@ -6570,16 +5629,12 @@
     grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
     gap: 3px !important;
   }
-  .deck-play-table .modifier-rail-header {
-    min-height: 28px !important;
-  }
+
   .deck-play-table .modifier-rail-section-header h2,
   .deck-play-table .modifier-rail-section-header span {
     font-size: 7px !important;
   }
-  .deck-play-table .modifier-rail-slot-copy strong {
-    font-size: 7.5px !important;
-  }
+
   .deck-hand-stage {
     grid-template-rows: auto auto auto !important;
     gap: 2px !important;
@@ -6611,16 +5666,7 @@
     min-height: 22px !important;
     font-size: 8.5px !important;
   }
-  .deck-effect-quickbar {
-    min-width: 112px !important;
-    max-width: 220px !important;
-  }
-  .deck-effect-quickbar > header {
-    font-size: 7px !important;
-  }
-  .deck-effect-quickbar button b {
-    font-size: 8.5px !important;
-  }
+
   .deck-pile-dock {
     top: auto !important;
     right: 6px !important;
@@ -6631,15 +5677,7 @@
   .deck-pile-draw .deck-pile-card {
     width: 32px !important;
   }
-  .deck-pile-discard .deck-pile-card {
-    width: 24px !important;
-  }
-  .mayhem-live-hud {
-    bottom: auto !important;
-    top: 38px !important;
-    width: min(440px, calc(100% - 84px)) !important;
-    padding: 6px 9px !important;
-  }
+
 }
 
 /* Mobile Portrait (iPhone with Dynamic Island at top + Home Indicator at bottom + Safari URL bar) */
@@ -6866,17 +5904,7 @@ html.is-forced-landscape .deck-play-table .modifier-rail-root {
   border: 0 !important;
   overflow: visible !important;
 }
-html.is-forced-landscape .deck-play-table .modifier-rail-header {
-  min-height: 28px !important;
-  grid-template-columns: 1fr !important;
-  place-items: center !important;
-  padding: 2px !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-header-copy,
-html.is-forced-landscape .deck-play-table .modifier-rail-slot-copy small,
-html.is-forced-landscape .deck-play-table .modifier-rail-summary {
-  display: none !important;
-}
+
 html.is-forced-landscape .deck-play-table .modifier-rail-section {
   padding: 2px 3px !important;
   gap: 2px !important;
@@ -6905,35 +5933,7 @@ html.is-forced-landscape .deck-hand-meta {
   justify-content: center !important;
   gap: 4px !important;
 }
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar {
-  min-width: 100px !important;
-  max-width: 240px !important;
-  padding: 2px 5px !important;
-  gap: 2px !important;
-}
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar > header {
-  gap: 4px !important;
-}
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar > header span,
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar > header b {
-  font-size: 7px !important;
-}
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar button {
-  min-height: 22px !important;
-  min-width: 0 !important;
-  padding: 2px 5px !important;
-  gap: 4px !important;
-}
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar button > span.quickbar-mayhem-icon {
-  width: 14px !important;
-  height: 18px !important;
-}
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar button b {
-  font-size: 8.5px !important;
-}
-html.is-forced-landscape .deck-game-view .deck-effect-quickbar button small {
-  font-size: 7.5px !important;
-}
+
 html.is-forced-landscape .deck-hand-stage .deck-hand-layout {
   overflow: visible !important;
   padding: 0 !important;
@@ -6970,18 +5970,16 @@ html.is-forced-landscape .deck-pile-dock {
   position: absolute !important;
   top: auto !important;
   right: 6px !important;
-  bottom: 20px !important;
+  bottom: 47px !important;
   width: 60px !important;
   display: grid !important;
   grid-template-columns: 1fr !important;
-  gap: 4px !important;
+  gap: 0 !important;
 }
-html.is-forced-landscape .deck-pile-draw,
-html.is-forced-landscape .deck-pile-discard {
+html.is-forced-landscape .deck-pile-draw {
   grid-row: auto !important;
 }
-html.is-forced-landscape .deck-pile-draw .deck-pile-button,
-html.is-forced-landscape .deck-pile-discard .deck-pile-button {
+html.is-forced-landscape .deck-pile-draw .deck-pile-button {
   min-height: 0 !important;
   padding: 4px 3px !important;
   display: flex !important;
@@ -6990,22 +5988,15 @@ html.is-forced-landscape .deck-pile-discard .deck-pile-button {
   justify-content: center !important;
   gap: 2px !important;
 }
-html.is-forced-landscape .deck-pile-draw .deck-pile-card,
-html.is-forced-landscape .deck-pile-discard .deck-pile-card {
+html.is-forced-landscape .deck-pile-draw .deck-pile-card {
   order: 1 !important;
   grid-column: 1 !important;
   grid-row: auto !important;
   position: static !important;
   justify-self: center !important;
-}
-html.is-forced-landscape .deck-pile-draw .deck-pile-card {
   width: 30px !important;
 }
-html.is-forced-landscape .deck-pile-discard .deck-pile-card {
-  width: 22px !important;
-}
-html.is-forced-landscape .deck-pile-draw .deck-pile-button-label,
-html.is-forced-landscape .deck-pile-discard .deck-pile-button-label {
+html.is-forced-landscape .deck-pile-draw .deck-pile-button-label {
   order: 2 !important;
   grid-column: 1 !important;
   grid-row: auto !important;
@@ -7015,8 +6006,7 @@ html.is-forced-landscape .deck-pile-discard .deck-pile-button-label {
   line-height: 1 !important;
   white-space: nowrap !important;
 }
-html.is-forced-landscape .deck-pile-draw .deck-pile-count,
-html.is-forced-landscape .deck-pile-discard .deck-pile-count {
+html.is-forced-landscape .deck-pile-draw .deck-pile-count {
   order: 3 !important;
   grid-column: 1 !important;
   grid-row: auto !important;
@@ -7026,15 +6016,6 @@ html.is-forced-landscape .deck-pile-discard .deck-pile-count {
   font-size: 9px !important;
   line-height: 1 !important;
   padding: 1px 5px !important;
-}
-html.is-forced-landscape .mayhem-live-hud {
-  position: absolute !important;
-  left: 50% !important;
-  top: 42px !important;
-  bottom: auto !important;
-  transform: translateX(-50%) !important;
-  width: min(420px, calc(100% - 80px)) !important;
-  padding: 6px 9px !important;
 }
 
 /* Forced-landscape Starter Draft Modal: large 2:3 Tarot art side-by-side, zero scroll */
@@ -7162,73 +6143,5 @@ html.is-forced-landscape .dm-starter-skip {
 /* ── Wave 16: Gameplay Top Rail MAYHEM & MOD Tooltips Stay 100% Inside Play Table ── */
 .deck-play-table .modifier-rail-slot-open {
   z-index: 150 !important;
-}
-.deck-play-table .modifier-rail-uno-slot .modifier-rail-tooltip {
-  left: auto !important;
-  right: 0 !important;
-  top: calc(100% + 6px) !important;
-  transform: none !important;
-  z-index: 170 !important;
-}
-.deck-play-table .modifier-rail-joker-slot:last-child .modifier-rail-tooltip {
-  left: auto !important;
-  right: 0 !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-tooltip {
-  position: absolute !important;
-  top: calc(100% + 5px) !important;
-  width: 224px !important;
-  max-width: 240px !important;
-  padding: 7px 8px !important;
-  gap: 5px !important;
-  border-width: 2px !important;
-  z-index: 170 !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-joker-slot .modifier-rail-tooltip {
-  left: 0 !important;
-  right: auto !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-uno-slot .modifier-rail-tooltip {
-  left: auto !important;
-  right: 0 !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-header strong {
-  font-size: 10px !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-description,
-html.is-forced-landscape .deck-play-table .modifier-rail-module span,
-html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-meta dd {
-  font-size: 8.5px !important;
-  line-height: 1.3 !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-module b {
-  font-size: 9px !important;
-}
-html.is-forced-landscape .deck-play-table .modifier-rail-tooltip-meta {
-  display: none !important;
-}
-
-@media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
-  .deck-play-table .modifier-rail-tooltip {
-    position: absolute !important;
-    top: calc(100% + 5px) !important;
-    width: 224px !important;
-    max-width: 240px !important;
-    padding: 7px 8px !important;
-    gap: 5px !important;
-    border-width: 2px !important;
-    z-index: 170 !important;
-  }
-  .deck-play-table .modifier-rail-joker-slot .modifier-rail-tooltip {
-    left: 0 !important;
-    right: auto !important;
-  }
-  .deck-play-table .modifier-rail-uno-slot .modifier-rail-tooltip {
-    left: auto !important;
-    right: 0 !important;
-  }
-  .deck-play-table .modifier-rail-tooltip-meta {
-    display: none !important;
-  }
 }
 

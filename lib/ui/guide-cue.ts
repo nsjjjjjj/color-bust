@@ -53,9 +53,8 @@ function commonestSuit(hand: readonly GameCard[]): readonly GameCard[] {
  * and silences it.
  */
 export function guideCue(
-  run: Pick<RunState, "guided" | "ante" | "roundNumber" | "phase" | "hand" | "handHistory" | "residues" | "discardsLeft" | "unoUsedThisAnte" | "communityUno">,
+  run: Pick<RunState, "guided" | "ante" | "roundNumber" | "phase" | "hand" | "handHistory" | "residues" | "discardsLeft" | "catalysts">,
   selectedIds: readonly string[],
-  catalystArmed: boolean,
 ): GuideCue {
   if (!run.guided || run.ante !== 1 || run.phase !== "playing") return NONE;
   const opening = run.handHistory.length === 0;
@@ -69,10 +68,10 @@ export function guideCue(
     const suit = commonestSuit(run.hand);
     if (suit.length >= 5) return lead(suit.slice(0, 5), selectedIds, "play", "같은 색 다섯 장");
     const rest = run.hand.filter((card) => !suit.includes(card)).slice(0, 5);
-    return run.discardsLeft > 0 ? lead(rest, selectedIds, "discard", "안 맞는 카드는 버리고 새로 뽑기") : NONE;
+    return run.discardsLeft > 0 ? lead(rest, selectedIds, "discard", "안 맞는 카드는 배출하고 새로 뽑기") : NONE;
   }
-  if (run.roundNumber === 3 && !run.unoUsedThisAnte && run.communityUno.length > 0 && !catalystArmed) {
-    return { button: "catalyst", line: "촉매는 라운드마다 한 번" };
+  if (run.roundNumber === 3 && run.catalysts.length > 0) {
+    return { button: "catalyst", line: "촉매는 한 번 쓰면 사라집니다" };
   }
   return NONE;
 }

@@ -72,7 +72,7 @@ const expectedEffects = {
   "fx-forge": "/audio/fx-forge.wav",
   "fx-paper": "/audio/fx-paper.wav",
   buy: "/audio/buy.wav",
-  uno: "/audio/uno.wav",
+  catalyst: "/audio/catalyst.wav",
   "pack-open": "/audio/pack-open.wav",
   "pack-reveal": "/audio/pack-reveal.wav",
   win: "/audio/win.wav",

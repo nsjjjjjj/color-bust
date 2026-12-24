@@ -54,7 +54,7 @@ export type SoundEffect =
   | "fx-forge"
   | "fx-paper"
   | "buy"
-  | "uno"
+  | "catalyst"
   | "pack-open"
   | "pack-reveal"
   | "win"
@@ -152,7 +152,7 @@ export const AUDIO_EFFECTS = {
   "fx-forge": { src: "/audio/fx-forge.wav", gain: 0.66 },
   "fx-paper": { src: "/audio/fx-paper.wav", gain: 0.62 },
   buy: { src: "/audio/buy.wav", gain: 0.7 },
-  uno: { src: "/audio/uno.wav", gain: 0.68 },
+  catalyst: { src: "/audio/catalyst.wav", gain: 0.68 },
   "pack-open": { src: "/audio/pack-open.wav", gain: 0.76 },
   "pack-reveal": { src: "/audio/pack-reveal.wav", gain: 0.66 },
   win: { src: "/audio/win.wav", gain: 0.82 },

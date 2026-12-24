@@ -52,9 +52,9 @@ test("keeps cards readable by increasing overlap before shrinking", () => {
   closeTo(phoneLandscape.span, 334);
 });
 
-test("keeps ten cards inside the measured hand width", () => {
+test("keeps an overfull hand of twelve inside the measured hand width", () => {
   for (const availableWidth of [320, 568, 960, 1280]) {
-    const layout = handLayoutManager.calculate({ cardCount: 10, availableWidth });
+    const layout = handLayoutManager.calculate({ cardCount: 12, availableWidth });
     const first = layout.cards[0];
     const last = layout.cards.at(-1);
     assert.ok(first.x >= -Number.EPSILON);
@@ -116,7 +116,7 @@ test("exposes stable CSS variables for a thin view adapter", () => {
 
 test("rejects impossible public inputs instead of producing NaN geometry", () => {
   assert.throws(
-    () => handLayoutManager.calculate({ cardCount: 11, availableWidth: 900 }),
+    () => handLayoutManager.calculate({ cardCount: 13, availableWidth: 900 }),
     /cardCount/,
   );
   assert.throws(

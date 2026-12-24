@@ -3,13 +3,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { bossForStage } from "../../lib/game/bosses";
+import { CATALYST_SLOTS } from "../../lib/game/catalysts";
 import {
   HAND_RULES,
-  JOKER_CATALOG,
   ROUND_INFO,
   SUIT_INFO,
-  UNO_MODULE_CATALOG,
-  UNO_SLOT_LIMIT,
   roundAfter,
   roundsUntilBoss,
 } from "../../lib/game/constants";
@@ -24,48 +22,29 @@ import {
 } from "../../lib/game/garage-config";
 import { PACK_DEFINITIONS } from "../../lib/game/packs";
 import type {
-  CardRarity,
-  CommunityUnoCard,
   DeckWorkShopOffer,
   GameCard,
   HandType,
-  JokerId,
   PackChoice,
   PackOpening,
   RunState,
   ShopOffer,
 } from "../../lib/game/types";
 import { VOUCHER_CATALOG, rulesOf } from "../../lib/game/vouchers";
+import { InfoCopy, catalystInfo, coreInfo, type CardInfo } from "./card-info";
 import {
+  ReactorCoreIcon,
   SuitPixelIcon,
+  SupplyHatchIcon,
   cardFramePath,
-  catalystArtPath,
   enhancementArtPath,
-  modArtPath,
   packArtPath,
   patternArtPath,
   voucherArtPath,
   workArtPath,
 } from "./pixel-art";
 
-const RARITY_LABELS: Readonly<Record<CardRarity, string>> = {
-  common: "일반",
-  uncommon: "고급",
-  rare: "희귀",
-  legendary: "전설",
-};
-
 const COLOR_ORDER = ["red", "yellow", "green", "blue"] as const;
-
-/** Everything the detail panel shows about one card. */
-interface CardInfo {
-  readonly art: string;
-  readonly name: string;
-  readonly kind: string;
-  readonly rarity?: CardRarity;
-  readonly effect: string;
-  readonly note?: string;
-}
 
 export interface ShopViewProps {
   readonly run: RunState;
@@ -87,23 +66,6 @@ function runDeck(run: RunState): readonly GameCard[] {
   return run.deck ?? [...run.hand, ...run.drawPile, ...run.discardPile];
 }
 
-function coreInfo(jokerId: JokerId): CardInfo {
-  const { name, description, rarity } = JOKER_CATALOG[jokerId];
-  return { art: modArtPath(jokerId), name, kind: "코어", rarity, effect: description };
-}
-
-function catalystInfo(card: CommunityUnoCard): CardInfo {
-  const text = (ids: CommunityUnoCard["positiveModules"] | CommunityUnoCard["negativeModules"]) =>
-    ids.map((id) => UNO_MODULE_CATALOG[id]?.description ?? id).join(" · ");
-  return {
-    art: catalystArtPath(card.id),
-    name: card.name,
-    kind: "촉매 · 라운드당 1회",
-    effect: text(card.positiveModules),
-    note: `대가: ${text(card.negativeModules)}`,
-  };
-}
-
 function patternInfo(handType: HandType, level: number): CardInfo {
   const rule = HAND_RULES[handType];
   return {
@@ -118,8 +80,8 @@ function offerInfo(offer: ShopOffer, run: RunState): CardInfo {
   switch (offer.kind) {
     case "joker":
       return coreInfo(offer.jokerId);
-    case "community-uno":
-      return catalystInfo(offer.card);
+    case "catalyst":
+      return catalystInfo(offer.catalystId);
     case "hand-upgrade":
       return patternInfo(offer.handType, run.handLevels[offer.handType]);
     case "deck-work": {
@@ -146,9 +108,10 @@ function offerInfo(offer: ShopOffer, run: RunState): CardInfo {
 function blockedReason(offer: ShopOffer, run: RunState): string | null {
   const { coreSlots } = rulesOf(run);
   const coresFull = (count: number) => run.jokers.length + count > coreSlots;
-  const catalystsFull = run.communityUno.length >= UNO_SLOT_LIMIT;
+  const catalystsFull = run.catalysts.length >= CATALYST_SLOTS;
   if (offer.kind === "joker" && coresFull(1)) return "코어 슬롯 가득";
-  if (offer.kind === "community-uno" && catalystsFull) return "촉매 슬롯 가득";
+  if (offer.kind === "catalyst" && run.catalysts.includes(offer.catalystId)) return "이미 가지고 있음";
+  if (offer.kind === "catalyst" && catalystsFull) return "촉매 슬롯 가득";
   if (offer.kind === "deck-work" && offer.work === "remove" && runDeck(run).length <= MINIMUM_RUN_DECK_SIZE) {
     return `덱 최소 ${MINIMUM_RUN_DECK_SIZE}장`;
   }
@@ -167,28 +130,6 @@ function targetBlockedReason(offer: DeckWorkShopOffer, card: GameCard): string |
   if (offer.work === "recolor" && offer.targetColor === card.color) return "이미 같은 원소";
   if ((offer.work === "charge" || offer.work === "amplify") && card.enhancement) return "이미 강화됨";
   return null;
-}
-
-/** Colours the numbers the way the rail does: fuel blue, temperature red, coins gold. */
-export function EffectText({ text }: { readonly text: string }) {
-  const parts = text.split(/(연료 [+-]\d+|온도(?: 배율)? [+×-][\d.]+|[+×-][\d.]+[¢%]?|\d+¢|Lv\.\d+ → Lv\.\d+)/g);
-  return parts.map((part, index) => {
-    const tone = /^연료/.test(part) ? "fuel" : /^온도|^×/.test(part) ? "heat" : /¢$|^Lv/.test(part) ? "coin" : null;
-    return tone && index % 2 === 1 ? <b className={`sx-tone is-${tone}`} key={index}>{part}</b> : part;
-  });
-}
-
-function InfoCopy({ info }: { readonly info: CardInfo }) {
-  return (
-    <>
-      <small className="sx-info__kind" data-rarity={info.rarity}>
-        {info.kind}{info.rarity ? ` · ${RARITY_LABELS[info.rarity]}` : ""}
-      </small>
-      <strong className="sx-info__name">{info.name}</strong>
-      <p className="sx-info__effect"><EffectText text={info.effect} /></p>
-      {info.note && <p className="sx-info__note"><EffectText text={info.note} /></p>}
-    </>
-  );
 }
 
 function NumberFace({ card }: { readonly card: GameCard }) {
@@ -326,7 +267,7 @@ function PackOpeningView({
   function describe(choice: PackChoice): CardInfo {
     switch (choice.kind) {
       case "modifier": return coreInfo(choice.jokerId);
-      case "catalyst": return catalystInfo(choice.card);
+      case "catalyst": return catalystInfo(choice.catalystId);
       case "pattern": return patternInfo(choice.handType, run.handLevels[choice.handType]);
       case "upgrade": {
         const { name, description } = CARD_ENHANCEMENT_CONFIG[choice.enhancement];
@@ -448,7 +389,7 @@ export function ShopView({
   const activeId = selected ?? hovered;
   const offer = offers.find(({ id }) => id === activeId && !sold.has(id));
   const core = run.jokers.find(({ instanceId }) => instanceId === activeId);
-  const catalyst = run.communityUno.find(({ id }) => id === activeId);
+  const catalyst = run.catalysts.find((id) => id === activeId);
   const info = offer ? offerInfo(offer, run) : core ? coreInfo(core.jokerId) : catalyst ? catalystInfo(catalyst) : null;
   const blocked = offer ? blockedReason(offer, run) : null;
   const side: PanelSide = offer && (offer.kind === "card-pack" || offer.kind === "voucher") ? "above" : "below";
@@ -458,6 +399,7 @@ export function ShopView({
     const ante = run.ante + Number(newStage);
     return { round, ante, target: targetFor(run, ante, round), boss: bossForStage(run, ante), left: roundsUntilBoss(round) };
   }, [run]);
+  const nextLabel = next.round === "boss" ? next.boss.bossName : ROUND_INFO[next.round].name;
 
   useEffect(() => () => {
     window.clearTimeout(hoverTimer.current);
@@ -553,7 +495,7 @@ export function ShopView({
 
         <section className="sx-next" data-boss={next.round === "boss" || undefined} aria-label="다음 라운드">
           <small>다음 · STAGE {next.ante}</small>
-          <strong>{next.round === "boss" ? next.boss.bossName : ROUND_INFO[next.round].name}</strong>
+          <strong>{nextLabel}</strong>
           <span>목표 출력 <b>{next.target.toLocaleString()}</b></span>
           <p>
             <em>{next.left === 0 ? "보스전" : `${next.left}라운드 뒤 ${next.boss.bossName}`}</em>
@@ -595,24 +537,40 @@ export function ShopView({
           </div>
           <div className="sx-tray is-catalyst">
             <div className="sx-row">
-              {run.communityUno.map((card) => cell(card.id, catalystInfo(card)))}
-              {emptySlots(UNO_SLOT_LIMIT - run.communityUno.length, "촉매")}
+              {run.catalysts.map((id) => cell(id, catalystInfo(id)))}
+              {emptySlots(CATALYST_SLOTS - run.catalysts.length, "촉매")}
             </div>
-            <small>촉매 {run.communityUno.length}/{UNO_SLOT_LIMIT}</small>
+            <small>촉매 {run.catalysts.length}/{CATALYST_SLOTS}</small>
           </div>
         </section>
 
         <div className="sx-stand">
           <div className="sx-counter">
             <div className="sx-actions">
-              <button type="button" className="sx-next-btn" disabled={Boolean(run.packOpening || busyId)} onClick={onNext}>다음<br />라운드</button>
+              <button
+                type="button"
+                className="sx-next-btn"
+                data-boss={next.round === "boss" || undefined}
+                disabled={Boolean(run.packOpening || busyId)}
+                onClick={onNext}
+              >
+                <span className="sx-act__head">
+                  <ReactorCoreIcon className="sx-act__icon" />
+                  <span className="sx-act__title">노심 재가동</span>
+                </span>
+                <span className="sx-act__sub">다음: {nextLabel}</span>
+              </button>
               <button
                 type="button"
                 className="sx-reroll-btn"
                 disabled={!run.shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
                 onClick={() => { clearActive(); onReroll(); }}
               >
-                리롤<b>{rerollCost}¢</b>
+                <span className="sx-act__head">
+                  <SupplyHatchIcon className="sx-act__icon" />
+                  <span className="sx-act__title">재보급</span>
+                </span>
+                <span className="sx-coin-plate">{rerollCost}¢</span>
               </button>
             </div>
             <section className="sx-row sx-rack" aria-label="진열대">{rack.map(offerCell)}</section>

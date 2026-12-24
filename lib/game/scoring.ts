@@ -1,5 +1,6 @@
 import { activeBoss, bossHandFactor, isMutedBy } from "./bosses";
 import { HAND_RULES } from "./constants";
+import { boostEffects } from "./catalysts";
 import { rulesOf } from "./vouchers";
 import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
 import { evaluateHand } from "./hands";
@@ -11,18 +12,14 @@ import type {
   CardColor,
   GameCard,
   JokerInstance,
-  PlayHandOptions,
   Residue,
   RunState,
   ScoreBreakdown,
 } from "./types";
-import { GameRuleError } from "./types";
-import { applyCommunityUno, pickOptimalMayhemColor } from "./uno";
 
 export interface CalculatedHandScore {
   readonly breakdown: ScoreBreakdown;
   readonly updatedJokers: readonly JokerInstance[];
-  readonly usedUnoCardId?: string;
   readonly residues: readonly Residue[];
 }
 
@@ -30,21 +27,9 @@ const sumChips = (effects: readonly AppliedEffect[]) => effects.reduce((sum, eff
 const sumHype = (effects: readonly AppliedEffect[]) => effects.reduce((sum, effect) => sum + (effect.multiplier ?? 0), 0);
 const boostOf = (effects: readonly AppliedEffect[]) => effects.reduce((factor, effect) => factor * (effect.xMultiplier ?? 1), 1);
 
-function findUnoCard(state: RunState, cardId: string) {
-  const card = state.communityUno.find((candidate) => candidate.id === cardId);
-  if (!card) {
-    throw new GameRuleError(
-      "UNO_NOT_OWNED",
-      "보유하고 있지 않은 촉매 카드입니다.",
-    );
-  }
-  return card;
-}
-
 export function calculateHandScore(
   state: RunState,
   selectedCards: readonly GameCard[],
-  options: PlayHandOptions = {},
 ): CalculatedHandScore {
   const allowShortcut = state.jokers.some((joker) => joker.jokerId === "shortcut-bridge");
   const mergeColorPairs = state.jokers.some((joker) => joker.jokerId === "chromatic-lens");
@@ -127,19 +112,20 @@ export function calculateHandScore(
     handsLeft: state.handsLeft,
   };
   const appliedTrophies = trophyEffects(state.trophies ?? [], { ...trophyContext, reacted: appliedReactions.length > 0 });
-  const extraChips = sumChips(appliedReactions) + sumChips(appliedTrophies);
+  const appliedCatalysts = boostEffects(state.charged);
+  const extraChips = sumChips(appliedReactions) + sumChips(appliedTrophies) + sumChips(appliedCatalysts);
   const extraHype = sumHype(appliedTrophies);
-  const extraBoost = boostOf(appliedReactions) * boostOf(appliedTrophies);
+  const extraBoost = boostOf(appliedReactions) * boostOf(appliedTrophies) * boostOf(appliedCatalysts);
 
   const bossFactor = bossHandFactor(bossDebuff, evaluated.type, state.handHistory, selectedCards.length);
-  const chipsBeforeUno =
+  const chips =
     baseChips + jokerResult.numericChips + cardChipBonus + jokerResult.jokerChipBonus + extraChips;
-  const multiplierBeforeUno =
+  const multiplier =
     baseMultiplier + cardMultiplierBonus + jokerResult.multiplierBonus + extraHype;
   const effectiveXMultiplier = jokerResult.xMultiplier * extraBoost * deck.scoreFactor * bossFactor;
-  const scoreBeforeUno = Math.max(
+  const total = Math.max(
     1,
-    Math.floor(chipsBeforeUno * multiplierBeforeUno * effectiveXMultiplier),
+    Math.floor(chips * multiplier * effectiveXMultiplier),
   );
 
   // Compute exact score lost due to the active Boss Blind debuff (if any).
@@ -162,49 +148,15 @@ export function calculateHandScore(
       unmutedCardChipBonus +
       unmutedJokerResult.jokerChipBonus +
       sumChips(unmutedReactions) +
-      sumChips(unmutedTrophies);
+      sumChips(unmutedTrophies) +
+      sumChips(appliedCatalysts);
     const unmitigatedMult =
       rawBaseMultiplier + unmutedCardMultiplierBonus + unmutedJokerResult.multiplierBonus + extraHype;
     const unmitigatedScore = Math.max(
       1,
-      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier * deck.scoreFactor * boostOf(unmutedReactions) * boostOf(unmutedTrophies)),
+      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier * deck.scoreFactor * boostOf(unmutedReactions) * boostOf(unmutedTrophies) * boostOf(appliedCatalysts)),
     );
-    bossScoreLost = Math.max(0, unmitigatedScore - scoreBeforeUno);
-  }
-
-  let uno;
-  let total = scoreBeforeUno;
-  let usedUnoCardId: string | undefined;
-
-  if (options.unoCardId) {
-    if (state.unoUsedThisAnte) {
-      throw new GameRuleError(
-        "UNO_ALREADY_USED",
-        "촉매 카드는 라운드마다 한 번만 사용할 수 있습니다.",
-      );
-    }
-
-    const card = findUnoCard(state, options.unoCardId);
-    const resolvedColor =
-      (options.calledColor as CardColor | undefined) ??
-      pickOptimalMayhemColor(scoringCards);
-    uno = applyCommunityUno({
-      card,
-      calledColor: resolvedColor,
-      scoringCards,
-      chipsBeforeUno,
-      multiplierBeforeUno,
-      jokerXMultiplier: effectiveXMultiplier,
-      scoreBeforeUno,
-      handsLeftBeforePlay: state.handsLeft,
-    });
-    total = Math.max(1, uno.scoreAfterUno);
-    usedUnoCardId = card.id;
-  } else if (options.calledColor) {
-    throw new GameRuleError(
-      "UNO_CARD_REQUIRED",
-      "호출 색을 사용하려면 촉매 카드도 선택해야 합니다.",
-    );
+    bossScoreLost = Math.max(0, unmitigatedScore - total);
   }
 
   // Build concise combo recipe explaining WHY the score popped.
@@ -238,9 +190,7 @@ export function calculateHandScore(
   // A chain is named once instead of listing every link.
   const chainBurst = appliedReactions.find(({ sourceId }) => sourceId === "chain-burst");
   for (const { sourceName } of chainBurst ? [chainBurst] : appliedReactions) recipe.push(sourceName);
-  if (uno) {
-    recipe.push(uno.cardName);
-  }
+  for (const { sourceName } of appliedCatalysts) recipe.push(sourceName);
 
   return {
     breakdown: {
@@ -256,10 +206,8 @@ export function calculateHandScore(
       baseMultiplier,
       jokerMultiplierBonus: jokerResult.multiplierBonus,
       jokerXMultiplier: effectiveXMultiplier,
-      chipsBeforeUno,
-      multiplierBeforeUno,
-      scoreBeforeUno,
-      uno,
+      chips,
+      multiplier,
       total,
       coinGain: jokerResult.coinGain + cardCoinGain,
       roundReward: 0,
@@ -267,11 +215,11 @@ export function calculateHandScore(
       appliedCardEffects,
       ...(appliedReactions.length ? { appliedReactions } : {}),
       ...(appliedTrophies.length ? { appliedTrophies } : {}),
+      ...(appliedCatalysts.length ? { appliedCatalysts } : {}),
       ...(bossScoreLost > 0 ? { bossScoreLost } : {}),
       comboRecipe: recipe,
     },
     updatedJokers: jokerResult.updatedJokers,
     residues: canReact ? residuesAfter({ ...reactionInput, isMuted }) : [],
-    usedUnoCardId,
   };
 }

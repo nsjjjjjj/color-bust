@@ -4,13 +4,11 @@ import {
   BOSS_BOUNTY_COINS,
   CARD_COLORS,
   CASH_DROP_COINS,
-  DEFAULT_COMMUNITY_UNO_CARDS,
   JOKER_CATALOG,
   JOKER_IDS,
   MAX_PLAY_CARDS,
   ROUND_REWARDS,
   RULESET_VERSION,
-  UNO_SLOT_LIMIT,
   pickStarterModChoices,
   roundAfter,
   skipTagForRound,
@@ -40,8 +38,7 @@ import {
   type HandType,
   type JokerId,
   type JokerInstance,
-  type MayhemMoment,
-  type PlayHandOptions,
+  type CatalystId,
   type PlayHandResult,
   type PackChoice,
   type RunActionRecord,
@@ -51,7 +48,7 @@ import {
   type ScoreBreakdown,
   type SkipTagId,
 } from "./types";
-import { assertValidCommunityUnoCard } from "./uno";
+import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, catalystBlock } from "./catalysts";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
 export type BossRewardChoice = "trophy" | "coins";
@@ -196,7 +193,8 @@ function replaceSelectedCards(
   const draw = drawCards(
     state.drawPile,
     [...state.discardPile, ...selectedCards],
-    selectedCards.length,
+    // Extra cards from a catalyst are not replaced once played.
+    Math.max(0, Math.min(selectedCards.length, rulesOf(state).handSize - remainingHand.length)),
     state.rngState,
   );
 
@@ -206,23 +204,6 @@ function replaceSelectedCards(
     discardPile: draw.discardPile,
     rngState: draw.rngState,
   };
-}
-
-function uniqueAndValidatedUnoPool(
-  cards: readonly RunState["communityUnoPool"][number][],
-): readonly RunState["communityUnoPool"][number][] {
-  const ids = new Set<string>();
-  for (const card of cards) {
-    assertValidCommunityUnoCard(card);
-    if (ids.has(card.id)) {
-      throw new GameRuleError(
-        "DUPLICATE_UNO_ID",
-        `촉매 카드 ID가 중복되었습니다: ${card.id}`,
-      );
-    }
-    ids.add(card.id);
-  }
-  return [...cards];
 }
 
 export function createRun(options: CreateRunOptions = {}): RunState {
@@ -236,16 +217,6 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     deck.handSize,
     shuffled.nextState,
   );
-  const pool = uniqueAndValidatedUnoPool(
-    options.communityUnoPool ?? DEFAULT_COMMUNITY_UNO_CARDS,
-  );
-
-  let communityUno: RunState["communityUno"] = [];
-  if (options.starterUno) {
-    assertValidCommunityUnoCard(options.starterUno);
-    communityUno = [options.starterUno];
-  }
-
   return {
     version: 1,
     rules: RULESET_VERSION,
@@ -271,9 +242,7 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     roundIncome: 0,
     jokers: [],
     starterModChoices: options.guided ? [] : pickStarterModChoices(seed),
-    communityUno,
-    communityUnoPool: pool,
-    unoUsedThisAnte: false,
+    catalysts: options.catalysts ?? [],
     handLevels: initialHandLevels(),
     handHistory: [],
     shop: null,
@@ -285,16 +254,18 @@ export function createRun(options: CreateRunOptions = {}): RunState {
       roundsCleared: 0,
       highestHandScore: 0,
       totalScore: 0,
-      unoUses: 0,
+      catalystsUsed: 0,
       handTypeCounts: {},
       bestHand: null,
       bossScoreLost: 0,
       roundBossScoreLost: 0,
-      mayhemMoments: [],
     },
     actionLog: [],
   };
 }
+
+/** Drawing cards shows at a glance what a catalyst is. */
+const STARTER_CATALYST: CatalystId = "low-pulse";
 
 /** The one way real runs begin. Replays rebuild a run from its seed through it. */
 export function createPlayableRun(
@@ -308,7 +279,7 @@ export function createPlayableRun(
     deckId,
     guided,
     openOnRoute: true,
-    ...(guided ? {} : { starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0] }),
+    ...(guided ? {} : { catalysts: [STARTER_CATALYST] }),
   });
 }
 
@@ -316,7 +287,7 @@ export function createPlayableRun(
 function guidedArrivals(state: RunState): Partial<RunState> {
   if (!state.guided) return {};
   if (state.roundNumber === GUIDED_OPENS.starterCore) return { starterModChoices: pickStarterModChoices(state.seed) };
-  if (state.roundNumber === GUIDED_OPENS.catalyst) return { communityUno: [DEFAULT_COMMUNITY_UNO_CARDS[0]] };
+  if (state.roundNumber === GUIDED_OPENS.catalyst) return { catalysts: [STARTER_CATALYST] };
   return {};
 }
 
@@ -375,7 +346,6 @@ export function chooseStarterMod(
 export function playHand(
   state: RunState,
   cardIds: readonly string[],
-  options: PlayHandOptions = {},
 ): PlayHandResult {
   ensurePhase(state, "playing");
   if (state.handsLeft <= 0) {
@@ -383,7 +353,7 @@ export function playHand(
   }
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
-  const calculated = calculateHandScore(state, selectedCards, options);
+  const calculated = calculateHandScore(state, selectedCards);
   const replacement = replaceSelectedCards(state, selectedCards);
   const newScore = state.score + calculated.breakdown.total;
   const handsLeft = state.handsLeft - 1;
@@ -426,32 +396,6 @@ export function playHand(
   const bossScoreLost = (state.stats.bossScoreLost ?? 0) + lostThisHand;
   const roundBossScoreLost = (state.stats.roundBossScoreLost ?? 0) + lostThisHand;
 
-  const existingMoments = state.stats.mayhemMoments ?? [];
-  let mayhemMoments = existingMoments;
-  if (calculated.breakdown.uno) {
-    const unoCard = state.communityUno.find(
-      (candidate) => candidate.id === calculated.breakdown.uno!.cardId,
-    );
-    const moment: MayhemMoment = {
-      id: `mayhem-${state.actionLog.length + 1}-${calculated.breakdown.uno.cardId}`,
-      cardId: calculated.breakdown.uno.cardId,
-      cardName: calculated.breakdown.uno.cardName,
-      author: unoCard?.author ?? "MELTDOWN",
-      calledColor: calculated.breakdown.uno.calledColor,
-      scoreBefore: calculated.breakdown.uno.scoreBeforeUno,
-      scoreAfter: calculated.breakdown.uno.scoreAfterUno,
-      scoreGain:
-        calculated.breakdown.uno.scoreAfterUno -
-        calculated.breakdown.uno.scoreBeforeUno,
-      clearedRound: roundCleared,
-      wasBoss: state.round === "boss",
-      ante: state.ante,
-      round: state.round,
-      handName: calculated.breakdown.handName,
-    };
-    mayhemMoments = [...existingMoments, moment];
-  }
-
   let nextState: RunState = {
     ...state,
     ...replacement,
@@ -467,8 +411,7 @@ export function playHand(
     jokers: calculated.updatedJokers,
     residues: roundCleared ? [] : calculated.residues,
     starterModChoices: [],
-    unoUsedThisAnte:
-      state.unoUsedThisAnte || calculated.usedUnoCardId !== undefined,
+    charged: [],
     handHistory: [...state.handHistory, calculated.breakdown.handType],
     shop: null,
     packOpening: null,
@@ -482,13 +425,10 @@ export function playHand(
         calculated.breakdown.total,
       ),
       totalScore: state.stats.totalScore + calculated.breakdown.total,
-      unoUses:
-        state.stats.unoUses + (calculated.usedUnoCardId !== undefined ? 1 : 0),
       handTypeCounts,
       bestHand,
       bossScoreLost,
       roundBossScoreLost,
-      mayhemMoments,
     },
   };
 
@@ -496,8 +436,6 @@ export function playHand(
     cardIds: [...cardIds],
     score: calculated.breakdown.total,
     handType: calculated.breakdown.handType,
-    ...(options.unoCardId ? { unoCardId: options.unoCardId } : {}),
-    ...(options.calledColor ? { calledColor: options.calledColor } : {}),
   });
 
   return {
@@ -562,16 +500,15 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
 
 /**
  * Calculates the exact result the play would produce without changing RunState,
- * consuming RNG, or marking an UNO card as used.
+ * consuming RNG, or using up a charged catalyst.
  */
 export function previewHand(
   state: RunState,
   cardIds: readonly string[],
-  options: PlayHandOptions = {},
 ): ScoreBreakdown {
   ensurePhase(state, "playing");
   const selectedCards = selectedCardsFromHand(state, cardIds);
-  return calculateHandScore(state, selectedCards, options).breakdown;
+  return calculateHandScore(state, selectedCards).breakdown;
 }
 
 export function discardCards(
@@ -668,28 +605,68 @@ export function buyJoker(state: RunState, offerId: string): RunState {
   );
 }
 
-export function buyUnoCard(state: RunState, offerId: string): RunState {
+export function buyCatalyst(state: RunState, offerId: string): RunState {
   const offer = findOffer(state, offerId);
-  if (offer.kind !== "community-uno") {
-    throw new GameRuleError("NOT_AN_UNO_CARD", "이 상품은 UNO 카드가 아닙니다.");
+  if (offer.kind !== "catalyst") {
+    throw new GameRuleError("NOT_A_CATALYST", "이 상품은 촉매가 아닙니다.");
   }
-  if (state.communityUno.length >= UNO_SLOT_LIMIT) {
-    throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
-  }
-  if (state.communityUno.some((card) => card.id === offer.card.id)) {
-    throw new GameRuleError("UNO_ALREADY_OWNED", "이미 보유한 UNO 카드입니다.");
-  }
-  assertValidCommunityUnoCard(offer.card);
+  const { catalystId } = offer;
+  return addAction(
+    { ...state, ...payAndMarkSold(state, offer), catalysts: withCatalysts(state, [catalystId]) },
+    "buy-catalyst",
+    { offerId, catalystId, price: offer.price },
+  );
+}
 
-  const purchase = payAndMarkSold(state, offer);
+function withCatalysts(state: RunState, added: readonly CatalystId[]): readonly CatalystId[] {
+  if (state.catalysts.length + added.length > CATALYST_SLOTS) {
+    throw new GameRuleError("CATALYST_SLOTS_FULL", "촉매 슬롯이 가득 찼습니다.");
+  }
+  if (added.some((id) => state.catalysts.includes(id))) {
+    throw new GameRuleError("CATALYST_ALREADY_OWNED", "이미 가지고 있는 촉매입니다.");
+  }
+  return [...state.catalysts, ...added];
+}
+
+/** Uses a catalyst up. The selected cards matter only to catalysts that name targets. */
+export function spendCatalyst(state: RunState, catalystId: CatalystId, cardIds: readonly string[] = []): RunState {
+  if (!state.catalysts.includes(catalystId)) {
+    throw new GameRuleError("CATALYST_NOT_OWNED", "가지고 있지 않은 촉매입니다.");
+  }
+  const { targets, boost, adds = 0 } = CATALYSTS[catalystId];
+  const blocked = catalystBlock(state, catalystId, cardIds.length);
+  if (blocked) throw new GameRuleError("CATALYST_BLOCKED", blocked);
+  const cards = targets ? selectedCardsFromHand(state, cardIds) : [];
+
+  const draw = (hand: readonly GameCard[], discardPile: readonly GameCard[], count: number) => {
+    const { drawn, ...piles } = drawCards(state.drawPile, discardPile, count, state.rngState);
+    return { hand: [...hand, ...drawn], ...piles };
+  };
+  const effect = (): Partial<RunState> => {
+    if (boost) return { charged: [...(state.charged ?? []), catalystId] };
+    switch (catalystId) {
+      case "first-signal":
+        return { handsLeft: state.handsLeft + 1 };
+      case "low-pulse":
+        return draw(state.hand, state.discardPile, adds);
+      case "prism-surge":
+        return draw([], [...state.discardPile, ...state.hand], state.hand.length);
+      case "echo-chamber":
+        return { hand: [...state.hand, { ...cards[0], id: `${cards[0].id}-echo-${state.actionLog.length + 1}` }] };
+      default:
+        // The run deck keeps the old elements; only this round's cards change.
+        return { hand: state.hand.map((card) => (cardIds.includes(card.id) ? { ...card, color: cards[0].color } : card)) };
+    }
+  };
   return addAction(
     {
       ...state,
-      ...purchase,
-      communityUno: [...state.communityUno, offer.card],
+      ...effect(),
+      catalysts: state.catalysts.filter((id) => id !== catalystId),
+      stats: { ...state.stats, catalystsUsed: state.stats.catalystsUsed + 1 },
     },
-    "buy-uno",
-    { offerId, cardId: offer.card.id, price: offer.price },
+    "use-catalyst",
+    { catalystId, cardIds: targets ? [...cardIds] : [] },
   );
 }
 
@@ -869,10 +846,9 @@ export function buyCardPack(state: RunState, offerId: string): RunState {
   ) {
     throw new GameRuleError("NO_UPGRADE_TARGET", "강화할 수 있는 기본 카드가 없습니다.");
   }
-  const heldCatalysts = new Set(state.communityUno.map((card) => card.id));
-  const catalysts = state.communityUnoPool.filter((card) => !heldCatalysts.has(card.id));
-  if (definition.contents === "catalyst" && (state.communityUno.length >= UNO_SLOT_LIMIT || catalysts.length === 0)) {
-    throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
+  const catalysts = CATALYST_IDS.filter((id) => !state.catalysts.includes(id));
+  if (definition.contents === "catalyst" && state.catalysts.length >= CATALYST_SLOTS) {
+    throw new GameRuleError("CATALYST_SLOTS_FULL", "촉매 슬롯이 가득 찼습니다.");
   }
   const generated = PackGenerator.generate(
     offer.packKind,
@@ -950,17 +926,14 @@ export function takePackChoices(
   let nextDiscardPile = state.discardPile;
   let nextJokers = state.jokers;
   let handLevels = state.handLevels;
-  let communityUno = state.communityUno;
+  let catalysts = state.catalysts;
 
   if (choices.length === 0) {
     // The pack is closed unused.
   } else if (choices.every((choice) => choice.kind === "pattern")) {
     for (const { handType } of choices) handLevels = { ...handLevels, [handType]: handLevels[handType] + 1 };
   } else if (choices.every((choice) => choice.kind === "catalyst")) {
-    if (communityUno.length + choices.length > UNO_SLOT_LIMIT) {
-      throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
-    }
-    communityUno = [...communityUno, ...choices.map(({ card }) => card)];
+    catalysts = withCatalysts(state, choices.map(({ catalystId }) => catalystId));
   } else if (choices.every((choice) => choice.kind === "card")) {
     const cards = choices.map((choice) => choice.card);
     const existingIds = new Set(deck.map((card) => card.id));
@@ -1009,7 +982,7 @@ export function takePackChoices(
       discardPile: nextDiscardPile,
       jokers: nextJokers,
       handLevels,
-      communityUno,
+      catalysts,
       packOpening: null,
     },
     "take-pack-choices",
@@ -1045,8 +1018,8 @@ export function buyShopOffer(
   switch (offer.kind) {
     case "joker":
       return buyJoker(state, offerId);
-    case "community-uno":
-      return buyUnoCard(state, offerId);
+    case "catalyst":
+      return buyCatalyst(state, offerId);
     case "hand-upgrade":
       return buyHandUpgrade(state, offerId);
     case "deck-work":
@@ -1101,7 +1074,7 @@ export function rerollShop(state: RunState): RunState {
     throw new GameRuleError("SHOP_NOT_FOUND", "상점 정보가 없습니다.");
   }
   if (state.coins < state.shop.rerollCost) {
-    throw new GameRuleError("NOT_ENOUGH_COINS", "리롤할 코인이 부족합니다.");
+    throw new GameRuleError("NOT_ENOUGH_COINS", "재보급할 코인이 부족합니다.");
   }
 
   const cost = state.shop.rerollCost;
@@ -1234,7 +1207,6 @@ function dealRound(state: RunState): RunState {
         : {}),
     })),
     // catalyst cards recharge every single round so players can actively weave them into every fight!
-    unoUsedThisAnte: false,
     stats: {
       ...state.stats,
       roundBossScoreLost: 0,

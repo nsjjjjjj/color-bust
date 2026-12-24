@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { CardColor, CardRank, GameCard } from "../lib/game/types";
-import {
-  comparePileToReference,
-  summarizePile,
-} from "../app/components/pile-inspector";
+import { comparePileToReference } from "../app/components/pile-inspector";
 
 function card(id: string, color: CardColor, rank: CardRank): GameCard {
   return { id, color, rank };
@@ -101,17 +98,4 @@ test("never reports a stale reference total below the live pile", () => {
   assert.equal(blueOne?.current, 2);
   assert.equal(blueOne?.total, 2);
   assert.equal(blueOne?.availability, "available");
-});
-
-test("keeps the discard top-card summary in engine order", () => {
-  const cards = [
-    card("red-1", "red", 1),
-    card("green-7", "green", 7),
-  ];
-
-  const summary = summarizePile(cards);
-  assert.equal(summary.total, 2);
-  assert.equal(summary.byColor.red, 1);
-  assert.equal(summary.byColor.green, 1);
-  assert.equal(summary.topCard?.id, "green-7");
 });

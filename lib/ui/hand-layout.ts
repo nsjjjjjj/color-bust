@@ -83,7 +83,7 @@ export interface HandCardPresentation {
 export type HandCSSVariables = Record<`--hand-${string}`, string | number>;
 
 export const DEFAULT_HAND_LAYOUT_TUNING: Readonly<HandLayoutTuning> = Object.freeze({
-  maximumCards: 10,
+  maximumCards: 12,
   // Existing cards use width / height ~= .69.
   cardAspectRatio: 0.69,
   // Keep the card readable first. Dense hands should overlap before shrinking.

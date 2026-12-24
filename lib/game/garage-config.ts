@@ -157,7 +157,7 @@ export const CARD_PACK_CONFIG: Readonly<
   },
   catalyst: {
     name: "촉매 팩",
-    description: "촉매 카드 3장을 공개하고 1장을 가집니다.",
+    description: "촉매 3장을 공개하고 1장을 가집니다.",
     price: 5,
     symbol: "CT",
   },

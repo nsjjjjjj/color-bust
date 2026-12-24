@@ -6,7 +6,7 @@ import { activeBoss, isMutedBy } from "../../lib/game/bosses";
 import { SUIT_INFO } from "../../lib/game/constants";
 import { previewHand } from "../../lib/game/engine";
 import { reactionBetween } from "../../lib/game/reactions";
-import type { AppliedEffect, CardColor, GameCard, PlayHandOptions, RunState } from "../../lib/game/types";
+import type { AppliedEffect, CardColor, GameCard, RunState } from "../../lib/game/types";
 import { SuitPixelIcon } from "./pixel-art";
 
 const SLOT_COUNT = 5;
@@ -101,7 +101,6 @@ export interface ReactionTableProps {
   readonly run: RunState;
   readonly selectedIds: readonly string[];
   readonly selectedCards: readonly GameCard[];
-  readonly previewOptions?: PlayHandOptions;
   /** One short line a first run shows while nothing reacts. */
   readonly hint?: string;
 }
@@ -110,7 +109,6 @@ export function ReactionTable({
   run,
   selectedIds,
   selectedCards,
-  previewOptions,
   hint,
 }: ReactionTableProps) {
   const residues = run.residues ?? [];
@@ -118,11 +116,11 @@ export function ReactionTable({
   const appliedReactions: readonly AppliedEffect[] = useMemo(() => {
     if (run.phase !== "playing" || selectedIds.length === 0) return [];
     try {
-      return previewHand(run, selectedIds, previewOptions).appliedReactions ?? [];
+      return previewHand(run, selectedIds).appliedReactions ?? [];
     } catch {
       return [];
     }
-  }, [run, selectedIds, previewOptions]);
+  }, [run, selectedIds]);
 
   const { reactions, chainBurst } = useMemo(() => {
     const list: AppliedEffect[] = [];

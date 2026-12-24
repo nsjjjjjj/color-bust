@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BOSS_IDS,
-  DEFAULT_COMMUNITY_UNO_CARDS,
   DISCARDS_PER_ROUND,
   HANDS_PER_ROUND,
   JOKER_IDS,
-  UNO_MODULE_CATALOG,
   activeBoss,
   bossForStage,
   buyCardPack,
@@ -24,7 +22,6 @@ import {
   takePackChoices,
   PackGenerator,
   PACK_DEFINITIONS,
-  validateCommunityUnoCard,
   type BossId,
   type GameCard,
   type RunState,
@@ -64,14 +61,8 @@ test("scores zero as 10 chips and does not mutate previews", () => {
   assert.equal(JSON.stringify(original), before);
 });
 
-test("ships 36 jokers and balanced one-turn UNO modules", () => {
+test("ships 36 cores", () => {
   assert.equal(JOKER_IDS.length, 36);
-  assert.equal(Object.keys(UNO_MODULE_CATALOG).length, 16);
-  for (const card of DEFAULT_COMMUNITY_UNO_CARDS) {
-    const validation = validateCommunityUnoCard(card);
-    assert.equal(validation.valid, true);
-    assert.equal(validation.pointTotal, 0);
-  }
 });
 
 test("finishes standard after 20 cleared rounds and continues endless to ante 6", () => {
@@ -102,13 +93,14 @@ test("finishes standard after 20 cleared rounds and continues endless to ante 6"
   assert.equal(endless.round, "small");
 });
 
-test("keeps discarded cards out of the draw pile until the next round", () => {
+test("used cards come back only when the draw pile runs dry", () => {
   const top = card("top", 3, "red");
-  const discarded = card("discarded", 8, "blue");
-  const result = drawCards([top], [discarded], 2, 123);
-  assert.deepEqual(result.drawn.map((item) => item.id), ["top"]);
-  assert.deepEqual(result.discardPile.map((item) => item.id), ["discarded"]);
-  assert.equal(result.drawPile.length, 0);
+  const used = card("used", 8, "blue");
+  const one = drawCards([top], [used], 1, 123);
+  assert.deepEqual([one.drawn, one.drawPile, one.discardPile], [[top], [], [used]]);
+  const two = drawCards([top], [used], 2, 123);
+  assert.deepEqual([two.drawn, two.drawPile, two.discardPile], [[top, used], [], []]);
+  assert.equal(drawCards([], [], 2, 123).drawn.length, 0);
 });
 
 test("shows a receipt and pays a cleared-round reward exactly once", () => {
@@ -328,23 +320,13 @@ test("applies each boss rule to the score and the round", () => {
   assert.equal(entered("hour-reaper").handsLeft, HANDS_PER_ROUND - 1);
 });
 
-test("drafts 3 orthogonal Starter 코어, ships 8 balanced CATALYST cards, and records combo & post-mortem telemetry", async () => {
+test("drafts 3 orthogonal starter cores and records combo and post-mortem telemetry", async () => {
   const {
     chooseStarterMod,
     STARTER_MOD_META,
   } = await import("../lib/game/index");
 
-  assert.ok(DEFAULT_COMMUNITY_UNO_CARDS.length >= 8);
-  for (const uno of DEFAULT_COMMUNITY_UNO_CARDS) {
-    const check = validateCommunityUnoCard(uno);
-    assert.equal(check.valid, true);
-    assert.equal(check.pointTotal, 0);
-  }
-
-  const fresh = createRun({
-    seed: "starter-draft-test",
-    starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0],
-  });
+  const fresh = createRun({ seed: "starter-draft-test" });
   assert.equal(fresh.starterModChoices?.length, 3);
   const archetypes = new Set(
     fresh.starterModChoices!.map((id) => STARTER_MOD_META[id]?.archetype),
@@ -357,7 +339,7 @@ test("drafts 3 orthogonal Starter 코어, ships 8 balanced CATALYST cards, and r
   assert.equal(drafted.starterModChoices?.length, 0);
   assert.throws(() => chooseStarterMod(drafted, fresh.starterModChoices![1]), /이미 완료/);
 
-  // Boss hand tracks exact bossScoreLost, comboRecipe, bestHand, handTypeCounts, and MayhemMoment
+  // Boss hand tracks exact bossScoreLost, comboRecipe, bestHand, and handTypeCounts
   const mutedSeed = bossRound("mute-queen").seed;
   const mutedColor = bossForStage({ seed: mutedSeed }, 1).mutedColor!;
   const safeColor = mutedColor === "red" ? "blue" : "red";
@@ -367,23 +349,18 @@ test("drafts 3 orthogonal Starter 코어, ships 8 balanced CATALYST cards, and r
     ante: 1,
     round: "boss",
     target: 50,
+    charged: ["precision-glass"],
     hand: [
       { id: "bm-1", rank: 8, color: mutedColor, enhancement: "charged" },
       { id: "bm-2", rank: 8, color: safeColor },
     ],
   };
-  const played = playHand(bossRun, ["bm-1", "bm-2"], {
-    unoCardId: DEFAULT_COMMUNITY_UNO_CARDS[0].id,
-    calledColor: safeColor,
-  });
+  const played = playHand(bossRun, ["bm-1", "bm-2"]);
   assert.ok((played.breakdown.bossScoreLost ?? 0) > 0);
   assert.ok((played.breakdown.comboRecipe?.length ?? 0) >= 2);
   assert.equal(played.state.stats.handTypeCounts?.pair, 1);
   assert.equal(played.state.stats.bestHand?.handType, "pair");
   assert.ok((played.state.stats.bossScoreLost ?? 0) > 0);
-  assert.equal(played.state.stats.mayhemMoments?.length, 1);
-  assert.equal(played.state.stats.mayhemMoments?.[0].author, "MELTDOWN");
-  assert.equal(played.state.stats.mayhemMoments?.[0].wasBoss, true);
 });
 
 test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics", () => {
@@ -431,33 +408,3 @@ test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics",
   assert.equal(res.roundCleared, true);
   assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
 });
-
-test("auto-picks optimal CATALYST color, previews live boosts, and recharges every round", () => {
-  const uno = DEFAULT_COMMUNITY_UNO_CARDS[0];
-  const run = createRun({ seed: "mayhem-revamp", starterUno: uno });
-  const testRun: RunState = {
-    ...run,
-    target: 50,
-    hand: [
-      { id: "m-1", rank: 7, color: "blue" },
-      { id: "m-2", rank: 7, color: "blue" },
-      { id: "m-3", rank: 2, color: "red" },
-    ],
-  };
-
-  // Play catalyst card WITHOUT manually specifying calledColor -> engine auto-selects blue!
-  const result = playHand(testRun, ["m-1", "m-2"], { unoCardId: uno.id });
-  assert.equal(result.breakdown.uno?.calledColor, "blue");
-  assert.ok((result.breakdown.uno?.scoreAfterUno ?? 0) > (result.breakdown.scoreBeforeUno ?? 0));
-  assert.equal(result.state.unoUsedThisAnte, true);
-
-  // Claim reward & move to next round (small -> surge) -> catalyst recharges immediately!
-  const shop = claimRoundReward(result.state);
-  const next = nextRound(shop);
-  assert.equal(next.round, "surge");
-  assert.equal(next.unoUsedThisAnte, false);
-});
-
-
-
-
