@@ -32,6 +32,12 @@ export type SoundEffect =
   | "boss-intro"
   | "last-hand"
   | "reaction"
+  | "reaction-toxic-blast"
+  | "reaction-acid-current"
+  | "reaction-overcharge"
+  | "reaction-steam-burst"
+  | "reaction-chain-bolt"
+  | "reaction-crystallize"
   | "chain-burst"
   | "critical-sign"
   | "hover"
@@ -109,42 +115,48 @@ export const AUDIO_TRACKS = {
 } as const satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
 export const AUDIO_EFFECTS = {
-  "card-select": { src: "/audio/card-select.m4a", gain: 0.48 },
-  "card-play": { src: "/audio/card-play.mp3", gain: 0.82 },
-  "card-draw": { src: "/audio/card-draw.mp3", gain: 0.68 },
-  "deck-setup": { src: "/audio/deck-setup.mp3", gain: 0.82 },
-  score: { src: "/audio/score-chip.wav", gain: 0.5 },
-  "score-mult": { src: "/audio/score-mult.wav", gain: 0.56 },
-  "score-xmult": { src: "/audio/score-xmult.wav", gain: 0.82 },
-  "score-slam": { src: "/audio/score-slam.wav", gain: 0.9 },
-  "score-roll": { src: "/audio/score-roll.wav", gain: 0.24 },
+  "card-select": { src: "/audio/card-select.wav", gain: 0.48 },
+  "card-play": { src: "/audio/card-play.wav", gain: 0.72 },
+  "card-draw": { src: "/audio/card-draw.wav", gain: 0.62 },
+  "deck-setup": { src: "/audio/deck-setup.wav", gain: 0.74 },
+  score: { src: "/audio/score-chip.wav", gain: 0.48 },
+  "score-mult": { src: "/audio/score-mult.wav", gain: 0.54 },
+  "score-xmult": { src: "/audio/score-xmult.wav", gain: 0.8 },
+  "score-slam": { src: "/audio/score-slam.wav", gain: 0.86 },
+  "score-roll": { src: "/audio/score-roll.wav", gain: 0.4 },
   "round-clear": { src: "/audio/round-clear.wav", gain: 0.8 },
-  pattern: { src: "/audio/pattern.wav", gain: 0.42 },
+  pattern: { src: "/audio/pattern.wav", gain: 0.44 },
   "tag-gain": { src: "/audio/tag-gain.wav", gain: 0.7 },
-  "boss-intro": { src: "/audio/boss-intro.wav", gain: 0.95 },
-  "last-hand": { src: "/audio/last-hand.wav", gain: 0.85 },
+  "boss-intro": { src: "/audio/boss-intro.wav", gain: 0.62 },
+  "last-hand": { src: "/audio/last-hand.wav", gain: 0.82 },
   reaction: { src: "/audio/reaction.wav", gain: 0.72 },
+  "reaction-toxic-blast": { src: "/audio/reaction-toxic-blast.wav", gain: 0.94 },
+  "reaction-acid-current": { src: "/audio/reaction-acid-current.wav", gain: 0.94 },
+  "reaction-overcharge": { src: "/audio/reaction-overcharge.wav", gain: 0.92 },
+  "reaction-steam-burst": { src: "/audio/reaction-steam-burst.wav", gain: 0.94 },
+  "reaction-chain-bolt": { src: "/audio/reaction-chain-bolt.wav", gain: 0.94 },
+  "reaction-crystallize": { src: "/audio/reaction-crystallize.wav", gain: 0.94 },
   "chain-burst": { src: "/audio/chain-burst.wav", gain: 1 },
-  "critical-sign": { src: "/audio/critical-sign.wav", gain: 0.6 },
-  hover: { src: "/audio/hover.wav", gain: 0.14 },
+  "critical-sign": { src: "/audio/critical-sign.wav", gain: 0.62 },
+  hover: { src: "/audio/hover.wav", gain: 0.32 },
   "fx-fire": { src: "/audio/fx-fire.wav", gain: 0.66 },
-  "fx-volt": { src: "/audio/fx-volt.wav", gain: 0.42 },
-  "fx-venom": { src: "/audio/fx-venom.wav", gain: 0.66 },
+  "fx-volt": { src: "/audio/fx-volt.wav", gain: 0.58 },
+  "fx-venom": { src: "/audio/fx-venom.wav", gain: 0.64 },
   "fx-frost": { src: "/audio/fx-frost.wav", gain: 0.6 },
   "fx-gold": { src: "/audio/fx-gold.wav", gain: 0.6 },
-  "fx-void": { src: "/audio/fx-void.wav", gain: 0.85 },
-  "fx-prism": { src: "/audio/fx-prism.wav", gain: 0.66 },
-  "fx-circuit": { src: "/audio/fx-circuit.wav", gain: 0.4 },
-  "fx-blade": { src: "/audio/fx-blade.wav", gain: 0.66 },
-  "fx-splash": { src: "/audio/fx-splash.wav", gain: 0.66 },
+  "fx-void": { src: "/audio/fx-void.wav", gain: 0.5 },
+  "fx-prism": { src: "/audio/fx-prism.wav", gain: 0.62 },
+  "fx-circuit": { src: "/audio/fx-circuit.wav", gain: 0.52 },
+  "fx-blade": { src: "/audio/fx-blade.wav", gain: 0.64 },
+  "fx-splash": { src: "/audio/fx-splash.wav", gain: 0.64 },
   "fx-forge": { src: "/audio/fx-forge.wav", gain: 0.66 },
-  "fx-paper": { src: "/audio/fx-paper.wav", gain: 0.7 },
-  buy: { src: "/audio/buy.m4a", gain: 0.72 },
-  uno: { src: "/audio/uno.m4a", gain: 0.68 },
-  "pack-open": { src: "/audio/pack-open.m4a", gain: 0.82 },
-  "pack-reveal": { src: "/audio/pack-reveal.m4a", gain: 0.6 },
-  win: { src: "/audio/win.m4a", gain: 0.8 },
-  lose: { src: "/audio/lose.m4a", gain: 0.72 },
+  "fx-paper": { src: "/audio/fx-paper.wav", gain: 0.62 },
+  buy: { src: "/audio/buy.wav", gain: 0.7 },
+  uno: { src: "/audio/uno.wav", gain: 0.68 },
+  "pack-open": { src: "/audio/pack-open.wav", gain: 0.76 },
+  "pack-reveal": { src: "/audio/pack-reveal.wav", gain: 0.66 },
+  win: { src: "/audio/win.wav", gain: 0.82 },
+  lose: { src: "/audio/lose.wav", gain: 0.74 },
 } as const satisfies Readonly<Record<SoundEffect, AudioAsset | null>>;
 
 export function audioSceneForBossAnte(ante: number): Extract<AudioScene, "boss" | "final-boss"> {

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "meltdown-v1";
+const CACHE_VERSION = "meltdown-v2";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -22,9 +22,9 @@ const AUDIO_ASSETS = [
   "/audio/bgm-shop.m4a",
   "/audio/bgm-boss.m4a",
   "/audio/bgm-final-boss.m4a",
-  "/audio/card-draw.mp3",
-  "/audio/card-play.mp3",
-  "/audio/deck-setup.mp3",
+  "/audio/card-draw.wav",
+  "/audio/card-play.wav",
+  "/audio/deck-setup.wav",
   "/audio/score-chip.wav",
   "/audio/score-mult.wav",
   "/audio/score-xmult.wav",
@@ -36,6 +36,12 @@ const AUDIO_ASSETS = [
   "/audio/boss-intro.wav",
   "/audio/last-hand.wav",
   "/audio/reaction.wav",
+  "/audio/reaction-toxic-blast.wav",
+  "/audio/reaction-acid-current.wav",
+  "/audio/reaction-overcharge.wav",
+  "/audio/reaction-steam-burst.wav",
+  "/audio/reaction-chain-bolt.wav",
+  "/audio/reaction-crystallize.wav",
   "/audio/chain-burst.wav",
   "/audio/critical-sign.wav",
   "/audio/hover.wav",
@@ -51,13 +57,13 @@ const AUDIO_ASSETS = [
   "/audio/fx-splash.wav",
   "/audio/fx-forge.wav",
   "/audio/fx-paper.wav",
-  "/audio/card-select.m4a",
-  "/audio/buy.m4a",
-  "/audio/uno.m4a",
-  "/audio/pack-open.m4a",
-  "/audio/pack-reveal.m4a",
-  "/audio/win.m4a",
-  "/audio/lose.m4a",
+  "/audio/card-select.wav",
+  "/audio/buy.wav",
+  "/audio/uno.wav",
+  "/audio/pack-open.wav",
+  "/audio/pack-reveal.wav",
+  "/audio/win.wav",
+  "/audio/lose.wav",
 ];
 const CACHEABLE_API = ["/api/guestbook", "/api/leaderboard"];
 

@@ -18,26 +18,16 @@
 
 ## 효과음
 
-`scripts/make_sfx.py`로 합성하며 음악과 같은 음계에 맞춰져 있습니다.
+모든 효과음(모노 44.1 kHz 16-bit WAV)은 Gemini가 `scripts/make_sfx.py`로 처음부터 설계·합성했으며, 고정 시드로 결정론적으로 재생성할 수 있습니다. 음정이 있는 효과음은 배경 음악과 같은 D 단조 펜타토닉(D·F·G·A·C) 음계에 맞춰져 있습니다.
 
 - `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — POWER, HEAT, MELT이 오를 때. 연쇄가 길수록 음이 올라갑니다.
 - `score-slam.wav`, `score-roll.wav` — 최종 점수 확정과 라운드 점수로 합산될 때
-- `fx-*.wav` — 카드 속성과 코어별 고유 발동음
-- `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 원소 반응(연쇄마다 반음씩 상승), 3연쇄 이상 폭주, 6연쇄 이상이 가능한 손패를 뽑았을 때
+- `fx-*.wav` — 카드 속성과 코어별 고유 발동음(불, 전기, 독, 서리, 금, 공허, 프리즘, 회로, 칼날, 물보라, 단조, 종이)
+- `reaction-toxic-blast.wav`, `reaction-acid-current.wav`, `reaction-overcharge.wav`, `reaction-steam-burst.wav`, `reaction-chain-bolt.wav`, `reaction-crystallize.wav` — 6종 원소 반응 폭발음(독성 폭발, 산성 전류, 과충전, 증기 폭발, 연쇄 낙뢰, 결정화)
+- `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 범용 결정 충돌음(코인 등), 원자로 폭주 대폭발, 6연쇄 이상이 가능한 손패를 뽑았을 때
 - `pattern.wav`, `hover.wav` — 패턴 완성, 카드 위에 올렸을 때
 - `boss-intro.wav`, `last-hand.wav`, `round-clear.wav`, `tag-gain.wav` — 보스 등장, 마지막 핸드, 라운드 클리어, 건너뛰기 보상
-- `deck-setup.mp3`, `card-draw.mp3`, `card-play.mp3` — 덱 준비, 카드 보충, 제출·버리기
-- `card-select.m4a`, `buy.m4a`, `uno.m4a`, `pack-open.m4a`, `pack-reveal.m4a`, `win.m4a`, `lose.m4a` — 선택, 구매, 촉매 카드, 팩, 승리, 패배
+- `deck-setup.wav`, `card-draw.wav`, `card-play.wav`, `card-select.wav` — 덱 준비(리플 셔플), 카드 보충, 제출·버리기, 선택
+- `buy.wav`, `uno.wav`, `pack-open.wav`, `pack-reveal.wav`, `win.wav`, `lose.wav` — 구매, 촉매 카드 충전, 팩 개봉·공개, 승리, 패배
 
 서비스 워커가 설치 시 모든 파일을 캐시하므로 오프라인에서도 재생됩니다.
-
-## 외부 CC0 효과음
-
-Kenney의 CC0 팩에서 가져와 AAC/M4A로 변환했습니다.
-
-- UI Audio: `card-select.m4a`
-- Casino Audio: `buy.m4a`, `pack-open.m4a`, `pack-reveal.m4a`
-- Digital Audio: `uno.m4a`
-- Music Jingles: `win.m4a`, `lose.m4a`
-
-원본 라이선스와 출처는 `LICENSE-KENNEY.txt`에 기록합니다.

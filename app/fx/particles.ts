@@ -1,3 +1,4 @@
+import { Blast, type BlastSpec } from "./blast";
 import type { FxMotion } from "./themes";
 
 interface Particle {
@@ -50,6 +51,7 @@ export class ParticleField {
   private particles: Particle[] = [];
   private strokes: Stroke[] = [];
   private rings: Ring[] = [];
+  private blasts: Blast[] = [];
   private frame = 0;
   private last = 0;
   private held = 0;
@@ -172,26 +174,16 @@ export class ParticleField {
     this.wake();
   }
 
-  /** An arc between two points with sparks racing along it. */
-  link(colors: readonly string[], from: readonly [number, number], to: readonly [number, number], power: number): void {
+  /** Sets off an elemental explosion; every point is in CSS pixels. */
+  detonate({ at, sources, others, ...rest }: BlastSpec): void {
     if (!this.ctx) return;
-    const [ax, ay] = [from[0] / PIXEL, from[1] / PIXEL];
-    const [dx, dy] = [to[0] / PIXEL - ax, to[1] / PIXEL - ay];
-    for (let strand = 0; strand < 1 + Math.round(power); strand += 1) {
-      const points = Array.from({ length: 9 }, (_, i): [number, number] => {
-        const t = i / 8;
-        const wobble = Math.sin(t * Math.PI) * 9;
-        return [ax + dx * t + rand(-wobble, wobble), ay + dy * t + rand(-wobble, wobble)];
-      });
-      this.strokes.push({ points, color: colors[strand % colors.length], width: strand ? 1 : 3, life: 0, span: 0.26, delay: strand * 0.05 });
-    }
-    for (let i = 0; i < 10 * power; i += 1) {
-      const span = rand(0.16, 0.3);
-      this.particles.push({
-        x: ax, y: ay + rand(-8, 8), vx: dx / span, vy: dy / span, gravity: 0, drag: 0, size: rand(2, 4), stretch: 1,
-        spin: 0, angle: 0, life: 0, span, delay: rand(0, 0.08), colors, kind: "block",
-      });
-    }
+    const shrink = ([x, y]: readonly [number, number]) => [x / PIXEL, y / PIXEL] as const;
+    this.blasts.push(new Blast({
+      ...rest,
+      at: shrink(at),
+      sources: sources.map(([from, colors]) => [shrink(from), colors] as const),
+      others: others.map(shrink),
+    }));
     this.wake();
   }
 
@@ -306,9 +298,10 @@ export class ParticleField {
         ctx.fillRect(px, py, size, size);
       }
     }
+    this.blasts = this.blasts.filter((blast) => blast.draw(ctx, dt));
     ctx.globalAlpha = 1;
 
-    const alive = this.particles.length + this.strokes.length + this.rings.length > 0;
+    const alive = this.particles.length + this.strokes.length + this.rings.length + this.blasts.length > 0;
     this.frame = alive ? requestAnimationFrame(this.tick) : 0;
     if (!alive) ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
   };
