@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { HAND_RULES, SUIT_INFO } from "../../lib/game/constants";
 import { REACTIONS, reactionEffectText } from "../../lib/game/reactions";
@@ -166,11 +166,9 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
   );
 }
 
-export type PileView = "draw" | "discard";
+export type DeckFilter = "all" | "unused" | "used";
 
 export interface DeckInspectorProps {
-  view: PileView;
-  onView: (view: PileView) => void;
   drawPile: readonly GameCard[];
   discardPile: readonly GameCard[];
   hand: readonly GameCard[];
@@ -179,12 +177,16 @@ export interface DeckInspectorProps {
 
 const COLOR_ORDER: readonly CardColor[] = ["red", "yellow", "green", "blue"];
 
-function PileCard({ card, spent = false }: { card: GameCard; spent?: boolean }) {
+type CardLocation = "unused" | "hand" | "used";
+
+function PileCard({ card, state = "unused" }: { card: GameCard; state?: CardLocation }) {
   const suit = SUIT_INFO[card.color];
-  const label = `${suit.name} ${card.rank}${spent ? ", 덱에 없음" : ""}`;
+  const suffix = state === "used" ? ", 쓴 카드" : state === "hand" ? ", 손패" : "";
+  const label = `${suit.name} ${card.rank}${suffix}`;
+  const stateClass = state === "used" ? " is-spent" : state === "hand" ? " is-hand" : "";
   return (
     <li
-      className={`pile-view__card is-${card.color}${spent ? " is-spent" : ""}`}
+      className={`pile-view__card is-${card.color}${stateClass}`}
       style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
       title={label}
       aria-label={label}
@@ -194,70 +196,102 @@ function PileCard({ card, spent = false }: { card: GameCard; spent?: boolean }) 
   );
 }
 
-/** What can still be drawn: every card of the deck by element, spent ones dimmed. */
-function DrawPileView({ drawPile, discardPile, hand }: Pick<DeckInspectorProps, "drawPile" | "discardPile" | "hand">) {
-  const waiting = new Set(drawPile.map(({ id }) => id));
-  const deck = [...drawPile, ...discardPile, ...hand];
-  return (
-    <div className="pile-view__suits">
-      {COLOR_ORDER.map((color) => {
-        const cards = deck.filter((card) => card.color === color).sort((a, b) => a.rank - b.rank);
-        if (cards.length === 0) return null;
-        return (
-          <section className="pile-view__suit" key={color}>
-            <h3>
-              <SuitPixelIcon color={color} className="pile-view__icon" />
-              <span>{SUIT_INFO[color].name}</span>
-              <b>{cards.filter(({ id }) => waiting.has(id)).length}<small>/{cards.length}</small></b>
-            </h3>
-            <ul>{cards.map((card) => <PileCard card={card} spent={!waiting.has(card.id)} key={card.id} />)}</ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
+export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInspectorProps) {
+  const [filter, setFilter] = useState<DeckFilter>("all");
+  const hasRoundState = hand.length > 0 || discardPile.length > 0;
+  const activeFilter: DeckFilter = hasRoundState ? filter : "all";
+  const handIds = new Set(hand.map(({ id }) => id));
+  const usedIds = new Set(discardPile.map(({ id }) => id));
+  const deck = [...drawPile, ...hand, ...discardPile];
 
-/** What is gone this round, the latest card first. */
-function DiscardPileView({ discardPile }: Pick<DeckInspectorProps, "discardPile">) {
-  if (discardPile.length === 0) return <p className="pile-view__empty">아직 낸 카드도 배출한 카드도 없습니다.</p>;
-  return (
-    <>
-      <ul className="pile-view__counts">
-        {COLOR_ORDER.map((color) => (
-          <li key={color}>
-            <SuitPixelIcon color={color} className="pile-view__icon" />
-            <span>{SUIT_INFO[color].name}</span>
-            <b>{discardPile.filter((card) => card.color === color).length}</b>
-          </li>
-        ))}
-      </ul>
-      <ul className="pile-view__spent">{[...discardPile].reverse().map((card) => <PileCard card={card} key={card.id} />)}</ul>
-    </>
-  );
-}
+  const visibleCards = activeFilter === "unused"
+    ? drawPile
+    : activeFilter === "used"
+      ? discardPile
+      : deck;
 
-export function DeckInspector({ view, onView, drawPile, discardPile, hand, onClose }: DeckInspectorProps) {
-  const tabs = [
-    { id: "draw", label: "남은 덱", count: drawPile.length },
-    { id: "discard", label: "배출한 카드", count: discardPile.length },
-  ] as const;
+  const filters: readonly { id: DeckFilter; label: string; count: number }[] = [
+    { id: "all", label: "전체", count: deck.length },
+    { id: "unused", label: "안 쓴 카드", count: drawPile.length },
+    { id: "used", label: "쓴 카드", count: discardPile.length },
+  ];
+
+  const emptyText = activeFilter === "used"
+    ? "아직 쓴 카드가 없습니다."
+    : activeFilter === "unused"
+      ? "안 쓴 카드가 없습니다."
+      : "카드가 없습니다.";
+
   return (
-    <Modal title={view === "draw" ? "남은 덱" : "배출한 카드"} onClose={onClose} wide>
-      <div className="pile-view" data-view={view}>
-        <div className="pile-view__tabs" role="group" aria-label="더미 선택">
-          {tabs.map(({ id, label, count }) => (
-            <button type="button" key={id} aria-pressed={view === id} onClick={() => onView(id)}>
-              <span>{label}</span><b>{count}</b>
-            </button>
-          ))}
-        </div>
-        <p className="pile-view__note">
-          {view === "draw" ? "밝은 카드가 앞으로 나올 카드입니다." : "이번 라운드에 점화하거나 배출한 카드입니다. 최근 카드가 앞에 옵니다."}
+    <Modal title="덱" onClose={onClose} wide>
+      <div className="pile-view" data-filter={activeFilter}>
+        <p className="pile-view__summary">
+          {hasRoundState ? (
+            <>
+              <span>안 쓴 카드 <b>{drawPile.length}</b></span>
+              <i aria-hidden="true">·</i>
+              <span className="is-hand">손패 <b>{hand.length}</b></span>
+              <i aria-hidden="true">·</i>
+              <span className="is-spent">쓴 카드 <b>{discardPile.length}</b></span>
+            </>
+          ) : (
+            <span>전체 <b>{deck.length}</b>장</span>
+          )}
         </p>
-        {view === "draw"
-          ? <DrawPileView drawPile={drawPile} discardPile={discardPile} hand={hand} />
-          : <DiscardPileView discardPile={discardPile} />}
+
+        {hasRoundState && (
+          <div className="pile-view__filters" role="group" aria-label="덱 카드 필터">
+            {filters.map(({ id, label, count }) => (
+              <button type="button" key={id} aria-pressed={activeFilter === id} onClick={() => setFilter(id)}>
+                <span>{label}</span>
+                <b>{count}</b>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {visibleCards.length === 0 ? (
+          <p className="pile-view__empty">{emptyText}</p>
+        ) : (
+          <div className="pile-view__suits">
+            {COLOR_ORDER.map((color) => {
+              const allOfColor = deck.filter((card) => card.color === color);
+              if (allOfColor.length === 0) return null;
+              const cards = visibleCards
+                .filter((card) => card.color === color)
+                .sort((a, b) => a.rank - b.rank);
+              if (cards.length === 0 && activeFilter !== "all") return null;
+              const shownCount = activeFilter === "all"
+                ? drawPile.filter((card) => card.color === color).length
+                : cards.length;
+              return (
+                <section className="pile-view__suit" key={color}>
+                  <h3>
+                    <SuitPixelIcon color={color} className="pile-view__icon" />
+                    <span>{SUIT_INFO[color].name}</span>
+                    {hasRoundState ? (
+                      <b>{shownCount}<small>/{allOfColor.length}</small></b>
+                    ) : (
+                      <b>{allOfColor.length}<small>장</small></b>
+                    )}
+                  </h3>
+                  <ul>
+                    {cards.map((card) => {
+                      const state: CardLocation = activeFilter !== "all"
+                        ? "unused"
+                        : usedIds.has(card.id)
+                          ? "used"
+                          : handIds.has(card.id)
+                            ? "hand"
+                            : "unused";
+                      return <PileCard card={card} state={state} key={card.id} />;
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -275,7 +309,7 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },
   { keys: ["U"], description: "촉매 카드 선택 또는 해제" },
   { keys: ["H"], description: "패턴 가이드 열기" },
-  { keys: ["K"], description: "남은 덱과 배출한 카드 보기" },
+  { keys: ["K"], description: "덱 보기" },
   { keys: ["?"], description: "단축키 도움말 열기" },
   { keys: ["Esc"], description: "열린 창 닫기 또는 카드 선택 해제" },
 ] as const;

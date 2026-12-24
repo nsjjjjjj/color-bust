@@ -1,13 +1,19 @@
-/* The two pile windows: what is left to draw, and what is already spent. */
+/* Unified deck window: unused, hand, and used cards by element. */
 .pile-view { --pile-card: 54px; display: grid; gap: 14px; padding: 16px 20px 20px; }
 .pile-view ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 
-.pile-view__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pile-view__tabs button { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 46px; border: 2px solid #3a444c; border-radius: 0; background: #11171c; color: #aeb6bb; font-size: 17px; }
-.pile-view__tabs button b { color: #ffd36b; font-size: 20px; }
-.pile-view__tabs button[aria-pressed="true"] { border-color: #ff8a3c; background: #3a1a0e; color: #fff4d0; }
-.pile-view[data-view="discard"] .pile-view__tabs button[aria-pressed="true"] { border-color: #4fd0e0; background: #10323a; }
-.pile-view__note { margin: 0; color: #aeb6bb; font-size: 15px; line-height: 1.5; }
+.pile-view__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; color: #c8d0d4; font-size: 16px; line-height: 1.4; }
+.pile-view__summary b { color: #ffd36b; font-size: 18px; }
+.pile-view__summary i { color: #5c6870; font-style: normal; }
+.pile-view__summary .is-hand { color: #ffe394; }
+.pile-view__summary .is-hand::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid #ffd36b; vertical-align: -1px; }
+.pile-view__summary .is-spent { color: #8d979e; }
+.pile-view__summary .is-spent b { color: #aeb6bb; }
+
+.pile-view__filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pile-view__filters button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 2px solid #3a444c; border-radius: 0; background: #11171c; color: #aeb6bb; font-size: 16px; white-space: nowrap; }
+.pile-view__filters button b { color: #ffd36b; font-size: 18px; }
+.pile-view__filters button[aria-pressed="true"] { border-color: #ff8a3c; background: #3a1a0e; color: #fff4d0; }
 
 .pile-view__suits { display: grid; gap: 10px; }
 .pile-view__suit { display: grid; grid-template-columns: 132px 1fr; align-items: center; gap: 12px; }
@@ -18,24 +24,26 @@
 
 .pile-view__card { display: grid; place-items: center; width: var(--pile-card); aspect-ratio: 5 / 7; background-size: 100% 100%; image-rendering: pixelated; }
 .pile-view__card b { color: #fff4d0; font-size: 26px; line-height: 1; text-shadow: 2px 2px 0 #050708, -1px -1px 0 #050708; }
+.pile-view__card.is-hand { outline: 2px solid #ffd36b; outline-offset: -1px; box-shadow: 0 0 0 1px #050708; }
 .pile-view__card.is-spent { filter: grayscale(1) brightness(0.42); }
 
-.pile-view__counts li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 2px solid #2b3339; font-size: 15px; }
-.pile-view__counts b { color: #ffd36b; font-size: 18px; }
-.pile-view .pile-view__spent { align-content: flex-start; min-height: 150px; padding: 12px; border: 2px solid #2b3339; background: #0a0e11; }
-.pile-view__empty { display: grid; place-items: center; min-height: 180px; margin: 0; border: 2px dashed #2b3339; color: #aeb6bb; font-size: 16px; }
+.pile-view__empty { display: grid; place-items: center; min-height: 160px; margin: 0; border: 2px dashed #2b3339; color: #aeb6bb; font-size: 16px; }
 
 @media (max-width: 700px), (max-height: 500px) {
-  .pile-view { --pile-card: 27px; gap: 6px; padding: 8px 12px; }
+  .pile-view { --pile-card: 26px; gap: 5px; padding: 6px 12px; }
   .pile-view ul { gap: 4px; }
-  .pile-view__tabs button { min-height: 36px; font-size: 15px; }
-  .pile-view__note { font-size: 13px; }
-  .pile-view[data-view="draw"] .pile-view__note { display: none; }
+  .pile-view__summary { gap: 4px 8px; font-size: 13px; }
+  .pile-view__summary b { font-size: 14px; }
+  .pile-view__summary .is-hand::before { width: 8px; height: 8px; margin-right: 4px; }
+  .pile-view__filters { gap: 6px; }
+  .pile-view__filters button { gap: 6px; min-height: 30px; padding: 2px 6px; font-size: 13px; }
+  .pile-view__filters button b { font-size: 14px; }
   .pile-view__suits { gap: 3px; }
-  .pile-view__suit { grid-template-columns: 92px 1fr; gap: 8px; }
-  .pile-view__suit h3 { font-size: 13px; }
-  .pile-view__suit h3 b { font-size: 16px; }
-  .pile-view__card b { font-size: 16px; }
-  .pile-view__counts li { padding: 4px 8px; font-size: 13px; }
-  .pile-view .pile-view__spent, .pile-view__empty { min-height: 90px; }
+  .pile-view__suit { grid-template-columns: 122px 1fr; gap: 6px; }
+  .pile-view__suit h3 { grid-template-columns: 18px auto auto; justify-content: start; gap: 0 5px; font-size: 13px; white-space: nowrap; }
+  .pile-view__suit h3 b { grid-column: auto; font-size: 14px; }
+  .pile-view__suit h3 small { font-size: 12px; }
+  .pile-view__icon { width: 18px; height: 18px; }
+  .pile-view__card b { font-size: 15px; }
+  .pile-view__empty { min-height: 90px; font-size: 14px; }
 }

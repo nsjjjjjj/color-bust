@@ -862,20 +862,19 @@
     white-space: nowrap;
   }
 
-  /* Right Pile Dock & Popovers — exact var(--card-w) x var(--card-h) cards */
+  /* Right Pile Dock & Popovers — exact var(--card-w) x var(--card-h) card aligned with hand row */
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-dock {
     width: var(--pc-pile-w);
     right: 10px;
-    bottom: 12px;
-    gap: 8px;
+    bottom: calc(var(--pc-act-h) + 46px);
+    gap: 0;
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-pile-button-label {
     font-size: var(--pc-sub);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-button,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-button {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-button {
     min-height: 0;
     padding: 5px 6px;
     gap: 4px;
@@ -884,16 +883,14 @@
     justify-items: center;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-card,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-card {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-card {
     width: var(--card-w);
     height: var(--card-h);
     aspect-ratio: auto;
     grid-row: 2;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-count,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-count {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-count {
     position: static;
     grid-row: 3;
     font-size: var(--pc-label);
@@ -908,13 +905,8 @@
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-rank-heading,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-top-card > span,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-copy b,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-copy small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-rank b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-rank small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-top-card strong,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-hint,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header small,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label,
@@ -1140,12 +1132,11 @@
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-dock {
-      bottom: 6px;
-      gap: 5px;
+      bottom: calc(var(--pc-act-h) + 38px);
+      gap: 0;
     }
 
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-button,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-button {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-button {
       padding: 3px 4px;
       gap: 2px;
     }

@@ -1066,20 +1066,19 @@ html.is-compact-landscape .deck-sort-control button {
   font-size: 10px !important;
 }
 
-/* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) */
+/* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) aligned with hand row */
 html.is-compact-landscape .deck-pile-dock {
   right: 4px !important;
-  bottom: 4px !important;
+  bottom: 70px !important;
   top: auto !important;
   width: calc(var(--card-w) + 6px) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 0 !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-button,
-html.is-compact-landscape .deck-pile-discard .deck-pile-button {
+html.is-compact-landscape .deck-pile-draw .deck-pile-button {
   position: relative !important;
   width: var(--card-w) !important;
   height: var(--card-h) !important;
@@ -1091,8 +1090,7 @@ html.is-compact-landscape .deck-pile-discard .deck-pile-button {
   overflow: visible !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-card,
-html.is-compact-landscape .deck-pile-discard .deck-pile-card {
+html.is-compact-landscape .deck-pile-draw .deck-pile-card {
   width: var(--card-w) !important;
   height: var(--card-h) !important;
   aspect-ratio: 2 / 3 !important;
@@ -1111,8 +1109,7 @@ html.is-compact-landscape .deck-pile-button-label {
   white-space: nowrap !important;
 }
 
-html.is-compact-landscape .deck-pile-draw .deck-pile-count,
-html.is-compact-landscape .deck-pile-discard .deck-pile-count {
+html.is-compact-landscape .deck-pile-draw .deck-pile-count {
   position: absolute !important;
   bottom: 2px !important;
   left: 50% !important;
