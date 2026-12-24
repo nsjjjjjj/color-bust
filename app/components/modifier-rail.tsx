@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { deckOf } from "../../lib/game/decks";
 import {
   JOKER_CATALOG,
-  JOKER_SLOT_LIMIT,
   UNO_MODULE_CATALOG,
   UNO_SLOT_LIMIT,
 } from "../../lib/game/constants";
@@ -19,7 +19,9 @@ import type {
   UnoModuleId,
 } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
+import { trophyInfo } from "../../lib/game/trophies";
 import { MAYHEM_CARD_ART, modArtPath } from "./pixel-art";
+import { BossPortrait } from "./route-art";
 
 const RARITY_LABELS = {
   common: "STANDARD",
@@ -53,7 +55,7 @@ function signed(value: number): string {
 function effectValue(effect: AppliedEffect): string {
   const values: string[] = [];
   if (effect.chips) values.push(`${signed(effect.chips)} POWER`);
-  if (effect.multiplier) values.push(`${signed(effect.multiplier)} HYPE`);
+  if (effect.multiplier) values.push(`${signed(effect.multiplier)} HEAT`);
   if (effect.xMultiplier && effect.xMultiplier !== 1) {
     values.push(`×${effect.xMultiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`);
   }
@@ -63,9 +65,9 @@ function effectValue(effect: AppliedEffect): string {
 
 function mayhemCopy(value: string): string {
   return value
-    .replace(/UNO/g, "메이헴")
+    .replace(/UNO/g, "촉매")
     .replace(/칩/g, "POWER")
-    .replace(/배수/g, "HYPE");
+    .replace(/배수/g, "HEAT");
 }
 
 function jokerCondition(joker: JokerInstance): string {
@@ -101,9 +103,16 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
   const reactId = safeId(useId());
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
   const appliedJokerEffects = breakdown?.appliedJokers ?? [];
+  const appliedTrophyEffects = breakdown?.appliedTrophies ?? [];
   const appliedUno = breakdown?.uno;
-  const appliedCount = appliedJokerEffects.length + (appliedUno ? 1 : 0);
-  const outerClassName = ["modifier-rail-root", className].filter(Boolean).join(" ");
+  const trophies = run.trophies ?? [];
+  const appliedCount = appliedJokerEffects.length + appliedTrophyEffects.length + (appliedUno ? 1 : 0);
+  const anyTrophyCurrent = scoreEvent?.sourceKind === "trophy";
+  const outerClassName = [
+    "modifier-rail-root",
+    trophies.length > 0 ? "has-trophies" : "",
+    className,
+  ].filter(Boolean).join(" ");
 
   useEffect(() => {
     if (openTooltip === null) return;
@@ -131,17 +140,20 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
         <span className="modifier-rail-header-icon" aria-hidden="true">✦</span>
         <div className="modifier-rail-header-copy">
           <strong>보유 효과</strong>
-          <small>MOD {run.jokers.length} · M {run.communityUno.length}</small>
+          <small>
+            코어 {run.jokers.length} · 촉매 {run.communityUno.length}
+            {trophies.length > 0 ? ` · 전리품 ${trophies.length}` : ""}
+          </small>
         </div>
       </header>
 
       <section className="modifier-rail-section" aria-labelledby={`${reactId}-jokers-title`}>
         <header className="modifier-rail-section-header">
-          <h2 id={`${reactId}-jokers-title`}>MOD</h2>
-          <span>{run.jokers.length}/{JOKER_SLOT_LIMIT}</span>
+          <h2 id={`${reactId}-jokers-title`}>코어</h2>
+          <span>{run.jokers.length}/{deckOf(run).coreSlots}</span>
         </header>
         <div className="modifier-rail-slots modifier-rail-joker-slots">
-          {run.jokers.slice(0, JOKER_SLOT_LIMIT).map((joker) => {
+          {run.jokers.slice(0, deckOf(run).coreSlots).map((joker) => {
             const definition = JOKER_CATALOG[joker.jokerId];
             const key = `joker-${joker.instanceId}`;
             const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
@@ -201,7 +213,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     {scoreEvent.multiplierMode === "multiplicative" && scoreEvent.multiplier
                       ? `×${scoreEvent.multiplier.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}`
                       : scoreEvent.multiplierMode === "additive" && scoreEvent.multiplier
-                        ? `+${scoreEvent.multiplier} HYPE`
+                        ? `+${scoreEvent.multiplier} HEAT`
                         : scoreEvent.value
                           ? `+${scoreEvent.value} POWER`
                           : scoreEvent.reward
@@ -222,7 +234,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     </span>
                     <div>
                       <strong>{definition.name}</strong>
-                      <small>{RARITY_LABELS[definition.rarity]} MOD</small>
+                      <small>{RARITY_LABELS[definition.rarity]} 코어</small>
                     </div>
                   </header>
                   <p className="modifier-rail-tooltip-description">{definition.description}</p>
@@ -252,12 +264,12 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
           })}
 
           {Array.from(
-            { length: Math.max(0, JOKER_SLOT_LIMIT - run.jokers.length) },
+            { length: Math.max(0, deckOf(run).coreSlots - run.jokers.length) },
             (_, index) => (
               <div
                 className="modifier-rail-slot modifier-rail-empty-slot"
                 role="img"
-                aria-label={`빈 MOD 슬롯 ${run.jokers.length + index + 1}`}
+                aria-label={`빈 코어 슬롯 ${run.jokers.length + index + 1}`}
                 key={`empty-joker-${index}`}
               >
                 <span aria-hidden="true">+</span>
@@ -270,7 +282,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
 
       <section className="modifier-rail-section" aria-labelledby={`${reactId}-uno-title`}>
         <header className="modifier-rail-section-header">
-          <h2 id={`${reactId}-uno-title`}>메이헴 카드</h2>
+          <h2 id={`${reactId}-uno-title`}>촉매 카드</h2>
           <span>{run.communityUno.length}/{UNO_SLOT_LIMIT}</span>
         </header>
         <div className="modifier-rail-slots modifier-rail-uno-slots">
@@ -304,7 +316,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                 <button
                   type="button"
                   className="modifier-rail-slot-trigger"
-                  aria-label={`${card.name}, 커뮤니티 효과 카드 버전 ${card.version}, 균형 ${points}점, ${condition}, ${statusLabel}`}
+                  aria-label={`${card.name}, 촉매 카드, 균형 ${points}점, ${condition}, ${statusLabel}`}
                   aria-describedby={tooltipId}
                   aria-controls={tooltipId}
                   aria-expanded={isOpen}
@@ -343,11 +355,11 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
                     </span>
                     <div>
                       <strong>{card.name}</strong>
-                      <small>{card.author} · 버전 {card.version}</small>
+                      <small>촉매 · 균형 {points}점</small>
                     </div>
                   </header>
                   <p className="modifier-rail-tooltip-description">
-                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 커뮤니티 카드입니다.
+                    긍정 효과와 페널티를 합해 {points}점으로 균형을 맞춘 촉매 카드입니다.
                   </p>
                   <dl className="modifier-rail-tooltip-meta">
                     <div>
@@ -386,7 +398,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
               <div
                 className="modifier-rail-slot modifier-rail-empty-slot modifier-rail-empty-uno-slot"
                 role="img"
-                aria-label={`빈 커뮤니티 효과 카드 슬롯 ${run.communityUno.length + index + 1}`}
+                aria-label={`빈 촉매 카드 슬롯 ${run.communityUno.length + index + 1}`}
                 key={`empty-uno-${index}`}
               >
                 <span aria-hidden="true">M</span>
@@ -396,6 +408,136 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
           )}
         </div>
       </section>
+
+      {trophies.length > 0 && (
+        <section className="modifier-rail-section rp-trophy-section" aria-labelledby={`${reactId}-trophies-title`}>
+          <header className="modifier-rail-section-header">
+            <h2 id={`${reactId}-trophies-title`}>전리품</h2>
+            <span>{trophies.length}</span>
+          </header>
+
+          {/* Desktop / tablet individual trophy badges */}
+          <div className="rp-trophy-badges">
+            {trophies.map((trophy, index) => {
+              const info = trophyInfo(trophy);
+              const effectId = `trophy-${trophy.bossId}`;
+              const key = `trophy-${trophy.bossId}-${trophy.color ?? "base"}-${index}`;
+              const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
+              const isCurrent = scoreEvent?.sourceKind === "trophy"
+                && scoreEvent.sourceEffectId === effectId;
+              const isApplied = scoreEvent
+                ? isCurrent
+                : appliedTrophyEffects.some((effect) => effect.sourceId === effectId);
+              const isOpen = openTooltip === key;
+
+              return (
+                <article
+                  className={`modifier-rail-slot rp-trophy-slot${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
+                  key={key}
+                  onMouseEnter={() => {
+                    if (isFineHoverPointer()) showTooltip(key);
+                  }}
+                  onMouseLeave={(event) => {
+                    if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
+                      hideTooltip(key);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="rp-trophy-badge"
+                    aria-label={`${info.name}, 보스 전리품, ${info.description}`}
+                    aria-describedby={tooltipId}
+                    aria-controls={tooltipId}
+                    aria-expanded={isOpen}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        hideTooltip(key);
+                      }
+                    }}
+                    onClick={(event) => {
+                      toggleTooltip(key);
+                      event.currentTarget.blur();
+                    }}
+                  >
+                    <BossPortrait bossId={trophy.bossId} className="rp-trophy-portrait" />
+                  </button>
+
+                  <div
+                    className="modifier-rail-tooltip rp-trophy-tooltip"
+                    id={tooltipId}
+                    role="tooltip"
+                    hidden={!isOpen}
+                  >
+                    <header className="modifier-rail-tooltip-header">
+                      <span aria-hidden="true">
+                        <BossPortrait bossId={trophy.bossId} className="rp-trophy-tooltip-portrait" />
+                      </span>
+                      <div>
+                        <strong>{info.name}</strong>
+                        <small>보스 전리품</small>
+                      </div>
+                    </header>
+                    <p className="modifier-rail-tooltip-description">{info.description}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Compact phone counter badge */}
+          <article
+            className={`modifier-rail-slot rp-trophy-compact${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophy-compact" ? " modifier-rail-slot-open" : ""}`}
+          >
+            <button
+              type="button"
+              className="rp-trophy-compact-trigger"
+              aria-label={`보유 전리품 ${trophies.length}개 보기`}
+              aria-controls={`${reactId}-trophy-compact-tooltip`}
+              aria-expanded={openTooltip === "trophy-compact"}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  hideTooltip("trophy-compact");
+                }
+              }}
+              onClick={(event) => {
+                toggleTooltip("trophy-compact");
+                event.currentTarget.blur();
+              }}
+            >
+              <BossPortrait bossId={trophies[0].bossId} className="rp-trophy-portrait" />
+              <b>×{trophies.length}</b>
+            </button>
+
+            <div
+              className="modifier-rail-tooltip rp-trophy-compact-tooltip"
+              id={`${reactId}-trophy-compact-tooltip`}
+              role="tooltip"
+              hidden={openTooltip !== "trophy-compact"}
+            >
+              <header className="rp-trophy-compact-head">
+                <strong>보유 보스 전리품 ({trophies.length})</strong>
+              </header>
+              <ul className="rp-trophy-compact-list">
+                {trophies.map((trophy, index) => {
+                  const info = trophyInfo(trophy);
+                  return (
+                    <li key={`compact-${trophy.bossId}-${trophy.color ?? "base"}-${index}`}>
+                      <BossPortrait bossId={trophy.bossId} className="rp-trophy-tooltip-portrait" />
+                      <div>
+                        <b>{info.name}</b>
+                        <small>{info.description}</small>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </article>
+        </section>
+      )}
 
       <section className="modifier-rail-summary" aria-live="polite" aria-label="이번 핸드 적용 효과 요약">
         <header className="modifier-rail-summary-header">

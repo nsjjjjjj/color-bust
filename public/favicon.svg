@@ -1,6 +1,39 @@
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M22 19.2727C22 20.779 20.779 22 19.2727 22H14.7273C13.221 22 12 20.779 12 19.2727V12H19.2727C20.779 12 22 13.221 22 14.7273V19.2727Z" fill="#68C4FF"/>
-<path d="M20 2C21.1046 2 22 2.89543 22 4V7C22 8.10457 21.1046 9 20 9H17C15.8954 9 15 8.10457 15 7V4C15 2.89543 15.8954 2 17 2H20Z" fill="#0C79D8"/>
-<path d="M7 15C8.10457 15 9 15.8954 9 17V20C9 21.1046 8.10457 22 7 22H4C2.89543 22 2 21.1046 2 20V17C2 15.8954 2.89543 15 4 15H7Z" fill="#0C79D8"/>
-<path d="M12 12H4.72727C3.22104 12 2 10.779 2 9.27273V4.72727C2 3.22104 3.22104 2 4.72727 2H9.27273C10.779 2 12 3.22104 12 4.72727V12Z" fill="#2E9EFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Void outer frame -->
+  <rect width="16" height="16" fill="#0b0d10"/>
+  <!-- Gunmetal reactor plate -->
+  <rect x="1" y="1" width="14" height="14" fill="#171b1f"/>
+  <rect x="1" y="1" width="14" height="1" fill="#3a4248"/>
+  <rect x="1" y="1" width="1" height="14" fill="#3a4248"/>
+  <rect x="1" y="14" width="14" height="1" fill="#0b0d10"/>
+  <rect x="14" y="1" width="1" height="14" fill="#0b0d10"/>
+  <!-- Corner brass bolts -->
+  <rect x="2" y="2" width="1" height="1" fill="#c79a4b"/>
+  <rect x="13" y="2" width="1" height="1" fill="#c79a4b"/>
+  <rect x="2" y="13" width="1" height="1" fill="#c79a4b"/>
+  <rect x="13" y="13" width="1" height="1" fill="#c79a4b"/>
+  <!-- Dark glass core cavity -->
+  <rect x="3" y="3" width="10" height="10" fill="#0b0d10"/>
+  <!-- Coolant indicator ticks -->
+  <rect x="7" y="2" width="2" height="1" fill="#4fd0e0"/>
+  <!-- Melting M: molten-hot top -->
+  <rect x="4" y="4" width="2" height="1" fill="#ffd36b"/>
+  <rect x="10" y="4" width="2" height="1" fill="#ffd36b"/>
+  <rect x="4" y="5" width="3" height="1" fill="#ffd36b"/>
+  <rect x="9" y="5" width="3" height="1" fill="#ffd36b"/>
+  <!-- Melting M: molten orange mid -->
+  <rect x="4" y="6" width="8" height="1" fill="#ff6a1f"/>
+  <rect x="4" y="7" width="2" height="1" fill="#ff6a1f"/>
+  <rect x="7" y="7" width="2" height="1" fill="#ffd36b"/>
+  <rect x="10" y="7" width="2" height="1" fill="#ff6a1f"/>
+  <rect x="4" y="8" width="2" height="1" fill="#ff6a1f"/>
+  <rect x="7" y="8" width="2" height="1" fill="#ff6a1f"/>
+  <rect x="10" y="8" width="2" height="1" fill="#ff6a1f"/>
+  <!-- Melting M: cooling lower legs -->
+  <rect x="4" y="9" width="2" height="2" fill="#c74a18"/>
+  <rect x="10" y="9" width="2" height="2" fill="#c74a18"/>
+  <!-- Molten drips -->
+  <rect x="5" y="11" width="1" height="1" fill="#ff6a1f"/>
+  <rect x="5" y="12" width="1" height="1" fill="#ffd36b"/>
+  <rect x="10" y="11" width="1" height="1" fill="#ff6a1f"/>
 </svg>

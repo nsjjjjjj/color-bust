@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { activeBoss } from "../../lib/game/bosses";
 import {
-  ROUND_ORDER,
+  ROUND_INFO,
   ROUND_REWARDS,
-  bossDebuffForRun,
-  targetForRound,
 } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
+import { RouteTrack } from "./route-track";
 
 function useRollingNumber(target: number, active: boolean, durationMs = 170): number {
   const [display, setDisplay] = useState(target);
@@ -46,24 +46,6 @@ const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
   small: "첫 번째 TARGET",
   big: "두 번째 TARGET",
   boss: "스테이지 최종 TARGET",
-};
-
-const ROUND_NAMES: Readonly<Record<RunState["round"], string>> = {
-  small: "WARM-UP",
-  big: "BREAKPOINT",
-  boss: "MAYHEM ROUND",
-};
-
-const ROUND_RULES: Readonly<Record<RunState["round"], string>> = {
-  small: "덱의 흐름을 확인하며 목표 점수를 넘기세요.",
-  big: "더 높은 목표 점수로 현재 빌드를 검증합니다.",
-  boss: "STAGE의 마지막 관문입니다. 보스 디버프에 대응해 목표를 넘기세요.",
-};
-
-const ROUND_DEBUFFS: Readonly<Record<RunState["round"], string>> = {
-  small: "추가 디버프 없음",
-  big: "추가 디버프 없음",
-  boss: "보스 간섭 활성",
 };
 
 function formatMultiplier(value: number): string {
@@ -115,13 +97,10 @@ export function GameLeftRail({
   onOpenSettings,
   children,
 }: GameLeftRailProps) {
-  const bossDebuff = bossDebuffForRun(run.ante, run.round, run.seed);
-  const stageBoss = bossDebuffForRun(run.ante, "boss", run.seed);
-  const stageBossTarget = targetForRound(run.ante, "boss");
-  const roundsUntilBoss = run.round === "small" ? 2 : run.round === "big" ? 1 : 0;
+  const bossDebuff = activeBoss(run);
   const visibleRoundScore = displayRoundScore ?? run.score;
   const progress = run.target > 0 ? Math.min(100, (visibleRoundScore / run.target) * 100) : 0;
-  const roundIndex = ROUND_ORDER.indexOf(run.round) + 1;
+  const roundTitle = bossDebuff ? bossDebuff.bossName : ROUND_INFO[run.round].name;
   const isSelecting = Boolean(previewHandName) && !isResolving;
   const canShowResult = !isSelecting && (isResolving || showingLastHand);
   const visibleBreakdown = canShowResult ? breakdown : null;
@@ -190,19 +169,27 @@ export function GameLeftRail({
       data-score-phase={scorePhase}
       aria-label="현재 라운드 정보와 게임 도구"
     >
+      <RouteTrack run={run} />
+
       <section className="mobile-run-rail-round" aria-labelledby="mobile-run-rail-title">
         <header className="mobile-run-rail-blind">
           <span className="mobile-run-rail-blind-mark" aria-hidden="true">
-            {run.round === "small" ? "S" : run.round === "big" ? "B" : "X"}
+            {run.round === "small" ? "S" : run.round === "big" ? "B" : (
+              <svg width="16" height="16" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+                <path fill="currentColor" d="M2 0h5v1h1v1h1v4H8v1H7v2H6V7H5v2H4V7H3v2H2V7H1V6H0V2h1V1h1V0zm0 3v2h2V3H2zm3 0v2h2V3H5z" />
+              </svg>
+            )}
           </span>
           <div className="mobile-run-rail-blind-copy">
-            <span>현재 라운드 · {ROUND_LABELS[run.round]}</span>
-            <h2 id="mobile-run-rail-title">{ROUND_NAMES[run.round]}</h2>
-            <div className="mobile-run-rail-round-effect">
-              <b>{bossDebuff ? "보스 디버프 발동 중" : "현재 라운드 규칙"}</b>
-              <strong>{bossDebuff ? bossDebuff.title : ROUND_DEBUFFS[run.round]}</strong>
-              <p>{bossDebuff ? bossDebuff.description : ROUND_RULES[run.round]}</p>
-            </div>
+            <span>{ROUND_LABELS[run.round]}</span>
+            <h2 id="mobile-run-rail-title">{roundTitle}</h2>
+            {bossDebuff && (
+              <div className="mobile-run-rail-round-effect">
+                <b>보스 디버프</b>
+                <strong>{bossDebuff.title}</strong>
+                <p>{bossDebuff.description}</p>
+              </div>
+            )}
           </div>
         </header>
         <div className="mobile-run-rail-round-goal">
@@ -215,16 +202,6 @@ export function GameLeftRail({
             <strong>{ROUND_REWARDS[run.round]}¢ <small>+ 남은 핸드</small></strong>
           </div>
         </div>
-        {!bossDebuff && stageBoss && (
-          <div className="rail-boss-forecast" aria-label="이번 스테이지 보스 예고">
-            <div className="rail-boss-forecast__head">
-              <span>STAGE {run.ante} 보스 예고</span>
-              <em>{roundsUntilBoss === 1 ? "다음 라운드!" : `${roundsUntilBoss}R 뒤 · ✦${stageBossTarget.toLocaleString()}`}</em>
-            </div>
-            <strong>{stageBoss.title}</strong>
-            <small>{stageBoss.counterTip}</small>
-          </div>
-        )}
       </section>
 
       <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 점수" data-score-receiving={isTransferring || undefined}>
@@ -289,7 +266,7 @@ export function GameLeftRail({
               </div>
               <b className="mobile-run-rail-equation-sign" aria-hidden="true">×</b>
               <div className={`mobile-run-rail-mult${activeStat === "mult" || activeStat === "xmult" ? " is-hit" : ""}${activeStat === "xmult" ? " is-xmult" : ""}`}>
-                <span>HYPE</span>
+                <span>HEAT</span>
                 <strong key={activeStat === "mult" || activeStat === "xmult" ? `mult-${scoreEvent?.id}` : "mult-steady"} className={activeStat === "xmult" ? "is-xmult-tick" : activeStat === "mult" ? "is-tick" : undefined}>
                   {calculationStarted ? formatMultiplier(animatedMultiplier) : "—"}
                 </strong>
@@ -362,17 +339,6 @@ export function GameLeftRail({
             <span>보유 금액</span>
             <strong>{run.coins}¢</strong>
           </section>
-
-          <dl className="mobile-run-rail-run-meta" aria-label="런 진행도">
-            <div>
-              <dt>STAGE</dt>
-              <dd>{run.ante}{run.mode === "standard" ? "/5" : "/∞"}</dd>
-            </div>
-            <div>
-              <dt>라운드</dt>
-              <dd>{roundIndex}/3 <small>· #{run.roundNumber}</small></dd>
-            </div>
-          </dl>
         </div>
       </section>
     </aside>

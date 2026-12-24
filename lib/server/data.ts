@@ -1,9 +1,10 @@
 import { getD1 } from "@/db";
 import type { ChatGPTUser } from "@/app/chatgpt-auth";
+import { RULESET_VERSION } from "@/lib/game/constants";
+import { RunReplayError, verifyFinishedRun } from "@/lib/game/replay";
 import { ApiProblem } from "./api";
 import type {
   CloudRun,
-  CommunityUnoCard,
   GameMode,
   GuestbookEntry,
   JsonValue,
@@ -31,22 +32,6 @@ type OperationRow = {
   applied_revision: number;
 };
 
-type CommunityCardRow = {
-  id: string;
-  creator_user_id: string;
-  creator_name: string;
-  name: string;
-  description: string;
-  modules_json: string;
-  point_total: number;
-  version: number;
-  like_count: number;
-  rating_sum: number;
-  rating_count: number;
-  created_at: string;
-  updated_at: string;
-};
-
 type GuestbookRow = {
   id: string;
   author_user_id: string;
@@ -67,11 +52,14 @@ type LeaderboardRow = {
   updated_at: string;
 };
 
+/**
+ * Marks entries the server replayed. Earlier servers stored whatever version up
+ * to 1,000,000 the client sent, so verified rows live above that range.
+ */
+const RANKED_RULESET = 1_000_000 + RULESET_VERSION;
+
 const RUN_COLUMNS = `mode, revision, operation_id, snapshot_json, score, ante,
   status, ruleset_version, created_at, updated_at`;
-const COMMUNITY_CARD_COLUMNS = `id, creator_user_id, creator_name, name,
-  description, modules_json, point_total, version, like_count, rating_sum,
-  rating_count, created_at, updated_at`;
 const LEADERBOARD_COLUMNS = `user_id, display_name, mode, score, ante,
   run_revision, ruleset_version, updated_at`;
 
@@ -180,155 +168,6 @@ export async function upsertRun(
   return { run: saved, duplicate: false };
 }
 
-export async function listCommunityCards(
-  limit: number,
-): Promise<CommunityUnoCard[]> {
-  await ensureSchema();
-  const result = await getD1()
-    .prepare(
-      `SELECT ${COMMUNITY_CARD_COLUMNS}
-       FROM community_uno_cards
-       ORDER BY created_at DESC, id DESC
-       LIMIT ?`,
-    )
-    .bind(limit)
-    .all<CommunityCardRow>();
-  return result.results.map(mapCommunityCard);
-}
-
-export async function createCommunityCard(
-  user: ChatGPTUser,
-  input: {
-    name: string;
-    description: string;
-    moduleIds: string[];
-    pointTotal: 0;
-  },
-): Promise<CommunityUnoCard> {
-  await ensureSchema();
-  const id = crypto.randomUUID();
-  const db = getD1();
-  await db
-    .prepare(
-      `INSERT INTO community_uno_cards (
-         id, creator_user_id, creator_name, name, description, modules_json,
-         point_total
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      id,
-      user.userId,
-      user.displayName,
-      input.name,
-      input.description,
-      JSON.stringify(input.moduleIds),
-      input.pointTotal,
-    )
-    .run();
-  const card = await getCommunityCard(id);
-  if (!card) throw new Error("Community card insert returned no row.");
-  return card;
-}
-
-export async function setCommunityCardLike(
-  cardId: string,
-  userId: string,
-  liked: boolean,
-): Promise<{ likeCount: number }> {
-  await ensureSchema();
-  const db = getD1();
-  await requireCommunityCard(cardId);
-
-  if (liked) {
-    await db.batch([
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO community_card_likes (card_id, user_id)
-           VALUES (?, ?)`,
-        )
-        .bind(cardId, userId),
-      db
-        .prepare(
-          `UPDATE community_uno_cards
-           SET like_count = like_count + 1, updated_at = CURRENT_TIMESTAMP
-           WHERE id = ? AND changes() = 1`,
-        )
-        .bind(cardId),
-    ]);
-  } else {
-    await db.batch([
-      db
-        .prepare(
-          `DELETE FROM community_card_likes
-           WHERE card_id = ? AND user_id = ?`,
-        )
-        .bind(cardId, userId),
-      db
-        .prepare(
-          `UPDATE community_uno_cards
-           SET like_count = MAX(0, like_count - 1), updated_at = CURRENT_TIMESTAMP
-           WHERE id = ? AND changes() = 1`,
-        )
-        .bind(cardId),
-    ]);
-  }
-
-  const row = await db
-    .prepare(`SELECT like_count FROM community_uno_cards WHERE id = ?`)
-    .bind(cardId)
-    .first<{ like_count: number }>();
-  if (!row) throw notFound("Community UNO card");
-  return { likeCount: row.like_count };
-}
-
-export async function rateCommunityCard(
-  cardId: string,
-  userId: string,
-  rating: number,
-): Promise<{ ratingAverage: number; ratingCount: number }> {
-  await ensureSchema();
-  const db = getD1();
-  await requireCommunityCard(cardId);
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO community_card_ratings (card_id, user_id, rating)
-         VALUES (?, ?, ?)
-         ON CONFLICT(card_id, user_id) DO UPDATE SET
-           rating = excluded.rating,
-           updated_at = CURRENT_TIMESTAMP`,
-      )
-      .bind(cardId, userId, rating),
-    db
-      .prepare(
-        `UPDATE community_uno_cards
-         SET rating_sum = (
-           SELECT COALESCE(SUM(rating), 0)
-           FROM community_card_ratings
-           WHERE card_id = ?
-         ), rating_count = (
-           SELECT COUNT(*)
-           FROM community_card_ratings
-           WHERE card_id = ?
-         ), updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
-      )
-      .bind(cardId, cardId, cardId),
-  ]);
-  const row = await db
-    .prepare(
-      `SELECT rating_sum, rating_count
-       FROM community_uno_cards WHERE id = ?`,
-    )
-    .bind(cardId)
-    .first<{ rating_sum: number; rating_count: number }>();
-  if (!row) throw notFound("Community UNO card");
-  return {
-    ratingAverage: row.rating_count > 0 ? row.rating_sum / row.rating_count : 0,
-    ratingCount: row.rating_count,
-  };
-}
-
 export async function listGuestbook(limit: number): Promise<GuestbookEntry[]> {
   await ensureSchema();
   const result = await getD1()
@@ -379,14 +218,14 @@ export async function listLeaderboard(
   const statement =
     mode === "standard"
       ? `SELECT ${LEADERBOARD_COLUMNS}
-         FROM leaderboard_entries WHERE mode = ?
+         FROM leaderboard_entries WHERE mode = ? AND ruleset_version = ?
          ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT ?`
       : `SELECT ${LEADERBOARD_COLUMNS}
-         FROM leaderboard_entries WHERE mode = ?
+         FROM leaderboard_entries WHERE mode = ? AND ruleset_version = ?
          ORDER BY ante DESC, score DESC, updated_at ASC, user_id ASC LIMIT ?`;
   const result = await db
     .prepare(statement)
-    .bind(mode, limit)
+    .bind(mode, RANKED_RULESET, limit)
     .all<LeaderboardRow>();
   return result.results.map((row: LeaderboardRow, index: number) =>
     mapLeaderboard(row, index + 1),
@@ -424,6 +263,9 @@ export async function submitLeaderboard(
     );
   }
 
+  assertRunIsGenuine(run);
+
+  // An unverified or older entry is hidden, so any new result replaces it.
   const writeResult = await db
     .prepare(
       `INSERT INTO leaderboard_entries (
@@ -438,6 +280,8 @@ export async function submitLeaderboard(
          ruleset_version = excluded.ruleset_version,
          updated_at = CURRENT_TIMESTAMP
        WHERE
+         leaderboard_entries.ruleset_version <> excluded.ruleset_version
+         OR
          (excluded.mode = 'standard' AND
           excluded.score > leaderboard_entries.score)
          OR
@@ -454,7 +298,7 @@ export async function submitLeaderboard(
       input.score,
       input.ante,
       input.runRevision,
-      run.rulesetVersion,
+      RANKED_RULESET,
     )
     .run();
   const improved = resultChanges(writeResult) === 1;
@@ -471,23 +315,17 @@ export async function submitLeaderboard(
   return { entry: mapLeaderboard(saved, rank), improved };
 }
 
-async function getCommunityCard(id: string): Promise<CommunityUnoCard | null> {
-  const row = await getD1()
-    .prepare(
-      `SELECT ${COMMUNITY_CARD_COLUMNS}
-       FROM community_uno_cards WHERE id = ?`,
-    )
-    .bind(id)
-    .first<CommunityCardRow>();
-  return row ? mapCommunityCard(row) : null;
-}
-
-async function requireCommunityCard(id: string): Promise<void> {
-  const row = await getD1()
-    .prepare(`SELECT id FROM community_uno_cards WHERE id = ?`)
-    .bind(id)
-    .first<{ id: string }>();
-  if (!row) throw notFound("Community UNO card");
+/** The client writes the whole snapshot, so its score only counts if a replay reaches it. */
+function assertRunIsGenuine(run: CloudRun): void {
+  let reason = "The run's actions do not produce the submitted result.";
+  try {
+    const result = verifyFinishedRun(run.snapshot);
+    if (result.mode === run.mode && result.score === run.score && result.ante === run.ante) return;
+  } catch (error) {
+    if (!(error instanceof RunReplayError)) throw error;
+    reason = error.message;
+  }
+  throw new ApiProblem(422, "RUN_UNVERIFIED", reason);
 }
 
 async function findOperation(
@@ -508,13 +346,13 @@ async function leaderboardRank(row: LeaderboardRow): Promise<number> {
   const query =
     row.mode === "standard"
       ? `SELECT COUNT(*) AS ahead FROM leaderboard_entries
-         WHERE mode = ? AND (
+         WHERE mode = ? AND ruleset_version = ? AND (
            score > ? OR
            (score = ? AND updated_at < ?) OR
            (score = ? AND updated_at = ? AND user_id < ?)
          )`
       : `SELECT COUNT(*) AS ahead FROM leaderboard_entries
-         WHERE mode = ? AND (
+         WHERE mode = ? AND ruleset_version = ? AND (
            ante > ? OR
            (ante = ? AND score > ?) OR
            (ante = ? AND score = ? AND updated_at < ?) OR
@@ -524,6 +362,7 @@ async function leaderboardRank(row: LeaderboardRow): Promise<number> {
     row.mode === "standard"
       ? [
           row.mode,
+          row.ruleset_version,
           row.score,
           row.score,
           row.updated_at,
@@ -533,6 +372,7 @@ async function leaderboardRank(row: LeaderboardRow): Promise<number> {
         ]
       : [
           row.mode,
+          row.ruleset_version,
           row.ante,
           row.ante,
           row.score,
@@ -562,25 +402,6 @@ function mapRun(row: RunRow): CloudRun {
     ante: row.ante,
     status: row.status,
     rulesetVersion: row.ruleset_version,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-function mapCommunityCard(row: CommunityCardRow): CommunityUnoCard {
-  return {
-    id: row.id,
-    creatorUserId: row.creator_user_id,
-    creatorName: row.creator_name,
-    name: row.name,
-    description: row.description,
-    moduleIds: JSON.parse(row.modules_json) as string[],
-    pointTotal: 0,
-    version: row.version,
-    likeCount: row.like_count,
-    ratingAverage:
-      row.rating_count > 0 ? row.rating_sum / row.rating_count : null,
-    ratingCount: row.rating_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -645,8 +466,4 @@ function operationReuseProblem(operation: OperationRow): ApiProblem {
       appliedRevision: operation.applied_revision,
     },
   );
-}
-
-function notFound(resource: string): ApiProblem {
-  return new ApiProblem(404, "NOT_FOUND", `${resource} was not found.`);
 }

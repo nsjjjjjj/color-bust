@@ -1,0 +1,1248 @@
+/* ==========================================================================
+   MELTDOWN — Reactor Play UI (Reactions, Residues, Order, Trophies, Overflow)
+   Dark reactor plates (#171b1f, seam #3a4248), brass #c79a4b,
+   molten #ff6a1f / #ffd36b, coolant #4fd0e0, text #f1ead9.
+   Hard pixel edges, Galmuri11, no blur, no purple.
+   ========================================================================== */
+
+:root {
+  --rp-plate: #171b1f;
+  --rp-plate-deep: #0f1317;
+  --rp-plate-raised: #1e242a;
+  --rp-seam: #3a4248;
+  --rp-brass: #c79a4b;
+  --rp-brass-dark: #6b5020;
+  --rp-molten: #ff6a1f;
+  --rp-molten-hi: #ffd36b;
+  --rp-coolant: #4fd0e0;
+  --rp-text: #f1ead9;
+  --rp-text-muted: #c2bcab;
+  --rp-red: #ff5a47;
+  --rp-yellow: #ffd447;
+  --rp-green: #45db84;
+  --rp-blue: #4fd0e0;
+}
+
+/* --------------------------------------------------------------------------
+   1. Selection Order Badge (1–5) on Hand Cards
+   -------------------------------------------------------------------------- */
+
+.rp-select-order {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid var(--rp-molten-hi);
+  background: var(--rp-plate-deep);
+  color: var(--rp-molten-hi);
+  box-shadow: 2px 2px 0 #050709;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+html.is-compact-landscape .rp-select-order {
+  top: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-width: 2px;
+  font-size: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Anticipation Rim on Hand Cards Reactive with Next Free Slot Residue
+   -------------------------------------------------------------------------- */
+
+@keyframes rp-reactive-rim {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--rp-coolant), 0 0 0 4px var(--rp-plate-deep);
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--rp-molten-hi), 0 0 0 5px var(--rp-molten);
+  }
+}
+
+.deck-hand-card.is-reactive .number-card {
+  outline: 2px solid var(--rp-coolant);
+  outline-offset: 2px;
+  animation: rp-reactive-rim 1.2s steps(2, end) infinite;
+}
+
+.app-shell.reduced-motion .deck-hand-card.is-reactive .number-card {
+  animation: none !important;
+  box-shadow: 0 0 0 2px var(--rp-coolant), 0 0 0 4px var(--rp-plate-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-hand-card.is-reactive .number-card {
+    animation: none !important;
+    box-shadow: 0 0 0 2px var(--rp-coolant), 0 0 0 4px var(--rp-plate-deep);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Reaction Table (5-Slot Reactor Plate inside .deck-resolve-zone)
+   -------------------------------------------------------------------------- */
+
+.rp-table {
+  width: 100%;
+  max-width: 780px;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--rp-text);
+  font-family: "Galmuri11", ui-monospace, monospace;
+}
+
+.rp-slots {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+}
+
+.rp-slot-unit {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 152px;
+}
+
+.rp-slot-unit:first-child {
+  flex: 0 1 120px;
+}
+
+.rp-connector {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  padding: 0 2px;
+  position: relative;
+  z-index: 4;
+}
+
+.rp-connector-seam {
+  display: block;
+  width: 10px;
+  height: 2px;
+  background: var(--rp-seam);
+}
+
+.rp-connector.is-active {
+  margin: 0 -8px;
+  z-index: 6;
+}
+
+.rp-connector-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  border: 2px solid var(--rp-molten-hi);
+  background: #2b1408;
+  color: var(--rp-molten-hi);
+  box-shadow: 2px 2px 0 #050709;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.rp-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 14px 6px 6px;
+  border: 2px solid var(--rp-seam);
+  background: var(--rp-plate);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 3px 3px 0 #050709;
+}
+
+.rp-slot.is-next {
+  border-color: var(--rp-brass);
+  background: var(--rp-plate-raised);
+}
+
+.rp-slot.has-residue.is-empty {
+  border-style: solid;
+}
+
+.rp-slot.is-res-red.is-empty { border-color: var(--rp-red); background: #221415; }
+.rp-slot.is-res-yellow.is-empty { border-color: var(--rp-yellow); background: #221e12; }
+.rp-slot.is-res-green.is-empty { border-color: var(--rp-green); background: #13211a; }
+.rp-slot.is-res-blue.is-empty { border-color: var(--rp-blue); background: #121f24; }
+
+.rp-slot.has-card.is-red { border-color: var(--rp-red); background: #291616; }
+.rp-slot.has-card.is-yellow { border-color: var(--rp-yellow); background: #292213; }
+.rp-slot.has-card.is-green { border-color: var(--rp-green); background: #14261c; }
+.rp-slot.has-card.is-blue { border-color: var(--rp-blue); background: #12242b; }
+
+.rp-slot.is-residue-hit {
+  border-color: var(--rp-molten-hi);
+  box-shadow: inset 0 0 0 2px var(--rp-molten), 3px 3px 0 #050709;
+}
+
+.rp-slot.is-muted {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.rp-slot-index {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  color: var(--rp-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rp-slot.is-next .rp-slot-index {
+  color: var(--rp-molten-hi);
+}
+
+.rp-slot-placeholder {
+  color: var(--rp-seam);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.rp-slot-residue {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+
+.rp-residue-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.rp-slot-residue-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--rp-text);
+  white-space: nowrap;
+}
+
+.rp-slot-card {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.rp-slot-card-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-slot-suit {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.rp-slot-rank {
+  color: var(--rp-text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rp-slot-suit-name {
+  color: var(--rp-text-muted);
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.rp-slot-residue-tag {
+  margin-top: 2px;
+  padding: 1px 4px;
+  border: 1px solid var(--rp-seam);
+  background: var(--rp-plate-deep);
+  color: var(--rp-text);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rp-slot-residue-tag.is-hit {
+  border-color: var(--rp-molten-hi);
+  background: #331608;
+  color: var(--rp-molten-hi);
+}
+
+.rp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 2px solid var(--rp-seam);
+  background: var(--rp-plate-deep);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.rp-summary.is-active {
+  border-color: var(--rp-brass);
+  background: #1c1913;
+}
+
+.rp-summary.is-burst {
+  border-color: var(--rp-molten-hi);
+  background: #28160c;
+}
+
+.rp-summary-chain {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  color: var(--rp-text);
+}
+
+.rp-summary-chain b {
+  color: var(--rp-molten-hi);
+}
+
+.rp-summary-chain i {
+  color: var(--rp-brass);
+  font-style: normal;
+}
+
+.rp-summary-burst {
+  padding: 2px 7px;
+  border: 2px solid var(--rp-molten-hi);
+  background: var(--rp-molten);
+  color: #140b06;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rp-summary-hint {
+  color: var(--rp-text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Compact phone landscape & forced-landscape table slots */
+html.is-compact-landscape .rp-table {
+  max-width: 100%;
+  gap: 3px;
+  padding: 3px 6px;
+}
+
+html.is-compact-landscape .rp-slot-unit {
+  max-width: none;
+}
+
+html.is-compact-landscape .rp-slot-unit:first-child {
+  flex: 1 1 0;
+}
+
+html.is-compact-landscape .rp-slot {
+  min-height: 44px;
+  padding: 9px 3px 3px;
+  border-width: 2px;
+  box-shadow: 2px 2px 0 #050709;
+  gap: 1px;
+}
+
+html.is-compact-landscape .rp-slot-index {
+  top: 1px;
+  left: 3px;
+  font-size: 9px;
+}
+
+html.is-compact-landscape .rp-residue-svg {
+  width: 15px;
+  height: 15px;
+}
+
+html.is-compact-landscape .rp-slot-residue {
+  gap: 1px;
+}
+
+html.is-compact-landscape .rp-slot-residue-name {
+  font-size: 9px;
+}
+
+html.is-compact-landscape .rp-slot-suit {
+  width: 12px;
+  height: 12px;
+}
+
+html.is-compact-landscape .rp-slot-rank {
+  font-size: 13px;
+}
+
+html.is-compact-landscape .rp-slot-suit-name {
+  display: none;
+}
+
+html.is-compact-landscape .rp-slot-residue-tag {
+  margin-top: 1px;
+  padding: 0 3px;
+  font-size: 8px;
+}
+
+html.is-compact-landscape .rp-connector {
+  min-width: 8px;
+  padding: 0 1px;
+}
+
+html.is-compact-landscape .rp-connector-seam {
+  width: 6px;
+}
+
+html.is-compact-landscape .rp-connector.is-active {
+  margin: 0 -6px;
+}
+
+html.is-compact-landscape .rp-connector-pill {
+  padding: 1px 3px;
+  border-width: 1px;
+  font-size: 8.5px;
+}
+
+html.is-compact-landscape .rp-summary {
+  min-height: 20px;
+  padding: 2px 6px;
+  border-width: 1px;
+  gap: 5px;
+  font-size: 10px;
+}
+
+html.is-compact-landscape .rp-summary-hint {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.is-compact-landscape .rp-summary-burst {
+  padding: 1px 5px;
+  border-width: 1px;
+  font-size: 9.5px;
+}
+
+/* --------------------------------------------------------------------------
+   7. Played Cards Reaction Pair Lunge (≤200ms transform)
+   -------------------------------------------------------------------------- */
+
+/* The wrapper's transform holds its place on the table, so the lunge moves with
+   the separate translate property. */
+@keyframes rp-lunge-left { 45% { translate: -14px -6px; scale: 1.06; } }
+@keyframes rp-lunge-right { 45% { translate: 14px -6px; scale: 1.06; } }
+@keyframes rp-lunge-up { 45% { translate: 0 -12px; scale: 1.06; } }
+
+.deck-played-card.is-reacting {
+  z-index: 6;
+}
+
+.deck-played-card.is-reacting .number-card {
+  box-shadow: 0 0 0 3px var(--rp-molten-hi), 4px 6px 0 #050709;
+}
+
+.deck-played-card.is-reacting[data-react-dir="left"] {
+  animation: rp-lunge-left 180ms steps(4, end) both;
+}
+
+.deck-played-card.is-reacting[data-react-dir="right"] {
+  animation: rp-lunge-right 180ms steps(4, end) both;
+}
+
+.deck-played-card.is-reacting[data-react-dir="up"] {
+  animation: rp-lunge-up 180ms steps(4, end) both;
+}
+
+.app-shell.reduced-motion .deck-played-card.is-reacting {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-played-card.is-reacting {
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Reward Screen: Overflow Line + Boss Trophy Choice
+   -------------------------------------------------------------------------- */
+
+.dm-reward__line.is-overflow {
+  border-color: var(--rp-coolant);
+  background: #102026;
+}
+
+.dm-reward__line.is-overflow .dm-reward__line-icon {
+  border-color: var(--rp-coolant);
+  color: var(--rp-coolant);
+  background: #0d1a1f;
+}
+
+.rp-trophy-choice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--rp-brass);
+  background: var(--rp-plate);
+  display: grid;
+  gap: 8px;
+}
+
+.rp-trophy-choice__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rp-trophy-choice__head span {
+  color: var(--rp-molten-hi);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rp-trophy-choice__head small {
+  color: var(--rp-text-muted);
+  font-size: 11px;
+}
+
+.rp-trophy-choice__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rp-trophy-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 2px solid var(--rp-seam);
+  background: var(--rp-plate-deep);
+  color: var(--rp-text);
+  text-align: left;
+  box-shadow: 3px 3px 0 #050709;
+}
+
+.rp-trophy-option.is-selected {
+  border-color: var(--rp-molten-hi);
+  background: #231c13;
+  box-shadow: inset 0 0 0 1px var(--rp-brass), 3px 3px 0 #050709;
+}
+
+.rp-trophy-option.is-sell.is-selected {
+  border-color: var(--rp-coolant);
+  background: #122126;
+  box-shadow: inset 0 0 0 1px var(--rp-coolant), 3px 3px 0 #050709;
+}
+
+.rp-trophy-option__art,
+.rp-trophy-option__coin {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--rp-seam);
+  background: var(--rp-plate-raised);
+}
+
+.rp-trophy-option.is-trophy.is-selected .rp-trophy-option__art {
+  border-color: var(--rp-brass);
+}
+
+.rp-trophy-option__portrait {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.rp-trophy-option__coin {
+  border-color: var(--rp-brass);
+  background: #241e11;
+  color: var(--rp-molten-hi);
+}
+
+.rp-trophy-option__coin b {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rp-trophy-option__copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.rp-trophy-option__tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rp-brass);
+}
+
+.rp-trophy-option.is-sell .rp-trophy-option__tag {
+  color: var(--rp-coolant);
+}
+
+.rp-trophy-option__copy strong {
+  font-size: 13px;
+  color: var(--rp-text);
+  line-height: 1.2;
+}
+
+.rp-trophy-option__copy small {
+  font-size: 11px;
+  color: var(--rp-text-muted);
+  line-height: 1.3;
+}
+
+.rp-trophy-option__mark {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rp-molten-hi);
+}
+
+.rp-trophy-option.is-sell.is-selected .rp-trophy-option__mark {
+  color: var(--rp-coolant);
+}
+
+/* Fit reward card cleanly when boss trophy choice is shown on PC/laptop */
+.dm-reward__card.has-trophy {
+  width: min(740px, 100%);
+  padding: clamp(14px, 2vw, 24px);
+}
+
+.dm-reward__card.has-trophy .dm-reward__wallets {
+  margin-top: 12px;
+}
+
+.dm-reward__card.has-trophy .dm-reward__ledger {
+  margin-top: 10px;
+  gap: 5px;
+}
+
+.dm-reward__card.has-trophy .dm-reward__line {
+  min-height: 40px;
+  padding: 5px 10px;
+}
+
+.dm-reward__card.has-trophy .dm-reward__total {
+  margin-top: 8px;
+  padding: 10px 14px;
+}
+
+.dm-reward__card.has-trophy .dm-reward__claim {
+  min-height: 54px;
+  margin-top: 10px;
+}
+
+@media (max-height: 780px) {
+  .dm-reward:has(.dm-reward__card.has-trophy) {
+    padding: 10px 16px;
+  }
+
+  .dm-reward__card.has-trophy {
+    padding: 12px 18px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__header {
+    grid-template-columns: 48px 1fr;
+    gap: 10px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__clear-mark {
+    width: 48px;
+    height: 48px;
+    padding: 6px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__header h1 {
+    font-size: 1.5rem;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__header p,
+  .dm-reward__card.has-trophy .dm-reward__notice {
+    display: none;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__wallets {
+    margin-top: 8px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__wallets > div {
+    padding: 6px 10px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__wallets strong {
+    font-size: 1.1rem;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__ledger {
+    margin-top: 8px;
+    gap: 4px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__line {
+    min-height: 32px;
+    padding: 4px 8px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__line-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__line-copy small {
+    display: none;
+  }
+
+  .dm-reward__card.has-trophy .rp-trophy-choice {
+    margin-top: 8px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .dm-reward__card.has-trophy .rp-trophy-option {
+    padding: 7px 8px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__total {
+    margin-top: 8px;
+    padding: 8px 12px;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__total output {
+    font-size: 1.7rem;
+  }
+
+  .dm-reward__card.has-trophy .dm-reward__claim {
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 6px 14px;
+  }
+}
+
+/* Compact landscape & forced landscape reward screen with trophy */
+html.is-compact-landscape .dm-reward__card.has-trophy,
+html.is-forced-landscape .dm-reward__card.has-trophy {
+  width: min(720px, 100%) !important;
+  max-height: 100% !important;
+  padding: 7px 10px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+  grid-template-rows: auto auto auto auto auto !important;
+  gap: 4px 8px !important;
+  overflow: hidden !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__header,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  grid-template-columns: 30px 1fr !important;
+  gap: 6px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__clear-mark,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__clear-mark {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 3px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__header h1,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__header h1 {
+  font-size: 14px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__header p,
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__notice,
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__mayhem-spotlight,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__mayhem-spotlight {
+  display: none !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__ledger,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__ledger {
+  grid-column: 1 !important;
+  grid-row: 2 / span 3 !important;
+  margin: 0 !important;
+  gap: 3px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__line,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__line {
+  min-height: 26px !important;
+  padding: 3px 6px !important;
+  grid-template-columns: 20px 1fr auto !important;
+  gap: 5px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__line-icon,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__line-icon {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 10px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__line-copy small,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__line-copy small {
+  display: none !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__wallets,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__wallets {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  gap: 4px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__wallets > div,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__wallets > div {
+  padding: 3px 6px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__wallets strong,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__wallets strong {
+  font-size: 13px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__total,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__total {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  margin: 0 !important;
+  padding: 4px 8px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__total output,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__total output {
+  font-size: 18px !important;
+}
+
+html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__claim,
+html.is-forced-landscape .dm-reward__card.has-trophy .dm-reward__claim {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  margin: 0 !important;
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+}
+
+html.is-compact-landscape .rp-trophy-choice,
+html.is-forced-landscape .rp-trophy-choice {
+  grid-column: 1 / -1 !important;
+  grid-row: 5 !important;
+  margin: 0 !important;
+  padding: 5px 7px !important;
+  gap: 4px !important;
+}
+
+html.is-compact-landscape .rp-trophy-choice__head small,
+html.is-forced-landscape .rp-trophy-choice__head small {
+  display: none !important;
+}
+
+html.is-compact-landscape .rp-trophy-choice__head span,
+html.is-forced-landscape .rp-trophy-choice__head span {
+  font-size: 10px !important;
+}
+
+html.is-compact-landscape .rp-trophy-option,
+html.is-forced-landscape .rp-trophy-option {
+  grid-template-columns: 36px minmax(0, 1fr) !important;
+  gap: 6px !important;
+  padding: 5px 6px !important;
+}
+
+html.is-compact-landscape .rp-trophy-option__art,
+html.is-compact-landscape .rp-trophy-option__coin,
+html.is-forced-landscape .rp-trophy-option__art,
+html.is-forced-landscape .rp-trophy-option__coin {
+  width: 36px !important;
+  height: 30px !important;
+}
+
+html.is-compact-landscape .rp-trophy-option__coin b,
+html.is-forced-landscape .rp-trophy-option__coin b {
+  font-size: 9.5px !important;
+  white-space: nowrap !important;
+}
+
+html.is-compact-landscape .rp-trophy-option__portrait,
+html.is-forced-landscape .rp-trophy-option__portrait {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+html.is-compact-landscape .rp-trophy-option__tag,
+html.is-forced-landscape .rp-trophy-option__tag {
+  display: none !important;
+}
+
+html.is-compact-landscape .rp-trophy-option__copy strong,
+html.is-forced-landscape .rp-trophy-option__copy strong {
+  font-size: 11px !important;
+}
+
+html.is-compact-landscape .rp-trophy-option__copy small,
+html.is-forced-landscape .rp-trophy-option__copy small {
+  font-size: 9.5px !important;
+  line-height: 1.2 !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Held Trophies in ModifierRail
+   -------------------------------------------------------------------------- */
+
+.deck-play-table .modifier-rail-root.has-trophies {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.78fr) auto !important;
+}
+
+html:not(.is-compact-landscape) .deck-play-table .modifier-rail-root.has-trophies {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.78fr) auto !important;
+}
+
+html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) auto !important;
+}
+
+.rp-trophy-section {
+  border-color: var(--rp-brass-dark);
+  background: var(--rp-plate);
+  min-width: 0;
+}
+
+.rp-trophy-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-trophy-slot {
+  flex: 0 0 auto;
+}
+
+.rp-trophy-badge {
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--rp-brass);
+  background: var(--rp-plate-deep);
+  box-shadow: 2px 2px 0 #050709;
+}
+
+.rp-trophy-slot.modifier-rail-slot-applied .rp-trophy-badge {
+  border-color: var(--rp-molten-hi);
+}
+
+.rp-trophy-slot.rp-trophy-current .rp-trophy-badge,
+.rp-trophy-compact.rp-trophy-current .rp-trophy-compact-trigger {
+  border-color: var(--rp-molten-hi);
+  background: #33190a;
+  box-shadow: 0 0 0 2px var(--rp-molten), 2px 2px 0 #050709;
+}
+
+.rp-trophy-portrait {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.rp-trophy-tooltip-portrait {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.rp-trophy-tooltip,
+.rp-trophy-compact-tooltip {
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  transform: none;
+  border-color: var(--rp-brass);
+  background: var(--rp-plate-deep);
+  color: var(--rp-text);
+  width: 240px;
+}
+
+.rp-trophy-compact {
+  display: none;
+}
+
+.rp-trophy-compact-trigger {
+  min-height: 24px;
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid var(--rp-brass);
+  background: var(--rp-plate-deep);
+  color: var(--rp-molten-hi);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rp-trophy-compact-head {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rp-seam);
+  font-size: 11px;
+  color: var(--rp-molten-hi);
+}
+
+.rp-trophy-compact-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-trophy-compact-list li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 5px;
+  border: 1px solid var(--rp-seam);
+  background: var(--rp-plate);
+}
+
+.rp-trophy-compact-list b {
+  display: block;
+  font-size: 11px;
+  color: var(--rp-text);
+}
+
+.rp-trophy-compact-list small {
+  display: block;
+  font-size: 10px;
+  color: var(--rp-text-muted);
+  line-height: 1.3;
+}
+
+/* On compact landscape phones, collapse badges to a single counter button */
+html.is-compact-landscape .rp-trophy-badges {
+  display: none !important;
+}
+
+html.is-compact-landscape .rp-trophy-compact {
+  display: block !important;
+}
+
+html.is-compact-landscape .rp-trophy-compact-trigger .rp-trophy-portrait {
+  width: 16px;
+  height: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Game Reference Guide — Elemental Reactions Section
+   -------------------------------------------------------------------------- */
+
+.rp-guide-reactions {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--rp-seam);
+  background: var(--rp-plate);
+  color: var(--rp-text);
+}
+
+.rp-guide-reactions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rp-seam);
+}
+
+.rp-guide-reactions__head h3 {
+  margin: 0;
+  color: var(--rp-molten-hi);
+  font-size: 14px;
+}
+
+.rp-guide-reactions__head small {
+  color: var(--rp-text-muted);
+  font-size: 11px;
+}
+
+.rp-guide-reaction-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-guide-reaction-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(86px, auto) 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--rp-seam);
+  background: var(--rp-plate-deep);
+  font-size: 12px;
+}
+
+.rp-guide-reaction-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-guide-suit-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-guide-plus {
+  font-style: normal;
+  color: var(--rp-text-muted);
+  font-size: 11px;
+}
+
+.rp-guide-suit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--rp-seam);
+  background: var(--rp-plate-raised);
+  color: var(--rp-text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rp-guide-suit-chip.is-red { border-color: var(--rp-red); }
+.rp-guide-suit-chip.is-yellow { border-color: var(--rp-yellow); }
+.rp-guide-suit-chip.is-green { border-color: var(--rp-green); }
+.rp-guide-suit-chip.is-blue { border-color: var(--rp-blue); }
+
+.rp-guide-suit-icon {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.rp-guide-arrow {
+  color: var(--rp-brass);
+  font-weight: 700;
+}
+
+.rp-guide-reaction-name {
+  color: var(--rp-molten-hi);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rp-guide-reaction-effect {
+  color: var(--rp-coolant);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rp-guide-rules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--rp-seam);
+}
+
+.rp-guide-rules > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.rp-guide-rules dt {
+  color: var(--rp-brass);
+  font-weight: 700;
+}
+
+.rp-guide-rules dd {
+  margin: 0;
+  color: var(--rp-text);
+}
+
+@media (max-width: 600px) {
+  .rp-guide-reaction-row {
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+  }
+  .rp-guide-arrow {
+    display: none;
+  }
+  .rp-guide-rules > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* Desktop has room to spare: the table reads from across the desk. */
+@media (min-height: 760px) and (min-width: 1100px) {
+  .rp-slot { min-height: 124px; gap: 8px; }
+  .rp-table { max-width: 860px; }
+  .rp-slot-unit { max-width: 172px; }
+  .rp-slot-rank { font-size: 32px; }
+  .rp-slot-suit-name, .rp-slot-residue-name, .rp-slot-residue-tag, .rp-connector-pill { font-size: 13px; }
+  .rp-residue-svg { width: 40px; height: 40px; }
+  .rp-summary { font-size: 14px; }
+}
+
+/* Phones have no room above the cards; keep the popup inside the screen. */
+html.is-compact-landscape .deck-played-card .deck-card-score-popup { translate: 0 12px; font-size: 80%; }

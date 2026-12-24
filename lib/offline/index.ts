@@ -174,22 +174,6 @@ export async function flushSyncQueue(fetcher: typeof fetch = fetch): Promise<Syn
   return { synced, pending: (await listSyncQueue()).length, needsSignIn };
 }
 
-export async function cacheCommunityCards<T extends { id: string }>(cards: T[]): Promise<void> {
-  const db = await openDatabase();
-  const transaction = db.transaction(STORES.community, "readwrite");
-  const store = transaction.objectStore(STORES.community);
-  for (const card of cards) store.put({ ...structuredClone(card), cachedAt: Date.now() });
-  await new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to cache cards."));
-    transaction.onabort = () => reject(transaction.error ?? new Error("Card cache transaction aborted."));
-  });
-}
-
-export async function loadCachedCommunityCards<T>(): Promise<T[]> {
-  return readAll<T>(STORES.community);
-}
-
 export async function setLocalSetting<T>(key: string, value: T): Promise<void> {
   await putValue(STORES.settings, { key, value } satisfies StoredSetting<T>);
 }

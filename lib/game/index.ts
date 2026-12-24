@@ -2,9 +2,13 @@
 export * from "./types";
 export * from "./constants";
 export * from "./garage-config";
+export { BOSSES_TO_WIN, BOSS_IDS, activeBoss, bossForStage, hasBossRule, isMutedBy, type BossDebuffInfo } from "./bosses";
+export { DECKS, DECK_IDS, deckAfter, deckOf, isDeckOpen, startingCards, targetFor, type DeckDefinition } from "./decks";
 
 export {
   createRun,
+  createPlayableRun,
+  type BossRewardChoice,
   chooseStarterMod,
   playHand,
   previewHand,
@@ -21,8 +25,25 @@ export {
   sellJoker,
   rerollShop,
   setHotSwapColor,
+  leaveShop,
+  startRound,
+  skipRound,
   nextRound,
 } from "./engine";
+
+export {
+  CHAIN_BONUS,
+  OVERFLOW_CAP,
+  REACTIONS,
+  reactionBetween,
+  reactionEffectText,
+  reactionsFor,
+  type ReactionDefinition,
+  type ReactionId,
+  type TriggeredReaction,
+} from "./reactions";
+export { TROPHY_COINS, trophyFromBoss, trophyInfo, type TrophyInfo } from "./trophies";
+export { replayRun, RunReplayError, verifyFinishedRun, type VerifiedResult } from "./replay";
 
 export { PACK_DEFINITIONS, PackGenerator, RARITY_ORDER } from "./packs";
 

@@ -1,0 +1,1851 @@
+/* ==========================================================================
+   MELTDOWN — Reactor Visual System (app/reactor.css)
+   Imported LAST in app/layout.tsx and pages-site/main.tsx.
+   Material: lead/gunmetal plates with visible seams & brass corner bolts,
+   brass fittings, thick dark glass. Heat (molten orange -> brass) is the
+   only bright accent; coolant cyan is used sparingly for calm/confirm/info.
+   Hazard stripes appear only on boss, danger, and last-hand states.
+   ========================================================================== */
+
+:root {
+  /* Core Reactor Tokens */
+  --rx-void: #0b0d10;
+  --rx-plate: #171b1f;
+  --rx-plate-hi: #242a2f;
+  --rx-seam: #3a4248;
+  --rx-brass: #c79a4b;
+  --rx-brass-dim: #7a5c28;
+  --rx-molten: #ff6a1f;
+  --rx-molten-hot: #ffd36b;
+  --rx-molten-deep: #7a2409;
+  --rx-hazard: #f2b61c;
+  --rx-coolant: #4fd0e0;
+  --rx-coolant-deep: #15353c;
+  --rx-text: #f1ead9;
+  --rx-muted: #a9adab;
+  --rx-shadow: #050709;
+
+  /* Override globals.css tokens */
+  --ink: var(--rx-text);
+  --muted: var(--rx-muted);
+  --dim: #8c9290;
+  --panel: var(--rx-plate);
+  --panel-2: var(--rx-plate-hi);
+  --panel-3: #2d343a;
+  --line: var(--rx-seam);
+  --black: var(--rx-void);
+  --purple: var(--rx-brass);
+  --shadow: 6px 6px 0 var(--rx-shadow);
+  --radius: 0px;
+
+  /* Override game-ui.css tokens */
+  --dm-bg: var(--rx-void);
+  --dm-panel: var(--rx-plate);
+  --dm-panel-raised: var(--rx-plate-hi);
+  --dm-panel-soft: #111518;
+  --dm-line: var(--rx-seam);
+  --dm-line-soft: #2a3136;
+  --dm-text: var(--rx-text);
+  --dm-muted: var(--rx-muted);
+  --dm-score: var(--rx-molten-hot);
+  --dm-danger: var(--rx-molten);
+  --dm-info: var(--rx-coolant);
+  --dm-effect: var(--rx-brass);
+  --dm-shadow: var(--rx-shadow);
+
+  /* Reusable pixel corner-bolt & plate textures */
+  --rx-bolts:
+    linear-gradient(var(--rx-brass), var(--rx-brass)) 4px 4px / 4px 4px no-repeat,
+    linear-gradient(var(--rx-brass), var(--rx-brass)) calc(100% - 4px) 4px / 4px 4px no-repeat,
+    linear-gradient(var(--rx-brass), var(--rx-brass)) 4px calc(100% - 4px) / 4px 4px no-repeat,
+    linear-gradient(var(--rx-brass), var(--rx-brass)) calc(100% - 4px) calc(100% - 4px) / 4px 4px no-repeat;
+  --rx-plate-bevel:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.045),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+  --rx-glass-bevel:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.65),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.04);
+  --rx-hazard-stripe: repeating-linear-gradient(
+    -45deg,
+    var(--rx-hazard) 0 10px,
+    #181512 10px 20px
+  );
+}
+
+/* ── Global Base, Backdrop & Pixel Hard-Edge Enforcement ────────────────── */
+
+html,
+body {
+  background: var(--rx-void) !important;
+  color: var(--rx-text);
+}
+
+::selection {
+  color: var(--rx-void);
+  background: var(--rx-molten-hot);
+}
+
+:focus-visible {
+  outline: 3px solid var(--rx-molten-hot) !important;
+  outline-offset: 2px;
+}
+
+/* Reactor chamber backdrop: tone down any legacy teal/purple canvas wash
+   into dark lead/gunmetal void with subtle warm furnace depth. */
+.fx-backdrop {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 105%, rgba(255, 106, 31, 0.14), transparent 65%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(58, 66, 72, 0.08) 0 1px,
+      transparent 1px 32px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(58, 66, 72, 0.08) 0 1px,
+      transparent 1px 32px
+    ),
+    var(--rx-void) !important;
+}
+
+.fx-backdrop .fx-arena {
+  opacity: 0.72;
+}
+
+/* Remove rounded pills & blur-glow soup on chrome */
+.topbar,
+.mobile-nav,
+.nav-button,
+.icon-button,
+.primary-button,
+.secondary-button,
+.small-action,
+.modal-panel,
+.modal-panel > header,
+.status-strip,
+.segmented,
+.segmented button,
+.leaderboard-table,
+.player-avatar,
+.rank-rule,
+.guestbook-form,
+.guest-entry,
+.guest-entry header > i,
+.install-toast,
+.install-toast button,
+.global-notice,
+.loading-save,
+.account-card > i,
+.account-card a,
+.toggle,
+.toggle i,
+input,
+textarea,
+select {
+  border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.topbar {
+  background: var(--rx-plate);
+  border-bottom: 3px solid var(--rx-seam);
+  box-shadow: 0 4px 0 var(--rx-shadow);
+}
+
+.mobile-nav {
+  background: var(--rx-plate);
+  border-top: 3px solid var(--rx-seam);
+}
+
+.kicker {
+  color: var(--rx-brass);
+}
+
+.primary-button {
+  border: 2px solid var(--rx-molten-hot);
+  background: linear-gradient(180deg, #d95114 0%, #a8350b 100%);
+  color: #fff8eb;
+  box-shadow: 0 4px 0 #3f1304, var(--rx-plate-bevel);
+  text-shadow: 2px 2px 0 #3f1304;
+}
+
+.primary-button:not(:disabled):hover {
+  background: linear-gradient(180deg, #ee5e1c 0%, #bd3d0e 100%);
+}
+
+.secondary-button,
+.small-action {
+  border: 2px solid var(--rx-seam);
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  color: var(--rx-text);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.secondary-button:not(:disabled):hover,
+.small-action:not(:disabled):hover {
+  border-color: var(--rx-brass);
+}
+
+/* ── 1. LOBBY / TITLE SCREEN ────────────────────────────────────────────── */
+
+.dm-lobby::before {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(11, 13, 16, 0.78) 0%, rgba(11, 13, 16, 0.42) 60%, transparent 86%),
+    radial-gradient(ellipse 60% 30% at 50% 98%, rgba(255, 106, 31, 0.16), transparent 72%);
+}
+
+.dm-lobby__status {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  color: var(--rx-text);
+}
+
+.dm-lobby__status span.is-on {
+  background: var(--rx-coolant);
+  box-shadow: none;
+}
+
+.dm-lobby__status span.is-off {
+  background: var(--rx-muted);
+}
+
+.dm-lobby__fan-card.is-back {
+  border-radius: 0;
+  border: 2px solid var(--rx-brass-dim);
+  background: var(--rx-void);
+  box-shadow: 4px 5px 0 var(--rx-shadow);
+}
+
+.dm-lobby__fan-card .number-card {
+  box-shadow: 4px 5px 0 var(--rx-shadow);
+}
+
+/* Pixel-art SVG MELTDOWN wordmark */
+.dm-lobby__wordmark {
+  display: block;
+  width: clamp(270px, 46vh, 450px);
+  max-width: 92vw;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 0 rgba(5, 7, 9, 0.85));
+}
+
+.dm-lobby__lockup {
+  padding-top: clamp(68px, 10vh, 104px);
+}
+
+.dm-lobby__tagline {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  box-shadow: 4px 4px 0 var(--rx-shadow), var(--rx-glass-bevel);
+  color: var(--rx-text);
+  text-shadow: 2px 2px 0 var(--rx-shadow);
+}
+
+.dm-lobby__boss {
+  border: 2px solid var(--rx-seam);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-lobby__boss.is-final {
+  border-color: var(--rx-molten);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, #2a1712 0%, #17100e 100%);
+}
+
+.dm-lobby__boss-frame {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-lobby__boss.is-final .dm-lobby__boss-frame {
+  border-color: var(--rx-hazard);
+}
+
+.dm-lobby__boss-stage {
+  color: var(--rx-coolant);
+}
+
+.dm-lobby__boss.is-final .dm-lobby__boss-stage {
+  color: var(--rx-molten-hot);
+}
+
+.dm-lobby__boss-name {
+  color: var(--rx-text);
+}
+
+.dm-lobby__btn--primary {
+  border: 3px solid var(--rx-molten-hot);
+  background:
+    linear-gradient(180deg, #e05616 0%, #b3380a 100%);
+  box-shadow:
+    0 5px 0 #3f1304,
+    inset 2px 2px 0 rgba(255, 211, 107, 0.25),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+  color: #fffaf0;
+}
+
+.dm-lobby__btn--primary .dm-lobby__btn-label {
+  text-shadow: 2px 2px 0 #3f1304;
+}
+
+.dm-lobby__btn--primary .dm-lobby__btn-meta {
+  color: #fff0cc;
+}
+
+.dm-lobby__btn--new-inline {
+  border: 3px solid var(--rx-coolant);
+  background: linear-gradient(180deg, #1b3b42 0%, #11262b 100%);
+  box-shadow: 0 5px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  color: var(--rx-text);
+}
+
+.dm-lobby__btn--secondary {
+  border: 3px solid var(--rx-seam);
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  box-shadow: 0 4px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  color: var(--rx-text);
+}
+
+.dm-lobby__btn--secondary:hover {
+  border-color: var(--rx-brass);
+}
+
+.dm-lobby__btn--small {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 0 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  color: var(--rx-text);
+}
+
+.dm-lobby__btn--small:hover {
+  border-color: var(--rx-brass);
+  color: var(--rx-molten-hot);
+}
+
+html.is-compact-landscape .dm-lobby__wordmark {
+  width: clamp(180px, 28vw, 240px);
+}
+
+html.is-compact-landscape .dm-lobby__lockup {
+  padding-top: 46px;
+}
+
+/* ── 2. STARTER DRAFT MODAL ─────────────────────────────────────────────── */
+
+.dm-starter-overlay {
+  background: rgba(6, 8, 10, 0.86);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dm-starter-panel {
+  border: 3px solid var(--rx-seam);
+  border-top-color: var(--rx-brass);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%);
+  box-shadow: 8px 8px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-starter-kicker {
+  color: var(--rx-coolant);
+}
+
+.dm-starter-header__copy h2 {
+  color: var(--rx-text);
+}
+
+.dm-starter-header__copy p {
+  color: var(--rx-muted);
+}
+
+.dm-starter-boss-forecast {
+  border: 2px solid var(--rx-molten);
+  border-top: 6px solid transparent;
+  background:
+    var(--rx-hazard-stripe) top left / 100% 6px no-repeat,
+    linear-gradient(180deg, #21130e 0%, #150d0a 100%);
+  box-shadow: 4px 4px 0 var(--rx-shadow);
+}
+
+.dm-starter-boss-forecast__head span {
+  color: var(--rx-molten-hot);
+}
+
+.dm-starter-boss-forecast__head b {
+  color: var(--rx-hazard);
+}
+
+.dm-starter-boss-forecast strong {
+  color: var(--rx-text);
+}
+
+.dm-starter-boss-forecast small {
+  color: #d6c8bc;
+}
+
+.dm-starter-card {
+  border: 2px solid var(--rx-seam);
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  box-shadow: 4px 4px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-starter-card:hover {
+  border-color: var(--rx-molten-hot);
+  box-shadow: 5px 6px 0 var(--rx-shadow);
+}
+
+.dm-starter-card[data-rarity="uncommon"] {
+  border-color: var(--rx-brass);
+}
+
+.dm-starter-card__tag {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+  color: var(--rx-coolant);
+}
+
+.dm-starter-card__free {
+  border: 1px solid var(--rx-brass);
+  background: #231b0e;
+  color: var(--rx-molten-hot);
+}
+
+.dm-starter-card__art {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-starter-card__body h3 {
+  color: var(--rx-text);
+}
+
+.dm-starter-card__body > b {
+  color: var(--rx-brass);
+}
+
+.dm-starter-card__desc {
+  color: var(--rx-text);
+}
+
+.dm-starter-card__goal {
+  border: 1px solid var(--rx-seam);
+  border-left: 3px solid var(--rx-coolant);
+  background: var(--rx-void);
+}
+
+.dm-starter-card__goal span {
+  color: var(--rx-coolant);
+}
+
+.dm-starter-card__goal small {
+  color: var(--rx-muted);
+}
+
+.dm-starter-card__pick {
+  border: 2px solid var(--rx-coolant);
+  background: linear-gradient(180deg, #1b3d45 0%, #11282e 100%);
+  color: var(--rx-text);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-starter-card__pick:hover {
+  border-color: var(--rx-molten-hot);
+  background: linear-gradient(180deg, #d95114 0%, #a8350b 100%);
+  color: #fffaf0;
+}
+
+.dm-starter-footer {
+  border-top: 2px solid var(--rx-seam);
+}
+
+.dm-starter-footer span {
+  color: var(--rx-muted);
+}
+
+.dm-starter-skip {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate-hi);
+  color: var(--rx-text);
+  box-shadow: 2px 2px 0 var(--rx-shadow);
+}
+
+.dm-starter-skip:hover {
+  border-color: var(--rx-brass);
+}
+
+/* ── 3. ROUTE SELECT SCREEN ─────────────────────────────────────────────── */
+
+.dm-route {
+  --dm-r-ink: var(--rx-text);
+  --dm-r-muted: var(--rx-muted);
+  --dm-r-dim: #8c9290;
+  --dm-r-panel: var(--rx-plate);
+  --dm-r-deep: var(--rx-void);
+  --dm-r-line: var(--rx-seam);
+  --dm-r-cyan: var(--rx-coolant);
+  --dm-r-green: var(--rx-coolant);
+  --dm-r-yellow: var(--rx-molten-hot);
+  --dm-r-orange: var(--rx-molten);
+  --dm-r-red: var(--rx-molten);
+  --dm-r-crimson: var(--rx-molten-deep);
+  color: var(--rx-text);
+}
+
+.dm-route__backdrop {
+  opacity: 0.2;
+}
+
+.dm-route__backdrop i {
+  display: none;
+}
+
+.dm-route__header {
+  border: 2px solid var(--rx-seam);
+  border-bottom: 3px solid var(--rx-brass-dim);
+  background:
+    var(--rx-bolts),
+    var(--rx-plate);
+  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-route__stage-title {
+  color: var(--rx-text);
+  text-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-route__countdown {
+  border: 2px solid var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+  color: var(--rx-text);
+}
+
+.dm-route__countdown.is-boss {
+  border-color: var(--rx-hazard);
+  background: #2e1209;
+  color: var(--rx-molten-hot);
+  box-shadow: none;
+}
+
+.dm-route__wallet {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-glass-bevel);
+}
+
+.dm-route__wallet-label {
+  color: var(--rx-brass);
+}
+
+.dm-route__wallet-value {
+  color: var(--rx-molten-hot);
+}
+
+.dm-route__nav-btn {
+  border: 2px solid var(--rx-seam);
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  color: var(--rx-text);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-route__nav-btn:hover {
+  border-color: var(--rx-brass);
+  filter: none;
+}
+
+.dm-route__nav-btn.is-lobby {
+  border-color: var(--rx-brass-dim);
+  background: #1f1715;
+  color: #f0dcd2;
+}
+
+.dm-route__notice {
+  border: 1px solid var(--rx-seam);
+  border-left: 3px solid var(--rx-coolant);
+  background: var(--rx-plate);
+  color: var(--rx-text);
+}
+
+.dm-route__held-tags {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-plate);
+}
+
+.dm-route__held-label {
+  color: var(--rx-brass);
+}
+
+.dm-route__held-chip {
+  border: 1px solid var(--rx-brass-dim);
+  background: var(--rx-void);
+}
+
+.dm-route__held-chip em {
+  color: var(--rx-coolant);
+}
+
+/* Route Round Cards */
+.dm-route__card {
+  border: 2px solid var(--rx-seam);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%);
+  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-route__card.is-small::before {
+  background: var(--rx-coolant);
+}
+
+.dm-route__card.is-big::before {
+  background: var(--rx-brass);
+}
+
+.dm-route__card.is-boss::before {
+  background: var(--rx-hazard-stripe);
+}
+
+.dm-route__card.is-current {
+  border-color: var(--rx-coolant);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, #1b2228 0%, #13181c 100%);
+  box-shadow: 6px 6px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-route__card.is-current.is-big {
+  border-color: var(--rx-brass);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, #221f1a 0%, #161513 100%);
+  box-shadow: 6px 6px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-route__card.is-boss {
+  border-color: #7c351e;
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, #211513 0%, #150e0d 100%);
+}
+
+.dm-route__card.is-boss.is-current {
+  border-color: var(--rx-molten);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, #2b1812 0%, #170e0b 100%);
+  box-shadow: 6px 6px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-route__card-kicker {
+  color: var(--rx-coolant);
+}
+
+.dm-route__card.is-big .dm-route__card-kicker {
+  color: var(--rx-molten-hot);
+}
+
+.dm-route__card.is-boss .dm-route__card-kicker {
+  color: var(--rx-molten);
+}
+
+.dm-route__status-pill {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+  color: var(--rx-muted);
+}
+
+.dm-route__status-pill.is-current {
+  border-color: var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+  color: var(--rx-text);
+}
+
+.dm-route__card.is-boss .dm-route__status-pill.is-current {
+  border-color: var(--rx-molten);
+  background: #36150a;
+  color: var(--rx-molten-hot);
+}
+
+.dm-route__art-frame {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-route__art-frame.is-big {
+  border-color: var(--rx-brass);
+}
+
+.dm-route__art-frame.is-boss {
+  border-color: var(--rx-molten);
+}
+
+.dm-route__stat {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-route__card.is-boss .dm-route__stat {
+  border-color: #6b2e1b;
+}
+
+.dm-route__stat dt {
+  color: var(--rx-muted);
+}
+
+.dm-route__stat dd {
+  color: var(--rx-text);
+}
+
+.dm-route__stat.is-reward dd {
+  color: var(--rx-molten-hot);
+}
+
+.dm-route__boss-debuff {
+  border: 2px solid var(--rx-molten);
+  background: #1a0f0c;
+}
+
+.dm-route__boss-debuff-top strong {
+  color: var(--rx-molten-hot);
+}
+
+.dm-route__boss-debuff-desc {
+  color: var(--rx-text);
+}
+
+.dm-route__boss-tip {
+  border-top: 1px solid #4d2618;
+  color: #e6cbb0;
+}
+
+.dm-route__start-btn {
+  border: 3px solid var(--rx-coolant);
+  background: linear-gradient(180deg, #1b4a54 0%, #11323a 100%);
+  color: #f4fbfc;
+  box-shadow: 0 4px 0 #07191d;
+  text-shadow: 2px 2px 0 #07191d;
+}
+
+.dm-route__start-btn:hover {
+  border-color: var(--rx-molten-hot);
+  filter: brightness(1.1);
+}
+
+.dm-route__start-btn.is-boss {
+  border-color: var(--rx-molten-hot);
+  background: linear-gradient(180deg, #df5316 0%, #a8340b 100%);
+  box-shadow: 0 4px 0 #3f1304;
+  text-shadow: 2px 2px 0 #3f1304;
+}
+
+.dm-route__key-hint {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(11, 13, 16, 0.55);
+  color: var(--rx-text);
+}
+
+.dm-route__skip-panel,
+.dm-route__skip-preview {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.dm-route__skip-kicker {
+  color: var(--rx-brass);
+}
+
+.dm-route__timing-chip {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-plate);
+  color: var(--rx-coolant);
+}
+
+.dm-route__skip-btn {
+  border: 2px solid var(--rx-brass);
+  background: linear-gradient(180deg, #2a241a 0%, #1c1812 100%);
+  color: var(--rx-molten-hot);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-route__skip-btn:hover {
+  border-color: var(--rx-molten-hot);
+  background: #362d1e;
+}
+
+.dm-route__stages {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 4px 4px 0 var(--rx-shadow);
+}
+
+.dm-route__stage {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.dm-route__stage.is-current {
+  border: 2px solid var(--rx-coolant);
+  background: #132226;
+  box-shadow: none;
+}
+
+.dm-route__stage.is-boss,
+.dm-route__stage.is-final {
+  border-color: #6b2e1b;
+}
+
+/* ── 4. PLAY TABLE, LEFT SCORE RAIL, CORE RAIL & HAND DOCK ─────────────── */
+
+.deck-game-view {
+  color: var(--rx-text);
+}
+
+.deck-game-view .mobile-run-rail.pixel-panel {
+  border-right: 4px solid var(--rx-seam);
+  background:
+    linear-gradient(180deg, var(--rx-plate) 0%, #111518 100%);
+  box-shadow: inset -2px 0 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Stage tracker strip at top of left rail */
+.deck-game-view .mobile-run-rail-stage,
+.deck-game-view .mobile-run-rail-stage-strip {
+  border-color: var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.deck-game-view .mobile-run-rail-round,
+.deck-game-view .mobile-run-rail-blind {
+  border: 2px solid var(--rx-seam);
+  border-top: 3px solid var(--rx-coolant);
+  background: var(--rx-void);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-glass-bevel);
+}
+
+.deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-round,
+.deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind {
+  border-color: var(--rx-molten);
+  border-top: 6px solid transparent;
+  background:
+    var(--rx-hazard-stripe) top left / 100% 6px no-repeat,
+    #1a0f0c;
+}
+
+html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind {
+  border-top: 3px solid var(--rx-hazard);
+  background: #1a0f0c;
+}
+
+.deck-game-view .mobile-run-rail-blind-copy h2 {
+  color: var(--rx-coolant);
+}
+
+.deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind-copy h2 {
+  color: var(--rx-molten-hot);
+}
+
+.deck-game-view .mobile-run-rail-score,
+.deck-game-view .mobile-run-rail-preview,
+.deck-game-view .mobile-run-rail-resources,
+.deck-game-view .mobile-run-rail-hot-swap,
+.deck-game-view .mobile-run-rail-wallet {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-glass-bevel);
+}
+
+.deck-game-view .mobile-run-rail-progress {
+  background: #07090b;
+  border: 1px solid var(--rx-seam);
+}
+
+.deck-game-view .mobile-run-rail-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--rx-molten) 0%, var(--rx-molten-hot) 100%);
+}
+
+.deck-game-view .mobile-run-rail-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--rx-molten) 0%, var(--rx-molten-hot) 100%);
+}
+
+/* POWER (coolant) x HEAT (molten) boxes */
+.app-shell .deck-game-view .mobile-run-rail-chips {
+  border: 2px solid var(--rx-coolant) !important;
+  background: #102429 !important;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+
+.app-shell .deck-game-view .mobile-run-rail-chips span {
+  color: #a6e6ee !important;
+}
+
+.app-shell .deck-game-view .mobile-run-rail-chips strong {
+  color: var(--rx-coolant) !important;
+}
+
+.app-shell .deck-game-view .mobile-run-rail-mult {
+  border: 2px solid var(--rx-molten) !important;
+  background: #2b130b !important;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+
+.app-shell .deck-game-view .mobile-run-rail-mult span {
+  color: #ffc299 !important;
+}
+
+.app-shell .deck-game-view .mobile-run-rail-mult strong {
+  color: var(--rx-molten-hot) !important;
+}
+
+.deck-game-view .mobile-run-rail-wallet strong,
+.deck-game-view .mobile-run-rail-current strong,
+.deck-game-view .mobile-run-rail-preview-total strong {
+  color: var(--rx-molten-hot);
+}
+
+/* Left rail bottom tool buttons */
+.deck-game-view .mobile-run-rail-tools button {
+  border: 2px solid var(--rx-seam);
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  color: var(--rx-text);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+  border-radius: 0;
+}
+
+.deck-game-view .mobile-run-rail-tools button:hover {
+  border-color: var(--rx-brass);
+}
+
+.deck-game-view .mobile-run-rail-run-info .rail-tool-primary {
+  border-color: var(--rx-molten);
+  background: linear-gradient(180deg, #b53f12 0%, #872b09 100%);
+  color: #fff8eb;
+}
+
+.deck-game-view .mobile-run-rail-options .rail-tool-primary {
+  border-color: var(--rx-brass);
+  background: linear-gradient(180deg, #7c5c28 0%, #573f19 100%);
+  color: #fff8eb;
+}
+
+/* Stage header bar over play table */
+.deck-stage-header {
+  border-bottom: 2px solid var(--rx-seam);
+  background: rgba(17, 21, 24, 0.92);
+}
+
+.deck-stage-header span,
+.deck-stage-header strong {
+  color: var(--rx-brass);
+}
+
+.deck-stage-header p {
+  color: var(--rx-muted);
+}
+
+/* Core (MOD) & Catalyst Rail */
+.modifier-rail-root {
+  border-color: var(--rx-seam);
+  background: transparent;
+}
+
+.modifier-rail-section {
+  border: 2px solid var(--rx-seam);
+  background: rgba(23, 27, 31, 0.92);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.modifier-rail-section-header h2 {
+  color: var(--rx-text);
+}
+
+.modifier-rail-section-header span {
+  color: var(--rx-brass);
+}
+
+.modifier-rail-slot-trigger,
+.modifier-rail-empty-slot {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  color: var(--rx-text);
+  border-radius: 0;
+}
+
+.modifier-rail-slot-trigger:hover {
+  border-color: var(--rx-brass);
+}
+
+.modifier-rail-slot-applied .modifier-rail-slot-trigger,
+.modifier-rail-slot-current .modifier-rail-slot-trigger {
+  border-color: var(--rx-molten-hot);
+  background: #24170e;
+}
+
+.modifier-rail-slot-icon,
+.modifier-rail-tooltip-header > span,
+.modifier-rail-summary-effect-icon {
+  background: var(--rx-plate-hi) !important;
+  border: 1px solid var(--rx-brass-dim);
+  color: var(--rx-molten-hot) !important;
+}
+
+.modifier-rail-empty-slot {
+  border-style: dashed;
+  border-color: #2f373d;
+  color: #636b70;
+}
+
+.modifier-rail-tooltip {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  box-shadow: 5px 5px 0 var(--rx-shadow);
+  color: var(--rx-text);
+}
+
+.modifier-rail-tooltip-description {
+  color: var(--rx-muted);
+}
+
+/* Hand Dock Buttons */
+.deck-hand-stage .table-hand-tools {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.deck-hand-stage .table-hand-tools button {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate-hi);
+  color: var(--rx-text);
+  border-radius: 0;
+}
+
+.deck-hand-stage .table-hand-tools output {
+  color: var(--rx-molten-hot);
+}
+
+.deck-hand-stage .table-action {
+  border: 3px solid var(--rx-seam);
+  border-radius: 0;
+  box-shadow: 0 4px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  color: var(--rx-text);
+}
+
+.deck-hand-stage .play-action {
+  border-color: var(--rx-molten-hot);
+  background: linear-gradient(180deg, #df5316 0%, #a8340b 100%);
+  color: #fffaf0;
+  box-shadow: 0 4px 0 #3f1304;
+  text-shadow: 2px 2px 0 #3f1304;
+}
+
+.deck-hand-stage .play-action:not(:disabled):hover {
+  background: linear-gradient(180deg, #f0601e 0%, #bf3c0e 100%);
+}
+
+.deck-hand-stage .discard-action {
+  border-color: var(--rx-brass);
+  background: linear-gradient(180deg, #2d2522 0%, #1d1715 100%);
+  color: var(--rx-text);
+  box-shadow: 0 4px 0 var(--rx-shadow);
+}
+
+.deck-hand-stage .discard-action:not(:disabled):hover {
+  border-color: var(--rx-molten);
+  background: linear-gradient(180deg, #472117 0%, #2e140e 100%);
+}
+
+.deck-sort-control {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.deck-sort-control > span {
+  color: var(--rx-muted);
+}
+
+.deck-sort-control button {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  color: var(--rx-text);
+  border-radius: 0;
+}
+
+.deck-sort-control button.active {
+  border-color: var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+  color: var(--rx-text);
+}
+
+/* Deck & Discard Pile Dock + Popover */
+.deck-pile-button {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  border-radius: 0;
+}
+
+.deck-pile-button:hover {
+  border-color: var(--rx-brass);
+}
+
+.deck-pile-count {
+  border: 1px solid var(--rx-brass-dim);
+  background: var(--rx-void);
+  color: var(--rx-molten-hot);
+}
+
+.deck-pile-popover {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-plate);
+  box-shadow: 6px 6px 0 var(--rx-shadow);
+  border-radius: 0;
+}
+
+/* Card Hover Tooltip & Score Event */
+.card-hover-info {
+  border: 2px solid var(--rx-coolant) !important;
+  background: var(--rx-void) !important;
+  box-shadow: 4px 4px 0 var(--rx-shadow) !important;
+  color: var(--rx-text) !important;
+  border-radius: 0 !important;
+}
+
+.card-hover-info b {
+  color: var(--rx-molten-hot);
+}
+
+.card-hover-info small {
+  color: var(--rx-muted);
+}
+
+.app-shell .deck-resolve-zone > .deck-score-event {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  box-shadow: 4px 4px 0 var(--rx-shadow);
+  border-radius: 0;
+}
+
+/* Last-hand danger pulse: crisp molten/hazard frame, no soft pink soup */
+.app-shell > main[data-last-hand]::after {
+  box-shadow: inset 0 0 0 4px var(--rx-molten), inset 0 0 36px 2px rgba(255, 106, 31, 0.35);
+}
+
+/* ── 5. BOSS INTRO ──────────────────────────────────────────────────────── */
+
+.dm-boss-intro {
+  background: rgba(11, 13, 16, 0.84);
+  color: var(--rx-text);
+}
+
+.dm-boss-intro__band {
+  border-block: 6px solid var(--rx-molten);
+  background:
+    var(--rx-hazard-stripe) top left / 100% 10px no-repeat,
+    var(--rx-hazard-stripe) bottom left / 100% 10px no-repeat,
+    linear-gradient(180deg, #1f120d 0%, #140b09 100%);
+  box-shadow: 0 8px 0 var(--rx-shadow);
+}
+
+.dm-boss-intro__copy small {
+  color: var(--rx-hazard);
+  letter-spacing: 0.14em;
+}
+
+.dm-boss-intro__copy strong {
+  color: var(--rx-molten-hot);
+  text-shadow: 4px 4px 0 var(--rx-molten-deep), 6px 6px 0 var(--rx-shadow);
+}
+
+.dm-boss-intro__copy b {
+  color: var(--rx-molten);
+}
+
+.dm-boss-intro__copy span {
+  color: var(--rx-text);
+}
+
+/* ── 6. REWARD SCREEN ───────────────────────────────────────────────────── */
+
+.dm-reward {
+  --dm-ink: var(--rx-text);
+  --dm-muted: var(--rx-muted);
+  --dm-panel: var(--rx-plate);
+  --dm-panel-deep: var(--rx-void);
+  --dm-line: var(--rx-seam);
+  --dm-cyan: var(--rx-coolant);
+  --dm-green: var(--rx-molten-hot);
+  --dm-yellow: var(--rx-molten-hot);
+  --dm-orange: var(--rx-molten);
+  --dm-red: var(--rx-molten);
+  --dm-violet: var(--rx-brass);
+}
+
+.dm-reward__card {
+  border: 3px solid var(--rx-seam);
+  border-top-color: var(--rx-brass);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%);
+  box-shadow: 8px 8px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-reward__card::before {
+  background: linear-gradient(90deg, var(--rx-molten), var(--rx-molten-hot), var(--rx-brass));
+}
+
+.dm-reward__clear-mark {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-reward__header-copy > span {
+  color: var(--rx-brass);
+}
+
+.dm-reward__header h1 {
+  color: var(--rx-text);
+  text-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-reward__wallets > div {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-reward__wallets .is-after {
+  border-color: var(--rx-brass);
+}
+
+.dm-reward__line {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.dm-reward__line-icon {
+  border: 1px solid var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+  color: var(--rx-coolant);
+}
+
+.dm-reward__line output {
+  color: var(--rx-molten-hot);
+}
+
+.dm-reward__total {
+  border: 2px solid var(--rx-brass);
+  background: #1f170d;
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-reward__total output {
+  color: var(--rx-molten-hot);
+  text-shadow: 2px 2px 0 var(--rx-molten-deep);
+}
+
+.dm-reward__notice {
+  border: 1px solid var(--rx-seam);
+  border-left: 3px solid var(--rx-brass);
+  background: var(--rx-void);
+}
+
+.dm-reward__claim {
+  border: 3px solid var(--rx-molten-hot);
+  background: linear-gradient(180deg, #df5316 0%, #a8340b 100%);
+  color: #fffaf0;
+  box-shadow: 0 5px 0 #3f1304;
+}
+
+.dm-reward__claim:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f0601e 0%, #bf3c0e 100%);
+}
+
+.dm-reward__claim span {
+  color: #fff3c4;
+}
+
+/* ── 7. SHOP, PACK OPENING & TOOLTIPS ───────────────────────────────────── */
+
+.dm-garage {
+  --dm-ink: var(--rx-text);
+  --dm-muted: var(--rx-muted);
+  --dm-panel: var(--rx-plate);
+  --dm-panel-deep: var(--rx-void);
+  --dm-line: var(--rx-seam);
+  --dm-cyan: var(--rx-coolant);
+  --dm-green: var(--rx-coolant);
+  --dm-yellow: var(--rx-molten-hot);
+  --dm-orange: var(--rx-molten);
+  --dm-red: var(--rx-molten);
+  --dm-violet: var(--rx-brass);
+}
+
+.dm-balatro-sidebar {
+  border: 2px solid var(--rx-seam) !important;
+  border-top: 3px solid var(--rx-brass) !important;
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #111518 100%) !important;
+  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel) !important;
+}
+
+/* Replace carnival awning with industrial brass & gunmetal louver strip */
+.dm-shop-awning {
+  border: 2px solid var(--rx-brass);
+  border-bottom: 0;
+  background: var(--rx-void);
+}
+
+.dm-shop-awning i {
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%);
+  border-right: 1px solid var(--rx-seam);
+}
+
+.dm-shop-awning i:nth-child(even) {
+  background: linear-gradient(180deg, var(--rx-brass) 0%, var(--rx-brass-dim) 100%);
+}
+
+.dm-shop-signboard .dm-shop-marquee {
+  border: 3px solid var(--rx-brass);
+  background:
+    linear-gradient(180deg, #241913 0%, #140f0d 100%);
+  box-shadow: inset 0 0 0 1px rgba(199, 154, 75, 0.25);
+}
+
+.dm-shop-marquee__sub {
+  color: var(--rx-brass);
+}
+
+.dm-shop-open-pill {
+  border: 1px solid var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+  color: var(--rx-coolant);
+  box-shadow: none;
+}
+
+.dm-shop-signboard .dm-shop-marquee h1 {
+  color: var(--rx-molten-hot);
+  text-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.dm-shop-signboard .dm-shop-marquee small {
+  color: var(--rx-muted);
+}
+
+.dm-shop-bulbs i {
+  border: 1px solid var(--rx-brass-dim);
+  background: var(--rx-molten-hot);
+  box-shadow: none;
+}
+
+.dm-shop-bulbs i:nth-child(even) {
+  background: var(--rx-molten);
+  opacity: 0.9;
+}
+
+.dm-shop-lantern {
+  border: 2px solid var(--rx-brass);
+  background: linear-gradient(180deg, var(--rx-molten-hot) 0%, var(--rx-molten) 70%, var(--rx-molten-deep) 100%);
+  box-shadow: none;
+}
+
+.dm-shop-upcoming,
+.dm-shop-wallet-card {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-shop-upcoming__debuff {
+  border: 1px solid var(--rx-molten);
+  background: #1c100c;
+}
+
+.dm-shop-wallet-card strong {
+  color: var(--rx-molten-hot);
+}
+
+.dm-balatro-actions button,
+.dm-balatro-actions button.is-reroll,
+.dm-balatro-actions button.is-hands,
+.dm-balatro-actions button.is-deck {
+  border: 2px solid var(--rx-seam) !important;
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-plate) 100%) !important;
+  color: var(--rx-text) !important;
+  box-shadow: 3px 3px 0 var(--rx-shadow) !important;
+  border-radius: 0 !important;
+}
+
+.dm-balatro-actions button.is-reroll {
+  border-color: var(--rx-brass) !important;
+}
+
+.dm-balatro-actions button.is-reroll b {
+  color: var(--rx-molten-hot) !important;
+}
+
+.dm-balatro-actions button.is-hands {
+  border-color: var(--rx-seam) !important;
+}
+
+.dm-balatro-actions button.is-hands b {
+  color: var(--rx-brass) !important;
+}
+
+.dm-balatro-actions button.is-deck {
+  border-color: var(--rx-coolant) !important;
+}
+
+.dm-balatro-actions button.is-deck b {
+  color: var(--rx-coolant) !important;
+}
+
+.dm-balatro-actions button:hover:not(:disabled) {
+  border-color: var(--rx-brass) !important;
+}
+
+.dm-balatro-actions button.is-next {
+  border: 3px solid var(--rx-molten-hot) !important;
+  background: linear-gradient(180deg, #df5316 0%, #a8340b 100%) !important;
+  color: #fffaf0 !important;
+  box-shadow: 0 4px 0 #3f1304 !important;
+}
+
+.dm-balatro-actions button.is-next b {
+  color: #fffaf0 !important;
+}
+
+/* Top owned MOD + Catalyst tray */
+.dm-balatro-tray__group {
+  border: 2px solid var(--rx-seam) !important;
+  background: var(--rx-plate) !important;
+  box-shadow: 3px 3px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-balatro-tray__mayhem {
+  border-color: var(--rx-brass) !important;
+}
+
+.dm-tray-mod,
+.dm-tray-mayhem {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.dm-tray-slot-empty {
+  border-color: #2f373d;
+  background: var(--rx-void);
+  color: #636b70;
+}
+
+.dm-garage-notice {
+  border: 1px solid var(--rx-seam);
+  border-left: 3px solid var(--rx-coolant);
+  background: var(--rx-plate);
+  color: var(--rx-text);
+}
+
+/* Shop Shelves & Cards */
+.dm-shop-floor {
+  border: 2px solid var(--rx-seam) !important;
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%) !important;
+  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel) !important;
+}
+
+.dm-shop-shelf-awning {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--rx-plate-hi) 0 18px,
+    var(--rx-brass-dim) 18px 36px
+  );
+  border-bottom: 1px solid var(--rx-seam);
+}
+
+.dm-shop-floor > header span {
+  color: var(--rx-brass);
+}
+
+.dm-shop-floor > header h2 {
+  color: var(--rx-text);
+}
+
+.dm-shop-floor > header p {
+  color: var(--rx-muted);
+}
+
+.dm-shop-slot {
+  border: 2px solid var(--rx-seam);
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, #14181c 100%);
+  box-shadow: 4px 4px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-shop-slot::after {
+  border-top-color: var(--rx-brass);
+  border-right-color: var(--rx-brass);
+}
+
+.dm-shop-slot[data-rarity="common"] { --rarity-color: #a9adab; border-color: var(--rx-seam); }
+.dm-shop-slot[data-rarity="uncommon"] { --rarity-color: var(--rx-coolant); border-color: var(--rx-coolant); }
+.dm-shop-slot[data-rarity="rare"] { --rarity-color: var(--rx-brass); border-color: var(--rx-brass); }
+.dm-shop-slot[data-rarity="legendary"] { --rarity-color: var(--rx-molten); border-color: var(--rx-molten); }
+
+.dm-shop-slot:hover:not([data-sold]),
+.dm-shop-slot[data-selected] {
+  border-color: var(--rx-molten-hot);
+  box-shadow: 6px 8px 0 var(--rx-shadow);
+}
+
+.dm-shop-slot__art {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+}
+
+.dm-balatro-card-slot .dm-shop-price-tag {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  color: var(--rx-molten-hot);
+  box-shadow: 2px 2px 0 var(--rx-shadow);
+}
+
+.dm-shop-slot__buy,
+.dm-garage .dm-balatro-card-slot .dm-shop-slot__buy {
+  border: 2px solid var(--rx-coolant) !important;
+  background: linear-gradient(180deg, #17343b 0%, #0f2328 100%) !important;
+  color: var(--rx-text) !important;
+  box-shadow: 2px 2px 0 var(--rx-shadow) !important;
+  border-radius: 0 !important;
+}
+
+.dm-shop-slot__buy:hover:not(:disabled),
+.dm-garage .dm-balatro-card-slot .dm-shop-slot__buy:hover:not(:disabled),
+.dm-shop-slot[data-selected] .dm-shop-slot__buy:not(:disabled) {
+  border-color: var(--rx-molten-hot) !important;
+  background: linear-gradient(180deg, #d95114 0%, #a8350b 100%) !important;
+  color: #fffaf0 !important;
+}
+
+/* Shop Tooltips */
+.dm-shop-tooltip,
+.dm-shop-slot__detail {
+  border: 2px solid var(--rx-brass) !important;
+  background: var(--rx-void) !important;
+  box-shadow: 5px 5px 0 var(--rx-shadow) !important;
+  color: var(--rx-text) !important;
+  border-radius: 0 !important;
+}
+
+.dm-shop-tooltip__name {
+  color: var(--rx-molten-hot);
+}
+
+.dm-shop-tooltip__effect {
+  color: var(--rx-text);
+}
+
+.dm-shop-tooltip__detail {
+  color: var(--rx-coolant);
+}
+
+/* Pack Opening & Garage Dialogs */
+.dm-garage-overlay,
+.dm-pack-overlay {
+  background: rgba(6, 8, 10, 0.88);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dm-garage-dialog,
+.dm-pack-stage {
+  border: 3px solid var(--rx-seam);
+  border-top-color: var(--rx-brass);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #12161a 100%);
+  box-shadow: 8px 8px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.dm-pack-stage > header > span,
+.dm-garage-dialog > header span {
+  color: var(--rx-coolant);
+}
+
+.dm-pack-stage > header p {
+  color: var(--rx-molten-hot);
+}
+
+.dm-pack-choice[data-rarity="common"] { --rarity-color: #a9adab; }
+.dm-pack-choice[data-rarity="uncommon"] { --rarity-color: var(--rx-coolant); }
+.dm-pack-choice[data-rarity="rare"] { --rarity-color: var(--rx-brass); }
+.dm-pack-choice[data-rarity="legendary"] { --rarity-color: var(--rx-molten); }
+
+.dm-pack-choice__back,
+.dm-pack-choice__front {
+  border: 3px solid var(--rarity-color, var(--rx-brass));
+  background: linear-gradient(180deg, var(--rx-plate-hi) 0%, var(--rx-void) 100%);
+  box-shadow: 5px 5px 0 var(--rx-shadow);
+}
+
+.dm-pack-choice[data-selected] .dm-pack-choice__front {
+  border-color: var(--rx-molten-hot);
+  box-shadow: 0 0 0 2px var(--rx-molten-hot), 7px 9px 0 var(--rx-shadow);
+}
+
+.dm-pack-choice__icon {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.dm-pack-targets {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.dm-pack-stage > footer > button {
+  border: 2px solid var(--rx-coolant);
+  background: linear-gradient(180deg, #1b3d45 0%, #11282e 100%);
+  color: var(--rx-text);
+  box-shadow: 3px 3px 0 var(--rx-shadow);
+  border-radius: 0;
+}
+
+/* ── 8. RESULT SCREEN ───────────────────────────────────────────────────── */
+
+.app-shell .result-card.result-card--postmortem {
+  border: 3px solid var(--rx-molten);
+  background:
+    var(--rx-bolts),
+    linear-gradient(180deg, var(--rx-plate) 0%, #111518 100%);
+  box-shadow: 8px 8px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  border-radius: 0;
+}
+
+.app-shell .result-card.result-card--postmortem.is-won {
+  border-color: var(--rx-molten-hot);
+}
+
+.app-shell .result-card h1 {
+  color: var(--rx-molten);
+  text-shadow: 3px 3px 0 var(--rx-shadow);
+}
+
+.app-shell .result-card.is-won h1 {
+  color: var(--rx-molten-hot);
+}
+
+.result-card .result-metric,
+.result-card .result-shortfall-bar,
+.result-card .result-tips,
+.result-card .result-mayhem-recap {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  box-shadow: var(--rx-glass-bevel);
+  border-radius: 0;
+}
+
+.result-card .result-metric b {
+  color: var(--rx-molten-hot);
+}
+
+/* ── 9. RANKING & GUESTBOOK ─────────────────────────────────────────────── */
+
+.leaderboard-view,
+.guestbook-view {
+  color: var(--rx-text);
+}
+
+.segmented {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.segmented button.active {
+  background: var(--rx-coolant-deep);
+  color: var(--rx-coolant);
+  box-shadow: inset 0 -2px 0 var(--rx-coolant);
+}
+
+.leaderboard-table {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 5px 5px 0 var(--rx-shadow);
+}
+
+.leaderboard-row {
+  border-bottom: 1px solid var(--rx-seam);
+}
+
+.leaderboard-row.table-head {
+  background: var(--rx-void);
+  color: var(--rx-brass);
+}
+
+.player-avatar {
+  border: 1px solid var(--rx-seam);
+  background: var(--rx-plate-hi);
+  color: var(--rx-coolant);
+}
+
+.rank-1 {
+  background: linear-gradient(90deg, rgba(199, 154, 75, 0.16), transparent 48%);
+}
+
+.rank-1 .rank-number { color: var(--rx-molten-hot); }
+.rank-2 .rank-number { color: var(--rx-text); }
+.rank-3 .rank-number { color: var(--rx-brass); }
+
+.rank-rule {
+  border: 2px dashed var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.rank-rule b {
+  color: var(--rx-brass);
+}
+
+.guestbook-form,
+.guest-entry {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate);
+  box-shadow: 4px 4px 0 var(--rx-shadow);
+}
+
+.guest-entry header > i {
+  border: 1px solid var(--rx-brass-dim);
+  background: var(--rx-void);
+  color: var(--rx-molten);
+}
+
+.guest-entry header span,
+.rating-summary span,
+.star-input button.active {
+  color: var(--rx-molten-hot);
+}
+
+.guest-entry p {
+  color: var(--rx-text);
+}
+
+/* ── 10. MODALS, SETTINGS & INSTALL PROMPT ──────────────────────────────── */
+
+.modal-backdrop {
+  background: rgba(6, 8, 10, 0.86);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.modal-panel {
+  border: 3px solid var(--rx-seam);
+  border-top-color: var(--rx-brass);
+  background:
+    var(--rx-bolts),
+    var(--rx-plate);
+  box-shadow: 8px 8px 0 var(--rx-shadow), var(--rx-plate-bevel);
+}
+
+.modal-panel > header {
+  border-bottom: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.modal-panel > header h2 {
+  color: var(--rx-text);
+}
+
+input,
+textarea,
+select {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+  color: var(--rx-text);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--rx-coolant);
+  outline: none;
+}
+
+.toggle {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-void);
+}
+
+.toggle i {
+  background: var(--rx-muted);
+}
+
+.toggle.on {
+  border-color: var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+}
+
+.toggle.on i {
+  background: var(--rx-coolant);
+}
+
+.settings-body input[type="range"] {
+  accent-color: var(--rx-molten);
+}
+
+.install-toast {
+  border: 2px solid var(--rx-brass);
+  background:
+    var(--rx-bolts),
+    var(--rx-plate);
+  box-shadow: 5px 5px 0 var(--rx-shadow), var(--rx-plate-bevel);
+  color: var(--rx-text);
+}
+
+.install-toast strong {
+  color: var(--rx-molten-hot);
+}
+
+.install-toast button {
+  border: 2px solid var(--rx-seam);
+  background: var(--rx-plate-hi);
+  color: var(--rx-text);
+}
+
+.install-toast button:first-of-type {
+  border-color: var(--rx-coolant);
+  background: var(--rx-coolant-deep);
+  color: var(--rx-coolant);
+}
+
+.global-notice,
+.loading-save {
+  border: 2px solid var(--rx-brass);
+  background: var(--rx-void);
+  color: var(--rx-text);
+  box-shadow: 4px 4px 0 var(--rx-shadow);
+}
+
+/* ── Big score banner: a stamped hazard plate ────────────────────────────── */
+.dm-bigscore-celebration .dm-bigscore-banner,
+.dm-bigscore-celebration:is(.is-mega, .is-overkill) .dm-bigscore-banner {
+  border: 0;
+  border-block: 4px solid var(--rx-molten);
+  border-radius: 0;
+  background: #120b08;
+  box-shadow: 0 6px 0 #000;
+}
+.dm-bigscore-celebration.is-overkill .dm-bigscore-banner { border-block-color: var(--rx-hazard); }
+.dm-bigscore-celebration .dm-bigscore-banner span { color: var(--rx-molten-hot); }
+.dm-bigscore-celebration .dm-bigscore-banner b { color: #fff; text-shadow: 0 2px 0 var(--rx-molten); }

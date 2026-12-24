@@ -1,0 +1,253 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { ArenaRenderer } from "./arena";
+import { ParticleField } from "./particles";
+import { FX_THEMES, type ArenaScene, type FxThemeId } from "./themes";
+
+export interface FxHit {
+  /** Screen shake, 0 to 1. Repeated hits add up. */
+  readonly shake: number;
+  /** Backdrop surge, 0 to 1. Defaults to the shake amount. */
+  readonly surge?: number;
+  readonly theme?: FxThemeId;
+  readonly color?: string;
+  /** Particles start from the centre of this element. */
+  readonly from?: Element | null;
+  readonly power?: number;
+  /** Large artwork that flashes behind the cards. */
+  readonly art?: string;
+}
+
+/** Time from the first move to the impact of two colliding cards. */
+export const COLLIDE_MS = 210;
+const MAX_OFFSET_PX = 15;
+const MAX_TILT_DEG = 1.1;
+
+/** Accumulating, decaying shake. The square keeps small hits subtle and stacks big ones. */
+class ScreenShake {
+  private trauma = 0;
+  private punch = 0;
+  private frame = 0;
+  private last = 0;
+  private target: HTMLElement | null = null;
+
+  add(amount: number): void {
+    this.trauma = Math.min(1, this.trauma + amount);
+    this.punch = Math.min(1, this.punch + amount * 0.8);
+    if (this.frame) return;
+    this.target = document.querySelector<HTMLElement>(".app-shell > main");
+    this.last = performance.now();
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private readonly tick = (now: number): void => {
+    const target = this.target;
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    this.punch *= Math.exp(-dt * 11);
+    if (!target?.isConnected || (this.trauma === 0 && this.punch < 0.01)) {
+      this.stop();
+      return;
+    }
+    const strength = this.trauma ** 2 * Math.min(1, Math.max(0.5, target.clientHeight / 800));
+    const t = now / 1000;
+    const x = Math.sin(t * 71) * 0.6 + Math.sin(t * 113 + 1.3) * 0.4;
+    const y = Math.sin(t * 83 + 2.1) * 0.6 + Math.sin(t * 127 + 0.4) * 0.4;
+    target.style.translate = `${(x * strength * MAX_OFFSET_PX).toFixed(2)}px ${(y * strength * MAX_OFFSET_PX).toFixed(2)}px`;
+    target.style.rotate = `${(Math.sin(t * 59 + 0.7) * strength * MAX_TILT_DEG).toFixed(3)}deg`;
+    target.style.scale = (1 + this.punch * 0.014).toFixed(4);
+    this.frame = requestAnimationFrame(this.tick);
+  };
+
+  stop(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.trauma = 0;
+    this.punch = 0;
+    for (const property of ["translate", "rotate", "scale"]) this.target?.style.removeProperty(property);
+    this.target = null;
+  }
+}
+
+class FxDirector {
+  private arena: ArenaRenderer | null = null;
+  private field: ParticleField | null = null;
+  private canvas: HTMLCanvasElement | null = null;
+  private cutIn: HTMLElement | null = null;
+  private readonly screen = new ScreenShake();
+  private calm = false;
+  private hitStopTimer = 0;
+  private scene: ArenaScene = "menu";
+
+  attach(arena: HTMLCanvasElement, particles: HTMLCanvasElement, cutIn: HTMLElement): () => void {
+    this.arena = new ArenaRenderer(arena);
+    this.field = new ParticleField(particles);
+    this.canvas = particles;
+    this.cutIn = cutIn;
+    this.arena.setScene(this.scene);
+    this.arena.setStill(this.calm);
+    return () => {
+      this.arena?.dispose();
+      this.field?.dispose();
+      this.screen.stop();
+      this.setChain(0);
+      window.clearTimeout(this.hitStopTimer);
+      delete document.documentElement.dataset.hitstop;
+      this.arena = null;
+      this.field = null;
+    };
+  }
+
+  setScene(scene: ArenaScene): void {
+    if (scene === this.scene) return;
+    this.scene = scene;
+    this.arena?.setScene(scene);
+  }
+
+  setCalm(calm: boolean): void {
+    this.calm = calm;
+    this.arena?.setStill(calm);
+    if (calm) this.screen.stop();
+  }
+
+  hit({ shake, surge = shake, theme, color, from, power = 1, art }: FxHit): void {
+    if (this.calm) return;
+    const style = theme ? FX_THEMES[theme] : null;
+    this.arena?.hit(surge, color ?? style?.colors[1] ?? "#ffffff");
+    if (shake > 0) this.screen.add(shake);
+    if (style && from) {
+      const [x, y] = this.locate(from);
+      this.field?.burst(style.motion, style.colors, x, y, power);
+    }
+    if (art && style) this.flashArt(art, style.motion, style.colors[1]);
+    if (shake >= 0.4) navigator.vibrate?.(Math.round(shake * 40));
+  }
+
+  /** Stamps a short line across the table, above the cards. */
+  slam(title: string, value: string): void {
+    if (this.calm || !this.canvas) return;
+    const stamp = document.createElement("div");
+    stamp.className = "fx-slam";
+    stamp.setAttribute("aria-hidden", "true");
+    const [small, big] = [document.createElement("span"), document.createElement("b")];
+    small.textContent = title;
+    big.textContent = value;
+    stamp.append(small, big);
+    stamp.addEventListener("animationend", (event) => event.target === stamp && stamp.remove());
+    this.canvas.after(stamp);
+  }
+
+  /** Tells the stylesheet how far the current chain has climbed; 0 ends it. */
+  setChain(length: number): void {
+    const root = document.documentElement;
+    if (length > 0) root.dataset.chain = String(Math.min(9, length));
+    else delete root.dataset.chain;
+  }
+
+  /** Lightning-like arc from one element to another. */
+  link(from: Element | null, to: Element | null, theme: FxThemeId, power: number): void {
+    if (this.calm || !from || !to) return;
+    this.field?.link(FX_THEMES[theme].colors, this.locate(from), this.locate(to), power);
+  }
+
+  /** Stops cards, numbers, and particles for a beat, then runs what they were waiting for. */
+  hitStop(ms: number, then: () => void): void {
+    if (this.calm) {
+      then();
+      return;
+    }
+    const root = document.documentElement;
+    this.field?.holdUntil(performance.now() + ms);
+    root.dataset.hitstop = "";
+    this.hitStopTimer = window.setTimeout(() => {
+      delete root.dataset.hitstop;
+      then();
+    }, ms);
+  }
+
+  /** Two cards ram each other at their midpoint and shatter into crystals. */
+  collide(a: Element | null, b: Element | null, power: number): void {
+    if (this.calm || !a || !b) return;
+    const [ax, ay] = this.locate(a);
+    const [bx, by] = this.locate(b);
+    for (const [card, dx, dy] of [[a, bx - ax, by - ay], [b, ax - bx, ay - by]] as const) {
+      const backswing = `translate(${-dx * 0.12}px, ${-dy * 0.12 - 14}px)`;
+      const impact = `translate(${dx / 2}px, ${dy / 2 - 18}px)`;
+      card.animate(
+        [
+          { transform: "none", opacity: 1, composite: "add" },
+          { transform: `${backswing} scale(1.06)`, opacity: 1, offset: 0.45, composite: "add" },
+          { transform: `${impact} scale(1)`, opacity: 1, offset: 0.8, composite: "add" },
+          { transform: `${impact} scale(.2)`, opacity: 0, composite: "add" },
+        ],
+        { duration: COLLIDE_MS / 0.8, easing: "ease-in", fill: "forwards" },
+      );
+    }
+    window.setTimeout(() => {
+      const x = (ax + bx) / 2;
+      const y = (ay + by) / 2 - 18;
+      this.field?.burst("shard", FX_THEMES.gold.colors, x, y, power);
+      this.field?.burst("coin", FX_THEMES.gold.colors, x, y, power);
+      this.arena?.hit(0.5, "#ffd36b");
+      this.screen.add(0.28);
+    }, COLLIDE_MS);
+  }
+
+  confetti(): void {
+    if (!this.calm) this.field?.confetti(FX_THEMES.prism.colors);
+  }
+
+  /** Element centre in canvas pixels, undoing the 90° turn of a portrait phone. */
+  private locate(element: Element): readonly [number, number] {
+    const canvas = this.canvas!.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const x = box.left + box.width / 2 - canvas.left;
+    const y = box.top + box.height / 2 - canvas.top;
+    return document.documentElement.classList.contains("is-forced-landscape")
+      ? [y, canvas.width - x]
+      : [x, y];
+  }
+
+  private flashArt(src: string, motion: string, color: string): void {
+    const holder = this.cutIn;
+    if (!holder) return;
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = "";
+    image.className = `fx-cutin-art is-${motion}`;
+    image.style.setProperty("--fx-color", color);
+    image.addEventListener("animationend", () => image.remove());
+    holder.replaceChildren(image);
+  }
+}
+
+export const fx = new FxDirector();
+
+/** Backdrop behind the whole app and particle layer above it. Mount once. */
+export function FxStage({ scene, calm }: { readonly scene: ArenaScene; readonly calm: boolean }) {
+  const arenaRef = useRef<HTMLCanvasElement>(null);
+  const particleRef = useRef<HTMLCanvasElement>(null);
+  const cutInRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => fx.attach(arenaRef.current!, particleRef.current!, cutInRef.current!), []);
+  useEffect(() => fx.setScene(scene), [scene]);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => fx.setCalm(calm || query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, [calm]);
+
+  return (
+    <>
+      <div className="fx-backdrop" aria-hidden="true">
+        <canvas ref={arenaRef} className="fx-arena" />
+        <div ref={cutInRef} className="fx-cutin" />
+      </div>
+      <canvas ref={particleRef} className="fx-particles" aria-hidden="true" />
+    </>
+  );
+}

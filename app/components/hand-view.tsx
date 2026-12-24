@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuideCue } from "../../lib/ui/guide-cue";
 import {
   useEffect,
   useMemo,
@@ -114,16 +115,20 @@ function shortcutFor(index: number): number | undefined {
 export function HandView({
   cards,
   selectedIds,
+  reactiveIds,
   discardingIds = [],
   resolving,
-  mutedColor,
+  isMuted,
+  cue,
   onToggleCard,
 }: {
   cards: readonly GameCard[];
   selectedIds: readonly string[];
+  reactiveIds?: ReadonlySet<string>;
   discardingIds?: readonly string[];
   resolving: boolean;
-  mutedColor?: GameCard["color"];
+  isMuted?: (card: GameCard) => boolean;
+  cue?: GuideCue;
   onToggleCard: (id: string) => void;
 }) {
   const { elementRef, width, viewportHeight } = useMeasuredViewport();
@@ -141,7 +146,9 @@ export function HandView({
       data-selection-state={selectedIds.length > 0 ? "selecting" : "idle"}
     >
       {cards.map((card, index) => {
-        const selected = selectedIds.includes(card.id);
+        const orderIndex = selectedIds.indexOf(card.id);
+        const selected = orderIndex >= 0;
+        const reactive = !selected && !resolving && Boolean(reactiveIds?.has(card.id));
         const discarding = discardingIds.includes(card.id);
         const slot = layout.cards[index];
         if (!slot) return null;
@@ -149,17 +156,25 @@ export function HandView({
 
         return (
           <div
-            className="deck-hand-card"
+            className={`deck-hand-card${reactive ? " is-reactive" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
             data-selected={selected || undefined}
+            data-select-order={selected ? orderIndex + 1 : undefined}
+            data-reactive={reactive || undefined}
             data-discarding={discarding || undefined}
+            data-card-id={card.id}
             key={card.id}
             style={cardStyle}
           >
+            {selected && (
+              <span className="rp-select-order" aria-hidden="true">
+                {orderIndex + 1}
+              </span>
+            )}
             <ColorCard
               card={{ ...card, value: card.rank }}
               selected={selected}
               shortcut={shortcutFor(index)}
-              muted={mutedColor === card.color}
+              muted={isMuted?.(card)}
               disabled={resolving || (!selected && selectedIds.length >= 5)}
               onClick={() => onToggleCard(card.id)}
             />
@@ -198,14 +213,14 @@ function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
   }
   if (event.multiplierMode === "additive" && event.multiplier !== undefined) {
     values.push(signed(event.multiplier));
-    units.push("HYPE");
+    units.push("HEAT");
     tone = "mult";
   } else if (
     event.multiplierMode === "multiplicative"
     && event.multiplier !== undefined
   ) {
     values.push(`×${compactMultiplier(event.multiplier)}`);
-    units.push("MAYHEM");
+    units.push("MELT");
     tone = "xmult";
   }
   if (event.reward !== undefined) {
@@ -275,6 +290,14 @@ export function PlayedCardsView({
     return positions;
   }, [scoreEvents]);
 
+  const isReactionEvent = playbackPhase === "scoring" && scoreEvent?.type === "reaction-effect";
+  const reactionSourceIndex = isReactionEvent && scoreEvent?.sourceCardId
+    ? cards.findIndex((card) => card.id === scoreEvent.sourceCardId)
+    : -1;
+  const reactionPartnerIndex = isReactionEvent && scoreEvent?.partnerCardId
+    ? cards.findIndex((card) => card.id === scoreEvent.partnerCardId)
+    : -1;
+
   return (
     <div
       className="deck-resolve-cards deck-played-layout"
@@ -301,6 +324,18 @@ export function PlayedCardsView({
                   ? "scored"
                   : "pending";
         const isSource = cardScoreState === "active";
+        const isReactingSource = isReactionEvent && scoreEvent?.sourceCardId === card.id;
+        const isReactingPartner = isReactionEvent
+          && Boolean(scoreEvent?.partnerCardId)
+          && scoreEvent?.partnerCardId === card.id;
+        const isReacting = isReactingSource || isReactingPartner;
+        const reactDir = isReactingSource
+          ? reactionPartnerIndex >= 0
+            ? (reactionPartnerIndex < index ? "left" : "right")
+            : "up"
+          : isReactingPartner && reactionSourceIndex >= 0
+            ? (reactionSourceIndex < index ? "left" : "right")
+            : undefined;
         // Find the most recent scoring event for this card within the last 2 steps so popups smoothly float & fade!
         let trailingEvent: ScoreEvent | null = null;
         if (!isSource && playbackPhase === "scoring") {
@@ -325,12 +360,14 @@ export function PlayedCardsView({
 
         return (
           <div
-            className={`deck-resolve-card deck-played-card${isSource ? " is-source" : ""}`}
+            className={`deck-resolve-card deck-played-card${isSource ? " is-source" : ""}${isReacting ? " is-reacting" : ""}`}
             data-scoring={isSource || undefined}
+            data-card-id={card.id}
             data-card-score-state={cardScoreState}
             data-hit-kind={hitKind}
             data-balatro-tone={isSource ? feedback?.tone : undefined}
             data-source-kind={isSource ? scoreEvent?.sourceKind : undefined}
+            data-react-dir={reactDir}
             data-score-order={scorePosition ? scorePosition.order + 1 : undefined}
             style={cardStyle}
             key={card.id}

@@ -1,4 +1,4 @@
-/** Shared JSON contracts for the DECK MAYHEM HTTP API. */
+/** Shared JSON contracts for the MELTDOWN HTTP API. */
 
 export type GameMode = "standard" | "endless";
 export type RunStatus = "active" | "won" | "lost" | "abandoned";
@@ -16,6 +16,7 @@ export type ApiErrorCode =
   | "REVISION_CONFLICT"
   | "OPERATION_ID_REUSED"
   | "RUN_MISMATCH"
+  | "RUN_UNVERIFIED"
   | "INTERNAL_ERROR";
 
 export type ApiErrorResponse = {

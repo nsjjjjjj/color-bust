@@ -1,0 +1,653 @@
+/* ==========================================================================
+   DECK MAYHEM — Title Screen / Lobby
+   Imported before app/juice.css in app/layout.tsx and pages-site/main.tsx.
+   Sits directly over the animated pixel whirlpool backdrop (FxStage).
+   ========================================================================== */
+
+.dm-lobby {
+  position: relative;
+  width: 100%;
+  height: var(--app-vh, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: max(16px, var(--safe-top, 0px))
+    max(20px, var(--safe-right, 0px))
+    max(16px, var(--safe-bottom, 0px))
+    max(20px, var(--safe-left, 0px));
+  background: transparent;
+  box-sizing: border-box;
+  font-family: "Galmuri11", ui-monospace, monospace;
+}
+
+.dm-lobby::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 68% at 50% 48%,
+    rgba(4, 11, 16, 0.56) 0%,
+    rgba(4, 11, 16, 0.28) 54%,
+    transparent 82%
+  );
+}
+
+/* ── Top-right cloud status pill ───────────────────────────────────────── */
+
+.dm-lobby__status {
+  position: absolute;
+  top: max(14px, var(--safe-top, 0px));
+  right: max(18px, var(--safe-right, 0px));
+  z-index: 4;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 2px solid rgba(235, 229, 212, 0.28);
+  background: rgba(6, 13, 19, 0.78);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+  color: #dce4e6;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dm-lobby__status span {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dm-lobby__status span.is-on {
+  background: #42db87;
+  box-shadow: 0 0 8px rgba(66, 219, 135, 0.75);
+}
+
+.dm-lobby__status span.is-off {
+  background: #8da2aa;
+}
+
+/* ── Main centered stage ───────────────────────────────────────────────── */
+
+.dm-lobby__stage {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.2%, 22px);
+}
+
+/* ── Hero: Card fan + Title lockup + Tagline + Boss teaser ─────────────── */
+
+.dm-lobby__hero {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(10px, 1.6%, 16px);
+}
+
+.dm-lobby__lockup {
+  position: relative;
+  width: min(640px, 100%);
+  padding-top: clamp(78px, 11vh, 116px);
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+/* Fan of 4 number cards + card back positioned as a crest behind the title */
+.dm-lobby__fan {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: clamp(146px, 21vh, 210px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dm-lobby__fan-card {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: clamp(84px, 11.5vh, 122px);
+  aspect-ratio: 0.71;
+  transform-origin: center 135%;
+  transform: translate(calc(-50% + var(--fan-x)), var(--fan-y)) rotate(var(--fan-rot));
+  animation: dm-lobby-sway 5.2s ease-in-out infinite alternate;
+  animation-delay: var(--sway-delay, 0s);
+  will-change: transform;
+}
+
+.dm-lobby__fan-card .number-card {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  pointer-events: none;
+  box-shadow:
+    4px 5px 0 #05090d,
+    0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.dm-lobby__fan-card.is-back {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid #2b3f4a;
+  background: #0c1720;
+  box-shadow:
+    4px 5px 0 #05090d,
+    0 12px 24px rgba(0, 0, 0, 0.52);
+}
+
+.dm-lobby__card-back-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.dm-lobby__fan-card.is-slot-1 {
+  --fan-x: -148%;
+  --fan-y: 26px;
+  --fan-rot: -24deg;
+  --sway-delay: -0.4s;
+  z-index: 1;
+}
+
+.dm-lobby__fan-card.is-slot-2 {
+  --fan-x: -76%;
+  --fan-y: 8px;
+  --fan-rot: -12deg;
+  --sway-delay: -1.3s;
+  z-index: 2;
+}
+
+.dm-lobby__fan-card.is-slot-3 {
+  --fan-x: 0%;
+  --fan-y: 0px;
+  --fan-rot: 0deg;
+  --sway-delay: -2.2s;
+  z-index: 3;
+}
+
+.dm-lobby__fan-card.is-slot-4 {
+  --fan-x: 76%;
+  --fan-y: 8px;
+  --fan-rot: 12deg;
+  --sway-delay: -3.1s;
+  z-index: 2;
+}
+
+.dm-lobby__fan-card.is-slot-5 {
+  --fan-x: 148%;
+  --fan-y: 26px;
+  --fan-rot: 24deg;
+  --sway-delay: -4.0s;
+  z-index: 1;
+}
+
+@keyframes dm-lobby-sway {
+  0% {
+    transform: translate(calc(-50% + var(--fan-x)), var(--fan-y)) rotate(calc(var(--fan-rot) - 2.4deg));
+  }
+  100% {
+    transform: translate(calc(-50% + var(--fan-x)), calc(var(--fan-y) - 5px)) rotate(calc(var(--fan-rot) + 2.4deg));
+  }
+}
+
+/* Title sits cleanly above the cards (z-index: 2), thick letters + hard pixel shadow */
+.dm-lobby__title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: dm-lobby-drop 560ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+.dm-lobby__title-deck,
+.dm-lobby__title-mayhem {
+  display: block;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-weight: 900;
+}
+
+.dm-lobby__title-deck {
+  font-size: clamp(44px, 7.2vh, 76px);
+  color: #f7f2e4;
+  -webkit-text-stroke: 2px #091218;
+  paint-order: stroke fill;
+  text-shadow:
+    3px 0 0 #091218,
+    -3px 0 0 #091218,
+    0 3px 0 #091218,
+    0 -3px 0 #091218,
+    0 6px 0 #16303d,
+    5px 8px 0 #050a0e,
+    0 12px 24px rgba(0, 0, 0, 0.65);
+}
+
+.dm-lobby__title-mayhem {
+  margin-top: 2px;
+  font-size: clamp(54px, 9.2vh, 96px);
+  color: #ffd84d;
+  -webkit-text-stroke: 2.5px #1a0b10;
+  paint-order: stroke fill;
+  text-shadow:
+    3px 0 0 #1a0b10,
+    -3px 0 0 #1a0b10,
+    0 3px 0 #1a0b10,
+    0 -3px 0 #1a0b10,
+    0 6px 0 #8a2029,
+    0 10px 0 #340b12,
+    6px 12px 0 #07090c,
+    0 16px 28px rgba(0, 0, 0, 0.72);
+}
+
+@keyframes dm-lobby-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.92);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.025);
+  }
+  82% {
+    transform: translateY(-2px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dm-lobby__tagline {
+  margin: 0;
+  padding: 5px 14px;
+  border: 2px solid rgba(255, 216, 77, 0.34);
+  background: rgba(7, 15, 21, 0.76);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+  color: #f3eedc;
+  font-size: clamp(13px, 1.85vh, 17px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0 #050a0d;
+}
+
+/* ── 10 Boss Portraits Teaser ──────────────────────────────────────────── */
+
+.dm-lobby__bosses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  width: min(560px, 100%);
+}
+
+.dm-lobby__boss {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: 2px solid rgba(114, 158, 170, 0.38);
+  background: linear-gradient(180deg, rgba(11, 22, 28, 0.88), rgba(6, 13, 18, 0.92));
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.62);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.dm-lobby__boss-frame {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: rgba(3, 8, 11, 0.85);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.dm-lobby__boss-sprite {
+  width: 86%;
+  height: 86%;
+  display: block;
+}
+
+/* ── Action Menu ───────────────────────────────────────────────────────── */
+
+.dm-lobby__menu {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 10px;
+}
+
+.dm-lobby__primary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.dm-lobby__primary.has-saved {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.dm-lobby__secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dm-lobby__utility {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dm-lobby__btn {
+  appearance: none;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  cursor: pointer;
+  min-width: 40px;
+  min-height: 44px;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 14px;
+  text-align: center;
+  transition: transform 90ms ease, filter 90ms ease, border-color 90ms ease;
+}
+
+.dm-lobby__btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.dm-lobby__btn:active {
+  transform: translateY(2px);
+}
+
+.dm-lobby__btn:focus-visible {
+  outline: 3px solid #ffd84d;
+  outline-offset: 2px;
+}
+
+.dm-lobby__btn--primary {
+  min-height: clamp(56px, 7.6vh, 68px);
+  border: 3px solid #ffe588;
+  background: linear-gradient(180deg, #e9483f 0%, #bf262a 100%);
+  box-shadow:
+    0 5px 0 #5c1016,
+    0 10px 22px rgba(0, 0, 0, 0.55);
+  color: #fffaf0;
+}
+
+.dm-lobby__btn--primary .dm-lobby__btn-label {
+  font-size: clamp(18px, 2.5vh, 22px);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 2px 2px 0 #4d0d13;
+}
+
+.dm-lobby__btn--primary .dm-lobby__btn-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffefc4;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-lobby__btn--new-inline {
+  min-height: clamp(56px, 7.6vh, 68px);
+  min-width: 104px;
+  border: 3px solid #6bd6e0;
+  background: linear-gradient(180deg, #1b4d5c 0%, #10323e 100%);
+  box-shadow:
+    0 5px 0 #071920,
+    0 10px 20px rgba(0, 0, 0, 0.48);
+  color: #effcff;
+}
+
+.dm-lobby__btn--new-inline .dm-lobby__btn-label {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.dm-lobby__btn--secondary {
+  min-height: 46px;
+  border: 3px solid #517d8a;
+  background: linear-gradient(180deg, #15323e 0%, #0d212a 100%);
+  box-shadow: 0 4px 0 #061015;
+  color: #eef6f7;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dm-lobby__btn--small {
+  min-height: 40px;
+  border: 2px solid rgba(154, 189, 198, 0.44);
+  background: rgba(9, 20, 27, 0.84);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.65);
+  color: #d6e4e7;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.dm-lobby__btn--small:hover {
+  border-color: #ffd84d;
+  color: #fff6d6;
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+
+.app-shell.reduced-motion .dm-lobby__fan-card,
+.app-shell.reduced-motion .dm-lobby__title {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-lobby__fan-card,
+  .dm-lobby__title {
+    animation: none !important;
+  }
+}
+
+/* ── Compact Phone Landscape (real landscape 844x390, 667x375 & rotated portrait 390x844) ── */
+
+html.is-compact-landscape .dm-lobby {
+  height: 100%;
+  width: 100%;
+  padding: max(8px, var(--safe-top, 0px))
+    max(14px, var(--safe-right, 0px))
+    max(8px, var(--safe-bottom, 0px))
+    max(14px, var(--safe-left, 0px));
+}
+
+html.is-compact-landscape .dm-lobby__status {
+  top: max(6px, var(--safe-top, 0px));
+  right: max(12px, var(--safe-right, 0px));
+  padding: 4px 8px;
+  border-width: 2px;
+  font-size: 10px;
+}
+
+html.is-compact-landscape .dm-lobby__stage {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: 14px;
+}
+
+html.is-compact-landscape .dm-lobby__hero {
+  gap: 8px;
+}
+
+html.is-compact-landscape .dm-lobby__lockup {
+  width: 100%;
+  padding-top: 52px;
+}
+
+html.is-compact-landscape .dm-lobby__fan {
+  height: 112px;
+}
+
+html.is-compact-landscape .dm-lobby__fan-card {
+  top: 2px;
+  width: 60px;
+}
+
+html.is-compact-landscape .dm-lobby__fan-card.is-slot-1 {
+  --fan-x: -140%;
+  --fan-y: 16px;
+}
+
+html.is-compact-landscape .dm-lobby__fan-card.is-slot-2 {
+  --fan-x: -72%;
+  --fan-y: 5px;
+}
+
+html.is-compact-landscape .dm-lobby__fan-card.is-slot-4 {
+  --fan-x: 72%;
+  --fan-y: 5px;
+}
+
+html.is-compact-landscape .dm-lobby__fan-card.is-slot-5 {
+  --fan-x: 140%;
+  --fan-y: 16px;
+}
+
+html.is-compact-landscape .dm-lobby__title-deck {
+  font-size: 36px;
+  -webkit-text-stroke: 1.5px #091218;
+  text-shadow:
+    2px 0 0 #091218,
+    -2px 0 0 #091218,
+    0 2px 0 #091218,
+    0 -2px 0 #091218,
+    0 4px 0 #16303d,
+    4px 6px 0 #050a0e;
+}
+
+html.is-compact-landscape .dm-lobby__title-mayhem {
+  font-size: 46px;
+  -webkit-text-stroke: 2px #1a0b10;
+  text-shadow:
+    2px 0 0 #1a0b10,
+    -2px 0 0 #1a0b10,
+    0 2px 0 #1a0b10,
+    0 -2px 0 #1a0b10,
+    0 5px 0 #8a2029,
+    4px 8px 0 #07090c;
+}
+
+html.is-compact-landscape .dm-lobby__tagline {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+html.is-compact-landscape .dm-lobby__bosses {
+  width: 100%;
+  gap: 3px;
+}
+
+html.is-compact-landscape .dm-lobby__boss {
+  padding: 2px;
+}
+
+html.is-compact-landscape .dm-lobby__boss-frame {
+  width: 100%;
+  height: auto;
+}
+
+html.is-compact-landscape .dm-lobby__menu {
+  width: 100%;
+  gap: 8px;
+  padding-top: 18px;
+}
+
+html.is-compact-landscape .dm-lobby__primary,
+html.is-compact-landscape .dm-lobby__secondary {
+  gap: 8px;
+}
+
+html.is-compact-landscape .dm-lobby__utility {
+  gap: 6px;
+}
+
+html.is-compact-landscape .dm-lobby__btn {
+  min-height: 40px;
+  padding: 6px 10px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--primary {
+  min-height: 52px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--primary .dm-lobby__btn-label {
+  font-size: 16px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--primary .dm-lobby__btn-meta {
+  font-size: 10px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--new-inline {
+  min-height: 52px;
+  min-width: 78px;
+  padding: 6px 10px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--new-inline .dm-lobby__btn-label {
+  font-size: 13px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--secondary {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+html.is-compact-landscape .dm-lobby__btn--small {
+  min-height: 40px;
+  font-size: 12px;
+}
+
+/* Large screens: the whole title lockup grows with the room it has. */
+@media (min-width: 1200px) and (min-height: 860px) {
+  .dm-lobby__stage { zoom: 1.22; }
+}
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .dm-lobby__stage { zoom: 1.42; }
+}

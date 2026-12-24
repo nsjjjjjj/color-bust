@@ -7,6 +7,8 @@ export type ScoreEventType =
   | "card-score"
   | "card-effect"
   | "joker-effect"
+  | "reaction-effect"
+  | "trophy-effect"
   | "aggregate-adjustment"
   | "uno-effect"
   | "uno-result"
@@ -41,10 +43,14 @@ export interface ScoreEvent {
   readonly operation: ScoreEventOperation;
   readonly sourceCardId?: string;
   readonly sourceEffectId?: string;
-  /** Presentation ownership. Anchored card/MOD events stay on the same card beat. */
-  readonly sourceKind?: "pattern" | "card" | "mod" | "mayhem";
+  /** Presentation ownership. Anchored card/core events stay on the same card beat. */
+  readonly sourceKind?: "pattern" | "card" | "mod" | "mayhem" | "reaction" | "trophy";
   /** Non-score rewards such as coins are exposed without changing currentTotal. */
   readonly reward?: number;
+  /** Reactions only; see AppliedEffect. */
+  readonly partnerCardId?: string;
+  readonly residueSlot?: number;
+  readonly chain?: number;
   readonly emphasis: ScoreEventEmphasis;
   /** The score that should be visible after this event has finished. */
   readonly currentTotal: number;
@@ -197,9 +203,12 @@ export function buildScoreEvents(
   const indexedCardEffects: readonly IndexedEffect[] = (
     breakdown.appliedCardEffects ?? []
   ).map((effect, index) => ({ effect, index }));
-  const indexedJokerEffects: readonly IndexedEffect[] = breakdown.appliedJokers.map(
-    (effect, index) => ({ effect, index }),
-  );
+  // Card by card: its core and trophies first, then the reaction it completes.
+  const indexedJokerEffects: readonly IndexedEffect[] = [
+    ...breakdown.appliedJokers,
+    ...(breakdown.appliedTrophies ?? []),
+    ...(breakdown.appliedReactions ?? []),
+  ].map((effect, index) => ({ effect, index }));
   const anchoredEffectCardIds = new Set([
     ...indexedCardEffects.map(({ effect }) => effect.sourceCardId),
     ...indexedJokerEffects.map(({ effect }) => effect.sourceCardId),
@@ -226,7 +235,9 @@ export function buildScoreEvents(
       idHint: `${phase}-${index}-${effect.sourceId}`,
       type: phase === "card"
         ? "card-effect"
-        : phase === "joker" ? "joker-effect" : "uno-effect",
+        : phase === "uno"
+          ? "uno-effect"
+          : sourceKind === "reaction" ? "reaction-effect" : sourceKind === "trophy" ? "trophy-effect" : "joker-effect",
       label: effect.sourceName,
       description: effect.description,
       value: effect.chips,
@@ -236,6 +247,9 @@ export function buildScoreEvents(
       sourceEffectId: effect.sourceId,
       sourceKind,
       reward: effect.coins,
+      ...(effect.partnerCardId ? { partnerCardId: effect.partnerCardId } : {}),
+      ...(effect.residueSlot === undefined ? {} : { residueSlot: effect.residueSlot }),
+      ...(effect.chain ? { chain: effect.chain } : {}),
       emphasis: effectEmphasis(effect),
       currentTotal: scoreFor(running),
     });
@@ -263,7 +277,7 @@ export function buildScoreEvents(
       });
     }
 
-    // A card's own enhancement resolves before every MOD triggered by that
+    // A card's own enhancement resolves before every core triggered by that
     // card. This keeps the active card raised until its complete chain ends.
     for (const { effect, index } of indexedCardEffects) {
       if (effect.sourceCardId !== card.id) continue;
@@ -410,22 +424,22 @@ export function buildScoreEvents(
     reconcileChips(
       breakdown.chipsBeforeUno + uno.chipDelta,
       "uno-chip-total",
-      "메이헴 칩 집계",
+      "촉매 칩 집계",
     );
     reconcileMultiplier(
       breakdown.multiplierBeforeUno + uno.multiplierDelta,
       "uno-multiplier-total",
-      "메이헴 배수 집계",
+      "촉매 배수 집계",
     );
     reconcileXMultiplier(
       breakdown.jokerXMultiplier * uno.xMultiplier,
       "uno-x-total",
-      "메이헴 곱 배수 집계",
+      "촉매 곱 배수 집계",
     );
     reconcileDisplayedScore(
       uno.uncappedScore,
       "uno-uncapped-score",
-      "메이헴 효과 합계",
+      "촉매 효과 합계",
     );
 
     const resultReason =
@@ -433,7 +447,7 @@ export function buildScoreEvents(
         ? `점수 상한 ×${uno.capMultiplier} 적용`
         : uno.scoreAfterUno > uno.uncappedScore
           ? "기존 점수보다 낮아 점수 보호 적용"
-          : "모든 메이헴 효과 적용";
+          : "모든 촉매 효과 적용";
     push({
       idHint: `uno-result-${uno.cardId}`,
       type: "uno-result",

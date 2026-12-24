@@ -155,7 +155,7 @@ export interface MayhemActivationPreview {
 }
 
 /**
- * Computes a live, zero-side-effect preview of what a MAYHEM card will do for
+ * Computes a live, zero-side-effect preview of what a catalyst card will do for
  * the player's currently selected cards so they know instantly before pressing Play.
  */
 export function previewMayhemActivation(
@@ -357,7 +357,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
       }
       case "steady-mult":
         positiveMult += 4;
-        appliedEffects.push(effect(moduleId, "고정 HYPE 증폭", { multiplier: 4 }));
+        appliedEffects.push(effect(moduleId, "고정 HEAT 증폭", { multiplier: 4 }));
         break;
       case "low-frequency": {
         const lowCount = input.scoringCards.filter((card) => card.rank <= 3).length;
@@ -378,7 +378,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
           positiveChips += chips;
           positiveMult += count;
           appliedEffects.push(
-            effect(moduleId, `연결 색 ${count}장 더블 콜`, { chips, multiplier: count }),
+            effect(moduleId, `연결 색 ${count}장 이중 점화`, { chips, multiplier: count }),
           );
         }
         break;
@@ -401,7 +401,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
       case "last-signal":
         if (input.handsLeftBeforePlay <= 2) {
           positiveXMult *= 1.65;
-          appliedEffects.push(effect(moduleId, "막판 라스트 시그널", { xMultiplier: 1.65 }));
+          appliedEffects.push(effect(moduleId, "막판 최후의 섬광", { xMultiplier: 1.65 }));
         }
         break;
     }
@@ -446,11 +446,11 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
       }
       case "signal-loss":
         chipDelta -= 14;
-        appliedEffects.push(effect(moduleId, "고정 신호 손실", { chips: -14 }));
+        appliedEffects.push(effect(moduleId, "고정 출력 손실", { chips: -14 }));
         break;
       case "mult-drain":
         multiplierDelta -= 2;
-        appliedEffects.push(effect(moduleId, "배수 누수", { multiplier: -2 }));
+        appliedEffects.push(effect(moduleId, "열 누출", { multiplier: -2 }));
         break;
       case "narrow-band":
         appliedEffects.push(effect(moduleId, "색상 연결 기본 상한 +18 POWER", {}));
@@ -464,7 +464,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
         break;
       case "hard-cap":
         capMultiplier = 1.6;
-        appliedEffects.push(effect(moduleId, "메이헴 상승 상한 ×1.60", {}));
+        appliedEffects.push(effect(moduleId, "촉매 상승 상한 ×1.60", {}));
         break;
     }
   }
@@ -475,7 +475,7 @@ export function applyCommunityUno(input: ApplyUnoInput): UnoScoreBreakdown {
     unoChips * unoMultiplier * input.jokerXMultiplier * xMultiplier,
   );
   const maximumScore = Math.floor(input.scoreBeforeUno * capMultiplier);
-  // A valid MAYHEM card never makes a hand worse than playing without it.
+  // A valid catalyst card never makes a hand worse than playing without it.
   const scoreAfterUno = Math.max(
     input.scoreBeforeUno,
     Math.min(uncappedScore, maximumScore),

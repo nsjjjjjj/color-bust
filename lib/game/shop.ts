@@ -19,6 +19,8 @@ import {
   DECK_WORK_CONFIG,
   GARAGE_OFFER_COUNTS,
 } from "./garage-config";
+import { deckOf } from "./decks";
+import { GUIDED_OPENS } from "./guided";
 import { nextRandom, randomInt } from "./rng";
 
 const RARITY_WEIGHT: Readonly<Record<JokerRarity, number>> = {
@@ -77,6 +79,7 @@ function chooseWeightedJoker(
 export function generateShop(
   state: RunState,
   rerolls = 0,
+  priceFactor = 1,
 ): { readonly shop: ShopState; readonly rngState: number } {
   let rngState = state.rngState;
   const offers: ShopOffer[] = [];
@@ -185,13 +188,22 @@ export function generateShop(
     });
   }
 
+  // A first run meets the shop in parts: cores and patterns, then the deck, then catalysts.
+  const { deckWorkAndPacks, catalyst } = GUIDED_OPENS;
+  const visible = offers.filter(({ kind }) => !state.guided
+    || state.roundNumber >= (kind === "community-uno" ? catalyst : kind === "deck-work" || kind === "card-pack" ? deckWorkAndPacks : 1));
+  const priceScale = priceFactor * deckOf(state).priceFactor;
+
   return {
     shop: {
       id: `shop-${state.runId}-${state.roundNumber}-${rerolls}`,
-      offers,
+      offers: priceScale === 1
+        ? visible
+        : visible.map((offer) => ({ ...offer, price: Math.max(1, Math.ceil(offer.price * priceScale)) })),
       soldOfferIds: [],
-      rerollCost: 2 + rerolls,
+      rerollCost: Math.ceil((2 + rerolls) * deckOf(state).priceFactor),
       rerolls,
+      ...(priceFactor === 1 ? {} : { priceFactor }),
     },
     rngState,
   };

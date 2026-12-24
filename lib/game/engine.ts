@@ -1,19 +1,21 @@
+import { BOSSES_TO_WIN, activeBoss } from "./bosses";
 import {
+  BLACK_MARKET_FALLBACK_COINS,
+  BOSS_BOUNTY_COINS,
   CARD_COLORS,
+  CASH_DROP_COINS,
   DEFAULT_COMMUNITY_UNO_CARDS,
-  DISCARDS_PER_ROUND,
-  HANDS_PER_ROUND,
   JOKER_CATALOG,
-  JOKER_SLOT_LIMIT,
+  JOKER_IDS,
   MAX_PLAY_CARDS,
   ROUND_REWARDS,
-  STARTING_HAND_SIZE,
+  RULESET_VERSION,
   UNO_SLOT_LIMIT,
-  bossDebuffForRun,
   pickStarterModChoices,
-  targetForRound,
+  skipTagForRound,
 } from "./constants";
-import { drawCards, shuffledDeck } from "./deck";
+import { drawCards } from "./deck";
+import { deckOf, startingCards, targetFor } from "./decks";
 import {
   MINIMUM_RUN_DECK_SIZE,
   RESERVE_BONUS_CAP,
@@ -21,13 +23,17 @@ import {
   UNUSED_HAND_BONUS_CAP,
 } from "./garage-config";
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
-import { hashSeed, shuffle } from "./rng";
+import { GUIDED_OPENS, guidedOrder } from "./guided";
+import { overflowPairs } from "./reactions";
+import { hashSeed, randomInt, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop } from "./shop";
+import { TROPHY_COINS, countTrophies, trophyFromBoss } from "./trophies";
 import {
   HAND_TYPES,
   GameRuleError,
   type CardColor,
+  type CardEnhancement,
   type CardRank,
   type CreateRunOptions,
   type GameCard,
@@ -43,8 +49,11 @@ import {
   type RunState,
   type ShopOffer,
   type ScoreBreakdown,
+  type SkipTagId,
 } from "./types";
 import { assertValidCommunityUnoCard } from "./uno";
+
+export type BossRewardChoice = "trophy" | "coins";
 
 function initialHandLevels(): Readonly<Record<HandType, number>> {
   return Object.fromEntries(HAND_TYPES.map((type) => [type, 1])) as Record<
@@ -123,6 +132,7 @@ function roundRewardFor(
   handsLeft: number,
   modIncome: number,
   finalBoss: boolean,
+  overflow: readonly (readonly [string, string])[],
 ): NonNullable<RunState["pendingReward"]> {
   const baseCoins = ROUND_REWARDS[state.round];
   const handBonus = Math.min(UNUSED_HAND_BONUS_CAP, handsLeft);
@@ -130,12 +140,20 @@ function roundRewardFor(
     RESERVE_BONUS_CAP,
     Math.floor(state.coins / RESERVE_BONUS_STEP),
   );
+  const bounties = state.round === "boss"
+    ? (state.tags ?? []).filter((tag) => tag === "boss-bounty").length
+    : 0;
+  const tagBonus = bounties * BOSS_BOUNTY_COINS;
+  const trophy = finalBoss ? null : trophyFromBoss(state);
   return {
     baseCoins,
     handBonus,
     reserveBonus,
     modIncome,
-    total: baseCoins + handBonus + reserveBonus + modIncome,
+    ...(tagBonus > 0 ? { tagBonus } : {}),
+    ...(trophy ? { trophy, trophyCoins: TROPHY_COINS } : {}),
+    ...(overflow.length ? { overflow } : {}),
+    total: baseCoins + handBonus + reserveBonus + modIncome + tagBonus + overflow.length,
     nextPhase: finalBoss ? "won" : "shop",
   };
 }
@@ -198,7 +216,7 @@ function uniqueAndValidatedUnoPool(
     if (ids.has(card.id)) {
       throw new GameRuleError(
         "DUPLICATE_UNO_ID",
-        `커뮤니티 UNO ID가 중복되었습니다: ${card.id}`,
+        `촉매 카드 ID가 중복되었습니다: ${card.id}`,
       );
     }
     ids.add(card.id);
@@ -209,12 +227,13 @@ function uniqueAndValidatedUnoPool(
 export function createRun(options: CreateRunOptions = {}): RunState {
   const seed = String(options.seed ?? "color-bust");
   const initialRngState = hashSeed(seed);
-  const shuffled = shuffledDeck(initialRngState);
+  const deck = deckOf(options);
+  const shuffled = shuffle(startingCards(deck), initialRngState);
   const firstDraw = drawCards(
-    shuffled.deck,
+    shuffled.values,
     [],
-    STARTING_HAND_SIZE,
-    shuffled.rngState,
+    deck.handSize,
+    shuffled.nextState,
   );
   const pool = uniqueAndValidatedUnoPool(
     options.communityUnoPool ?? DEFAULT_COMMUNITY_UNO_CARDS,
@@ -228,10 +247,13 @@ export function createRun(options: CreateRunOptions = {}): RunState {
 
   return {
     version: 1,
+    rules: RULESET_VERSION,
     runId: `cb-${hashSeed(`${seed}:${options.mode ?? "standard"}`).toString(36)}`,
     seed,
+    deckId: deck.id,
+    ...(options.guided ? { guided: true } : {}),
     rngState: firstDraw.rngState,
-    phase: "playing",
+    phase: options.openOnRoute ? "select" : "playing",
     mode: options.mode ?? "standard",
     ante: 1,
     round: "small",
@@ -239,15 +261,15 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     hand: firstDraw.drawn,
     drawPile: firstDraw.drawPile,
     discardPile: firstDraw.discardPile,
-    deck: shuffled.deck,
+    deck: shuffled.values,
     score: 0,
-    target: targetForRound(1, "small"),
-    handsLeft: HANDS_PER_ROUND,
-    discardsLeft: DISCARDS_PER_ROUND,
-    coins: Math.max(0, Math.floor(options.startingCoins ?? 10)),
+    target: targetFor(options, 1, "small"),
+    handsLeft: deck.hands,
+    discardsLeft: deck.discards,
+    coins: Math.max(0, Math.floor(options.startingCoins ?? deck.startingCoins)),
     roundIncome: 0,
     jokers: [],
-    starterModChoices: pickStarterModChoices(seed),
+    starterModChoices: options.guided ? [] : pickStarterModChoices(seed),
     communityUno,
     communityUnoPool: pool,
     unoUsedThisAnte: false,
@@ -273,17 +295,41 @@ export function createRun(options: CreateRunOptions = {}): RunState {
   };
 }
 
-/** Equips one of the 3 Stage-1 Starter MODs for free (or skips if jokerId is null). */
+/** The one way real runs begin. Replays rebuild a run from its seed through it. */
+export function createPlayableRun(
+  mode: RunState["mode"],
+  seed: string,
+  { deckId, guided }: Pick<CreateRunOptions, "deckId" | "guided"> = {},
+): RunState {
+  return createRun({
+    seed,
+    mode,
+    deckId,
+    guided,
+    openOnRoute: true,
+    ...(guided ? {} : { starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0] }),
+  });
+}
+
+/** What a first run is handed as it reaches a round. */
+function guidedArrivals(state: RunState): Partial<RunState> {
+  if (!state.guided) return {};
+  if (state.roundNumber === GUIDED_OPENS.starterCore) return { starterModChoices: pickStarterModChoices(state.seed) };
+  if (state.roundNumber === GUIDED_OPENS.catalyst) return { communityUno: [DEFAULT_COMMUNITY_UNO_CARDS[0]] };
+  return {};
+}
+
+/** Equips one of the 3 Stage-1 Starter core for free (or skips if jokerId is null). */
 export function chooseStarterMod(
   state: RunState,
   jokerId: JokerId | null,
 ): RunState {
-  ensurePhase(state, "playing");
+  if (state.phase !== "select") ensurePhase(state, "playing");
   const choices = state.starterModChoices ?? [];
   if (choices.length === 0) {
     throw new GameRuleError(
       "STARTER_DRAFT_CLOSED",
-      "스타터 MOD 선택이 이미 완료되었습니다.",
+      "스타터 코어 선택이 이미 완료되었습니다.",
     );
   }
   if (jokerId === null) {
@@ -296,13 +342,13 @@ export function chooseStarterMod(
   if (!choices.includes(jokerId)) {
     throw new GameRuleError(
       "STARTER_MOD_INVALID",
-      "선택할 수 없는 스타터 MOD입니다.",
+      "선택할 수 없는 스타터 코어입니다.",
     );
   }
-  if (state.jokers.length >= JOKER_SLOT_LIMIT) {
+  if (state.jokers.length >= deckOf(state).coreSlots) {
     throw new GameRuleError(
       "JOKER_SLOTS_FULL",
-      `MOD 슬롯(${JOKER_SLOT_LIMIT}개)이 가득 찼습니다.`,
+      `코어 슬롯(${deckOf(state).coreSlots}개)이 가득 찼습니다.`,
     );
   }
 
@@ -342,12 +388,18 @@ export function playHand(
   const handsLeft = state.handsLeft - 1;
   const roundCleared = newScore >= state.target;
   const isStandardFinalBoss =
-    state.mode === "standard" && state.ante === 5 && state.round === "boss";
+    state.mode === "standard" && state.ante === BOSSES_TO_WIN && state.round === "boss";
   const mintPressBonus =
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain;
   const pendingReward = roundCleared
-    ? roundRewardFor(state, handsLeft, roundIncome + mintPressBonus, isStandardFinalBoss)
+    ? roundRewardFor(
+        state,
+        handsLeft,
+        roundIncome + mintPressBonus,
+        isStandardFinalBoss,
+        overflowPairs(state.hand.filter((card) => !cardIds.includes(card.id)), newScore, state.target),
+      )
     : null;
   const roundReward = pendingReward?.total ?? 0;
 
@@ -383,7 +435,7 @@ export function playHand(
       id: `mayhem-${state.actionLog.length + 1}-${calculated.breakdown.uno.cardId}`,
       cardId: calculated.breakdown.uno.cardId,
       cardName: calculated.breakdown.uno.cardName,
-      author: unoCard?.author ?? "DECK MAYHEM",
+      author: unoCard?.author ?? "MELTDOWN",
       calledColor: calculated.breakdown.uno.calledColor,
       scoreBefore: calculated.breakdown.uno.scoreBeforeUno,
       scoreAfter: calculated.breakdown.uno.scoreAfterUno,
@@ -412,6 +464,7 @@ export function playHand(
     coins: state.coins,
     roundIncome: roundCleared ? 0 : roundIncome,
     jokers: calculated.updatedJokers,
+    residues: roundCleared ? [] : calculated.residues,
     starterModChoices: [],
     unoUsedThisAnte:
       state.unoUsedThisAnte || calculated.usedUnoCardId !== undefined,
@@ -454,23 +507,33 @@ export function playHand(
   };
 }
 
-/** Pays a saved reward receipt exactly once, then opens the Garage or win view. */
-export function claimRoundReward(state: RunState): RunState {
+/**
+ * Pays a saved reward receipt exactly once, then opens the Garage or win view.
+ * A boss receipt also hands over its trophy, or coins when the player prefers.
+ */
+export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy"): RunState {
   ensurePhase(state, "reward");
   const reward = state.pendingReward;
   if (!reward) {
     throw new GameRuleError("REWARD_NOT_FOUND", "수령할 라운드 보상이 없습니다.");
   }
 
+  const takesCoins = Boolean(reward.trophy) && bossChoice === "coins";
+  const paid = reward.total + (takesCoins ? reward.trophyCoins ?? 0 : 0);
+
   let nextState = addAction(
     {
       ...state,
       phase: reward.nextPhase,
-      coins: state.coins + reward.total,
+      coins: state.coins + paid,
+      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy] } : {}),
       roundIncome: 0,
       pendingReward: null,
       packOpening: null,
       shop: null,
+      tags: reward.tagBonus
+        ? (state.tags ?? []).filter((tag) => tag !== "boss-bounty")
+        : state.tags,
     },
     "claim-reward",
     {
@@ -478,14 +541,17 @@ export function claimRoundReward(state: RunState): RunState {
       handBonus: reward.handBonus,
       reserveBonus: reward.reserveBonus,
       modIncome: reward.modIncome,
-      total: reward.total,
+      total: paid,
+      ...(reward.trophy ? { bossChoice: takesCoins ? "coins" : "trophy" } : {}),
     },
   );
 
   if (nextState.phase === "shop") {
-    const generated = generateShop(nextState);
+    const coupon = (nextState.tags ?? []).indexOf("half-price");
+    const generated = generateShop(nextState, 0, coupon >= 0 ? 0.5 : 1);
     nextState = {
       ...nextState,
+      tags: nextState.tags?.filter((_, index) => index !== coupon),
       rngState: generated.rngState,
       shop: generated.shop,
     };
@@ -575,7 +641,7 @@ export function buyJoker(state: RunState, offerId: string): RunState {
   if (offer.kind !== "joker") {
     throw new GameRuleError("NOT_A_JOKER", "이 상품은 조커가 아닙니다.");
   }
-  if (state.jokers.length >= JOKER_SLOT_LIMIT) {
+  if (state.jokers.length >= deckOf(state).coreSlots) {
     throw new GameRuleError("JOKER_SLOTS_FULL", "조커 슬롯이 가득 찼습니다.");
   }
   if (state.jokers.some((joker) => joker.jokerId === offer.jokerId)) {
@@ -606,7 +672,7 @@ export function buyUnoCard(state: RunState, offerId: string): RunState {
     throw new GameRuleError("NOT_AN_UNO_CARD", "이 상품은 UNO 카드가 아닙니다.");
   }
   if (state.communityUno.length >= UNO_SLOT_LIMIT) {
-    throw new GameRuleError("UNO_SLOTS_FULL", "커뮤니티 UNO 슬롯이 가득 찼습니다.");
+    throw new GameRuleError("UNO_SLOTS_FULL", "촉매 카드 슬롯이 가득 찼습니다.");
   }
   if (state.communityUno.some((card) => card.id === offer.card.id)) {
     throw new GameRuleError("UNO_ALREADY_OWNED", "이미 보유한 UNO 카드입니다.");
@@ -759,9 +825,9 @@ export function buyCardPack(state: RunState, offerId: string): RunState {
   const definition = PACK_DEFINITIONS[offer.packKind];
   if (
     definition.contents === "modifier" &&
-    state.jokers.length + definition.pickCount > JOKER_SLOT_LIMIT
+    state.jokers.length + definition.pickCount > deckOf(state).coreSlots
   ) {
-    throw new GameRuleError("JOKER_SLOTS_FULL", "MOD 팩을 받을 빈 슬롯이 부족합니다.");
+    throw new GameRuleError("JOKER_SLOTS_FULL", "코어 팩을 받을 빈 슬롯이 부족합니다.");
   }
   if (
     definition.contents === "upgrade" &&
@@ -851,8 +917,8 @@ export function takePackChoices(
     }
     nextDeck = [...deck, ...cards];
   } else if (choices.every((choice) => choice.kind === "modifier")) {
-    if (state.jokers.length + choices.length > JOKER_SLOT_LIMIT) {
-      throw new GameRuleError("JOKER_SLOTS_FULL", "MOD 슬롯이 부족합니다.");
+    if (state.jokers.length + choices.length > deckOf(state).coreSlots) {
+      throw new GameRuleError("JOKER_SLOTS_FULL", "코어 슬롯이 부족합니다.");
     }
     const newJokers: JokerInstance[] = choices.map((choice, index) => ({
       instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-pack-${index}-${choice.jokerId}`,
@@ -980,7 +1046,7 @@ export function rerollShop(state: RunState): RunState {
   const cost = state.shop.rerollCost;
   const rerolls = state.shop.rerolls + 1;
   const paidState = { ...state, coins: state.coins - cost };
-  const generated = generateShop(paidState, rerolls);
+  const generated = generateShop(paidState, rerolls, state.shop.priceFactor ?? 1);
   return addAction(
     {
       ...paidState,
@@ -1004,7 +1070,7 @@ export function setHotSwapColor(
   if (state.handHistory.length > 0) {
     throw new GameRuleError(
       "HOT_SWAP_ALREADY_LOCKED",
-      "핫 스왑 색은 라운드의 첫 핸드 전에만 바꿀 수 있습니다.",
+      "원소 전환기 색은 라운드의 첫 핸드 전에만 바꿀 수 있습니다.",
     );
   }
 
@@ -1014,7 +1080,7 @@ export function setHotSwapColor(
       (instanceId === undefined || joker.instanceId === instanceId),
   );
   if (!target) {
-    throw new GameRuleError("HOT_SWAP_NOT_FOUND", "핫 스왑 조커가 없습니다.");
+    throw new GameRuleError("HOT_SWAP_NOT_FOUND", "원소 전환기 조커가 없습니다.");
   }
 
   return addAction(
@@ -1031,7 +1097,7 @@ export function setHotSwapColor(
   );
 }
 
-export function nextRound(state: RunState): RunState {
+function assertShopCanClose(state: RunState): void {
   ensurePhase(state, "shop");
   if (state.packOpening) {
     throw new GameRuleError(
@@ -1039,70 +1105,197 @@ export function nextRound(state: RunState): RunState {
       "열린 카드 팩에서 먼저 카드 1장을 선택해야 합니다.",
     );
   }
+}
 
-  let ante = state.ante;
-  let round: RunState["round"];
-  // MAYHEM cards recharge every single round so players can actively weave them into every fight!
-  const unoUsedThisAnte = false;
-  if (state.round === "small") {
-    round = "big";
-  } else if (state.round === "big") {
-    round = "boss";
-  } else {
-    ante += 1;
-    round = "small";
-  }
-
+function advanceRoute(state: RunState): RunState {
+  const round = state.round === "small" ? "big" : state.round === "big" ? "boss" : "small";
+  const ante = state.round === "boss" ? state.ante + 1 : state.ante;
+  const { hands, discards } = deckOf(state);
   const roundNumber = state.roundNumber + 1;
-  const shuffled = shuffle(persistentDeck(state), state.rngState);
+  return {
+    ...state,
+    ...guidedArrivals({ ...state, roundNumber }),
+    phase: "select",
+    ante,
+    round,
+    roundNumber,
+    score: 0,
+    target: targetFor(state, ante, round),
+    handsLeft: hands,
+    discardsLeft: discards,
+    roundIncome: 0,
+    handHistory: [],
+    residues: [],
+    shop: null,
+    packOpening: null,
+    pendingReward: null,
+  };
+}
+
+function dealRound(state: RunState): RunState {
+  const { ante, round, roundNumber } = state;
+  const deck = persistentDeck(state);
+  const rules = deckOf(state);
+  const shuffled = shuffle(deck, state.rngState);
   const draw = drawCards(
-    shuffled.values,
+    guidedOrder(state, shuffled.values),
     [],
-    STARTING_HAND_SIZE,
+    rules.handSize,
     shuffled.nextState,
   );
   const defaultHotSwapColor = CARD_COLORS[(roundNumber - 1) % CARD_COLORS.length];
-  const nextBossDebuff = bossDebuffForRun(ante, round, state.seed);
-  const startingDiscards = Math.max(
-    1,
-    DISCARDS_PER_ROUND + (nextBossDebuff?.discardDelta ?? 0),
-  );
+  const bossDebuff = activeBoss(state);
+  const tags = state.tags ?? [];
+  const extraHands = tags.filter((tag) => tag === "extra-hand").length;
+  const extraDiscards = tags.filter((tag) => tag === "extra-discard").length * 2;
 
-  return addAction(
-    {
-      ...state,
-      rngState: draw.rngState,
-      phase: "playing",
-      ante,
-      round,
-      roundNumber,
-      hand: draw.drawn,
-      drawPile: draw.drawPile,
-      discardPile: draw.discardPile,
-      deck: persistentDeck(state),
-      score: 0,
-      target: targetForRound(ante, round),
-      handsLeft: HANDS_PER_ROUND,
-      discardsLeft: startingDiscards,
-      roundIncome: 0,
-      jokers: state.jokers.map((joker) => ({
-        ...joker,
-        ...(joker.jokerId === "combo-compiler" ? { counter: 0 } : {}),
-        ...(joker.jokerId === "hot-swap"
-          ? { selectedColor: defaultHotSwapColor }
-          : {}),
-      })),
-      unoUsedThisAnte,
-      handHistory: [],
-      shop: null,
-      packOpening: null,
-      pendingReward: null,
-      stats: {
-        ...state.stats,
-        roundBossScoreLost: 0,
-      },
+  return {
+    ...state,
+    rngState: draw.rngState,
+    phase: "playing",
+    hand: draw.drawn,
+    drawPile: draw.drawPile,
+    discardPile: draw.discardPile,
+    deck,
+    score: 0,
+    target: targetFor(state, ante, round),
+    handsLeft: Math.max(1, rules.hands + (bossDebuff?.handDelta ?? 0) + extraHands),
+    discardsLeft: Math.max(
+      1,
+      rules.discards + (bossDebuff?.discardDelta ?? 0) + extraDiscards + countTrophies(state, "freeze-warden"),
+    ),
+    tags: tags.filter((tag) => tag !== "extra-hand" && tag !== "extra-discard"),
+    jokers: state.jokers.map((joker) => ({
+      ...joker,
+      ...(joker.jokerId === "combo-compiler" ? { counter: 0 } : {}),
+      ...(joker.jokerId === "hot-swap"
+        ? { selectedColor: defaultHotSwapColor }
+        : {}),
+    })),
+    // catalyst cards recharge every single round so players can actively weave them into every fight!
+    unoUsedThisAnte: false,
+    stats: {
+      ...state.stats,
+      roundBossScoreLost: 0,
     },
-    "next-round",
-    { ante, round, roundNumber },
+  };
+}
+
+/** Closes the shop and opens the route screen for the upcoming round. */
+export function leaveShop(state: RunState): RunState {
+  assertShopCanClose(state);
+  const next = advanceRoute(state);
+  return addAction(next, "leave-shop", {
+    ante: next.ante,
+    round: next.round,
+    roundNumber: next.roundNumber,
+  });
+}
+
+/** Deals the round currently shown as next on the route screen. */
+export function startRound(state: RunState): RunState {
+  ensurePhase(state, "select");
+  return addAction(dealRound(state), "start-round", {
+    ante: state.ante,
+    round: state.round,
+    roundNumber: state.roundNumber,
+  });
+}
+
+function mostPlayedHand(state: RunState): HandType {
+  const counts = state.stats.handTypeCounts ?? {};
+  return HAND_TYPES.reduce<HandType>(
+    (best, type) => ((counts[type] ?? 0) > (counts[best] ?? 0) ? type : best),
+    "pair",
   );
+}
+
+/** Applies instant rewards and stores the ones that wait for a trigger. */
+function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
+  switch (tag) {
+    case "cash-drop":
+      return { ...state, coins: state.coins + CASH_DROP_COINS };
+    case "overload": {
+      const handType = mostPlayedHand(state);
+      return {
+        ...state,
+        handLevels: { ...state.handLevels, [handType]: state.handLevels[handType] + 2 },
+      };
+    }
+    case "black-market": {
+      const owned = new Set(state.jokers.map((joker) => joker.jokerId));
+      const pool = JOKER_IDS.filter((id) => !owned.has(id));
+      if (state.jokers.length >= deckOf(state).coreSlots || pool.length === 0) {
+        return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
+      }
+      const roll = randomInt(state.rngState, 0, pool.length);
+      const jokerId = pool[roll.value];
+      return {
+        ...state,
+        rngState: roll.nextState,
+        jokers: [
+          ...state.jokers,
+          {
+            instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-skip-${jokerId}`,
+            jokerId,
+            acquiredRound: state.roundNumber,
+            ...(jokerId === "combo-compiler" ? { counter: 0 } : {}),
+          },
+        ],
+      };
+    }
+    case "deck-surge": {
+      const kinds: readonly CardEnhancement[] = ["charged", "amplified", "minted"];
+      const deck = persistentDeck(state);
+      const picked = shuffle(deck.filter((card) => !card.enhancement), state.rngState);
+      const upgrades = new Map(
+        picked.values.slice(0, kinds.length).map((card, index) => [card.id, kinds[index]]),
+      );
+      return {
+        ...state,
+        rngState: picked.nextState,
+        deck: deck.map((card) => {
+          const enhancement = upgrades.get(card.id);
+          return enhancement ? { ...card, enhancement } : card;
+        }),
+      };
+    }
+    case "extra-hand":
+    case "extra-discard":
+    case "half-price":
+    case "boss-bounty":
+      return { ...state, tags: [...(state.tags ?? []), tag] };
+  }
+}
+
+/** Gives up a non-boss round, its payout, and its shop in exchange for a tag. */
+export function skipRound(state: RunState): RunState {
+  ensurePhase(state, "select");
+  const tag = skipTagForRound(state.ante, state.round, state.seed);
+  if (!tag) {
+    throw new GameRuleError("BOSS_NOT_SKIPPABLE", "보스전은 건너뛸 수 없습니다.");
+  }
+  const rewarded = grantSkipTag(state, tag);
+  return addAction(
+    advanceRoute({
+      ...rewarded,
+      stats: {
+        ...rewarded.stats,
+        roundsSkipped: (rewarded.stats.roundsSkipped ?? 0) + 1,
+      },
+    }),
+    "skip-round",
+    { ante: state.ante, round: state.round, tag },
+  );
+}
+
+/** Leaves the shop and deals immediately, for simulations and old clients. */
+export function nextRound(state: RunState): RunState {
+  assertShopCanClose(state);
+  const next = dealRound(advanceRoute(state));
+  return addAction(next, "next-round", {
+    ante: next.ante,
+    round: next.round,
+    roundNumber: next.roundNumber,
+  });
 }

@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState, type FocusEvent } from "react";
 
+import { SUIT_INFO } from "../../lib/game/constants";
 import type { CardColor, CardRank, GameCard } from "../../lib/game/types";
 
 export type PileInspectorVariant = "draw" | "discard";
@@ -30,7 +31,7 @@ export interface PileColorSummary {
   readonly color: CardColor;
   readonly count: number;
   readonly symbol: string;
-  readonly symbolName: "Flame" | "Spark" | "Leaf" | "Drop";
+  readonly symbolName: "Blaze" | "Volt" | "Venom" | "Frost";
   readonly koreanLabel: string;
   readonly colorLabel: string;
 }
@@ -80,7 +81,7 @@ export const PILE_COLOR_ACCESSIBILITY: Readonly<
     CardColor,
     {
       readonly symbol: string;
-      readonly symbolName: "Flame" | "Spark" | "Leaf" | "Drop";
+      readonly symbolName: "Blaze" | "Volt" | "Venom" | "Frost";
       readonly koreanLabel: string;
       readonly colorLabel: string;
     }
@@ -88,27 +89,27 @@ export const PILE_COLOR_ACCESSIBILITY: Readonly<
 > = {
   red: {
     symbol: "▲",
-    symbolName: "Flame",
-    koreanLabel: "불꽃",
-    colorLabel: "빨강",
+    symbolName: "Blaze",
+    koreanLabel: SUIT_INFO.red.name,
+    colorLabel: SUIT_INFO.red.colorName,
   },
   yellow: {
     symbol: "✦",
-    symbolName: "Spark",
-    koreanLabel: "불티",
-    colorLabel: "노랑",
+    symbolName: "Volt",
+    koreanLabel: SUIT_INFO.yellow.name,
+    colorLabel: SUIT_INFO.yellow.colorName,
   },
   green: {
     symbol: "◆",
-    symbolName: "Leaf",
-    koreanLabel: "잎사귀",
-    colorLabel: "초록",
+    symbolName: "Venom",
+    koreanLabel: SUIT_INFO.green.name,
+    colorLabel: SUIT_INFO.green.colorName,
   },
   blue: {
-    symbol: "▼",
-    symbolName: "Drop",
-    koreanLabel: "물방울",
-    colorLabel: "파랑",
+    symbol: "❖",
+    symbolName: "Frost",
+    koreanLabel: SUIT_INFO.blue.name,
+    colorLabel: SUIT_INFO.blue.colorName,
   },
 };
 

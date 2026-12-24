@@ -1,3 +1,4 @@
+import type { MuteTest } from "./bosses";
 import { JOKER_CATALOG, rankChipValue } from "./constants";
 import { isFlushType, isStraightType } from "./hands";
 import type {
@@ -16,7 +17,7 @@ export interface ApplyJokersInput {
   readonly handHistory: readonly HandType[];
   readonly handsLeftBeforePlay: number;
   readonly discardsLeft: number;
-  readonly mutedColor?: GameCard["color"];
+  readonly isMuted?: MuteTest;
   readonly remainingHand?: readonly GameCard[];
   readonly coins?: number;
   readonly deck?: readonly GameCard[];
@@ -53,9 +54,9 @@ function applied(
   };
 }
 
-function sumNumericChips(cards: readonly GameCard[], mutedColor?: GameCard["color"]): number {
+function sumNumericChips(cards: readonly GameCard[], isMuted?: MuteTest): number {
   return cards.reduce(
-    (total, card) => total + (mutedColor && card.color === mutedColor ? 0 : rankChipValue(card.rank)),
+    (total, card) => total + (isMuted?.(card) ? 0 : rankChipValue(card.rank)),
     0,
   );
 }
@@ -65,8 +66,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     (joker) => joker.jokerId === "splash-mode",
   );
   const numericCards = splashActive ? input.selectedCards : input.scoringCards;
-  const normalNumericChips = sumNumericChips(input.scoringCards, input.mutedColor);
-  const numericChips = sumNumericChips(numericCards, input.mutedColor);
+  const normalNumericChips = sumNumericChips(input.scoringCards, input.isMuted);
+  const numericChips = sumNumericChips(numericCards, input.isMuted);
   const appliedEffects: AppliedEffect[] = [];
 
   if (splashActive && numericChips > normalNumericChips) {
@@ -76,7 +77,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     const scoringIds = new Set(input.scoringCards.map((card) => card.id));
     for (const card of input.selectedCards) {
       if (scoringIds.has(card.id)) continue;
-      if (input.mutedColor && card.color === input.mutedColor) continue;
+      if (input.isMuted?.(card)) continue;
       const chips = rankChipValue(card.rank);
       appliedEffects.push(
         applied(joker, "비득점 제출 카드도 숫자 POWER 계산", { chips }, card.id),
@@ -103,13 +104,13 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
           const zero = input.scoringCards.find((card) => card.rank === 0);
           if (!zero) break;
           multiplierBonus += 5;
-          appliedEffects.push(applied(joker, "0 신호 증폭", { multiplier: 5 }, zero.id));
+          appliedEffects.push(applied(joker, "0 반응 증폭", { multiplier: 5 }, zero.id));
         }
         break;
       case "redline": {
         for (const card of input.scoringCards.filter(({ color }) => color === "red")) {
           jokerChipBonus += 12;
-          appliedEffects.push(applied(joker, "빨강 채널 과부하", { chips: 12 }, card.id));
+          appliedEffects.push(applied(joker, "블레이즈 과열", { chips: 12 }, card.id));
         }
         break;
       }
@@ -148,14 +149,14 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "odd-signal": {
         for (const card of input.scoringCards.filter(({ rank }) => rank % 2 === 1)) {
           jokerChipBonus += 12;
-          appliedEffects.push(applied(joker, "홀수 신호", { chips: 12 }, card.id));
+          appliedEffects.push(applied(joker, "홀수 동위체", { chips: 12 }, card.id));
         }
         break;
       }
       case "even-signal": {
         for (const card of input.scoringCards.filter(({ rank }) => rank % 2 === 0)) {
           jokerChipBonus += 12;
-          appliedEffects.push(applied(joker, "짝수 신호", { chips: 12 }, card.id));
+          appliedEffects.push(applied(joker, "짝수 동위체", { chips: 12 }, card.id));
         }
         break;
       }
@@ -188,14 +189,14 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "sequence-accelerator":
         if (isStraightType(input.evaluatedHand.type)) {
           multiplierBonus += 9;
-          appliedEffects.push(applied(joker, "연속 신호 가속", { multiplier: 9 }));
+          appliedEffects.push(applied(joker, "연쇄 가속", { multiplier: 9 }));
         }
         break;
       case "full-stack":
         if (input.evaluatedHand.type === "full-house") {
           jokerChipBonus += 120;
           multiplierBonus += 4;
-          appliedEffects.push(applied(joker, "풀 스택 완성", { chips: 120, multiplier: 4 }));
+          appliedEffects.push(applied(joker, "만재 노심 완성", { chips: 120, multiplier: 4 }));
         }
         break;
       case "spare-battery": {
@@ -251,7 +252,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
           if (matchingCards.length >= 2) {
             multiplierBonus += 4;
             appliedEffects.push(
-              applied(joker, "동일 채널 2장 연결", { multiplier: 4 }, matchingCards[1].id),
+              applied(joker, "같은 원소 2장 연결", { multiplier: 4 }, matchingCards[1].id),
             );
           }
         }
@@ -276,7 +277,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         if (mult > 0) {
           multiplierBonus += mult;
           appliedEffects.push(
-            applied(joker, `누적 버리기 연소 (+${mult} HYPE)`, { multiplier: mult }),
+            applied(joker, `누적 버리기 연소 (+${mult} HEAT)`, { multiplier: mult }),
           );
         }
         break;
@@ -328,10 +329,10 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         const bank = input.coins ?? 0;
         if (bank >= 40) {
           xMultiplier *= 2.1;
-          appliedEffects.push(applied(joker, "하이 롤러 40¢+ 잭팟", { xMultiplier: 2.1 }));
+          appliedEffects.push(applied(joker, "임계 도박사 40¢+ 잭팟", { xMultiplier: 2.1 }));
         } else if (bank >= 20) {
           xMultiplier *= 1.65;
-          appliedEffects.push(applied(joker, "하이 롤러 20¢+ 배율", { xMultiplier: 1.65 }));
+          appliedEffects.push(applied(joker, "임계 도박사 20¢+ 배율", { xMultiplier: 1.65 }));
         }
         break;
       }
@@ -344,7 +345,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "straight-reactor":
         if (isStraightType(input.evaluatedHand.type)) {
           xMultiplier *= 1.95;
-          appliedEffects.push(applied(joker, "스트레이트 리액터 폭주", { xMultiplier: 1.95 }));
+          appliedEffects.push(applied(joker, "직렬 반응로 폭주", { xMultiplier: 1.95 }));
         }
         break;
       case "overload-forge": {
@@ -370,7 +371,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "pocket-baron": {
         const heldHigh = (input.remainingHand ?? []).filter(
-          (card) => card.rank >= 7 && card.rank <= 9 && !(input.mutedColor && card.color === input.mutedColor),
+          (card) => card.rank >= 7 && card.rank <= 9 && !input.isMuted?.(card),
         );
         if (heldHigh.length > 0) {
           const chips = heldHigh.length * 18;
@@ -385,7 +386,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       }
       case "ace-of-zeros": {
         const heldZeros = (input.remainingHand ?? []).filter(
-          (card) => card.rank === 0 && !(input.mutedColor && card.color === input.mutedColor),
+          (card) => card.rank === 0 && !input.isMuted?.(card),
         );
         const triggers = Math.min(2, heldZeros.length);
         if (triggers > 0) {

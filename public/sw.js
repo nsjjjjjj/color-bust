@@ -1,11 +1,11 @@
-const CACHE_VERSION = "deck-mayhem-v5";
+const CACHE_VERSION = "meltdown-v1";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
   "/icons/icon.svg",
   "/icons/icon-maskable.svg",
   "/art/menu-marble.png",
-  "/art/card-back.png",
+  "/art/backs/core.png",
   "/art/card-frame-red.png",
   "/art/card-frame-yellow.png",
   "/art/card-frame-green.png",
@@ -16,14 +16,41 @@ const APP_SHELL = [
 ];
 const AUDIO_ASSETS = [
   "/audio/bgm-menu.m4a",
+  "/audio/bgm-route.m4a",
   "/audio/bgm-run.m4a",
-  "/audio/bgm-shop.mp3",
-  "/audio/bgm-boss.mp3",
-  "/audio/bgm-final-boss.mp3",
+  "/audio/bgm-breakpoint.m4a",
+  "/audio/bgm-shop.m4a",
+  "/audio/bgm-boss.m4a",
+  "/audio/bgm-final-boss.m4a",
   "/audio/card-draw.mp3",
   "/audio/card-play.mp3",
   "/audio/deck-setup.mp3",
-  "/audio/score.mp3",
+  "/audio/score-chip.wav",
+  "/audio/score-mult.wav",
+  "/audio/score-xmult.wav",
+  "/audio/score-slam.wav",
+  "/audio/score-roll.wav",
+  "/audio/round-clear.wav",
+  "/audio/pattern.wav",
+  "/audio/tag-gain.wav",
+  "/audio/boss-intro.wav",
+  "/audio/last-hand.wav",
+  "/audio/reaction.wav",
+  "/audio/chain-burst.wav",
+  "/audio/critical-sign.wav",
+  "/audio/hover.wav",
+  "/audio/fx-fire.wav",
+  "/audio/fx-volt.wav",
+  "/audio/fx-venom.wav",
+  "/audio/fx-frost.wav",
+  "/audio/fx-gold.wav",
+  "/audio/fx-void.wav",
+  "/audio/fx-prism.wav",
+  "/audio/fx-circuit.wav",
+  "/audio/fx-blade.wav",
+  "/audio/fx-splash.wav",
+  "/audio/fx-forge.wav",
+  "/audio/fx-paper.wav",
   "/audio/card-select.m4a",
   "/audio/buy.m4a",
   "/audio/uno.m4a",
@@ -32,7 +59,7 @@ const AUDIO_ASSETS = [
   "/audio/win.m4a",
   "/audio/lose.m4a",
 ];
-const CACHEABLE_API = ["/api/community", "/api/guestbook", "/api/leaderboard"];
+const CACHEABLE_API = ["/api/guestbook", "/api/leaderboard"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

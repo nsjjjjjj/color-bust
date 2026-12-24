@@ -1,11 +1,11 @@
 {
-  "name": "DECK MAYHEM",
-  "short_name": "DECK MAYHEM",
-  "description": "네 가지 색으로 족보를 만들고 커뮤니티 메이헴 카드로 한 수를 뒤집는 로그라이크 카드 게임",
+  "name": "MELTDOWN",
+  "short_name": "MELTDOWN",
+  "description": "네 가지 색으로 족보를 만들고 촉매 카드로 한 수를 뒤집는 로그라이크 카드 게임",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#04080b",
-  "theme_color": "#04080b",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
   "orientation": "landscape",
   "icons": [
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
