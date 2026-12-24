@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { ROUND_INFO } from "../../lib/game/constants";
 import type { BossRewardChoice } from "../../lib/game/engine";
@@ -34,10 +34,6 @@ export function RoundRewardView({
   onClaim,
 }: RoundRewardViewProps) {
   const [bossChoice, setBossChoice] = useState<BossRewardChoice>("trophy");
-
-  useEffect(() => {
-    setBossChoice("trophy");
-  }, [run.runId, run.roundNumber, reward?.trophy?.bossId]);
 
   if (!reward) {
     return (

@@ -1265,6 +1265,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         )}
       {view === "game" && run?.phase === "reward" && !scorePlayback && (
         <RoundRewardView
+          key={`${run.runId}:${run.roundNumber}`}
           run={run}
           notice={notice}
           onClaim={(choice) => {
