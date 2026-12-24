@@ -9,6 +9,8 @@ import "./lobby.css";
 import "./result.css";
 import "./juice.css";
 import "./compact.css";
+import "./reactor.css";
+import "./reactor-play.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
@@ -18,7 +20,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#070b0e",
+  themeColor: "#0b0d10",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const metadataBase = new URL(`${protocol}://${host}`);
-  const socialImage = new URL("/og-mayhem-ui.png", metadataBase).toString();
+  const socialImage = new URL("/og.png", metadataBase).toString();
   return {
     metadataBase,
     title: "MELTDOWN — 픽셀 카드 로그라이크",

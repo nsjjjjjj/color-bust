@@ -228,7 +228,9 @@ export function calculateHandScore(
     recipe.push(effect.sourceName);
     if (seenModNames.size >= 3) break;
   }
-  for (const { sourceName } of appliedReactions) recipe.push(sourceName);
+  // A chain is named once instead of listing every link.
+  const chainBurst = appliedReactions.find(({ sourceId }) => sourceId === "chain-burst");
+  for (const { sourceName } of chainBurst ? [chainBurst] : appliedReactions) recipe.push(sourceName);
   if (uno) {
     recipe.push(uno.cardName);
   }

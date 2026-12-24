@@ -18,7 +18,7 @@ type Bot = "skilled" | "casual";
 const root = process.env.GAME_ROOT ?? path.resolve(import.meta.dirname, "../lib/game");
 const load = (name: string) => import(pathToFileURL(path.join(root, name)).href);
 
-const G = (await load("index.ts")) as Engine & Record<string, any>;
+const G = (await load("index.ts")) as Engine;
 const { calculateHandScore } = (await load("scoring.ts")) as typeof import("../lib/game/scoring");
 
 /** Engines before reactions gain nothing from trying card orders. */

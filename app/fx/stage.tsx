@@ -19,6 +19,8 @@ export interface FxHit {
   readonly art?: string;
 }
 
+/** Time from the first move to the impact of two colliding cards. */
+export const COLLIDE_MS = 210;
 const MAX_OFFSET_PX = 15;
 const MAX_TILT_DEG = 1.1;
 
@@ -117,6 +119,76 @@ class FxDirector {
     }
     if (art && style) this.flashArt(art, style.motion, style.colors[1]);
     if (shake >= 0.4) navigator.vibrate?.(Math.round(shake * 40));
+  }
+
+  /** Stamps a short line across the table, above the cards. */
+  slam(title: string, value: string): void {
+    if (this.calm || !this.canvas) return;
+    const stamp = document.createElement("div");
+    stamp.className = "fx-slam";
+    stamp.setAttribute("aria-hidden", "true");
+    const [small, big] = [document.createElement("span"), document.createElement("b")];
+    small.textContent = title;
+    big.textContent = value;
+    stamp.append(small, big);
+    stamp.addEventListener("animationend", (event) => event.target === stamp && stamp.remove());
+    this.canvas.after(stamp);
+  }
+
+  /** Tells the stylesheet how far the current chain has climbed; 0 ends it. */
+  setChain(length: number): void {
+    const root = document.documentElement;
+    if (length > 0) root.dataset.chain = String(Math.min(9, length));
+    else delete root.dataset.chain;
+  }
+
+  /** Lightning-like arc from one element to another. */
+  link(from: Element | null, to: Element | null, theme: FxThemeId, power: number): void {
+    if (this.calm || !from || !to) return;
+    this.field?.link(FX_THEMES[theme].colors, this.locate(from), this.locate(to), power);
+  }
+
+  /** Stops cards, numbers, and particles for a beat, then runs what they were waiting for. */
+  hitStop(ms: number, then: () => void): void {
+    if (this.calm) {
+      then();
+      return;
+    }
+    const root = document.documentElement;
+    this.field?.holdUntil(performance.now() + ms);
+    root.dataset.hitstop = "";
+    window.setTimeout(() => {
+      delete root.dataset.hitstop;
+      then();
+    }, ms);
+  }
+
+  /** Two cards ram each other at their midpoint and shatter into crystals. */
+  collide(a: Element | null, b: Element | null, power: number): void {
+    if (this.calm || !a || !b) return;
+    const [ax, ay] = this.locate(a);
+    const [bx, by] = this.locate(b);
+    for (const [card, dx, dy] of [[a, bx - ax, by - ay], [b, ax - bx, ay - by]] as const) {
+      const backswing = `translate(${-dx * 0.12}px, ${-dy * 0.12 - 14}px)`;
+      const impact = `translate(${dx / 2}px, ${dy / 2 - 18}px)`;
+      card.animate(
+        [
+          { transform: "none", opacity: 1, composite: "add" },
+          { transform: `${backswing} scale(1.06)`, opacity: 1, offset: 0.45, composite: "add" },
+          { transform: `${impact} scale(1)`, opacity: 1, offset: 0.8, composite: "add" },
+          { transform: `${impact} scale(.2)`, opacity: 0, composite: "add" },
+        ],
+        { duration: COLLIDE_MS / 0.8, easing: "ease-in", fill: "forwards" },
+      );
+    }
+    window.setTimeout(() => {
+      const x = (ax + bx) / 2;
+      const y = (ay + by) / 2 - 18;
+      this.field?.burst("shard", FX_THEMES.gold.colors, x, y, power);
+      this.field?.burst("coin", FX_THEMES.gold.colors, x, y, power);
+      this.arena?.hit(0.5, "#ffd36b");
+      this.screen.add(0.28);
+    }, COLLIDE_MS);
   }
 
   confetti(): void {

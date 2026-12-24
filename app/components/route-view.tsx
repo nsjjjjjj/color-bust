@@ -287,7 +287,7 @@ export function RouteView({
                       </div>
                     </div>
                     <div className="dm-route__skip-footer">
-                      <span className="dm-route__skip-warn">상점도 건너뜁니다</span>
+                      <span className="dm-route__skip-warn">보급소도 건너뜁니다</span>
                       <button
                         type="button"
                         className="dm-route__skip-btn"

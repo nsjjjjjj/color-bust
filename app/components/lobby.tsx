@@ -11,6 +11,216 @@ const LOBBY_LOGO_CARDS: readonly DisplayNumberCard[] = [
   { id: "lobby-blue-9", color: "blue", value: 9 },
 ];
 
+const GLYPHS: Readonly<Record<string, readonly string[]>> = {
+  M: [
+    "##....##",
+    "###..###",
+    "########",
+    "##.##.##",
+    "##....##",
+    "##....##",
+    "##....##",
+  ],
+  E: [
+    "######",
+    "##....",
+    "#####.",
+    "#####.",
+    "##....",
+    "##....",
+    "######",
+  ],
+  L: [
+    "##....",
+    "##....",
+    "##....",
+    "##....",
+    "##....",
+    "##....",
+    "######",
+  ],
+  T: [
+    "######",
+    "######",
+    "..##..",
+    "..##..",
+    "..##..",
+    "..##..",
+    "..##..",
+  ],
+  D: [
+    "#####..",
+    "######.",
+    "##...##",
+    "##...##",
+    "##...##",
+    "######.",
+    "#####..",
+  ],
+  O: [
+    ".#####.",
+    "#######",
+    "##...##",
+    "##...##",
+    "##...##",
+    "#######",
+    ".#####.",
+  ],
+  W: [
+    "##....##",
+    "##....##",
+    "##....##",
+    "##.##.##",
+    "########",
+    "###..###",
+    "##....##",
+  ],
+  N: [
+    "##...##",
+    "###..##",
+    "####.##",
+    "##.####",
+    "##..###",
+    "##...##",
+    "##...##",
+  ],
+};
+
+const ROW_HEAT_COLORS = [
+  "#fff5c2",
+  "#ffd36b",
+  "#ffa238",
+  "#ff6a1f",
+  "#dc4b15",
+  "#a83211",
+  "#732411",
+] as const;
+
+interface WordmarkRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly fill: string;
+}
+
+function buildWordmarkRects(): { width: number; height: number; rects: readonly WordmarkRect[] } {
+  const W = 40;
+  const H = 24;
+  const fillMap = new Map<string, string>();
+  const setPx = (x: number, y: number, color: string) => {
+    fillMap.set(`${x},${y}`, color);
+  };
+
+  const stampWord = (word: string, startX: number, startY: number) => {
+    let cursorX = startX;
+    for (const ch of word) {
+      const glyph = GLYPHS[ch];
+      if (!glyph) continue;
+      for (let gy = 0; gy < glyph.length; gy += 1) {
+        const row = glyph[gy];
+        const color = ROW_HEAT_COLORS[gy] ?? "#ff6a1f";
+        for (let gx = 0; gx < row.length; gx += 1) {
+          if (row[gx] === "#") {
+            setPx(cursorX + gx, startY + gy, color);
+          }
+        }
+      }
+      cursorX += glyph[0].length + 1;
+    }
+  };
+
+  // MELT width = 29 -> startX = 5
+  stampWord("MELT", 5, 2);
+  // DOWN width = 32 -> startX = 4
+  stampWord("DOWN", 4, 12);
+
+  // Molten drips hanging off MELT and DOWN
+  const drips: ReadonlyArray<readonly [number, number, string]> = [
+    [6, 9, "#dc4b15"],
+    [6, 10, "#ff6a1f"],
+    [22, 9, "#ff6a1f"],
+    [22, 10, "#ffd36b"],
+    [30, 9, "#ff6a1f"],
+    [30, 10, "#ffd36b"],
+    [5, 19, "#c74a18"],
+    [5, 20, "#ff6a1f"],
+    [5, 21, "#ffd36b"],
+    [15, 19, "#ff6a1f"],
+    [15, 20, "#ffd36b"],
+    [21, 19, "#c74a18"],
+    [21, 20, "#ff6a1f"],
+    [21, 21, "#ff6a1f"],
+    [21, 22, "#ffd36b"],
+    [34, 19, "#ff6a1f"],
+    [34, 20, "#ffd36b"],
+    [15, 22, "#ffd36b"],
+    [34, 22, "#ff6a1f"],
+  ];
+
+  for (const [dx, dy, color] of drips) {
+    setPx(dx, dy, color);
+  }
+
+  const shadowSet = new Set<string>();
+  const outlineSet = new Set<string>();
+
+  for (const key of fillMap.keys()) {
+    const [xs, ys] = key.split(",");
+    const x = Number(xs);
+    const y = Number(ys);
+    shadowSet.add(`${x + 1},${y + 2}`);
+    shadowSet.add(`${x + 2},${y + 2}`);
+    for (let oy = -1; oy <= 1; oy += 1) {
+      for (let ox = -1; ox <= 1; ox += 1) {
+        if (ox === 0 && oy === 0) continue;
+        outlineSet.add(`${x + ox},${y + oy}`);
+      }
+    }
+  }
+
+  const rects: WordmarkRect[] = [];
+  const emitRuns = (getColor: (x: number, y: number) => string | undefined) => {
+    for (let y = 0; y < H; y += 1) {
+      let x = 0;
+      while (x < W) {
+        const fill = getColor(x, y);
+        if (!fill) {
+          x += 1;
+          continue;
+        }
+        let end = x + 1;
+        while (end < W && getColor(end, y) === fill) end += 1;
+        rects.push({ x, y, w: end - x, h: 1, fill });
+        x = end;
+      }
+    }
+  };
+
+  emitRuns((x, y) => (shadowSet.has(`${x},${y}`) && !fillMap.has(`${x},${y}`) ? "#050608" : undefined));
+  emitRuns((x, y) => (outlineSet.has(`${x},${y}`) && !fillMap.has(`${x},${y}`) ? "#0b0d10" : undefined));
+  emitRuns((x, y) => fillMap.get(`${x},${y}`));
+
+  return { width: W, height: H, rects };
+}
+
+const WORDMARK_DATA = buildWordmarkRects();
+
+function MeltdownWordmark() {
+  return (
+    <svg
+      className="dm-lobby__wordmark"
+      viewBox={`0 0 ${WORDMARK_DATA.width} ${WORDMARK_DATA.height}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {WORDMARK_DATA.rects.map((r, i) => (
+        <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />
+      ))}
+    </svg>
+  );
+}
+
 const LOBBY_BOSSES = ([1, 2, 3, 4, 5] as const).map((ante) => {
   const info = bossDebuffForRun(ante, "boss", "lobby")!;
   return {
@@ -78,8 +288,8 @@ export function Lobby({
             </div>
 
             <h1 id="dm-lobby-title" className="dm-lobby__title">
-              <span className="dm-lobby__title-deck">MELT</span>
-              <strong className="dm-lobby__title-mayhem">DOWN</strong>
+              <span className="sr-only">MELTDOWN</span>
+              <MeltdownWordmark />
             </h1>
           </div>
 

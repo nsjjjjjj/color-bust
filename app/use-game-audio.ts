@@ -31,6 +31,9 @@ export type SoundEffect =
   | "tag-gain"
   | "boss-intro"
   | "last-hand"
+  | "reaction"
+  | "chain-burst"
+  | "critical-sign"
   | "hover"
   | "fx-fire"
   | "fx-volt"
@@ -120,6 +123,9 @@ export const AUDIO_EFFECTS = {
   "tag-gain": { src: "/audio/tag-gain.wav", gain: 0.7 },
   "boss-intro": { src: "/audio/boss-intro.wav", gain: 0.95 },
   "last-hand": { src: "/audio/last-hand.wav", gain: 0.85 },
+  reaction: { src: "/audio/reaction.wav", gain: 0.72 },
+  "chain-burst": { src: "/audio/chain-burst.wav", gain: 1 },
+  "critical-sign": { src: "/audio/critical-sign.wav", gain: 0.6 },
   hover: { src: "/audio/hover.wav", gain: 0.14 },
   "fx-fire": { src: "/audio/fx-fire.wav", gain: 0.66 },
   "fx-volt": { src: "/audio/fx-volt.wav", gain: 0.42 },

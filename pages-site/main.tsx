@@ -9,6 +9,8 @@ import "../app/lobby.css";
 import "../app/result.css";
 import "../app/juice.css";
 import "../app/compact.css";
+import "../app/reactor.css";
+import "../app/reactor-play.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");

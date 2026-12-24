@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { ROUND_INFO } from "../../lib/game/constants";
+import type { BossRewardChoice } from "../../lib/game/engine";
+import { TROPHY_COINS, trophyInfo } from "../../lib/game/trophies";
 import type { RoundReward, RunState } from "../../lib/game/types";
 import { ClearBadgePixelArt } from "./pixel-art";
+import { BossPortrait } from "./route-art";
 
 type RewardLine = {
   readonly id: string;
@@ -18,7 +23,7 @@ export interface RoundRewardViewProps {
   readonly reward?: RoundReward | null;
   readonly notice?: string;
   readonly claiming?: boolean;
-  readonly onClaim: () => void;
+  readonly onClaim: (choice: BossRewardChoice) => void;
 }
 
 export function RoundRewardView({
@@ -28,6 +33,12 @@ export function RoundRewardView({
   claiming = false,
   onClaim,
 }: RoundRewardViewProps) {
+  const [bossChoice, setBossChoice] = useState<BossRewardChoice>("trophy");
+
+  useEffect(() => {
+    setBossChoice("trophy");
+  }, [run.runId, run.roundNumber, reward?.trophy?.bossId]);
+
   if (!reward) {
     return (
       <main className="dm-reward" aria-labelledby="dm-reward-title">
@@ -41,6 +52,12 @@ export function RoundRewardView({
   }
 
   const roundLabel = ROUND_INFO[run.round].name;
+  const overflowCount = reward.overflow?.length ?? 0;
+  const trophy = reward.trophy ?? null;
+  const trophyDetails = trophy ? trophyInfo(trophy) : null;
+  const trophyCoins = reward.trophyCoins ?? TROPHY_COINS;
+  const effectiveTotal = reward.total + (trophy && bossChoice === "coins" ? trophyCoins : 0);
+
   const lines: readonly RewardLine[] = [
     {
       id: "base",
@@ -70,6 +87,15 @@ export function RoundRewardView({
       value: reward.modIncome,
       symbol: "M",
     },
+    ...(overflowCount > 0
+      ? [{
+          id: "overflow",
+          label: "오버플로우 결정",
+          description: `남은 원소 ${overflowCount}쌍 충돌`,
+          value: overflowCount,
+          symbol: "◆",
+        }]
+      : []),
     ...(reward.tagBonus
       ? [{
           id: "bounty",
@@ -90,7 +116,7 @@ export function RoundRewardView({
       <div className="dm-reward__backdrop" aria-hidden="true">
         <i /><i /><i /><i />
       </div>
-      <section className="dm-reward__card">
+      <section className={`dm-reward__card${trophy ? " has-trophy" : ""}`}>
         <header className="dm-reward__header">
           <div className="dm-reward__clear-mark" aria-hidden="true">
             <ClearBadgePixelArt />
@@ -110,14 +136,14 @@ export function RoundRewardView({
           <span className="dm-reward__wallet-arrow" aria-hidden="true">→</span>
           <div className="is-after">
             <span>수령 후</span>
-            <strong>{run.coins + reward.total}¢</strong>
+            <strong>{run.coins + effectiveTotal}¢</strong>
           </div>
         </div>
 
         <ol className="dm-reward__ledger" aria-label="라운드 보상 상세">
           {lines.map((line, index) => (
             <li
-              className="dm-reward__line"
+              className={`dm-reward__line${line.id === "overflow" ? " is-overflow" : ""}`}
               data-zero={line.value === 0 || undefined}
               style={{ animationDelay: `${index * 75}ms` }}
               key={line.id}
@@ -134,12 +160,62 @@ export function RoundRewardView({
           ))}
         </ol>
 
-        <section className="dm-reward__total" aria-label={`총 보상 ${reward.total}코인`}>
+        {trophy && trophyDetails && (
+          <section className="rp-trophy-choice" aria-label="보스 전리품 선택">
+            <header className="rp-trophy-choice__head">
+              <span>보스 전리품 선택</span>
+              <small>둘 중 하나를 고른 뒤 수령하세요</small>
+            </header>
+            <div className="rp-trophy-choice__grid" role="radiogroup" aria-label="전리품 또는 코인 선택">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={bossChoice === "trophy"}
+                className={`rp-trophy-option is-trophy${bossChoice === "trophy" ? " is-selected" : ""}`}
+                onClick={() => setBossChoice("trophy")}
+              >
+                <span className="rp-trophy-option__art" aria-hidden="true">
+                  <BossPortrait bossId={trophy.bossId} className="rp-trophy-option__portrait" />
+                </span>
+                <span className="rp-trophy-option__copy">
+                  <em className="rp-trophy-option__tag">전리품 획득</em>
+                  <strong>{trophyDetails.name}</strong>
+                  <small>{trophyDetails.description}</small>
+                </span>
+                <i className="rp-trophy-option__mark" aria-hidden="true">
+                  {bossChoice === "trophy" ? "선택" : ""}
+                </i>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={bossChoice === "coins"}
+                className={`rp-trophy-option is-sell${bossChoice === "coins" ? " is-selected" : ""}`}
+                onClick={() => setBossChoice("coins")}
+              >
+                <span className="rp-trophy-option__coin" aria-hidden="true">
+                  <b>+{trophyCoins}¢</b>
+                </span>
+                <span className="rp-trophy-option__copy">
+                  <em className="rp-trophy-option__tag">전리품 매각</em>
+                  <strong>+{trophyCoins}¢ 즉시 수령</strong>
+                  <small>전리품 대신 보너스 코인을 받습니다</small>
+                </span>
+                <i className="rp-trophy-option__mark" aria-hidden="true">
+                  {bossChoice === "coins" ? "선택" : ""}
+                </i>
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="dm-reward__total" aria-label={`총 보상 ${effectiveTotal}코인`}>
           <div>
             <span>TOTAL PAYOUT</span>
-            <small>이번 라운드 총 획득</small>
+            <small>{trophy && bossChoice === "trophy" ? "이번 라운드 총 획득 + 보스 전리품" : "이번 라운드 총 획득"}</small>
           </div>
-          <output>+{reward.total}¢</output>
+          <output>+{effectiveTotal}¢</output>
         </section>
 
         {roundMoment && (
@@ -166,9 +242,15 @@ export function RoundRewardView({
           className="dm-reward__claim"
           disabled={claiming}
           aria-busy={claiming}
-          onClick={onClaim}
+          onClick={() => onClaim(bossChoice)}
         >
-          <span>{claiming ? "코인 전송 중" : `+${reward.total}¢ 수령`}</span>
+          <span>
+            {claiming
+              ? "코인 전송 중"
+              : trophy && bossChoice === "trophy"
+                ? `+${effectiveTotal}¢ + 전리품 수령`
+                : `+${effectiveTotal}¢ 수령`}
+          </span>
           <strong>{claiming ? "잠시만 기다려주세요" : `${destination} →`}</strong>
         </button>
       </section>

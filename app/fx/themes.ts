@@ -1,5 +1,6 @@
 import type { SoundEffect } from "../use-game-audio";
 import type { BossId } from "../../lib/game/constants";
+import type { ReactionId } from "../../lib/game/reactions";
 import type { CardColor, JokerId } from "../../lib/game/types";
 
 /** How a burst moves. Each motion has its own emitter in particles.ts. */
@@ -37,6 +38,16 @@ export const SUIT_FX: Readonly<Record<CardColor, FxThemeId>> = {
   yellow: "volt",
   green: "venom",
   blue: "frost",
+};
+
+/** What bursts when two elements meet: at the card that completes it, then its partner. */
+export const REACTION_FX: Readonly<Record<ReactionId, readonly [FxThemeId, FxThemeId]>> = {
+  "toxic-blast": ["venom", "fire"],
+  "acid-current": ["venom", "volt"],
+  overcharge: ["forge", "volt"],
+  "chain-bolt": ["volt", "frost"],
+  "steam-burst": ["splash", "fire"],
+  crystallize: ["frost", "venom"],
 };
 
 /** Theme plus a pitch offset in the soundtrack's scale, so no two core sound alike. */
@@ -83,18 +94,18 @@ export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semito
 export type ArenaPalette = readonly [deep: string, main: string, accent: string];
 
 export const ARENA_PALETTES = {
-  menu: ["#0a0f2c", "#c8283c", "#2a7de0"],
-  route: ["#0b1030", "#33358f", "#29b6c9"],
-  run: ["#062226", "#12666a", "#2ea97b"],
-  breakpoint: ["#160f33", "#5a2f9c", "#e0772f"],
-  shop: ["#241009", "#8a3d1c", "#e0a53a"],
-  reward: ["#0f1d12", "#2b7a45", "#ffd447"],
-  defeat: ["#0c0c12", "#2a2a3a", "#5a2430"],
-  "mute-queen": ["#1a0828", "#7a1f8f", "#ff5a8a"],
-  "loop-crusher": ["#1f0d06", "#a3411a", "#ffb03a"],
-  "freeze-warden": ["#061526", "#1d5c9c", "#a6ecff"],
-  "drain-lord": ["#16060c", "#8c1230", "#4fd06a"],
-  "mayhem-king": ["#14041f", "#c01f5e", "#3fe0d0"],
+  menu: ["#0b0d10", "#7a2408", "#ff7a1f"],
+  route: ["#0a0e11", "#263840", "#4fd0e0"],
+  run: ["#0a0e11", "#234048", "#c9641f"],
+  breakpoint: ["#120b08", "#6b2a10", "#f2b61c"],
+  shop: ["#120d08", "#5c3a14", "#d9a24a"],
+  reward: ["#0c0f0d", "#5a4312", "#ffd36b"],
+  defeat: ["#08090b", "#23272b", "#5a1f14"],
+  "mute-queen": ["#0b0d12", "#3a3f52", "#b9c4d8"],
+  "loop-crusher": ["#140a05", "#8a3410", "#ffb03a"],
+  "freeze-warden": ["#06121a", "#1c5a78", "#a6ecff"],
+  "drain-lord": ["#0a0d08", "#3d1518", "#5fd06a"],
+  "mayhem-king": ["#160604", "#b02c0c", "#ffe08a"],
 } as const satisfies Readonly<Record<string, ArenaPalette>> & Readonly<Record<BossId, ArenaPalette>>;
 
 export type ArenaScene = keyof typeof ARENA_PALETTES;

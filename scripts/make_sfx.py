@@ -63,6 +63,10 @@ SOUNDS = {
     "pattern": lambda: short(mix((0, ep(74, .4, 1.4), .7), (.045, ep(81, .4, 1.4), .6)), .4, .15),
     "tag-gain": lambda: short(mix(*arp([74, 77, 81, 86, 89], .055, lambda n: mallet(n, .3)), (.22, ep(86, .8, 1.3), .5), (0, click(), .5)), .8, .3),
     "boss-intro": lambda: short(mix((0, rise(300, 5000, .42), .5), (.42, kick(1.7), 1.3), (.42, tom(33), 1), (.42, crash(), .5), *chord([38, 45, 50, 51, 57], lambda n: pluck(n, 1.6, 7), .42, .42), (.95, kick(1.5), .9), *chord([37, 44, 49, 56], lambda n: pluck(n, 1.6, 6), .95, .38)), 2.1, .8),
+    # Reactions: "reaction" climbs a semitone per chain link, "chain-burst" lands the multiplier.
+    "reaction": lambda: short(mix((0, click(), .6), (0, sweep(180, 620, .09, .06), .7), (.03, pluck(74, .35, 7), .8), (.03, pluck(81, .3, 5), .4), (.03, mallet(86, .25), .4)), .36, .12),
+    "chain-burst": lambda: short(mix((0, kick(1.9), 1.3), (0, sweep(260, 32, .9, .28), 1.2), (0, crash(), .8), (0, clap(), .6), (0, noise(int(.5 * SR), 200, 3200) * np.exp(-np.arange(int(.5 * SR)) / SR / .12), .8), *chord([50, 57, 62, 66, 69, 74], lambda n: pluck(n, 1.0, 9), .01, .36)), 1.2, .5),
+    "critical-sign": lambda: short(mix(*arp([62, 68, 74], .11, lambda n: ep(n, .5, 3)), (0, rise(400, 4000, .33), .3), (.33, mallet(86, .5), .6)), .85, .35),
     "last-hand": lambda: short(mix((0, tom(33), 1), (.19, tom(31), .75), (0, bass(38, .5, 1), .25)), .6, .2),
     "hover": lambda: short(mix((0, mallet(93, .1), .3), (0, click(), .5)), .035, .015),
 }

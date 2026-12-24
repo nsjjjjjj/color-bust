@@ -20,7 +20,7 @@ import {
 } from "../app/use-game-audio";
 
 const root = new URL("../", import.meta.url);
-const origin = "https://deck-mayhem.test";
+const origin = "https://meltdown.test";
 
 const expectedTracks = {
   menu: "/audio/bgm-menu.m4a",
@@ -49,6 +49,9 @@ const expectedEffects = {
   "tag-gain": "/audio/tag-gain.wav",
   "boss-intro": "/audio/boss-intro.wav",
   "last-hand": "/audio/last-hand.wav",
+  reaction: "/audio/reaction.wav",
+  "chain-burst": "/audio/chain-burst.wav",
+  "critical-sign": "/audio/critical-sign.wav",
   hover: "/audio/hover.wav",
   "fx-fire": "/audio/fx-fire.wav",
   "fx-volt": "/audio/fx-volt.wav",

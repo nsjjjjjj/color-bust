@@ -172,7 +172,7 @@ export interface SkipTagDefinition {
   readonly name: string;
   readonly description: string;
   /** When the reward resolves, shown as a short label. */
-  readonly timing: "즉시" | "다음 라운드" | "다음 상점" | "보스 처치";
+  readonly timing: "즉시" | "다음 라운드" | "다음 보급소" | "보스 처치";
 }
 
 export const SKIP_TAG_CATALOG: Readonly<Record<SkipTagId, SkipTagDefinition>> = {
@@ -182,7 +182,7 @@ export const SKIP_TAG_CATALOG: Readonly<Record<SkipTagId, SkipTagDefinition>> = 
   "deck-surge": { id: "deck-surge", name: "연료 농축", description: "덱의 무작위 카드 3장이 강화됩니다.", timing: "즉시" },
   "extra-hand": { id: "extra-hand", name: "예비 핸드", description: "다음에 플레이하는 라운드에서 핸드 +1.", timing: "다음 라운드" },
   "extra-discard": { id: "extra-discard", name: "긴급 배출", description: "다음에 플레이하는 라운드에서 버리기 +2.", timing: "다음 라운드" },
-  "half-price": { id: "half-price", name: "반값 보급", description: "다음 상점의 모든 상품이 반값입니다.", timing: "다음 상점" },
+  "half-price": { id: "half-price", name: "반값 보급", description: "다음 보급소의 모든 상품이 반값입니다.", timing: "다음 보급소" },
   "boss-bounty": { id: "boss-bounty", name: "현상금", description: "다음 보스를 처치하면 15¢를 추가로 받습니다.", timing: "보스 처치" },
 };
 
@@ -239,7 +239,7 @@ export function bossDebuffForRun(
       bossName: "실드 퀸",
       title: `원소 차폐 · ${BOSS_COLOR_NAMES[mutedColor]}`,
       description: `${BOSS_COLOR_NAMES[mutedColor]} 카드의 숫자 POWER와 강화 효과가 무력화됩니다. 패턴 구성은 유지됩니다.`,
-      counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 외 색상을 강화하거나 상점 덱 개조로 색상을 분산하세요.`,
+      counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 외 색상을 강화하거나 덱 개조로 색상을 분산하세요.`,
       mutedColor,
     };
   }

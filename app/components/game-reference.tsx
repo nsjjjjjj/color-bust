@@ -2,7 +2,8 @@
 
 import type { CSSProperties } from "react";
 
-import { HAND_RULES } from "../../lib/game/constants";
+import { HAND_RULES, SUIT_INFO } from "../../lib/game/constants";
+import { REACTIONS, reactionEffectText } from "../../lib/game/reactions";
 import {
   HAND_TYPES,
   type CardColor,
@@ -57,10 +58,11 @@ const numberStyle: CSSProperties = {
 
 export interface HandGuideProps {
   handLevels: RunState["handLevels"];
+  stage?: number;
   onClose: () => void;
 }
 
-export function HandGuide({ handLevels, onClose }: HandGuideProps) {
+export function HandGuide({ handLevels, stage = 1, onClose }: HandGuideProps) {
   return (
     <Modal title="패턴 레벨 가이드" onClose={onClose} wide>
       <div className="dm-hand-guide" style={bodyStyle}>
@@ -111,6 +113,53 @@ export function HandGuide({ handLevels, onClose }: HandGuideProps) {
             </tbody>
           </table>
         </div>
+
+        <section className="rp-guide-reactions" aria-labelledby="rp-guide-reactions-title">
+          <header className="rp-guide-reactions__head">
+            <h3 id="rp-guide-reactions-title">원소 반응</h3>
+            <small>STAGE {stage} 기준 · 선택한 순서대로 인접한 서로 다른 원소가 반응</small>
+          </header>
+
+          <ul className="rp-guide-reaction-list">
+            {REACTIONS.map((reaction) => (
+              <li className="rp-guide-reaction-row" key={reaction.id}>
+                <span className="rp-guide-reaction-pair">
+                  {reaction.colors.map((color, idx) => (
+                    <span className="rp-guide-suit-wrap" key={color}>
+                      {idx > 0 && <i className="rp-guide-plus" aria-hidden="true">+</i>}
+                      <span className={`rp-guide-suit-chip is-${color}`}>
+                        <SuitPixelIcon color={color} className="rp-guide-suit-icon" />
+                        <span>{SUIT_INFO[color].name}</span>
+                      </span>
+                    </span>
+                  ))}
+                </span>
+                <span className="rp-guide-arrow" aria-hidden="true">→</span>
+                <strong className="rp-guide-reaction-name">{reaction.name}</strong>
+                <span className="rp-guide-reaction-effect">{reactionEffectText(reaction, stage)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="rp-guide-rules">
+            <div>
+              <dt>잔류 원소</dt>
+              <dd>마지막에 득점한 카드 두 장의 원소가 테이블 슬롯에 남아, 다음 핸드에 같은 슬롯으로 낸 다른 원소 카드와 반응합니다.</dd>
+            </div>
+            <div>
+              <dt>연쇄 보너스</dt>
+              <dd>한 핸드에서 원소 반응이 3회 이상 이어지면 연쇄 폭주가 발동해 추가 MELT 배율(3연쇄 ×1.1, 5연쇄 ×1.2)을 얻습니다.</dd>
+            </div>
+            <div>
+              <dt>오버플로우 결정</dt>
+              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 쌍으로 충돌해 쌍당 1¢(최대 3¢)로 결정화됩니다.</dd>
+            </div>
+            <div>
+              <dt>보스 전리품</dt>
+              <dd>보스를 처치하면 보스의 규칙을 아군 효과로 바꾼 영구 전리품을 획득하거나, 대신 10¢로 매각할 수 있습니다.</dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </Modal>
   );

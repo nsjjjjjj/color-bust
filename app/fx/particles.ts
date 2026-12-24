@@ -52,6 +52,7 @@ export class ParticleField {
   private rings: Ring[] = [];
   private frame = 0;
   private last = 0;
+  private held = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext("2d");
@@ -171,6 +172,34 @@ export class ParticleField {
     this.wake();
   }
 
+  /** An arc between two points with sparks racing along it. */
+  link(colors: readonly string[], from: readonly [number, number], to: readonly [number, number], power: number): void {
+    if (!this.ctx) return;
+    const [ax, ay] = [from[0] / PIXEL, from[1] / PIXEL];
+    const [dx, dy] = [to[0] / PIXEL - ax, to[1] / PIXEL - ay];
+    for (let strand = 0; strand < 1 + Math.round(power); strand += 1) {
+      const points = Array.from({ length: 9 }, (_, i): [number, number] => {
+        const t = i / 8;
+        const wobble = Math.sin(t * Math.PI) * 9;
+        return [ax + dx * t + rand(-wobble, wobble), ay + dy * t + rand(-wobble, wobble)];
+      });
+      this.strokes.push({ points, color: colors[strand % colors.length], width: strand ? 1 : 3, life: 0, span: 0.26, delay: strand * 0.05 });
+    }
+    for (let i = 0; i < 10 * power; i += 1) {
+      const span = rand(0.16, 0.3);
+      this.particles.push({
+        x: ax, y: ay + rand(-8, 8), vx: dx / span, vy: dy / span, gravity: 0, drag: 0, size: rand(2, 4), stretch: 1,
+        spin: 0, angle: 0, life: 0, span, delay: rand(0, 0.08), colors, kind: "block",
+      });
+    }
+    this.wake();
+  }
+
+  /** Holds every particle in place until the given performance.now() time. */
+  holdUntil(time: number): void {
+    this.held = time;
+  }
+
   /** Four-colour paper rain for cleared rounds. */
   confetti(colors: readonly string[], amount = 90): void {
     if (!this.ctx) return;
@@ -198,6 +227,11 @@ export class ParticleField {
   }
 
   private readonly tick = (now: number): void => {
+    if (now < this.held) {
+      this.last = now;
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
     const ctx = this.ctx!;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;

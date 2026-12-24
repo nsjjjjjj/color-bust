@@ -19,7 +19,9 @@ import type {
   UnoModuleId,
 } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
+import { trophyInfo } from "../../lib/game/trophies";
 import { MAYHEM_CARD_ART, modArtPath } from "./pixel-art";
+import { BossPortrait } from "./route-art";
 
 const RARITY_LABELS = {
   common: "STANDARD",
@@ -101,9 +103,16 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
   const reactId = safeId(useId());
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
   const appliedJokerEffects = breakdown?.appliedJokers ?? [];
+  const appliedTrophyEffects = breakdown?.appliedTrophies ?? [];
   const appliedUno = breakdown?.uno;
-  const appliedCount = appliedJokerEffects.length + (appliedUno ? 1 : 0);
-  const outerClassName = ["modifier-rail-root", className].filter(Boolean).join(" ");
+  const trophies = run.trophies ?? [];
+  const appliedCount = appliedJokerEffects.length + appliedTrophyEffects.length + (appliedUno ? 1 : 0);
+  const anyTrophyCurrent = scoreEvent?.sourceKind === "trophy";
+  const outerClassName = [
+    "modifier-rail-root",
+    trophies.length > 0 ? "has-trophies" : "",
+    className,
+  ].filter(Boolean).join(" ");
 
   useEffect(() => {
     if (openTooltip === null) return;
@@ -131,7 +140,10 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
         <span className="modifier-rail-header-icon" aria-hidden="true">✦</span>
         <div className="modifier-rail-header-copy">
           <strong>보유 효과</strong>
-          <small>코어 {run.jokers.length} · 촉매 {run.communityUno.length}</small>
+          <small>
+            코어 {run.jokers.length} · 촉매 {run.communityUno.length}
+            {trophies.length > 0 ? ` · 전리품 ${trophies.length}` : ""}
+          </small>
         </div>
       </header>
 
@@ -396,6 +408,136 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
           )}
         </div>
       </section>
+
+      {trophies.length > 0 && (
+        <section className="modifier-rail-section rp-trophy-section" aria-labelledby={`${reactId}-trophies-title`}>
+          <header className="modifier-rail-section-header">
+            <h2 id={`${reactId}-trophies-title`}>전리품</h2>
+            <span>{trophies.length}</span>
+          </header>
+
+          {/* Desktop / tablet individual trophy badges */}
+          <div className="rp-trophy-badges">
+            {trophies.map((trophy, index) => {
+              const info = trophyInfo(trophy);
+              const effectId = `trophy-${trophy.bossId}`;
+              const key = `trophy-${trophy.bossId}-${trophy.color ?? "base"}-${index}`;
+              const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
+              const isCurrent = scoreEvent?.sourceKind === "trophy"
+                && scoreEvent.sourceEffectId === effectId;
+              const isApplied = scoreEvent
+                ? isCurrent
+                : appliedTrophyEffects.some((effect) => effect.sourceId === effectId);
+              const isOpen = openTooltip === key;
+
+              return (
+                <article
+                  className={`modifier-rail-slot rp-trophy-slot${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${isOpen ? " modifier-rail-slot-open" : ""}`}
+                  key={key}
+                  onMouseEnter={() => {
+                    if (isFineHoverPointer()) showTooltip(key);
+                  }}
+                  onMouseLeave={(event) => {
+                    if (isFineHoverPointer() && !event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) {
+                      hideTooltip(key);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="rp-trophy-badge"
+                    aria-label={`${info.name}, 보스 전리품, ${info.description}`}
+                    aria-describedby={tooltipId}
+                    aria-controls={tooltipId}
+                    aria-expanded={isOpen}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        hideTooltip(key);
+                      }
+                    }}
+                    onClick={(event) => {
+                      toggleTooltip(key);
+                      event.currentTarget.blur();
+                    }}
+                  >
+                    <BossPortrait bossId={trophy.bossId} className="rp-trophy-portrait" />
+                  </button>
+
+                  <div
+                    className="modifier-rail-tooltip rp-trophy-tooltip"
+                    id={tooltipId}
+                    role="tooltip"
+                    hidden={!isOpen}
+                  >
+                    <header className="modifier-rail-tooltip-header">
+                      <span aria-hidden="true">
+                        <BossPortrait bossId={trophy.bossId} className="rp-trophy-tooltip-portrait" />
+                      </span>
+                      <div>
+                        <strong>{info.name}</strong>
+                        <small>보스 전리품</small>
+                      </div>
+                    </header>
+                    <p className="modifier-rail-tooltip-description">{info.description}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Compact phone counter badge */}
+          <article
+            className={`modifier-rail-slot rp-trophy-compact${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophy-compact" ? " modifier-rail-slot-open" : ""}`}
+          >
+            <button
+              type="button"
+              className="rp-trophy-compact-trigger"
+              aria-label={`보유 전리품 ${trophies.length}개 보기`}
+              aria-controls={`${reactId}-trophy-compact-tooltip`}
+              aria-expanded={openTooltip === "trophy-compact"}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  hideTooltip("trophy-compact");
+                }
+              }}
+              onClick={(event) => {
+                toggleTooltip("trophy-compact");
+                event.currentTarget.blur();
+              }}
+            >
+              <BossPortrait bossId={trophies[0].bossId} className="rp-trophy-portrait" />
+              <b>×{trophies.length}</b>
+            </button>
+
+            <div
+              className="modifier-rail-tooltip rp-trophy-compact-tooltip"
+              id={`${reactId}-trophy-compact-tooltip`}
+              role="tooltip"
+              hidden={openTooltip !== "trophy-compact"}
+            >
+              <header className="rp-trophy-compact-head">
+                <strong>보유 보스 전리품 ({trophies.length})</strong>
+              </header>
+              <ul className="rp-trophy-compact-list">
+                {trophies.map((trophy, index) => {
+                  const info = trophyInfo(trophy);
+                  return (
+                    <li key={`compact-${trophy.bossId}-${trophy.color ?? "base"}-${index}`}>
+                      <BossPortrait bossId={trophy.bossId} className="rp-trophy-tooltip-portrait" />
+                      <div>
+                        <b>{info.name}</b>
+                        <small>{info.description}</small>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </article>
+        </section>
+      )}
 
       <section className="modifier-rail-summary" aria-live="polite" aria-label="이번 핸드 적용 효과 요약">
         <header className="modifier-rail-summary-header">

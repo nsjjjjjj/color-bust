@@ -21,8 +21,8 @@ export const REACTIONS: readonly ReactionDefinition[] = [
   { id: "acid-current", name: "산성 전류", colors: ["yellow", "green"], powerPerStage: 3, boost: 0 },
   { id: "overcharge", name: "과부하", colors: ["red", "yellow"], powerPerStage: 0, boost: 0.06 },
   { id: "chain-bolt", name: "연쇄 번개", colors: ["yellow", "blue"], powerPerStage: 0, boost: 0.06 },
-  { id: "steam-burst", name: "증기 폭풍", colors: ["red", "blue"], powerPerStage: 1, boost: 0.04 },
-  { id: "crystallize", name: "맹독 결정", colors: ["green", "blue"], powerPerStage: 1, boost: 0.04 },
+  { id: "steam-burst", name: "증기 폭풍", colors: ["red", "blue"], powerPerStage: 2, boost: 0.03 },
+  { id: "crystallize", name: "맹독 결정", colors: ["green", "blue"], powerPerStage: 2, boost: 0.03 },
 ];
 
 export function reactionBetween(left: CardColor, right: CardColor): ReactionDefinition | null {
@@ -151,4 +151,39 @@ export function overflowPairs(
     pairs.push([first.id, pool.splice(partner, 1)[0].id]);
   }
   return pairs;
+}
+
+/**
+ * Longest chain any legal play from this hand could reach. The table announces
+ * a rare high one after a draw without saying which cards make it.
+ */
+export function bestChainLength(
+  hand: readonly GameCard[],
+  scoringIdsOf: (cards: readonly GameCard[]) => ReadonlySet<string>,
+  residues: readonly Residue[] = [],
+  mutedColor?: CardColor,
+): number {
+  let best = 0;
+  const extend = (order: readonly GameCard[], left: readonly GameCard[], scoringIds: ReadonlySet<string>): void => {
+    if (left.length === 0) {
+      best = Math.max(best, reactionsFor({ playedCards: order, scoringIds, residues, mutedColor }).length);
+      return;
+    }
+    left.forEach((card, index) => {
+      // Cards of one colour are interchangeable, so only the first one branches.
+      if (left.findIndex(({ color }) => color === card.color) !== index) return;
+      extend([...order, card], left.filter((other) => other !== card), scoringIds);
+    });
+  };
+  const choose = (from: number, picked: readonly GameCard[]): void => {
+    if (picked.length > 1) {
+      const scoringIds = scoringIdsOf(picked);
+      // Kickers only take up a slot; judging full scoring plays is enough.
+      if (scoringIds.size === picked.length && new Set(picked.map(({ color }) => color)).size > 1) extend([], picked, scoringIds);
+    }
+    if (picked.length === 5) return;
+    for (let i = from; i < hand.length; i += 1) choose(i + 1, [...picked, hand[i]]);
+  };
+  choose(0, []);
+  return best;
 }

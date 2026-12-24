@@ -137,7 +137,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       disabledReason = `덱 최소 ${MINIMUM_RUN_DECK_SIZE}장`;
     }
     return {
-      category: "DECK LAB",
+      category: "덱 개조",
       rarity: offer.work === "remove" || offer.work === "clone" ? "rare" : "uncommon",
       name: work.name,
       effect: normalizeTerminology(work.description),
@@ -166,7 +166,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       disabledReason = "강화할 기본 카드 없음";
     }
     return {
-      category: "BOOSTER PACK",
+      category: "연료팩",
       rarity: offer.packKind === "premium" || offer.packKind === "glitch"
         ? "legendary"
         : offer.packKind === "large" || offer.packKind === "modifier"
@@ -455,7 +455,7 @@ function DeckTargetOverlay({
     <div className="dm-garage-overlay" role="dialog" aria-modal="true" aria-labelledby="dm-target-title">
       <section className="dm-garage-dialog dm-target-dialog">
         <header>
-          <div><span>DECK LAB</span><h2 id="dm-target-title">{DECK_WORK_CONFIG[offer.work].name}</h2></div>
+          <div><span>덱 개조</span><h2 id="dm-target-title">{DECK_WORK_CONFIG[offer.work].name}</h2></div>
           <button type="button" onClick={onClose}>닫기</button>
         </header>
         <p>{normalizeTerminology(DECK_WORK_CONFIG[offer.work].description)}</p>
@@ -678,7 +678,7 @@ function PackOpeningController({
     <div className="dm-pack-overlay" role="dialog" aria-modal="true" aria-labelledby="dm-pack-title" data-phase={phase}>
       <section className="dm-pack-stage">
         <header>
-          <span>BOOSTER OPENING</span>
+          <span>연료팩 개봉</span>
           <h2 id="dm-pack-title">{config.name}</h2>
           <p>Choose {pickCount} of {choices.length} · Selected {selectedIds.length} / {pickCount}</p>
         </header>
@@ -850,14 +850,14 @@ export function GarageView({
     <main className="dm-garage dm-balatro-shop" aria-labelledby="dm-garage-title">
       <div className="dm-garage__backdrop" aria-hidden="true"><i /><i /><i /></div>
 
-      <aside className="dm-balatro-sidebar" aria-label="상점 상태 및 진행">
+      <aside className="dm-balatro-sidebar" aria-label="보급소 상태 및 진행">
         <div className="dm-shop-signboard">
           <div className="dm-shop-awning" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
           <em className="dm-shop-open-pill" aria-label="영업 중">OPEN</em>
           <div className="dm-shop-marquee">
             <div className="dm-shop-marquee__top">
               <span className="dm-shop-lantern" aria-hidden="true" />
-              <span className="dm-shop-marquee__sub">ARCADE EMPORIUM</span>
+              <span className="dm-shop-marquee__sub">REACTOR SUPPLY</span>
               <span className="dm-shop-lantern" aria-hidden="true" />
             </div>
             <h1 id="dm-garage-title">연료 보급소</h1>
@@ -1103,9 +1103,9 @@ export function GarageView({
           <header>
             <div className="dm-shop-floor__title">
               <span className="dm-shop-lantern is-sm" aria-hidden="true" />
-              <div><span>MAIN COUNTER · 오늘의 진열</span><h2>진열대</h2></div>
+              <div><span>SUPPLY RACK · 이번 보급</span><h2>진열대</h2></div>
             </div>
-            <p>{offers.length - soldIds.size} AVAILABLE · {soldIds.size} SOLD</p>
+            <p>남은 보급 {offers.length - soldIds.size} · 판매됨 {soldIds.size}</p>
           </header>
           <div className="dm-shop-grid dm-shop-grid--main">
             {mainOffers.map((offer) => (
@@ -1137,7 +1137,7 @@ export function GarageView({
             aria-label="덱 개조 작업"
           >
             <header>
-              <div><span>DECK LAB</span><h2>덱 개조</h2></div>
+              <div><span>FUEL LAB</span><h2>덱 개조</h2></div>
             </header>
             <div className="dm-shop-grid dm-shop-grid--voucher">
               {deckLabOffers.map((offer) => (
@@ -1165,7 +1165,7 @@ export function GarageView({
             aria-label="부스터 팩"
           >
             <header>
-              <div><span>BOOSTER PACKS</span><h2>부스터 팩</h2></div>
+              <div><span>FUEL PACKS</span><h2>연료팩</h2></div>
               <p>개봉 후 카드·코어·강화 선택</p>
             </header>
             <div className="dm-shop-grid dm-shop-grid--packs">
