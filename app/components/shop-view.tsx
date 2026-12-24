@@ -37,7 +37,9 @@ import type {
 } from "../../lib/game/types";
 import { VOUCHER_CATALOG, rulesOf } from "../../lib/game/vouchers";
 import {
+  ReactorCoreIcon,
   SuitPixelIcon,
+  SupplyHatchIcon,
   cardFramePath,
   catalystArtPath,
   enhancementArtPath,
@@ -458,6 +460,7 @@ export function ShopView({
     const ante = run.ante + Number(newStage);
     return { round, ante, target: targetFor(run, ante, round), boss: bossForStage(run, ante), left: roundsUntilBoss(round) };
   }, [run]);
+  const nextLabel = next.round === "boss" ? next.boss.bossName : ROUND_INFO[next.round].name;
 
   useEffect(() => () => {
     window.clearTimeout(hoverTimer.current);
@@ -553,7 +556,7 @@ export function ShopView({
 
         <section className="sx-next" data-boss={next.round === "boss" || undefined} aria-label="다음 라운드">
           <small>다음 · STAGE {next.ante}</small>
-          <strong>{next.round === "boss" ? next.boss.bossName : ROUND_INFO[next.round].name}</strong>
+          <strong>{nextLabel}</strong>
           <span>목표 출력 <b>{next.target.toLocaleString()}</b></span>
           <p>
             <em>{next.left === 0 ? "보스전" : `${next.left}라운드 뒤 ${next.boss.bossName}`}</em>
@@ -605,14 +608,30 @@ export function ShopView({
         <div className="sx-stand">
           <div className="sx-counter">
             <div className="sx-actions">
-              <button type="button" className="sx-next-btn" disabled={Boolean(run.packOpening || busyId)} onClick={onNext}>다음<br />라운드</button>
+              <button
+                type="button"
+                className="sx-next-btn"
+                data-boss={next.round === "boss" || undefined}
+                disabled={Boolean(run.packOpening || busyId)}
+                onClick={onNext}
+              >
+                <span className="sx-act__head">
+                  <ReactorCoreIcon className="sx-act__icon" />
+                  <span className="sx-act__title">노심 재가동</span>
+                </span>
+                <span className="sx-act__sub">다음: {nextLabel}</span>
+              </button>
               <button
                 type="button"
                 className="sx-reroll-btn"
                 disabled={!run.shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
                 onClick={() => { clearActive(); onReroll(); }}
               >
-                리롤<b>{rerollCost}¢</b>
+                <span className="sx-act__head">
+                  <SupplyHatchIcon className="sx-act__icon" />
+                  <span className="sx-act__title">재보급</span>
+                </span>
+                <span className="sx-coin-plate">{rerollCost}¢</span>
               </button>
             </div>
             <section className="sx-row sx-rack" aria-label="진열대">{rack.map(offerCell)}</section>

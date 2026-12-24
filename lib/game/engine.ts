@@ -1101,7 +1101,7 @@ export function rerollShop(state: RunState): RunState {
     throw new GameRuleError("SHOP_NOT_FOUND", "상점 정보가 없습니다.");
   }
   if (state.coins < state.shop.rerollCost) {
-    throw new GameRuleError("NOT_ENOUGH_COINS", "리롤할 코인이 부족합니다.");
+    throw new GameRuleError("NOT_ENOUGH_COINS", "재보급할 코인이 부족합니다.");
   }
 
   const cost = state.shop.rerollCost;

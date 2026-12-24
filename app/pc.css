@@ -456,7 +456,8 @@
   /* Grid tracks default to var(--card-w); when constrained, first N-1 tracks compress
      so cards overlap cleanly while every card stays exact var(--card-w) x var(--card-h). */
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-joker-slots,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slots {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: var(--card-w);
@@ -477,7 +478,7 @@
     grid-template-columns: repeat(4, minmax(calc(var(--card-w) * 0.5), var(--card-w))) var(--card-w);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-joker-slots, .modifier-rail-uno-slots) > .modifier-rail-slot {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-joker-slots, .modifier-rail-uno-slots, .rp-trophy-slots) > .modifier-rail-slot {
     position: relative;
     width: var(--card-w);
     height: var(--card-h);
@@ -585,31 +586,26 @@
     line-height: 1.4;
   }
 
-  /* Trophies in ModifierRail — compact 2-column icon group */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-section {
-    align-self: stretch;
+  /* Trophies in ModifierRail — single card-sized block aligned with Core & Catalyst */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slots {
+    grid-template-columns: var(--card-w);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-row {
-    display: grid !important;
-    grid-template-columns: repeat(2, 40px) !important;
-    gap: 5px;
-    align-content: start;
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-tooltip {
+    left: auto;
+    right: 0;
+    transform: none;
+    width: min(320px, 28vw);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slot {
-    width: 40px;
-    height: 40px;
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-tooltip-head,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-list b {
+    font-size: var(--pc-label);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-badge {
-    width: 40px;
-    height: 40px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-portrait {
-    width: 28px;
-    height: 28px;
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-list small {
+    font-size: var(--pc-sub);
+    line-height: 1.4;
   }
 
   /* 5-Slot Reaction Table — exact var(--card-w) x var(--card-h) equal slots, centered */
