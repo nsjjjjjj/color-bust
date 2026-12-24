@@ -154,8 +154,9 @@ export function overflowPairs(
 }
 
 /**
- * Longest chain any legal play from this hand could reach. The table announces
- * a rare high one after a draw without saying which cards make it.
+ * Longest chain any legal play from this hand could reach, kickers included:
+ * they score nothing but can push a card onto a residue. The table announces a
+ * rare high chain after a draw without saying which cards make it.
  */
 export function bestChainLength(
   hand: readonly GameCard[],
@@ -164,22 +165,27 @@ export function bestChainLength(
   mutedColor?: CardColor,
 ): number {
   let best = 0;
-  const extend = (order: readonly GameCard[], left: readonly GameCard[], scoringIds: ReadonlySet<string>): void => {
+  const seen = new Set<string>();
+  /** Only what a reaction can see: the scoring colours, or a blank for a kicker. */
+  const arrange = (order: readonly GameCard[], left: readonly GameCard[], scoringIds: ReadonlySet<string>): void => {
     if (left.length === 0) {
       best = Math.max(best, reactionsFor({ playedCards: order, scoringIds, residues, mutedColor }).length);
       return;
     }
+    const kindOf = (card: GameCard) => (scoringIds.has(card.id) ? card.color : "kicker");
     left.forEach((card, index) => {
-      // Cards of one colour are interchangeable, so only the first one branches.
-      if (left.findIndex(({ color }) => color === card.color) !== index) return;
-      extend([...order, card], left.filter((other) => other !== card), scoringIds);
+      if (left.findIndex((other) => kindOf(other) === kindOf(card)) !== index) return;
+      arrange([...order, card], left.filter((other) => other !== card), scoringIds);
     });
   };
   const choose = (from: number, picked: readonly GameCard[]): void => {
-    if (picked.length > 1) {
+    if (picked.length > 0) {
       const scoringIds = scoringIdsOf(picked);
-      // Kickers only take up a slot; judging full scoring plays is enough.
-      if (scoringIds.size === picked.length && new Set(picked.map(({ color }) => color)).size > 1) extend([], picked, scoringIds);
+      const makeup = picked.map((card) => (scoringIds.has(card.id) ? card.color : "kicker")).sort().join();
+      if (!seen.has(makeup)) {
+        seen.add(makeup);
+        arrange([], picked, scoringIds);
+      }
     }
     if (picked.length === 5) return;
     for (let i = from; i < hand.length; i += 1) choose(i + 1, [...picked, hand[i]]);

@@ -78,6 +78,7 @@ class FxDirector {
   private cutIn: HTMLElement | null = null;
   private readonly screen = new ScreenShake();
   private calm = false;
+  private hitStopTimer = 0;
   private scene: ArenaScene = "menu";
 
   attach(arena: HTMLCanvasElement, particles: HTMLCanvasElement, cutIn: HTMLElement): () => void {
@@ -91,6 +92,9 @@ class FxDirector {
       this.arena?.dispose();
       this.field?.dispose();
       this.screen.stop();
+      this.setChain(0);
+      window.clearTimeout(this.hitStopTimer);
+      delete document.documentElement.dataset.hitstop;
       this.arena = null;
       this.field = null;
     };
@@ -157,7 +161,7 @@ class FxDirector {
     const root = document.documentElement;
     this.field?.holdUntil(performance.now() + ms);
     root.dataset.hitstop = "";
-    window.setTimeout(() => {
+    this.hitStopTimer = window.setTimeout(() => {
       delete root.dataset.hitstop;
       then();
     }, ms);

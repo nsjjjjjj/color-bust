@@ -23,7 +23,7 @@
 - `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — POWER, HEAT, MELT이 오를 때. 연쇄가 길수록 음이 올라갑니다.
 - `score-slam.wav`, `score-roll.wav` — 최종 점수 확정과 라운드 점수로 합산될 때
 - `fx-*.wav` — 카드 속성과 코어별 고유 발동음
-- `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 원소 반응(연쇄마다 반음씩 상승), 3연쇄 이상 폭주, 5연쇄 이상이 가능한 손패를 뽑았을 때
+- `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 원소 반응(연쇄마다 반음씩 상승), 3연쇄 이상 폭주, 6연쇄 이상이 가능한 손패를 뽑았을 때
 - `pattern.wav`, `hover.wav` — 패턴 완성, 카드 위에 올렸을 때
 - `boss-intro.wav`, `last-hand.wav`, `round-clear.wav`, `tag-gain.wav` — 보스 등장, 마지막 핸드, 라운드 클리어, 건너뛰기 보상
 - `deck-setup.mp3`, `card-draw.mp3`, `card-play.mp3` — 덱 준비, 카드 보충, 제출·버리기

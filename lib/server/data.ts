@@ -52,6 +52,12 @@ type LeaderboardRow = {
   updated_at: string;
 };
 
+/**
+ * Marks entries the server replayed. Earlier servers stored whatever version up
+ * to 1,000,000 the client sent, so verified rows live above that range.
+ */
+const RANKED_RULESET = 1_000_000 + RULESET_VERSION;
+
 const RUN_COLUMNS = `mode, revision, operation_id, snapshot_json, score, ante,
   status, ruleset_version, created_at, updated_at`;
 const LEADERBOARD_COLUMNS = `user_id, display_name, mode, score, ante,
@@ -219,7 +225,7 @@ export async function listLeaderboard(
          ORDER BY ante DESC, score DESC, updated_at ASC, user_id ASC LIMIT ?`;
   const result = await db
     .prepare(statement)
-    .bind(mode, RULESET_VERSION, limit)
+    .bind(mode, RANKED_RULESET, limit)
     .all<LeaderboardRow>();
   return result.results.map((row: LeaderboardRow, index: number) =>
     mapLeaderboard(row, index + 1),
@@ -259,7 +265,7 @@ export async function submitLeaderboard(
 
   assertRunIsGenuine(run);
 
-  // An entry from older rules is hidden, so any new result replaces it.
+  // An unverified or older entry is hidden, so any new result replaces it.
   const writeResult = await db
     .prepare(
       `INSERT INTO leaderboard_entries (
@@ -274,7 +280,7 @@ export async function submitLeaderboard(
          ruleset_version = excluded.ruleset_version,
          updated_at = CURRENT_TIMESTAMP
        WHERE
-         leaderboard_entries.ruleset_version < excluded.ruleset_version
+         leaderboard_entries.ruleset_version <> excluded.ruleset_version
          OR
          (excluded.mode = 'standard' AND
           excluded.score > leaderboard_entries.score)
@@ -292,7 +298,7 @@ export async function submitLeaderboard(
       input.score,
       input.ante,
       input.runRevision,
-      RULESET_VERSION,
+      RANKED_RULESET,
     )
     .run();
   const improved = resultChanges(writeResult) === 1;

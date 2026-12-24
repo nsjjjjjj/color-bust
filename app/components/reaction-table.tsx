@@ -83,13 +83,13 @@ export function reactiveCardIdsForNextSlot(
   if (disabled || selectedIds.length >= SLOT_COUNT) return new Set<string>();
   const nextResidue = (run.residues ?? []).find((r) => r.slot === selectedIds.length);
   if (!nextResidue) return new Set<string>();
-  const mutedColor = bossDebuffForRun(run.ante, run.round, run.seed)?.mutedColor;
-  const selectedSet = new Set(selectedIds);
+  const selected = selectedIds.flatMap((id) => hand.find((card) => card.id === id) ?? []);
   const ids = new Set<string>();
   for (const card of hand) {
-    if (selectedSet.has(card.id)) continue;
-    if (card.color === mutedColor) continue;
-    if (reactionBetween(nextResidue.color, card.color)) {
+    if (selected.includes(card) || !reactionBetween(nextResidue.color, card.color)) continue;
+    // A card that would not score leaves the residue cold, so ask the real rules.
+    const played = previewHand(run, [...selected, card].map(({ id }) => id));
+    if (played.appliedReactions?.some((effect) => effect.sourceCardId === card.id && effect.residueSlot === nextResidue.slot)) {
       ids.add(card.id);
     }
   }

@@ -13,6 +13,7 @@ import {
   createRun,
   discardCards,
   leaveShop,
+  nextRound,
   playHand,
   previewHand,
   reactionBetween,
@@ -27,7 +28,7 @@ import {
   type GameCard,
   type RunState,
 } from "../lib/game";
-import { overflowPairs, reactionsFor, residuesAfter } from "../lib/game/reactions";
+import { bestChainLength, overflowPairs, reactionsFor, residuesAfter } from "../lib/game/reactions";
 
 const card = (id: string, rank: GameCard["rank"], color: CardColor): GameCard => ({ id, rank, color });
 const ids = (cards: readonly GameCard[]) => new Set(cards.map(({ id }) => id));
@@ -173,4 +174,33 @@ test("edited saves cannot raise the verified score", () => {
   assert.throws(() => replayRun({ ...run, actionLog: [{ type: "claim-reward", payload: {} }] }), RunReplayError);
   assert.throws(() => replayRun({ ...run, actionLog: [{ type: "set-score", payload: { score: 1e9 } }] }), RunReplayError);
   assert.throws(() => replayRun(null), RunReplayError);
+});
+
+test("the chain forecast counts plays that use a kicker to reach a residue", () => {
+  const scoring = (cards: readonly GameCard[]) => new Set(previewHand(
+    { ...createRun({ seed: "forecast" }), hand: cards }, cards.map(({ id }) => id),
+  ).scoringCardIds);
+  const hand = [card("k", 1, "red"), card("a", 6, "red"), card("b", 6, "blue"), card("c", 8, "green"), card("d", 8, "yellow")];
+  const residues = [{ slot: 3, color: "red" }, { slot: 4, color: "blue" }] as const;
+  assert.equal(bestChainLength(hand, scoring, residues), 5);
+  assert.equal(bestChainLength(hand.slice(0, 1), scoring), 0);
+});
+
+test("a round started straight from the shop replays, and a flooded log is refused", () => {
+  let run = createPlayableRun("standard", "direct");
+  run = startRound(chooseStarterMod(run, null));
+  while (run.phase === "playing") run = playHand({ ...run }, run.hand.slice(0, 5).map(({ id }) => id)).state;
+  const flood = { ...run, actionLog: Array.from({ length: 3_001 }, () => run.actionLog[0]) };
+  assert.throws(() => replayRun(flood), RunReplayError);
+
+  for (let i = 0; i < 60; i += 1) {
+    const base = playThrough(`replay-${i}`);
+    const at = base.actionLog.findIndex(({ type }) => type === "leave-shop");
+    if (at < 0) continue;
+    const shop = replayRun({ ...base, actionLog: base.actionLog.slice(0, at) });
+    const next = nextRound(shop);
+    assert.deepEqual(replayRun(JSON.parse(JSON.stringify(next))).hand, next.hand);
+    return;
+  }
+  assert.fail("no run reached the shop");
 });

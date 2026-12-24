@@ -186,7 +186,7 @@ const HIT_STOP_MS = 80;
 /** Gap between two crystal collisions when a cleared round overflows. */
 const OVERFLOW_STEP_MS = 230;
 /** A draw that can reach this chain gets announced. */
-const CRITICAL_CHAIN = 5;
+const CRITICAL_CHAIN = 6;
 
 /** Highest chain step used for pitch and tempo; later hits hold the peak. */
 const CHAIN_PEAK = 12;

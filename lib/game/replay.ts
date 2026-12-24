@@ -6,6 +6,7 @@ import {
   createPlayableRun,
   discardCards,
   leaveShop,
+  nextRound,
   playHand,
   rerollShop,
   sellJoker,
@@ -16,8 +17,8 @@ import {
 } from "./engine";
 import { GameRuleError, type CardColor, type JokerId, type RunMode, type RunState } from "./types";
 
-/** Far above any real run; keeps a forged log from tying up the server. */
-const MAX_ACTIONS = 10_000;
+/** About 50 stages of play; keeps a forged log from tying up the server. */
+const MAX_ACTIONS = 3_000;
 
 export class RunReplayError extends Error {}
 
@@ -84,6 +85,8 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
       return leaveShop(run);
     case "start-round":
       return startRound(run);
+    case "next-round":
+      return nextRound(run);
     case "skip-round":
       return skipRound(run);
     default:
