@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import { bossForStage } from "../../lib/game/bosses";
+import { targetFor } from "../../lib/game/decks";
 import {
-  bossDebuffForRun,
   ROUND_INFO,
   ROUND_ORDER,
   ROUND_REWARDS,
   SKIP_TAG_CATALOG,
   skipTagForRound,
   SUIT_INFO,
-  targetForRound,
 } from "../../lib/game/constants";
 import type { RoundType, RunState } from "../../lib/game/types";
 import { SuitPixelIcon } from "./pixel-art";
@@ -74,7 +74,7 @@ export function RouteView({
   }, [onStart]);
 
   const currentIndex = ROUND_ORDER.indexOf(run.round);
-  const stageBoss = bossDebuffForRun(run.ante, "boss", run.seed)!;
+  const stageBoss = bossForStage(run, run.ante);
   const heldTags = run.tags ?? [];
   const stageLabel = run.mode === "endless" ? `STAGE ${run.ante} · ENDLESS` : `STAGE ${run.ante} / 5`;
   const bossCountdown = roundsUntilBossText(run.round);
@@ -165,7 +165,7 @@ export function RouteView({
           const state: CardPositionState =
             index < currentIndex ? "done" : index === currentIndex ? "current" : "upcoming";
           const isBoss = round === "boss";
-          const target = targetForRound(run.ante, round);
+          const target = targetFor(run, run.ante, round);
           const reward = ROUND_REWARDS[round];
           const skipTagId = skipTagForRound(run.ante, round, run.seed);
           const skipDef = skipTagId ? SKIP_TAG_CATALOG[skipTagId] : null;
@@ -334,8 +334,8 @@ export function RouteView({
           {stageNodes.map((stageNum) => {
             const nodeState: CardPositionState =
               stageNum < run.ante ? "done" : stageNum === run.ante ? "current" : "upcoming";
-            const nodeBoss = bossDebuffForRun(stageNum, "boss", run.seed)!;
-            const nodeTarget = targetForRound(stageNum, "boss");
+            const nodeBoss = bossForStage(run, stageNum);
+            const nodeTarget = targetFor(run, stageNum, "boss");
             return (
               <li
                 key={stageNum}

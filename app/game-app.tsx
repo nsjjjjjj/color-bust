@@ -18,6 +18,7 @@ import {
   takePackChoices,
 } from "../lib/game/engine";
 import { evaluateHand } from "../lib/game/hands";
+import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
   CARD_COLORS,
   HAND_RULES,
@@ -27,7 +28,6 @@ import {
   SKIP_TAG_CATALOG,
   JOKER_IDS,
   UNO_MODULE_CATALOG,
-  bossDebuffForRun,
   skipTagForRound,
 } from "../lib/game/constants";
 import { bestChainLength, type ReactionId } from "../lib/game/reactions";
@@ -396,7 +396,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           : run.phase === "lost"
             ? "defeat"
             : run.phase === "won" ? "menu" : battleScene;
-  const stageBossId = run ? bossDebuffForRun(run.ante, "boss", run.seed)?.bossId ?? null : null;
+  const stageBossId = run ? bossForStage(run, run.ante).bossId : null;
   const arenaScene: ArenaScene = view !== "game" || !run
     ? "menu"
     : scorePlayback || run.phase === "playing"
@@ -517,12 +517,14 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       const current = latestRunRef.current;
       if (!current) return;
       const hasMod = (id: JokerId) => current.jokers.some((joker) => joker.jokerId === id);
+      const boss = activeBoss(current);
+      if (boss?.blocksReactions) return;
       const handOptions = { allowShortcut: hasMod("shortcut-bridge"), mergeColorPairs: hasMod("chromatic-lens") };
       const chain = bestChainLength(
         current.hand,
         (cards) => new Set(evaluateHand(cards, handOptions).scoringCardIds),
         current.residues,
-        bossDebuffForRun(current.ante, current.round, current.seed)?.mutedColor,
+        (card) => isMutedBy(boss, card),
       );
       if (chain < CRITICAL_CHAIN) return;
       playEffect("critical-sign", { semitoneOffset: chain - CRITICAL_CHAIN, maxVoices: 1 });
@@ -1759,7 +1761,7 @@ function GameTable({
                 <output>{selectedIds.length}/5</output>
               </div>
             </div>
-            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} mutedColor={bossDebuffForRun(run.ante, run.round, run.seed)?.mutedColor} onToggleCard={onToggleCard} />
+            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} isMuted={(card) => isMutedBy(activeBoss(run), card)} onToggleCard={onToggleCard} />
             <div className="table-action-dock">
               <button id="play-hand-button" type="button" className="table-action play-action" disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "점수 계산" : "내기"}</span></button>
               <SortControl disabled={inputLocked} onChange={onSort} />
@@ -1828,9 +1830,9 @@ function ResultView({
   const shortfall = Math.max(0, run.target - run.score);
   const achievedPct = run.target > 0 ? Math.min(100, Math.round((run.score / run.target) * 100)) : 0;
   const shortfallPct = won ? 0 : Math.max(1, 100 - achievedPct);
-  const activeBoss = bossDebuffForRun(run.ante, run.round, run.seed);
+  const boss = activeBoss(run);
   // The boss that ended the run, or the one that fell to win it.
-  const lastBoss = activeBoss ?? (won ? bossDebuffForRun(run.ante, "boss", run.seed) : null);
+  const lastBoss = run.round === "boss" ? boss : null;
   const totalBossLost = run.stats.bossScoreLost ?? 0;
   const roundBossLost = run.stats.roundBossScoreLost ?? 0;
 
@@ -1856,10 +1858,10 @@ function ResultView({
   // Synthesize actionable "What to change next run" hints on Game Over
   const tips: string[] = [];
   if (!won) {
-    if (activeBoss && roundBossLost > 0) {
-      tips.push(`보스 디버프(${activeBoss.title})로 이번 라운드에서 ${roundBossLost.toLocaleString()}점을 잃었습니다. ${activeBoss.counterTip}`);
-    } else if (activeBoss) {
-      tips.push(`STAGE ${run.ante} 보스(${activeBoss.title}) 대비: ${activeBoss.counterTip}`);
+    if (boss && roundBossLost > 0) {
+      tips.push(`보스 디버프(${boss.title})로 이번 라운드에서 ${roundBossLost.toLocaleString()}점을 잃었습니다. ${boss.counterTip}`);
+    } else if (boss) {
+      tips.push(`STAGE ${run.ante} 보스(${boss.title}) 대비: ${boss.counterTip}`);
     }
     if (run.jokers.length < 3) {
       tips.push(`코어 슬롯이 비어 있었습니다(${run.jokers.length}/4). 초반 보급소에서 시너지 코어를 채워 POWER와 HEAT를 함께 키워보세요.`);
@@ -1887,7 +1889,7 @@ function ResultView({
             : <div className="result-symbol">{won ? "✓" : "×"}</div>}
           <div>
             <span className="kicker">{won ? "노심 돌파 · VICTORY" : "런 종료 · 사고 보고서"}</span>
-            <h1>{won ? "멜트다운 달성!" : activeBoss ? `${activeBoss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
+            <h1>{won ? "멜트다운 달성!" : boss ? `${boss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
             <p>
               {won
                 ? "5개의 STAGE를 모두 돌파했습니다!"
@@ -1920,15 +1922,15 @@ function ResultView({
             <small>{bestRecipeText}</small>
           </article>
           <article className={`result-metric${totalBossLost > 0 ? " is-danger" : ""}`}>
-            <span>{totalBossLost > 0 || activeBoss ? "보스 디버프로 잃은 점수" : "누적 총점"}</span>
+            <span>{totalBossLost > 0 || boss ? "보스 디버프로 잃은 점수" : "누적 총점"}</span>
             <b>
-              {totalBossLost > 0 || activeBoss
+              {totalBossLost > 0 || boss
                 ? `-${(roundBossLost > 0 ? roundBossLost : totalBossLost).toLocaleString()}점`
                 : `${run.stats.totalScore.toLocaleString()}점`}
             </b>
             <small>
-              {activeBoss
-                ? `${activeBoss.title} · 누적 손실 -${totalBossLost.toLocaleString()}점`
+              {boss
+                ? `${boss.title} · 누적 손실 -${totalBossLost.toLocaleString()}점`
                 : totalBossLost > 0
                   ? "런 전체 보스 디버프 누적 손실"
                   : `보유 코어 ${run.jokers.length}/4 · 잔여 ${run.coins}¢`}

@@ -1,3 +1,4 @@
+import type { MuteTest } from "./bosses";
 import { JOKER_CATALOG, rankChipValue } from "./constants";
 import { isFlushType, isStraightType } from "./hands";
 import type {
@@ -16,7 +17,7 @@ export interface ApplyJokersInput {
   readonly handHistory: readonly HandType[];
   readonly handsLeftBeforePlay: number;
   readonly discardsLeft: number;
-  readonly mutedColor?: GameCard["color"];
+  readonly isMuted?: MuteTest;
   readonly remainingHand?: readonly GameCard[];
   readonly coins?: number;
   readonly deck?: readonly GameCard[];
@@ -53,9 +54,9 @@ function applied(
   };
 }
 
-function sumNumericChips(cards: readonly GameCard[], mutedColor?: GameCard["color"]): number {
+function sumNumericChips(cards: readonly GameCard[], isMuted?: MuteTest): number {
   return cards.reduce(
-    (total, card) => total + (mutedColor && card.color === mutedColor ? 0 : rankChipValue(card.rank)),
+    (total, card) => total + (isMuted?.(card) ? 0 : rankChipValue(card.rank)),
     0,
   );
 }
@@ -65,8 +66,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     (joker) => joker.jokerId === "splash-mode",
   );
   const numericCards = splashActive ? input.selectedCards : input.scoringCards;
-  const normalNumericChips = sumNumericChips(input.scoringCards, input.mutedColor);
-  const numericChips = sumNumericChips(numericCards, input.mutedColor);
+  const normalNumericChips = sumNumericChips(input.scoringCards, input.isMuted);
+  const numericChips = sumNumericChips(numericCards, input.isMuted);
   const appliedEffects: AppliedEffect[] = [];
 
   if (splashActive && numericChips > normalNumericChips) {
@@ -76,7 +77,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     const scoringIds = new Set(input.scoringCards.map((card) => card.id));
     for (const card of input.selectedCards) {
       if (scoringIds.has(card.id)) continue;
-      if (input.mutedColor && card.color === input.mutedColor) continue;
+      if (input.isMuted?.(card)) continue;
       const chips = rankChipValue(card.rank);
       appliedEffects.push(
         applied(joker, "비득점 제출 카드도 숫자 POWER 계산", { chips }, card.id),
@@ -370,7 +371,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "pocket-baron": {
         const heldHigh = (input.remainingHand ?? []).filter(
-          (card) => card.rank >= 7 && card.rank <= 9 && !(input.mutedColor && card.color === input.mutedColor),
+          (card) => card.rank >= 7 && card.rank <= 9 && !input.isMuted?.(card),
         );
         if (heldHigh.length > 0) {
           const chips = heldHigh.length * 18;
@@ -385,7 +386,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       }
       case "ace-of-zeros": {
         const heldZeros = (input.remainingHand ?? []).filter(
-          (card) => card.rank === 0 && !(input.mutedColor && card.color === input.mutedColor),
+          (card) => card.rank === 0 && !input.isMuted?.(card),
         );
         const triggers = Math.min(2, heldZeros.length);
         if (triggers > 0) {

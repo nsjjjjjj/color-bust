@@ -1,4 +1,5 @@
 import { CARD_COLORS, JOKER_IDS, RULESET_VERSION } from "./constants";
+import { DECK_IDS } from "./decks";
 import {
   buyShopOffer,
   chooseStarterMod,
@@ -15,7 +16,7 @@ import {
   startRound,
   takePackChoices,
 } from "./engine";
-import { GameRuleError, type CardColor, type JokerId, type RunMode, type RunState } from "./types";
+import { GameRuleError, type CardColor, type DeckId, type JokerId, type RunMode, type RunState } from "./types";
 
 /** About 50 stages of play; keeps a forged log from tying up the server. */
 const MAX_ACTIONS = 3_000;
@@ -96,18 +97,20 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
 
 /**
  * Plays a saved run again from its seed and returns the state the rules give.
- * Only the seed, mode, and actions are read, so edited scores, coins, cards, or
+ * Only the seed, mode, deck, and actions are read, so edited scores, coins, cards, or
  * targets in the snapshot have no effect. Throws RunReplayError when an action
  * was not legal at that moment.
  */
 export function replayRun(saved: unknown): RunState {
-  const { seed, mode, rules, actionLog } = (saved ?? {}) as Record<string, unknown>;
+  const { seed, mode, rules, deckId, guided, actionLog } = (saved ?? {}) as Record<string, unknown>;
   if (rules !== RULESET_VERSION) throw new RunReplayError("The run was played under other rules.");
   if (typeof seed !== "string" || seed.length > 200) throw new RunReplayError("Invalid seed.");
   if (mode !== "standard" && mode !== "endless") throw new RunReplayError("Invalid mode.");
   if (!Array.isArray(actionLog) || actionLog.length > MAX_ACTIONS) throw new RunReplayError("Invalid action log.");
 
-  let run = createPlayableRun(mode as RunMode, seed);
+  if (!DECK_IDS.includes(deckId as DeckId)) throw new RunReplayError("Unknown deck.");
+
+  let run = createPlayableRun(mode as RunMode, seed, { deckId: deckId as DeckId, guided: guided === true });
   for (const [index, action] of actionLog.entries()) {
     const { type, payload } = (action ?? {}) as Record<string, unknown>;
     if (typeof type !== "string" || typeof payload !== "object" || payload === null) {

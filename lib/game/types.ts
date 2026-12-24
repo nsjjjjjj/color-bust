@@ -160,7 +160,20 @@ export interface UnoValidationResult {
   readonly errors: readonly string[];
 }
 
-export type BossId = "mute-queen" | "loop-crusher" | "freeze-warden" | "drain-lord" | "mayhem-king";
+export type BossId =
+  | "mute-queen"
+  | "loop-crusher"
+  | "freeze-warden"
+  | "drain-lord"
+  | "mayhem-king"
+  | "null-knight"
+  | "hour-reaper"
+  | "gravity-titan"
+  | "fog-widow"
+  | "pack-hydra";
+
+/** Starting decks, easiest first. */
+export type DeckId = "core" | "coolant" | "surge" | "scrap" | "twin" | "glass" | "collapse";
 
 export interface AppliedEffect {
   readonly sourceId: string;
@@ -458,6 +471,10 @@ export interface RunState {
   readonly residues?: readonly Residue[];
   /** Rules this run started under. Missing on runs that predate verification. */
   readonly rules?: number;
+  /** Missing on runs from before decks existed, which play as "core". */
+  readonly deckId?: DeckId;
+  /** A first run: stage 1 deals set hands and opens one system at a time. */
+  readonly guided?: boolean;
   readonly communityUno: readonly CommunityUnoCard[];
   readonly communityUnoPool: readonly CommunityUnoCard[];
   readonly unoUsedThisAnte: boolean;
@@ -478,6 +495,8 @@ export interface CreateRunOptions {
   readonly starterUno?: CommunityUnoCard;
   /** The UI opens on the route screen; simulations may start in the round. */
   readonly openOnRoute?: boolean;
+  readonly deckId?: DeckId;
+  readonly guided?: boolean;
 }
 
 export interface PlayHandOptions {

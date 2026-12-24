@@ -1,10 +1,10 @@
 "use client";
 
+import { bossForStage } from "../../lib/game/bosses";
+import { targetFor } from "../../lib/game/decks";
 import {
   JOKER_CATALOG,
   STARTER_MOD_META,
-  bossDebuffForRun,
-  targetForRound,
 } from "../../lib/game/constants";
 import type { JokerId, RunState } from "../../lib/game/types";
 import { modArtPath } from "./pixel-art";
@@ -19,8 +19,8 @@ export function StarterDraftModal({ run, onPick, onSkip }: StarterDraftModalProp
   const choices = run.starterModChoices ?? [];
   if (choices.length === 0) return null;
 
-  const stageBoss = bossDebuffForRun(run.ante, "boss", run.seed);
-  const bossTarget = targetForRound(run.ante, "boss");
+  const stageBoss = bossForStage(run, run.ante);
+  const bossTarget = targetFor(run, run.ante, "boss");
 
   return (
     <div

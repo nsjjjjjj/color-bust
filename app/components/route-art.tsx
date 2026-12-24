@@ -1,7 +1,6 @@
 "use client";
 
-import type { BossId } from "../../lib/game/constants";
-import type { SkipTagId } from "../../lib/game/types";
+import type { BossId, SkipTagId } from "../../lib/game/types";
 
 interface PixelGrid {
   readonly rows: readonly string[];
@@ -60,6 +59,8 @@ function PixelSprite({
 }
 
 /* ── 5 Menacing 24x24 Boss Portraits ───────────────────────────────────── */
+
+const BOSS_PLACEHOLDER: PixelGrid = { palette: { k: "#888888" }, rows: Array.from({ length: 24 }, () => "k".repeat(24)) };
 
 const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Crowned porcelain mask with glowing crimson eyes and a stitched/sealed mouth
@@ -273,6 +274,12 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
       "...kkkkkk......kkkkkk...",
     ],
   },
+
+  "null-knight": BOSS_PLACEHOLDER,
+  "hour-reaper": BOSS_PLACEHOLDER,
+  "gravity-titan": BOSS_PLACEHOLDER,
+  "fog-widow": BOSS_PLACEHOLDER,
+  "pack-hydra": BOSS_PLACEHOLDER,
 };
 
 export function BossPortrait({

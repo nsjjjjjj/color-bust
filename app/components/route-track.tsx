@@ -1,10 +1,10 @@
 "use client";
 
+import { bossForStage } from "../../lib/game/bosses";
+import { targetFor } from "../../lib/game/decks";
 import {
   ROUND_INFO,
   ROUND_ORDER,
-  bossDebuffForRun,
-  targetForRound,
 } from "../../lib/game/constants";
 import type { RunState } from "../../lib/game/types";
 
@@ -32,8 +32,8 @@ function PixelSkull({ className }: { readonly className?: string }) {
 
 export function RouteTrack({ run }: RouteTrackProps) {
   const currentIdx = ROUND_ORDER.indexOf(run.round);
-  const stageBoss = bossDebuffForRun(run.ante, "boss", run.seed);
-  const stageBossTarget = targetForRound(run.ante, "boss");
+  const stageBoss = bossForStage(run, run.ante);
+  const stageBossTarget = targetFor(run, run.ante, "boss");
   const roundsUntilBoss = run.round === "small" ? 2 : run.round === "big" ? 1 : 0;
   const stageLabel = `STAGE ${run.ante}${run.mode === "standard" ? "/5" : "/∞"}`;
   const bossCountdown = roundsUntilBoss === 0 ? "보스전!" : `보스까지 ${roundsUntilBoss}라운드`;

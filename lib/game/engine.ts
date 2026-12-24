@@ -1,25 +1,21 @@
+import { BOSSES_TO_WIN, activeBoss } from "./bosses";
 import {
   BLACK_MARKET_FALLBACK_COINS,
   BOSS_BOUNTY_COINS,
   CARD_COLORS,
   CASH_DROP_COINS,
   DEFAULT_COMMUNITY_UNO_CARDS,
-  DISCARDS_PER_ROUND,
-  HANDS_PER_ROUND,
   JOKER_CATALOG,
   JOKER_IDS,
-  JOKER_SLOT_LIMIT,
   MAX_PLAY_CARDS,
   ROUND_REWARDS,
   RULESET_VERSION,
-  STARTING_HAND_SIZE,
   UNO_SLOT_LIMIT,
-  bossDebuffForRun,
   pickStarterModChoices,
   skipTagForRound,
-  targetForRound,
 } from "./constants";
-import { drawCards, shuffledDeck } from "./deck";
+import { drawCards } from "./deck";
+import { deckOf, startingCards, targetFor } from "./decks";
 import {
   MINIMUM_RUN_DECK_SIZE,
   RESERVE_BONUS_CAP,
@@ -27,6 +23,7 @@ import {
   UNUSED_HAND_BONUS_CAP,
 } from "./garage-config";
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
+import { GUIDED_OPENS, guidedOrder } from "./guided";
 import { overflowPairs } from "./reactions";
 import { hashSeed, randomInt, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
@@ -230,12 +227,13 @@ function uniqueAndValidatedUnoPool(
 export function createRun(options: CreateRunOptions = {}): RunState {
   const seed = String(options.seed ?? "color-bust");
   const initialRngState = hashSeed(seed);
-  const shuffled = shuffledDeck(initialRngState);
+  const deck = deckOf(options);
+  const shuffled = shuffle(startingCards(deck), initialRngState);
   const firstDraw = drawCards(
-    shuffled.deck,
+    shuffled.values,
     [],
-    STARTING_HAND_SIZE,
-    shuffled.rngState,
+    deck.handSize,
+    shuffled.nextState,
   );
   const pool = uniqueAndValidatedUnoPool(
     options.communityUnoPool ?? DEFAULT_COMMUNITY_UNO_CARDS,
@@ -252,6 +250,8 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     rules: RULESET_VERSION,
     runId: `cb-${hashSeed(`${seed}:${options.mode ?? "standard"}`).toString(36)}`,
     seed,
+    deckId: deck.id,
+    ...(options.guided ? { guided: true } : {}),
     rngState: firstDraw.rngState,
     phase: options.openOnRoute ? "select" : "playing",
     mode: options.mode ?? "standard",
@@ -261,15 +261,15 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     hand: firstDraw.drawn,
     drawPile: firstDraw.drawPile,
     discardPile: firstDraw.discardPile,
-    deck: shuffled.deck,
+    deck: shuffled.values,
     score: 0,
-    target: targetForRound(1, "small"),
-    handsLeft: HANDS_PER_ROUND,
-    discardsLeft: DISCARDS_PER_ROUND,
-    coins: Math.max(0, Math.floor(options.startingCoins ?? 10)),
+    target: targetFor(options, 1, "small"),
+    handsLeft: deck.hands,
+    discardsLeft: deck.discards,
+    coins: Math.max(0, Math.floor(options.startingCoins ?? deck.startingCoins)),
     roundIncome: 0,
     jokers: [],
-    starterModChoices: pickStarterModChoices(seed),
+    starterModChoices: options.guided ? [] : pickStarterModChoices(seed),
     communityUno,
     communityUnoPool: pool,
     unoUsedThisAnte: false,
@@ -296,8 +296,27 @@ export function createRun(options: CreateRunOptions = {}): RunState {
 }
 
 /** The one way real runs begin. Replays rebuild a run from its seed through it. */
-export function createPlayableRun(mode: RunState["mode"], seed: string): RunState {
-  return createRun({ seed, mode, openOnRoute: true, starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0] });
+export function createPlayableRun(
+  mode: RunState["mode"],
+  seed: string,
+  { deckId, guided }: Pick<CreateRunOptions, "deckId" | "guided"> = {},
+): RunState {
+  return createRun({
+    seed,
+    mode,
+    deckId,
+    guided,
+    openOnRoute: true,
+    ...(guided ? {} : { starterUno: DEFAULT_COMMUNITY_UNO_CARDS[0] }),
+  });
+}
+
+/** What a first run is handed as it reaches a round. */
+function guidedArrivals(state: RunState): Partial<RunState> {
+  if (!state.guided) return {};
+  if (state.roundNumber === GUIDED_OPENS.starterCore) return { starterModChoices: pickStarterModChoices(state.seed) };
+  if (state.roundNumber === GUIDED_OPENS.catalyst) return { communityUno: [DEFAULT_COMMUNITY_UNO_CARDS[0]] };
+  return {};
 }
 
 /** Equips one of the 3 Stage-1 Starter core for free (or skips if jokerId is null). */
@@ -326,10 +345,10 @@ export function chooseStarterMod(
       "선택할 수 없는 스타터 코어입니다.",
     );
   }
-  if (state.jokers.length >= JOKER_SLOT_LIMIT) {
+  if (state.jokers.length >= deckOf(state).coreSlots) {
     throw new GameRuleError(
       "JOKER_SLOTS_FULL",
-      `코어 슬롯(${JOKER_SLOT_LIMIT}개)이 가득 찼습니다.`,
+      `코어 슬롯(${deckOf(state).coreSlots}개)이 가득 찼습니다.`,
     );
   }
 
@@ -369,7 +388,7 @@ export function playHand(
   const handsLeft = state.handsLeft - 1;
   const roundCleared = newScore >= state.target;
   const isStandardFinalBoss =
-    state.mode === "standard" && state.ante === 5 && state.round === "boss";
+    state.mode === "standard" && state.ante === BOSSES_TO_WIN && state.round === "boss";
   const mintPressBonus =
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain;
@@ -622,7 +641,7 @@ export function buyJoker(state: RunState, offerId: string): RunState {
   if (offer.kind !== "joker") {
     throw new GameRuleError("NOT_A_JOKER", "이 상품은 조커가 아닙니다.");
   }
-  if (state.jokers.length >= JOKER_SLOT_LIMIT) {
+  if (state.jokers.length >= deckOf(state).coreSlots) {
     throw new GameRuleError("JOKER_SLOTS_FULL", "조커 슬롯이 가득 찼습니다.");
   }
   if (state.jokers.some((joker) => joker.jokerId === offer.jokerId)) {
@@ -806,7 +825,7 @@ export function buyCardPack(state: RunState, offerId: string): RunState {
   const definition = PACK_DEFINITIONS[offer.packKind];
   if (
     definition.contents === "modifier" &&
-    state.jokers.length + definition.pickCount > JOKER_SLOT_LIMIT
+    state.jokers.length + definition.pickCount > deckOf(state).coreSlots
   ) {
     throw new GameRuleError("JOKER_SLOTS_FULL", "코어 팩을 받을 빈 슬롯이 부족합니다.");
   }
@@ -898,7 +917,7 @@ export function takePackChoices(
     }
     nextDeck = [...deck, ...cards];
   } else if (choices.every((choice) => choice.kind === "modifier")) {
-    if (state.jokers.length + choices.length > JOKER_SLOT_LIMIT) {
+    if (state.jokers.length + choices.length > deckOf(state).coreSlots) {
       throw new GameRuleError("JOKER_SLOTS_FULL", "코어 슬롯이 부족합니다.");
     }
     const newJokers: JokerInstance[] = choices.map((choice, index) => ({
@@ -1091,16 +1110,19 @@ function assertShopCanClose(state: RunState): void {
 function advanceRoute(state: RunState): RunState {
   const round = state.round === "small" ? "big" : state.round === "big" ? "boss" : "small";
   const ante = state.round === "boss" ? state.ante + 1 : state.ante;
+  const { hands, discards } = deckOf(state);
+  const roundNumber = state.roundNumber + 1;
   return {
     ...state,
+    ...guidedArrivals({ ...state, roundNumber }),
     phase: "select",
     ante,
     round,
-    roundNumber: state.roundNumber + 1,
+    roundNumber,
     score: 0,
-    target: targetForRound(ante, round),
-    handsLeft: HANDS_PER_ROUND,
-    discardsLeft: DISCARDS_PER_ROUND,
+    target: targetFor(state, ante, round),
+    handsLeft: hands,
+    discardsLeft: discards,
     roundIncome: 0,
     handHistory: [],
     residues: [],
@@ -1113,15 +1135,16 @@ function advanceRoute(state: RunState): RunState {
 function dealRound(state: RunState): RunState {
   const { ante, round, roundNumber } = state;
   const deck = persistentDeck(state);
+  const rules = deckOf(state);
   const shuffled = shuffle(deck, state.rngState);
   const draw = drawCards(
-    shuffled.values,
+    guidedOrder(state, shuffled.values),
     [],
-    STARTING_HAND_SIZE,
+    rules.handSize,
     shuffled.nextState,
   );
   const defaultHotSwapColor = CARD_COLORS[(roundNumber - 1) % CARD_COLORS.length];
-  const bossDebuff = bossDebuffForRun(ante, round, state.seed);
+  const bossDebuff = activeBoss(state);
   const tags = state.tags ?? [];
   const extraHands = tags.filter((tag) => tag === "extra-hand").length;
   const extraDiscards = tags.filter((tag) => tag === "extra-discard").length * 2;
@@ -1135,11 +1158,11 @@ function dealRound(state: RunState): RunState {
     discardPile: draw.discardPile,
     deck,
     score: 0,
-    target: targetForRound(ante, round),
-    handsLeft: HANDS_PER_ROUND + extraHands,
+    target: targetFor(state, ante, round),
+    handsLeft: Math.max(1, rules.hands + (bossDebuff?.handDelta ?? 0) + extraHands),
     discardsLeft: Math.max(
       1,
-      DISCARDS_PER_ROUND + (bossDebuff?.discardDelta ?? 0) + extraDiscards + countTrophies(state, "freeze-warden"),
+      rules.discards + (bossDebuff?.discardDelta ?? 0) + extraDiscards + countTrophies(state, "freeze-warden"),
     ),
     tags: tags.filter((tag) => tag !== "extra-hand" && tag !== "extra-discard"),
     jokers: state.jokers.map((joker) => ({
@@ -1202,7 +1225,7 @@ function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
     case "black-market": {
       const owned = new Set(state.jokers.map((joker) => joker.jokerId));
       const pool = JOKER_IDS.filter((id) => !owned.has(id));
-      if (state.jokers.length >= JOKER_SLOT_LIMIT || pool.length === 0) {
+      if (state.jokers.length >= deckOf(state).coreSlots || pool.length === 0) {
         return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
       }
       const roll = randomInt(state.rngState, 0, pool.length);

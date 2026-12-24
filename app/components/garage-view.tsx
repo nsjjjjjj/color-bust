@@ -2,15 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { activeBoss, bossForStage } from "../../lib/game/bosses";
+import { deckOf, targetFor } from "../../lib/game/decks";
 import {
   HAND_RULES,
   JOKER_CATALOG,
-  JOKER_SLOT_LIMIT,
   ROUND_INFO,
   UNO_MODULE_CATALOG,
   UNO_SLOT_LIMIT,
-  bossDebuffForRun,
-  targetForRound,
 } from "../../lib/game/constants";
 import {
   CARD_ENHANCEMENT_CONFIG,
@@ -115,7 +114,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
     const definition = JOKER_CATALOG[offer.jokerId];
     if (run.jokers.some((joker) => joker.jokerId === offer.jokerId)) {
       disabledReason = "이미 장착한 코어";
-    } else if (run.jokers.length >= JOKER_SLOT_LIMIT) {
+    } else if (run.jokers.length >= deckOf(run).coreSlots) {
       disabledReason = "코어 슬롯 가득 참";
     }
     return {
@@ -123,7 +122,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
       rarity: modifierRarity(offer.jokerId),
       name: definition.name,
       effect: normalizeTerminology(definition.description),
-      detail: `런 동안 모든 핸드에 적용 · ${run.jokers.length}/${JOKER_SLOT_LIMIT} 슬롯 사용 중`,
+      detail: `런 동안 모든 핸드에 적용 · ${run.jokers.length}/${deckOf(run).coreSlots} 슬롯 사용 중`,
       symbol: definition.name.slice(0, 1),
       meta: `상시 발동 코어 · ${definition.price}¢ VALUE`,
       disabledReason,
@@ -155,7 +154,7 @@ function offerPresentation(offer: ShopOffer, run: RunState): OfferPresentation {
     const definition = PACK_DEFINITIONS[offer.packKind];
     if (
       definition.contents === "modifier" &&
-      run.jokers.length + definition.pickCount > JOKER_SLOT_LIMIT
+      run.jokers.length + definition.pickCount > deckOf(run).coreSlots
     ) {
       disabledReason = "코어 슬롯 부족";
     }
@@ -492,7 +491,7 @@ function DeckViewer({
           <button type="button" onClick={onClose}>보급소로</button>
         </header>
         <div className="dm-deck-viewer__summary">
-          <b>숫자 카드 {cards.length}</b><b>코어 {run.jokers.length}/{JOKER_SLOT_LIMIT}</b><b>촉매 {run.communityUno.length}/{UNO_SLOT_LIMIT}</b>
+          <b>숫자 카드 {cards.length}</b><b>코어 {run.jokers.length}/{deckOf(run).coreSlots}</b><b>촉매 {run.communityUno.length}/{UNO_SLOT_LIMIT}</b>
         </div>
         <div className="dm-deck-grid">
           {cards.map((card) => <DeckCard card={card} key={card.id} />)}
@@ -733,10 +732,10 @@ function upcomingRoundInfo(run: RunState) {
   const nextRound: RunState["round"] =
     run.round === "small" ? "big" : run.round === "big" ? "boss" : "small";
   const nextAnte = run.round === "boss" ? run.ante + 1 : run.ante;
-  const nextTarget = targetForRound(nextAnte, nextRound);
-  const nextBoss = bossDebuffForRun(nextAnte, nextRound, run.seed);
-  const stageBoss = bossDebuffForRun(nextAnte, "boss", run.seed);
-  const stageBossTarget = targetForRound(nextAnte, "boss");
+  const nextTarget = targetFor(run, nextAnte, nextRound);
+  const nextBoss = activeBoss({ ...run, ante: nextAnte, round: nextRound });
+  const stageBoss = bossForStage(run, nextAnte);
+  const stageBossTarget = targetFor(run, nextAnte, "boss");
   const roundsUntilBoss = nextRound === "boss" ? 0 : nextRound === "big" ? 1 : 2;
   return {
     nextAnte,
@@ -801,7 +800,7 @@ export function GarageView({
   const bottomHasSelected = voucherHasSelected || packsHasSelected;
   const upcoming = useMemo(() => upcomingRoundInfo(run), [run]);
   const reservePreview = Math.min(RESERVE_BONUS_CAP, Math.floor(run.coins / RESERVE_BONUS_STEP));
-  const emptyModSlots = Math.max(0, JOKER_SLOT_LIMIT - run.jokers.length);
+  const emptyModSlots = Math.max(0, deckOf(run).coreSlots - run.jokers.length);
   const emptyUnoSlots = Math.max(0, UNO_SLOT_LIMIT - run.communityUno.length);
   const handLevelValues = Object.values(run.handLevels);
   const maxHandLevel = handLevelValues.reduce((max, level) => Math.max(max, level), 1);
@@ -956,7 +955,7 @@ export function GarageView({
           <div className="dm-balatro-tray__group dm-balatro-tray__mods">
             <header>
               <span>보유 코어</span>
-              <b>{run.jokers.length}/{JOKER_SLOT_LIMIT}</b>
+              <b>{run.jokers.length}/{deckOf(run).coreSlots}</b>
             </header>
             <div className="dm-balatro-tray__slots">
               {run.jokers.map((joker) => {

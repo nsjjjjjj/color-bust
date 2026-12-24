@@ -1,5 +1,5 @@
 import type { SoundEffect } from "../use-game-audio";
-import type { BossId } from "../../lib/game/constants";
+import type { BossId } from "../../lib/game/types";
 import type { ReactionId } from "../../lib/game/reactions";
 import type { CardColor, JokerId } from "../../lib/game/types";
 
@@ -106,6 +106,11 @@ export const ARENA_PALETTES = {
   "freeze-warden": ["#06121a", "#1c5a78", "#a6ecff"],
   "drain-lord": ["#0a0d08", "#3d1518", "#5fd06a"],
   "mayhem-king": ["#160604", "#b02c0c", "#ffe08a"],
+  "null-knight": ["#0a0b10", "#2b3348", "#7d8cff"],
+  "hour-reaper": ["#0c0a06", "#4a3a1c", "#ffd98a"],
+  "gravity-titan": ["#0b0714", "#3b1f63", "#c08cff"],
+  "fog-widow": ["#0b1011", "#3d4c4f", "#d6e6df"],
+  "pack-hydra": ["#07120b", "#1f5a34", "#b6f24a"],
 } as const satisfies Readonly<Record<string, ArenaPalette>> & Readonly<Record<BossId, ArenaPalette>>;
 
 export type ArenaScene = keyof typeof ARENA_PALETTES;

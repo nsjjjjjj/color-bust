@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { activeBoss } from "../../lib/game/bosses";
 import {
   ROUND_INFO,
   ROUND_REWARDS,
-  bossDebuffForRun,
 } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
@@ -109,7 +109,7 @@ export function GameLeftRail({
   onOpenSettings,
   children,
 }: GameLeftRailProps) {
-  const bossDebuff = bossDebuffForRun(run.ante, run.round, run.seed);
+  const bossDebuff = activeBoss(run);
   const visibleRoundScore = displayRoundScore ?? run.score;
   const progress = run.target > 0 ? Math.min(100, (visibleRoundScore / run.target) * 100) : 0;
   const roundTitle = bossDebuff ? bossDebuff.bossName : ROUND_INFO[run.round].name;

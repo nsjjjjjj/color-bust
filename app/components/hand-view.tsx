@@ -117,7 +117,7 @@ export function HandView({
   reactiveIds,
   discardingIds = [],
   resolving,
-  mutedColor,
+  isMuted,
   onToggleCard,
 }: {
   cards: readonly GameCard[];
@@ -125,7 +125,7 @@ export function HandView({
   reactiveIds?: ReadonlySet<string>;
   discardingIds?: readonly string[];
   resolving: boolean;
-  mutedColor?: GameCard["color"];
+  isMuted?: (card: GameCard) => boolean;
   onToggleCard: (id: string) => void;
 }) {
   const { elementRef, width, viewportHeight } = useMeasuredViewport();
@@ -171,7 +171,7 @@ export function HandView({
               card={{ ...card, value: card.rank }}
               selected={selected}
               shortcut={shortcutFor(index)}
-              muted={mutedColor === card.color}
+              muted={isMuted?.(card)}
               disabled={resolving || (!selected && selectedIds.length >= 5)}
               onClick={() => onToggleCard(card.id)}
             />

@@ -3,6 +3,7 @@
  * runs end, and which hands carry the score.
  *
  *   npx tsx scripts/balance-sim.ts [runs per bot] [first seed]
+ *   DECK=glass BOT=skilled npx tsx scripts/balance-sim.ts 60
  *
  * `skilled` weighs discards, arranges cards, and shops for its build. `casual`
  * plays the best hand it sees in the order dealt and buys what it can afford.
@@ -160,7 +161,7 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
         if (offer.kind === "joker") {
           const mod = { instanceId: "probe", jokerId: offer.jokerId, acquiredRound: 0, selectedColor: "red" as const };
           const value = (mods: RunState["jokers"]) => buildStrength({ ...run, jokers: mods }, deals);
-          if (run.jokers.length < G.JOKER_SLOT_LIMIT) {
+          if (run.jokers.length < G.deckOf(run).coreSlots) {
             if (bot === "casual" || value([...run.jokers, mod]) > now * 1.05) run = G.buyJoker(run, offer.id);
           } else if (bot === "skilled") {
             const swaps = run.jokers.map((old) => ({ old, score: value([...run.jokers.filter((m) => m !== old), mod]) }));
@@ -198,9 +199,12 @@ interface Log {
 
 export function playRun(seed: string, bot: Bot, log: Log) {
   const random = stream(`${seed}:${bot}`);
-  let run: RunState = G.createRun({ seed, starterUno: G.DEFAULT_COMMUNITY_UNO_CARDS[0] });
-  run = G.chooseStarterMod(run, run.starterModChoices![Math.floor(random() * 3)]);
+  let run: RunState = G.startRound(G.createPlayableRun("standard", seed, { deckId: process.env.DECK as Game.DeckId, guided: Boolean(process.env.GUIDED) }));
   while (run.phase !== "won" && run.phase !== "lost") {
+    if (run.starterModChoices?.length && run.phase === "playing") {
+      run = G.chooseStarterMod(run, run.starterModChoices[Math.floor(random() * 3)]);
+      continue;
+    }
     if (run.phase === "reward") {
       run = G.claimRoundReward(run, process.env.NO_TROPHY ? "coins" : "trophy");
       continue;
@@ -246,9 +250,15 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
   for (const bot of bots) {
     const log: Log = { byStage: {}, hands: {} };
     const ends: Record<string, number> = {};
+    const bosses: Record<string, [number, number]> = {};
     let won = 0;
     for (let i = first; i < first + runs; i += 1) {
       const run = playRun(`sim-${i}`, bot, log);
+      for (let stage = 1; stage <= run.ante; stage += 1) {
+        const tally = (bosses[G.bossForStage(run, stage).bossId] ??= [0, 0]);
+        if (stage < run.ante || run.phase === "won" || run.round === "boss") tally[1] += 1;
+        if (stage === run.ante && run.phase === "lost" && run.round === "boss") tally[0] += 1;
+      }
       if (run.phase === "won") won += 1;
       else {
         const place = `${run.ante}${{ small: "s", big: "b", boss: "B" }[run.round]}`;
@@ -258,6 +268,7 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
     const played = Object.values(log.hands).reduce((a, b) => a + b, 0);
     console.log(JSON.stringify({
       bot, runs, winPct: +((won / runs) * 100).toFixed(1),
+      bossLossPct: Object.fromEntries(Object.entries(bosses).map(([id, [lost, met]]) => [id, `${Math.round((lost / Math.max(1, met)) * 100)}/${met}`])),
       lostAt: Object.fromEntries(Object.entries(ends).sort()),
       hands: Object.fromEntries(Object.entries(log.hands).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round((v / played) * 100)])),
       ...(Object.keys(log.byStage).length ? { reactionPct: Object.fromEntries(Object.entries(log.byStage).map(([k, [r, t]]) => [k, +((r / t) * 100).toFixed(1)])) } : {}),

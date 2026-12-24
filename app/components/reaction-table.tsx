@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 
-import { SUIT_INFO, bossDebuffForRun } from "../../lib/game/constants";
+import { activeBoss, isMutedBy } from "../../lib/game/bosses";
+import { SUIT_INFO } from "../../lib/game/constants";
 import { previewHand } from "../../lib/game/engine";
 import { reactionBetween } from "../../lib/game/reactions";
 import type { AppliedEffect, CardColor, GameCard, PlayHandOptions, RunState } from "../../lib/game/types";
@@ -157,7 +158,7 @@ export function ReactionTable({
   }, [reactions, selectedCards]);
 
   const nextFreeSlot = selectedCards.length < SLOT_COUNT ? selectedCards.length : -1;
-  const mutedColor = bossDebuffForRun(run.ante, run.round, run.seed)?.mutedColor;
+  const boss = activeBoss(run);
 
   return (
     <div
@@ -175,7 +176,7 @@ export function ReactionTable({
             ? neighbourReactionsByTargetSlot.get(slotIndex) ?? null
             : null;
           const isNext = slotIndex === nextFreeSlot;
-          const isMuted = Boolean(card && mutedColor === card.color);
+          const isMuted = Boolean(card && isMutedBy(boss, card));
 
           return (
             <div className="rp-slot-unit" role="listitem" key={slotIndex}>

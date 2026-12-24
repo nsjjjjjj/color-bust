@@ -1,6 +1,6 @@
 "use client";
 
-import { bossDebuffForRun } from "../../lib/game/constants";
+import { BOSS_IDS } from "../../lib/game/bosses";
 import { ColorCard, type DisplayNumberCard } from "./color-card";
 import { BossPortrait } from "./route-art";
 
@@ -221,15 +221,6 @@ function MeltdownWordmark() {
   );
 }
 
-const LOBBY_BOSSES = ([1, 2, 3, 4, 5] as const).map((ante) => {
-  const info = bossDebuffForRun(ante, "boss", "lobby")!;
-  return {
-    ante,
-    bossId: info.bossId,
-    bossName: info.bossName,
-  };
-});
-
 export type RunSummary = {
   ante: number;
   roundLabel: string;
@@ -295,17 +286,12 @@ export function Lobby({
 
           <p className="dm-lobby__tagline">카드를 터뜨려 다섯 보스를 쓰러뜨려라</p>
 
-          <ul className="dm-lobby__bosses" aria-label="다섯 스테이지 보스 예고">
-            {LOBBY_BOSSES.map((boss) => (
-              <li
-                key={boss.ante}
-                className={`dm-lobby__boss${boss.ante === 5 ? " is-final" : ""}`}
-              >
+          <ul className="dm-lobby__bosses" aria-label="만날 수 있는 보스들">
+            {BOSS_IDS.map((bossId) => (
+              <li key={bossId} className="dm-lobby__boss">
                 <span className="dm-lobby__boss-frame">
-                  <BossPortrait bossId={boss.bossId} className="dm-lobby__boss-sprite" />
+                  <BossPortrait bossId={bossId} className="dm-lobby__boss-sprite" />
                 </span>
-                <span className="dm-lobby__boss-stage">S{boss.ante}</span>
-                <span className="dm-lobby__boss-name">{boss.bossName}</span>
               </li>
             ))}
           </ul>

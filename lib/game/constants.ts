@@ -1,5 +1,4 @@
 import type {
-  BossId,
   CardColor,
   CommunityUnoCard,
   HandRule,
@@ -13,7 +12,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 2;
+export const RULESET_VERSION = 3;
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
@@ -127,26 +126,6 @@ export const ROUND_TARGETS: Readonly<
   5: { small: 9800, big: 13500, boss: 18000 },
 };
 
-export type BossDebuffKind =
-  | "suit-mute"
-  | "repeat-tax"
-  | "discard-cut"
-  | "base-halve"
-  | "final-overclock";
-
-export interface BossDebuffInfo {
-  readonly kind: BossDebuffKind;
-  readonly bossId: BossId;
-  readonly bossName: string;
-  readonly title: string;
-  readonly description: string;
-  readonly counterTip: string;
-  readonly mutedColor?: CardColor;
-  readonly repeatPenaltyFactor?: number;
-  readonly discardDelta?: number;
-  readonly halveBaseHype?: boolean;
-}
-
 /** The four signal suits. Every screen reads its display name from here. */
 export const SUIT_INFO: Readonly<
   Record<CardColor, { readonly name: string; readonly code: string; readonly colorName: string }>
@@ -164,8 +143,6 @@ export const ROUND_INFO: Readonly<
   big: { name: "CRITICAL", koreanName: "임계" },
   boss: { name: "BOSS", koreanName: "보스전" },
 };
-
-export type { BossId };
 
 export interface SkipTagDefinition {
   readonly id: SkipTagId;
@@ -207,86 +184,6 @@ export function skipTagForRound(ante: number, round: RoundType, seed: string): S
   if (round === "small") return SKIP_TAG_IDS[first];
   const step = 1 + ((acc >>> 16) % (SKIP_TAG_IDS.length - 1));
   return SKIP_TAG_IDS[(first + step) % SKIP_TAG_IDS.length];
-}
-
-const BOSS_COLOR_NAMES: Readonly<Record<CardColor, string>> = {
-  red: "블레이즈",
-  yellow: "볼트",
-  green: "베놈",
-  blue: "프로스트",
-};
-
-function deterministicColorForBoss(ante: number, seed: string): CardColor {
-  let acc = ante * 31 + 17;
-  for (let i = 0; i < seed.length; i += 1) {
-    acc = (acc * 33 + seed.charCodeAt(i)) >>> 0;
-  }
-  return CARD_COLORS[acc % CARD_COLORS.length];
-}
-
-export function bossDebuffForRun(
-  ante: number,
-  round: RoundType,
-  seed: string,
-): BossDebuffInfo | null {
-  if (round !== "boss") return null;
-  const stageSlot = ((Math.max(1, ante) - 1) % 5) + 1;
-  if (stageSlot === 1) {
-    const mutedColor = deterministicColorForBoss(ante, seed);
-    return {
-      kind: "suit-mute",
-      bossId: "mute-queen",
-      bossName: "실드 퀸",
-      title: `원소 차폐 · ${BOSS_COLOR_NAMES[mutedColor]}`,
-      description: `${BOSS_COLOR_NAMES[mutedColor]} 카드의 숫자 POWER와 강화 효과가 무력화됩니다. 패턴 구성은 유지됩니다.`,
-      counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 외 색상을 강화하거나 덱 개조로 색상을 분산하세요.`,
-      mutedColor,
-    };
-  }
-  if (stageSlot === 2) {
-    return {
-      kind: "repeat-tax",
-      bossId: "loop-crusher",
-      bossName: "루프 크러셔",
-      title: "반복 반응 억제",
-      description: "이번 라운드에 이미 낸 패턴을 다시 내면 최종 점수가 35% 감소합니다.",
-      counterTip: "최소 2~3종류의 서로 다른 패턴을 번갈아 낼 수 있게 손패를 설계하세요.",
-      repeatPenaltyFactor: 0.65,
-    };
-  }
-  if (stageSlot === 3) {
-    return {
-      kind: "discard-cut",
-      bossId: "freeze-warden",
-      bossName: "프리즈 워든",
-      title: "배출 동결",
-      description: "라운드 시작 시 버리기 횟수가 1회 감소합니다.",
-      counterTip: "버리기 의존도를 줄이고 페어·투페어처럼 안정적인 패턴 레벨을 올려두세요.",
-      discardDelta: -1,
-    };
-  }
-  if (stageSlot === 4) {
-    return {
-      kind: "base-halve",
-      bossId: "drain-lord",
-      bossName: "드레인 로드",
-      title: "노심 흡수",
-      description: "모든 패턴의 기본 HEAT가 절반(올림)으로 줄어듭니다. 코어와 강화로 보완하세요.",
-      counterTip: "기본 HEAT가 절반이 되니 +HEAT 코어나 과열·임계 카드를 확보하세요.",
-      halveBaseHype: true,
-    };
-  }
-  const mutedColor = deterministicColorForBoss(ante + 2, seed);
-  return {
-    kind: "final-overclock",
-    bossId: "mayhem-king",
-    bossName: "멜트다운 킹",
-    title: `멜트다운 경보 · ${BOSS_COLOR_NAMES[mutedColor]}`,
-    description: `${BOSS_COLOR_NAMES[mutedColor]} 카드 무력화 + 같은 패턴 반복 시 점수 25% 감소.`,
-    counterTip: `${BOSS_COLOR_NAMES[mutedColor]} 비중을 줄이고 매 핸드 다른 패턴과 촉매 카드로 돌파하세요.`,
-    mutedColor,
-    repeatPenaltyFactor: 0.75,
-  };
 }
 
 export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
@@ -814,6 +711,7 @@ export function rankChipValue(rank: number): number {
   return rank === 0 ? 10 : rank + 1;
 }
 
+/** Round goal before the deck's own factor; screens use `targetFor`. */
 export function targetForRound(ante: number, round: RoundType): number {
   const fixed = ROUND_TARGETS[ante];
   if (fixed) return fixed[round];

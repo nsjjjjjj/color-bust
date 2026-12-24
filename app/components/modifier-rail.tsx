@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { deckOf } from "../../lib/game/decks";
 import {
   JOKER_CATALOG,
-  JOKER_SLOT_LIMIT,
   UNO_MODULE_CATALOG,
   UNO_SLOT_LIMIT,
 } from "../../lib/game/constants";
@@ -150,10 +150,10 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
       <section className="modifier-rail-section" aria-labelledby={`${reactId}-jokers-title`}>
         <header className="modifier-rail-section-header">
           <h2 id={`${reactId}-jokers-title`}>코어</h2>
-          <span>{run.jokers.length}/{JOKER_SLOT_LIMIT}</span>
+          <span>{run.jokers.length}/{deckOf(run).coreSlots}</span>
         </header>
         <div className="modifier-rail-slots modifier-rail-joker-slots">
-          {run.jokers.slice(0, JOKER_SLOT_LIMIT).map((joker) => {
+          {run.jokers.slice(0, deckOf(run).coreSlots).map((joker) => {
             const definition = JOKER_CATALOG[joker.jokerId];
             const key = `joker-${joker.instanceId}`;
             const tooltipId = `${reactId}-${safeId(key)}-tooltip`;
@@ -264,7 +264,7 @@ export function ModifierRail({ run, breakdown, scoreEvent, className }: Modifier
           })}
 
           {Array.from(
-            { length: Math.max(0, JOKER_SLOT_LIMIT - run.jokers.length) },
+            { length: Math.max(0, deckOf(run).coreSlots - run.jokers.length) },
             (_, index) => (
               <div
                 className="modifier-rail-slot modifier-rail-empty-slot"

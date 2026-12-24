@@ -1,3 +1,4 @@
+import type { MuteTest } from "./bosses";
 import type { AppliedEffect, CardColor, GameCard, Residue } from "./types";
 
 export type ReactionId = "toxic-blast" | "overcharge" | "steam-burst" | "chain-bolt" | "acid-current" | "crystallize";
@@ -51,7 +52,7 @@ export interface ReactionInput {
   readonly playedCards: readonly GameCard[];
   readonly scoringIds: ReadonlySet<string>;
   readonly residues?: readonly Residue[];
-  readonly mutedColor?: CardColor;
+  readonly isMuted?: MuteTest;
 }
 
 /**
@@ -59,13 +60,13 @@ export interface ReactionInput {
  * then the previous scoring card. Neighbour reactions fire once per kind, and
  * a muted card neither reacts nor bridges.
  */
-export function reactionsFor({ playedCards, scoringIds, residues = [], mutedColor }: ReactionInput): readonly TriggeredReaction[] {
+export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }: ReactionInput): readonly TriggeredReaction[] {
   const seen = new Set<ReactionId>();
   const triggered: TriggeredReaction[] = [];
   let previous: GameCard | null = null;
   playedCards.forEach((card, slot) => {
     if (!scoringIds.has(card.id)) return;
-    if (card.color === mutedColor) {
+    if (isMuted?.(card)) {
       previous = null;
       return;
     }
@@ -83,10 +84,10 @@ export function reactionsFor({ playedCards, scoringIds, residues = [], mutedColo
 }
 
 /** The last scoring cards leave their element in the slots they occupied. */
-export function residuesAfter({ playedCards, scoringIds, mutedColor }: Omit<ReactionInput, "residues">): readonly Residue[] {
+export function residuesAfter({ playedCards, scoringIds, isMuted }: Omit<ReactionInput, "residues">): readonly Residue[] {
   return playedCards
     .map((card, slot) => ({ card, slot }))
-    .filter(({ card }) => scoringIds.has(card.id) && card.color !== mutedColor)
+    .filter(({ card }) => scoringIds.has(card.id) && !isMuted?.(card))
     .slice(-RESIDUE_SLOTS)
     .map(({ card, slot }) => ({ slot, color: card.color }));
 }
@@ -95,20 +96,21 @@ export function chainFactor(length: number): number {
   return CHAIN_BONUS.find((bonus) => length >= bonus.length)?.factor ?? 1;
 }
 
-export function reactionEffectText(reaction: ReactionDefinition, stage: number): string {
+/** `power` is the deck's reaction strength. */
+export function reactionEffectText(reaction: ReactionDefinition, stage: number, power = 1): string {
   return [
-    reaction.powerPerStage ? `+${reaction.powerPerStage * stage} POWER` : "",
-    reaction.boost ? `MELT ×${1 + reaction.boost}` : "",
+    reaction.powerPerStage ? `+${reaction.powerPerStage * stage * power} POWER` : "",
+    reaction.boost ? `MELT ×${1 + reaction.boost * power}` : "",
   ].filter(Boolean).join(" · ");
 }
 
-export function reactionEffects(triggered: readonly TriggeredReaction[], stage: number): readonly AppliedEffect[] {
+export function reactionEffects(triggered: readonly TriggeredReaction[], stage: number, power = 1): readonly AppliedEffect[] {
   const effects: AppliedEffect[] = triggered.map(({ reaction, cardId, partnerId, slot }, index) => ({
     sourceId: reaction.id,
     sourceName: reaction.name,
-    description: `${slot === undefined ? "원소 반응" : "잔류 반응"} · ${reactionEffectText(reaction, stage)}`,
-    ...(reaction.powerPerStage ? { chips: reaction.powerPerStage * stage } : {}),
-    ...(reaction.boost ? { xMultiplier: 1 + reaction.boost } : {}),
+    description: `${slot === undefined ? "원소 반응" : "잔류 반응"} · ${reactionEffectText(reaction, stage, power)}`,
+    ...(reaction.powerPerStage ? { chips: reaction.powerPerStage * stage * power } : {}),
+    ...(reaction.boost ? { xMultiplier: 1 + reaction.boost * power } : {}),
     sourceCardId: cardId,
     ...(partnerId ? { partnerCardId: partnerId } : {}),
     ...(slot === undefined ? {} : { residueSlot: slot }),
@@ -162,17 +164,19 @@ export function bestChainLength(
   hand: readonly GameCard[],
   scoringIdsOf: (cards: readonly GameCard[]) => ReadonlySet<string>,
   residues: readonly Residue[] = [],
-  mutedColor?: CardColor,
+  isMuted?: MuteTest,
 ): number {
   let best = 0;
   const seen = new Set<string>();
-  /** Only what a reaction can see: the scoring colours, or a blank for a kicker. */
+  /** Only what a reaction can see: the scoring colours, muted cards, or a kicker. */
+  const kindIn = (scoringIds: ReadonlySet<string>) => (card: GameCard) =>
+    !scoringIds.has(card.id) ? "kicker" : isMuted?.(card) ? "muted" : card.color;
   const arrange = (order: readonly GameCard[], left: readonly GameCard[], scoringIds: ReadonlySet<string>): void => {
     if (left.length === 0) {
-      best = Math.max(best, reactionsFor({ playedCards: order, scoringIds, residues, mutedColor }).length);
+      best = Math.max(best, reactionsFor({ playedCards: order, scoringIds, residues, isMuted }).length);
       return;
     }
-    const kindOf = (card: GameCard) => (scoringIds.has(card.id) ? card.color : "kicker");
+    const kindOf = kindIn(scoringIds);
     left.forEach((card, index) => {
       if (left.findIndex((other) => kindOf(other) === kindOf(card)) !== index) return;
       arrange([...order, card], left.filter((other) => other !== card), scoringIds);
@@ -181,7 +185,7 @@ export function bestChainLength(
   const choose = (from: number, picked: readonly GameCard[]): void => {
     if (picked.length > 0) {
       const scoringIds = scoringIdsOf(picked);
-      const makeup = picked.map((card) => (scoringIds.has(card.id) ? card.color : "kicker")).sort().join();
+      const makeup = picked.map(kindIn(scoringIds)).sort().join();
       if (!seen.has(makeup)) {
         seen.add(makeup);
         arrange([], picked, scoringIds);
