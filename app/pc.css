@@ -455,7 +455,8 @@
 
   /* Grid tracks default to var(--card-w); when constrained, first N-1 tracks compress
      so cards overlap cleanly while every card stays exact var(--card-w) x var(--card-h). */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slots {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: var(--card-w);
@@ -476,7 +477,7 @@
     grid-template-columns: repeat(4, minmax(calc(var(--card-w) * 0.5), var(--card-w))) var(--card-w);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots > .modifier-rail-slot {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-slots, .rp-trophy-slots) > .modifier-rail-slot {
     position: relative;
     width: var(--card-w);
     height: var(--card-h);
@@ -498,10 +499,6 @@
     padding: 0 !important;
     border-width: 2px;
     background: #0a0e12;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-copy {
-    display: none;
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-icon {
@@ -541,74 +538,9 @@
     display: none;
   }
 
-  /* Modifier rail tooltips — always open downward & stay inside viewport */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-tooltip {
-    width: min(320px, 28vw);
-    top: calc(100% + 8px);
-    bottom: auto;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    padding: 10px 12px;
-    gap: 7px;
-    z-index: 90;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-joker-slots .modifier-rail-slot:first-child .modifier-rail-tooltip {
-    left: 0;
-    right: auto;
-    transform: none;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots .modifier-rail-tooltip,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-joker-slots .modifier-rail-slot:last-child .modifier-rail-tooltip {
-    left: auto;
-    right: 0;
-    transform: none;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-header strong {
-    font-size: var(--pc-label);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-header small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-description,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-meta dt,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-meta dd,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-effects span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-effects b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-module span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-module b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-module i {
-    font-size: var(--pc-sub);
-    line-height: 1.4;
-  }
-
-  /* Trophies in ModifierRail — compact 2-column icon group */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-section {
-    align-self: stretch;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-row {
-    display: grid !important;
-    grid-template-columns: repeat(2, 40px) !important;
-    gap: 5px;
-    align-content: start;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slot {
-    width: 40px;
-    height: 40px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-badge {
-    width: 40px;
-    height: 40px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-portrait {
-    width: 28px;
-    height: 28px;
+  /* Trophies in ModifierRail — single card-sized block aligned with Core & Catalyst */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slots {
+    grid-template-columns: var(--card-w);
   }
 
   /* 5-Slot Reaction Table — exact var(--card-w) x var(--card-h) equal slots, centered */
@@ -790,33 +722,6 @@
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-hand-tools.selection-tools output {
     font-size: var(--pc-label) !important;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar header,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar header span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar header b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar button b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar button small {
-    font-size: var(--pc-sub);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar {
-    width: max-content;
-    max-width: none;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar > div {
-    flex-wrap: nowrap;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .quickbar-mayhem-group {
-    flex: none;
-    max-width: none;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar button {
-    min-width: max-content;
-    grid-template-columns: auto max-content auto !important;
   }
 
   /* Play / Sort / Discard Action Dock — content-fitted, centered, directly under hand */
@@ -1447,8 +1352,7 @@
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-top :is(p, span, small),
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-shortfall-bar__meta :is(span, strong),
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-mayhem-recap__copy :is(span, small) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-shortfall-bar__meta :is(span, strong){
     font-size: var(--pc-body);
   }
 

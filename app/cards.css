@@ -307,18 +307,6 @@
 
 /* ── Lobby title fan cards ─────────────────────────────────────────────── */
 
-.deck-mayhem-card-fan .number-card .card-number {
-  font-size: clamp(36px, 4vw, 64px);
-}
-
-.deck-mayhem-card-fan .number-card .card-corner.top {
-  font-size: clamp(11px, 1.1vw, 18px);
-}
-
-.deck-mayhem-card-fan .number-card .card-type-label {
-  font-size: clamp(8px, 0.72vw, 12px);
-}
-
 /* ── Played / Resolve area cards ───────────────────────────────────────── */
 
 .deck-played-card .number-card .card-number,
@@ -369,13 +357,6 @@
     font-size: 8px;
   }
 
-  .deck-mayhem-card-fan .number-card .card-number {
-    font-size: clamp(22px, 5vh, 32px);
-  }
-
-  .deck-mayhem-card-fan .number-card .card-type-label {
-    font-size: 6px;
-  }
 }
 
 /* ── Mobile portrait ───────────────────────────────────────────────────── */

@@ -36,8 +36,8 @@
 }
 .app-shell .result-card.is-won h1 { color: #ffd447; }
 .result-card .result-postmortem-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.result-card :is(.result-mayhem-recap, .result-tips) { margin: 0; }
-.result-card :is(.result-mayhem-recap, .result-tips):only-of-type { grid-column: 1 / -1; }
+.result-card :is( .result-tips) { margin: 0; }
+.result-card :is( .result-tips):only-of-type { grid-column: 1 / -1; }
 .result-card .result-actions { flex-direction: row; justify-content: stretch; }
 .result-card .result-actions button { flex: 1; min-height: 52px; font-size: 16px; }
 .result-card .result-actions .primary-button { flex: 1.7; }
@@ -75,7 +75,7 @@ html.is-compact-landscape .result-card .result-tips {
 }
 html.is-compact-landscape .result-card .result-tips h2 { font-size: 13px; }
 html.is-compact-landscape .result-card .result-tips li { font-size: 11px; line-height: 1.4; }
-html.is-compact-landscape .result-card.is-lost .result-mayhem-recap { display: none; }
+
 html.is-compact-landscape .result-card .status-strip { display: none; }
 html.is-compact-landscape .result-card .result-actions button { min-height: 42px; font-size: 13px; }
 html.is-compact-landscape .app-shell .result-card.result-card--postmortem.is-won { grid-template-rows: auto minmax(0, 1fr) auto; }

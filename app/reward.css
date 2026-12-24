@@ -61,13 +61,11 @@
   transform: rotate(-28deg);
 }
 
-
 .pixel-suit-icon,
 .pixel-clear-trophy {
   display: block;
   image-rendering: pixelated;
 }
-
 
 /* Critical number cards. */
 .number-card.enhancement-overclocked::after { border-color: #dc79ff; box-shadow: inset 0 0 11px rgba(213, 89, 255, 0.62); }
@@ -291,40 +289,7 @@
   .dm-reward__line output { font-size: 1.05rem; }
   .dm-reward__claim { align-items: flex-start; flex-direction: column; gap: 4px; }
   .dm-reward__claim strong { text-align: left; }
-  .dm-reward__mayhem-spotlight {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
 
-.dm-reward__mayhem-spotlight {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 11px 13px;
-  border: 2px solid #a461ed;
-  background: linear-gradient(135deg, rgba(35, 16, 62, 0.92), rgba(14, 17, 30, 0.95));
-  box-shadow: 3px 3px 0 #020708;
-}
-.dm-reward__mayhem-copy {
-  display: grid;
-  gap: 3px;
-  text-align: left;
-}
-.dm-reward__mayhem-copy span {
-  color: #d6a4ff;
-  font-size: 10px;
-  font-weight: 800;
-}
-.dm-reward__mayhem-copy strong {
-  color: #fff;
-  font-size: 13px;
-}
-.dm-reward__mayhem-copy small {
-  color: #cabce0;
-  font-size: 11px;
 }
 
 /* Zero-Scroll Single-Screen Round Reward Receipt on Desktop & Laptop (1280x720 and 1440x900+) */
@@ -403,10 +368,7 @@
   .dm-reward__total output {
     font-size: clamp(1.55rem, 2.8vw, 2.05rem);
   }
-  .dm-reward__mayhem-spotlight {
-    margin-top: 0;
-    padding: 8px 11px;
-  }
+
   .dm-reward__notice {
     margin: 0;
     padding: 5px 10px;
@@ -567,19 +529,7 @@
   }
   .dm-reward__claim span { font-size: 11px !important; }
   .dm-reward__claim strong { font-size: 9.5px !important; text-align: right !important; }
-  .dm-reward__mayhem-spotlight {
-    grid-column: 1 / -1 !important;
-    grid-row: 5 !important;
-    margin: 0 !important;
-    padding: 4px 8px !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
-  }
-  .dm-reward__mayhem-copy span { font-size: 7px !important; }
-  .dm-reward__mayhem-copy strong { font-size: 9.5px !important; }
-  .dm-reward__mayhem-copy small { display: none !important; }
+
 }
 
 /* Zero-Scroll 2-Column Horizontal Round Reward Receipt (Forced Landscape) */
@@ -711,24 +661,5 @@ html.is-forced-landscape .dm-reward__claim span {
 html.is-forced-landscape .dm-reward__claim strong {
   font-size: 10px !important;
   text-align: right !important;
-}
-html.is-forced-landscape .dm-reward__mayhem-spotlight {
-  grid-column: 1 / -1 !important;
-  grid-row: 5 !important;
-  margin: 0 !important;
-  padding: 5px 9px !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-}
-html.is-forced-landscape .dm-reward__mayhem-copy span {
-  font-size: 7.5px !important;
-}
-html.is-forced-landscape .dm-reward__mayhem-copy strong {
-  font-size: 10px !important;
-}
-html.is-forced-landscape .dm-reward__mayhem-copy small {
-  display: none !important;
 }
 

@@ -11,7 +11,7 @@
   padding-top: 8px;
 }
 .modifier-rail-panel[hidden] { display: none; }
-.is-catalysts .modifier-rail-panel { right: 0; left: auto; }
+:is(.is-catalysts, .rp-trophy-section) .modifier-rail-panel { right: 0; left: auto; }
 .modifier-rail-panel .sx-panel { position: relative; z-index: auto; text-align: left; }
 
 .modifier-rail-slot.is-usable .modifier-rail-slot-trigger { border-color: #ffd36b !important; }
