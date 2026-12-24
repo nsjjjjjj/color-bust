@@ -3,6 +3,8 @@
 /* ── Stage layers ───────────────────────────────────────────────────────── */
 .app-shell {
   isolation: isolate;
+  /* Screen shake moves <main> past the window edge; without the clip the page grows scrollbars. */
+  overflow: clip;
 }
 .fx-backdrop {
   position: fixed;
