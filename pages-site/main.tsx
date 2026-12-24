@@ -13,6 +13,8 @@ import "../app/reactor.css";
 import "../app/reactor-play.css";
 import "../app/deck-select.css";
 import "../app/guide.css";
+import "../app/piles.css";
+import "../app/pc.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");

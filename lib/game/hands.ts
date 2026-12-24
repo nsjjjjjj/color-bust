@@ -85,7 +85,8 @@ export function evaluateHand(
     type = "straight-flush";
     scoringCards = cards;
   } else {
-    const four = groups.find(([, group]) => group.length === 4);
+    // Shop work can put a fifth copy of a rank in the deck.
+    const four = groups.find(([, group]) => group.length >= 4);
     const triple = groups.find(([, group]) => group.length === 3);
     const pairs = groups
       .filter(([, group]) => group.length === 2)

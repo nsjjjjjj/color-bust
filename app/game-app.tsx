@@ -69,7 +69,7 @@ import {
 import { guideCue } from "../lib/ui/guide-cue";
 import { NEW_PROGRESS, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
 import { DeckSelect, deckBackPath } from "./components/deck-select";
-import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
+import { DeckInspector, HandGuide, ShortcutGuide, type PileView } from "./components/game-reference";
 import { GarageView } from "./components/garage-view";
 import { GameLeftRail } from "./components/game-side-panels";
 import { HandView, PlayedCardsView } from "./components/hand-view";
@@ -98,7 +98,7 @@ import {
 
 type View = "lobby" | "decks" | "game" | "leaderboard" | "guestbook";
 type StartChoice = { readonly mode: RunState["mode"]; readonly deckId: DeckId };
-type UtilityModal = "hands" | "deck" | "shortcuts" | null;
+type UtilityModal = "hands" | PileView | "shortcuts" | null;
 type InitialUser = Pick<UserProfile, "displayName" | "email"> & { userId?: string };
 type SyncConflict = {
   local: RunState;
@@ -1096,7 +1096,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         setUtilityModal("hands");
       } else if (key === "k") {
         event.preventDefault();
-        setUtilityModal("deck");
+        setUtilityModal("draw");
       } else if (event.key === "Escape") {
         if (selectedIds.length > 0) {
           setSelectedIds([]);
@@ -1237,7 +1237,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             onSkipPlayback={skipScorePlayback}
             onDismissMayhemSpotlight={() => setMayhemSpotlight(null)}
             onOpenGuide={() => setUtilityModal("hands")}
-            onOpenDeck={() => setUtilityModal("deck")}
+            onOpenDeck={() => setUtilityModal("draw")}
+            onOpenDiscard={() => setUtilityModal("discard")}
             onOpenShortcuts={() => setUtilityModal("shortcuts")}
             onOpenLobby={() => setView("lobby")}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -1278,7 +1279,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             fx.hit({ shake: 0.25, surge: 0.7, color: "#ffd447" });
             setNotice(`${SKIP_TAG_CATALOG[tag].name} 획득! ${SKIP_TAG_CATALOG[tag].description}`);
           }}
-          onOpenDeck={() => setUtilityModal("deck")}
+          onOpenDeck={() => setUtilityModal("draw")}
           onOpenGuide={() => setUtilityModal("hands")}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenLobby={() => setView("lobby")}
@@ -1370,8 +1371,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       {notice && view !== "game" && <div className="global-notice" role="status">{notice}</div>}
       {loadingSave && <div className="loading-save" role="status">저장된 런 확인 중…</div>}
       {settingsOpen && <SettingsModal user={initialUser} online={online} audio={audio} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} guideDone={progress.guideDone} onReplayGuide={() => { setProgress((current) => ({ ...current, guideDone: false })); setNotice("다음 표준 노심 새 게임부터 첫 판 안내가 다시 나옵니다."); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
-      {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} onClose={() => setUtilityModal(null)} />}
-      {utilityModal === "deck" && run && <DeckInspector drawPile={run.drawPile} discardPile={run.discardPile} hand={run.hand} onClose={() => setUtilityModal(null)} />}
+      {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} reactionPower={run ? deckOf(run).reactionPower : 1} onClose={() => setUtilityModal(null)} />}
+      {(utilityModal === "draw" || utilityModal === "discard") && run && <DeckInspector view={utilityModal} onView={setUtilityModal} drawPile={run.drawPile} discardPile={run.discardPile} hand={run.hand} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "shortcuts" && <ShortcutGuide onClose={() => setUtilityModal(null)} />}
       {pendingSellId && run && (() => {
         const owned = run.jokers.find((joker) => joker.instanceId === pendingSellId);
@@ -1408,6 +1409,7 @@ function GameTable({
   onDismissMayhemSpotlight,
   onOpenGuide,
   onOpenDeck,
+  onOpenDiscard,
   onOpenShortcuts,
   onOpenLobby,
   onOpenSettings,
@@ -1436,6 +1438,7 @@ function GameTable({
   onDismissMayhemSpotlight: () => void;
   onOpenGuide: () => void;
   onOpenDeck: () => void;
+  onOpenDiscard: () => void;
   onOpenShortcuts: () => void;
   onOpenLobby: () => void;
   onOpenSettings: () => void;
@@ -1669,7 +1672,7 @@ function GameTable({
 
           <aside className="deck-pile-dock" aria-label="뽑기 더미와 버린 카드 더미">
             <PileInspector variant="draw" cards={displayedDrawPile} referenceCards={deckReferenceCards} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
-            <PileInspector variant="discard" cards={displayedDiscardPile} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
+            <PileInspector variant="discard" cards={displayedDiscardPile} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDiscard} disabled={inputLocked} />
           </aside>
 
           {activeMayhemCard && mayhemPreview && !inputLocked && (

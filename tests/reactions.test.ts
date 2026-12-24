@@ -30,6 +30,7 @@ import {
   type RunState,
 } from "../lib/game";
 import { bestChainLength, overflowPairs, reactionsFor, residuesAfter } from "../lib/game/reactions";
+import { buildScoreEvents } from "../lib/game/score-events";
 
 const card = (id: string, rank: GameCard["rank"], color: CardColor): GameCard => ({ id, rank, color });
 const ids = (cards: readonly GameCard[]) => new Set(cards.map(({ id }) => id));
@@ -87,6 +88,31 @@ test("overflow pairs only reacting cards and is capped", () => {
   assert.equal(overflowPairs(left.slice(0, 2), 10_000, 100).length, 0);
   const used = overflowPairs(left, 10_000, 100).flat();
   assert.equal(new Set(used).size, used.length);
+});
+
+test("overflow makes every pair it can, whatever order the hand is in", () => {
+  const colors: readonly CardColor[] = ["blue", "blue", "green", "green", "yellow", "yellow"];
+  assert.equal(overflowPairs(colors.map((color, index) => card(`c${index}`, 1, color)), 1000, 100).length, 3);
+});
+
+test("five cards of one rank score as four of a kind, all five of them", () => {
+  const cards = (["red", "red", "blue", "green", "yellow"] as const).map((color, index) => card(`c${index}`, 6, color));
+  const played = previewHand({ ...createRun({ seed: "five" }), hand: cards }, cards.map(({ id }) => id));
+  assert.equal(played.handType, "four-of-a-kind");
+  assert.equal(played.scoringCardIds.length, 5);
+});
+
+test("a card the boss silenced counts as zero in the scoring steps", () => {
+  const seed = Array.from({ length: 200 }, (_, index) => `mute-${index}`)
+    .find((candidate) => bossForStage(createRun({ seed: candidate }), 1).bossId === "mute-queen");
+  assert.ok(seed);
+  const start = createRun({ seed });
+  const boss = bossForStage(start, 1);
+  const muted = card("m", 9, boss.mutedColor!);
+  const run: RunState = { ...start, round: "boss", hand: [muted] };
+  const steps = buildScoreEvents(previewHand(run, ["m"]), [muted]);
+  assert.equal(steps.find(({ type }) => type === "card-score")?.value, 0);
+  assert.equal(steps.some(({ type }) => type === "aggregate-adjustment"), false);
 });
 
 test("a beaten boss leaves a trophy or coins", () => {

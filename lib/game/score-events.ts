@@ -257,14 +257,16 @@ export function buildScoreEvents(
 
   for (const card of contributingCards) {
     if (scoringIds.has(card.id)) {
-      const chips = rankChipValue(card.rank);
+      const muted = breakdown.mutedCardIds?.includes(card.id) ?? false;
+      const chips = muted ? 0 : rankChipValue(card.rank);
       running.chips += chips;
       push({
         idHint: `card-${card.id}`,
         type: "card-score",
         label: `${COLOR_NAMES[card.color]} ${card.rank}`,
-        description:
-          card.rank === 0
+        description: muted
+          ? "보스 능력으로 침묵"
+          : card.rank === 0
             ? "0 카드 특성으로 10칩 획득"
             : `숫자 카드 ${card.rank}에서 ${chips}칩 획득`,
         value: chips,
@@ -272,7 +274,7 @@ export function buildScoreEvents(
         sourceCardId: card.id,
         sourceEffectId: card.id,
         sourceKind: "card",
-        emphasis: card.rank === 0 ? "strong" : "normal",
+        emphasis: muted ? "subtle" : card.rank === 0 ? "strong" : "normal",
         currentTotal: scoreFor(running),
       });
     }

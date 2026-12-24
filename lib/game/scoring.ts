@@ -59,6 +59,7 @@ export function calculateHandScore(
   const bossDebuff = activeBoss(state);
   const deck = deckOf(state);
   const isMuted = (card: Pick<GameCard, "color" | "rank">) => isMutedBy(bossDebuff, card);
+  const mutedCardIds = scoringCards.filter(isMuted).map(({ id }) => id);
   const handRule = HAND_RULES[evaluated.type];
   const handLevel = state.handLevels[evaluated.type];
   const baseChips =
@@ -248,6 +249,7 @@ export function calculateHandScore(
       handLevel,
       selectedCardIds: evaluated.selectedCardIds,
       scoringCardIds: evaluated.scoringCardIds,
+      ...(mutedCardIds.length ? { mutedCardIds } : {}),
       baseChips,
       numericChips: jokerResult.numericChips,
       jokerChipBonus: jokerResult.jokerChipBonus,

@@ -235,7 +235,7 @@ function buildAccessibleDescription(
     const colors = comparison.colors
       .map((item) => `${item.koreanLabel} ${item.colorLabel} ${item.current}/${item.total}장`)
       .join(", ");
-    return `${label}, ${comparison.current}/${total}장 남음. ${colors}. 탭하거나 클릭하면 전체 덱 정보를 엽니다.`;
+    return `${label}, ${comparison.current}/${total}장 남음. ${colors}. 탭하거나 클릭하면 남은 덱을 엽니다.`;
   }
 
   const colors = summary.colors
@@ -248,7 +248,7 @@ function buildAccessibleDescription(
     ? `. 맨 위 카드는 ${PILE_COLOR_ACCESSIBILITY[summary.topCard.color].koreanLabel} ${PILE_COLOR_ACCESSIBILITY[summary.topCard.color].colorLabel} ${summary.topCard.rank}`
     : "";
 
-  return `${label}, 총 ${summary.total}장. ${colors}${topCard}. 탭하거나 클릭하면 상세 덱 정보를 엽니다.`;
+  return `${label}, 총 ${summary.total}장. ${colors}${topCard}. 탭하거나 클릭하면 버린 카드를 엽니다.`;
 }
 
 function DrawPilePreview({
@@ -515,7 +515,7 @@ export function PileInspector({
           <DiscardPilePreview summary={summary} />
         )}
 
-        <p className="deck-pile-popover-hint">탭하거나 클릭하면 전체 덱 정보를 엽니다.</p>
+        <p className="deck-pile-popover-hint">{variant === "draw" ? "클릭하면 남은 덱을 봅니다." : "클릭하면 버린 카드를 봅니다."}</p>
       </section>
     </div>
   );

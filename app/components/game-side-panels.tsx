@@ -143,7 +143,7 @@ export function GameLeftRail({
     ? previewHandName
     : visibleBreakdown
       ? `${visibleBreakdown.handName} · 레벨 ${visibleBreakdown.handLevel}`
-      : "카드를 선택해 패턴을 만드세요";
+      : "카드를 선택하세요";
   const totalLabel = isSelecting
     ? "점수는 제출 후 공개"
     : isTransferring

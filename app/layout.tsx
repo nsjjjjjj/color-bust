@@ -13,6 +13,8 @@ import "./reactor.css";
 import "./reactor-play.css";
 import "./deck-select.css";
 import "./guide.css";
+import "./piles.css";
+import "./pc.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
