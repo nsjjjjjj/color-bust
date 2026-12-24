@@ -225,7 +225,8 @@ export class ParticleField {
       return;
     }
     const ctx = this.ctx!;
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const elapsed = (now - this.last) / 1000;
+    const dt = Math.min(0.05, elapsed);
     this.last = now;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -298,7 +299,8 @@ export class ParticleField {
         ctx.fillRect(px, py, size, size);
       }
     }
-    this.blasts = this.blasts.filter((blast) => blast.draw(ctx, dt));
+    // Explosions keep real time on slow devices, so they stay on their sound and name.
+    this.blasts = this.blasts.filter((blast) => blast.draw(ctx, Math.min(0.25, elapsed)));
     ctx.globalAlpha = 1;
 
     const alive = this.particles.length + this.strokes.length + this.rings.length + this.blasts.length > 0;
