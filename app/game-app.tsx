@@ -17,6 +17,7 @@ import {
   startRound,
   takePackChoices,
 } from "../lib/game/engine";
+import { deckAfter, deckOf } from "../lib/game/decks";
 import { evaluateHand } from "../lib/game/hands";
 import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
@@ -39,6 +40,7 @@ import {
 import { HAND_TYPES } from "../lib/game/types";
 import type {
   CardColor,
+  DeckId,
   GameCard,
   JokerId,
   HandType,
@@ -64,6 +66,9 @@ import {
   sortHandOnce,
   type HandSort,
 } from "../lib/ui/hand-order";
+import { guideCue } from "../lib/ui/guide-cue";
+import { NEW_PROGRESS, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
+import { DeckSelect, deckBackPath } from "./components/deck-select";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { GarageView } from "./components/garage-view";
 import { GameLeftRail } from "./components/game-side-panels";
@@ -91,7 +96,8 @@ import {
   type SoundEffect,
 } from "./use-game-audio";
 
-type View = "lobby" | "game" | "leaderboard" | "guestbook";
+type View = "lobby" | "decks" | "game" | "leaderboard" | "guestbook";
+type StartChoice = { readonly mode: RunState["mode"]; readonly deckId: DeckId };
 type UtilityModal = "hands" | "deck" | "shortcuts" | null;
 type InitialUser = Pick<UserProfile, "displayName" | "email"> & { userId?: string };
 type SyncConflict = {
@@ -327,7 +333,9 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [autoLandscape, setAutoLandscape] = useState(true);
   const [pendingSellId, setPendingSellId] = useState<string | null>(null);
-  const [pendingStartMode, setPendingStartMode] = useState<"standard" | "endless" | null>(null);
+  const [pendingStart, setPendingStart] = useState<StartChoice | null>(null);
+  const [startMode, setStartMode] = useState<RunState["mode"]>("standard");
+  const [progress, setProgress] = useState<Progress>(NEW_PROGRESS);
   const [bossIntroKey, setBossIntroKey] = useState<string | null>(null);
   const [syncConflict, setSyncConflict] = useState<SyncConflict | null>(null);
   const [scorePlayback, setScorePlayback] = useState<ScorePlayback | null>(null);
@@ -335,6 +343,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [displayRoundScore, setDisplayRoundScore] = useState(0);
   const [notice, setNotice] = useState("");
   const [loadingSave, setLoadingSave] = useState(true);
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const cloudRevision = useRef<Record<"standard" | "endless", number>>({ standard: 0, endless: 0 });
   const latestRunRef = useRef<RunState | null>(null);
   const lastScoreSoundEventRef = useRef<string | null>(null);
@@ -347,7 +356,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   useEffect(() => {
     const urls = [
       ...CARD_COLORS.map((color) => cardFramePath(color)),
-      "/art/card-back.png",
       MAYHEM_CARD_ART,
       ...JOKER_IDS.map((id) => modArtPath(id)),
       ...(["standard", "large", "premium", "modifier", "upgrade"] as const).map((kind) => packArtPath(kind)),
@@ -379,6 +387,13 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     displayRoundScoreRef.current = state.score;
     setDisplayRoundScore(state.score);
   }, []);
+
+  // Unlocks follow from the run itself, so they are taken while rendering.
+  const earned = run && progressLoaded ? progressAfter(progress, run) : progress;
+  if (earned !== progress) setProgress(earned);
+  useEffect(() => {
+    if (progressLoaded) setLocalSetting("progress", progress).catch(() => undefined);
+  }, [progress, progressLoaded]);
 
   const battleScene: AudioScene = !run
     ? "menu"
@@ -589,16 +604,23 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   useEffect(() => {
     let cancelled = false;
     async function restore() {
-      const [localRuns, savedContrast, savedMotion, savedAutoLandscape] = await Promise.all([
+      const [localRuns, savedContrast, savedMotion, savedAutoLandscape, savedProgress] = await Promise.all([
         listLocalRuns<RunState>().catch(() => []),
         getLocalSetting<boolean>("highContrast", false).catch(() => false),
         getLocalSetting<boolean>("reducedMotion", false).catch(() => false),
         getLocalSetting<boolean>("autoLandscape", true).catch(() => true),
+        getLocalSetting<unknown>("progress", null).catch(() => null),
       ]);
       if (cancelled) return;
       setHighContrast(savedContrast);
       setReducedMotion(savedMotion);
       setAutoLandscape(typeof savedAutoLandscape === "boolean" ? savedAutoLandscape : true);
+      // Wins from before decks existed still count for the first one.
+      setProgress(localRuns.reduce(
+        (known, { data }) => (isRunState(data) && !data.guided ? progressAfter(known, data) : known),
+        readProgress(savedProgress),
+      ));
+      setProgressLoaded(true);
       const local = localRuns.find((record) => isRunState(record.data) && record.data.phase !== "won" && record.data.phase !== "lost");
       if (local) replaceRun(local.data);
 
@@ -913,21 +935,31 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   }
 
 
-  function startRun(mode: "standard" | "endless") {
-    const created = createPlayableRun(mode, crypto.randomUUID());
+  function startRun({ mode, deckId }: StartChoice) {
+    const guided = mode === "standard" && deckId === "core" && !progress.guideDone;
+    const created = createPlayableRun(mode, crypto.randomUUID(), { deckId, guided });
+    setProgress((current) => ({ ...current, lastDeck: deckId }));
     cloudRevision.current[mode] = cloudRevision.current[mode] ?? 0;
     replaceRun(created);
     setView("game");
     audio.playEffect("deck-setup");
-    setNotice(mode === "standard" ? "5 STAGE 런 시작 · 먼저 빌드 방향을 골라보세요!" : "무한 노심 가동 · 빌드 방향을 선택하세요!");
+    setNotice("");
   }
 
-  function requestStartRun(mode: "standard" | "endless") {
+  /** Every new run goes through the deck screen. */
+  function openDecks(mode: RunState["mode"], deckId?: DeckId) {
+    setStartMode(mode);
+    if (deckId) setProgress((current) => ({ ...current, lastDeck: deckId }));
+    setNotice("");
+    setView("decks");
+  }
+
+  function requestStartRun(choice: StartChoice) {
     if (run && run.phase !== "won" && run.phase !== "lost") {
-      setPendingStartMode(mode);
+      setPendingStart(choice);
       return;
     }
-    startRun(mode);
+    startRun(choice);
   }
 
   function handlePlay() {
@@ -1011,7 +1043,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingSellId || pendingStartMode || syncConflict) return;
+      if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingSellId || pendingStart || syncConflict) return;
       if (event.key === "?") {
         event.preventDefault();
         setUtilityModal("shortcuts");
@@ -1023,7 +1055,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         return;
       }
       if (view !== "game" || !run || run.phase !== "playing" || scorePlayback || discardPlayback) return;
-      if ((run.starterModChoices?.length ?? 0) > 0 && run.stats.handsPlayed === 0 && run.jokers.length === 0) return;
+      if ((run.starterModChoices?.length ?? 0) > 0) return;
       const activeHandOrder = handOrder.scope === `${run.runId}:${run.roundNumber}`
         ? handOrder.ids
         : [];
@@ -1076,7 +1108,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handOrder, pendingSellId, pendingStartMode, run, scorePlayback, selectedIds.length, selectedUnoId, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handOrder, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, selectedUnoId, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run || !signedIn || !navigator.onLine) {
@@ -1118,17 +1150,18 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     { id: "leaderboard", label: "랭킹", icon: "#" },
     { id: "guestbook", label: "평가", icon: "★" },
   ];
-  const immersiveView = view === "lobby" || view === "game";
+  const immersiveView = view === "lobby" || view === "decks" || view === "game";
+  const deckBack = { "--deck-back": `url("${deckBackPath(run ? deckOf(run).id : "core")}")` } as CSSProperties;
 
   return (
-    <div className={`app-shell${immersiveView ? " is-immersive" : ""}${highContrast ? " high-contrast" : ""}${reducedMotion ? " reduced-motion" : ""}`}>
+    <div className={`app-shell${immersiveView ? " is-immersive" : ""}${highContrast ? " high-contrast" : ""}${reducedMotion ? " reduced-motion" : ""}`} style={deckBack}>
       <FxStage scene={arenaScene} calm={reducedMotion} />
       <header className="topbar">
         <button type="button" className="brand" onClick={() => setView("lobby")} aria-label="MELTDOWN 홈">
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span><b>MELT<span>DOWN</span></b>
         </button>
         <nav className="topnav" aria-label="주 메뉴">
-          {navItems.map((item) => <button type="button" key={item.id} className={`nav-button${view === item.id ? " active" : ""}`} onClick={() => item.id !== "game" || run ? setView(item.id) : requestStartRun("standard")}>{item.label}</button>)}
+          {navItems.map((item) => <button type="button" key={item.id} className={`nav-button${view === item.id ? " active" : ""}`} onClick={() => item.id !== "game" || run ? setView(item.id) : openDecks("standard")}>{item.label}</button>)}
         </nav>
         <div className="top-actions">
           <span className={`online-pill${online ? "" : " offline"}`}><i />{online ? "온라인" : "오프라인"}</span>
@@ -1146,10 +1179,19 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         </div>
       </header>
 
-      {view === "lobby" && <Lobby savedRun={summary} signedIn={signedIn} onContinue={() => setView("game")} onStart={requestStartRun} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "lobby" && <Lobby savedRun={summary} signedIn={signedIn} onContinue={() => setView("game")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "decks" && !loadingSave && (
+        <DeckSelect
+          cleared={progress.cleared}
+          initialDeck={progress.lastDeck}
+          initialMode={startMode}
+          onStart={(deckId, mode) => requestStartRun({ deckId, mode })}
+          onClose={() => setView("lobby")}
+        />
+      )}
       {view === "leaderboard" && <LeaderboardView />}
       {view === "guestbook" && <GuestbookView signedIn={signedIn} />}
-      {view === "game" && !run && <Lobby savedRun={null} signedIn={signedIn} onContinue={() => requestStartRun("standard")} onStart={requestStartRun} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "game" && !run && <Lobby savedRun={null} signedIn={signedIn} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
       {view === "game" && run && (run.phase === "playing" || scorePlayback) && (
         <>
           <GameTable
@@ -1246,8 +1288,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         && run
         && (run.phase === "select" || run.phase === "playing")
         && !scorePlayback
-        && run.stats.handsPlayed === 0
-        && run.jokers.length === 0
         && (run.starterModChoices?.length ?? 0) > 0 && (
           <StarterDraftModal
             run={run}
@@ -1319,15 +1359,16 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           notice={notice}
           signedIn={signedIn}
           onRank={submitRank}
-          onRestart={() => startRun(run.mode)}
+          onRestart={() => startRun({ mode: run.mode, deckId: deckOf(run).id })}
+          onNextDeck={(deckId) => openDecks("standard", deckId)}
           onLobby={() => setView("lobby")}
         />
       )}
 
-      <nav className="mobile-nav" aria-label="모바일 메뉴">{navItems.map((item) => <button type="button" key={item.id} className={view === item.id ? "active" : ""} onClick={() => item.id !== "game" || run ? setView(item.id) : requestStartRun("standard")}><b>{item.icon}</b>{item.label}</button>)}</nav>
+      <nav className="mobile-nav" aria-label="모바일 메뉴">{navItems.map((item) => <button type="button" key={item.id} className={view === item.id ? "active" : ""} onClick={() => item.id !== "game" || run ? setView(item.id) : openDecks("standard")}><b>{item.icon}</b>{item.label}</button>)}</nav>
       {notice && view !== "game" && <div className="global-notice" role="status">{notice}</div>}
       {loadingSave && <div className="loading-save" role="status">저장된 런 확인 중…</div>}
-      {settingsOpen && <SettingsModal user={initialUser} online={online} audio={audio} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsModal user={initialUser} online={online} audio={audio} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} guideDone={progress.guideDone} onReplayGuide={() => { setProgress((current) => ({ ...current, guideDone: false })); setNotice("다음 표준 노심 새 게임부터 첫 판 안내가 다시 나옵니다."); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
       {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "deck" && run && <DeckInspector drawPile={run.drawPile} discardPile={run.discardPile} hand={run.hand} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "shortcuts" && <ShortcutGuide onClose={() => setUtilityModal(null)} />}
@@ -1338,7 +1379,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         const refund = Math.max(1, Math.floor(definition.price / 2));
         return <Modal title="코어 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 코어를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
       })()}
-      {pendingStartMode && run && <Modal title="새 런 시작" onClose={() => setPendingStartMode(null)}><div className="confirm-body"><p>진행 중인 <strong>{run.mode === "standard" ? "5 STAGE" : "무한"} 런</strong> 대신 새 {pendingStartMode === "standard" ? "5 STAGE" : "무한"} 런을 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>STAGE {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}점</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStartMode(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const mode = pendingStartMode; setPendingStartMode(null); startRun(mode); }}>새 런 시작</button></div></div></Modal>}
+      {pendingStart && run && <Modal title="새 런 시작" onClose={() => setPendingStart(null)}><div className="confirm-body"><p>진행 중인 <strong>{deckOf(run).name}</strong> 런을 끝내고 새로 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>STAGE {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}점</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStart(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const choice = pendingStart; setPendingStart(null); startRun(choice); }}>새 런 시작</button></div></div></Modal>}
       {syncConflict && <Modal title="진행 상황 충돌" onClose={() => setSyncConflict(null)} wide><div className="confirm-body"><p>다른 기기에서 같은 모드의 런이 업데이트되었습니다. 자동으로 덮어쓰지 않고 선택을 기다립니다.</p><div className="conflict-grid"><div className="conflict-card"><span>이 기기</span><b>STAGE {syncConflict.local.ante} · {ROUND_LABEL[syncConflict.local.round]}</b><small>{syncConflict.local.stats.totalScore.toLocaleString()} 누적점</small></div><div className="conflict-card remote"><span>클라우드 · {new Date(syncConflict.remoteUpdatedAt).toLocaleString("ko-KR")}</span><b>STAGE {syncConflict.remote.ante} · {ROUND_LABEL[syncConflict.remote.round]}</b><small>{syncConflict.remote.stats.totalScore.toLocaleString()} 누적점</small></div></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.remote.mode] = conflict.remoteRevision; replaceRun(conflict.remote); setSyncConflict(null); setNotice("클라우드 진행을 불러왔습니다."); }}>클라우드 불러오기</button><button type="button" className="primary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.local.mode] = conflict.remoteRevision; setSyncConflict(null); syncCloudRun(conflict.local).then(() => setNotice("이 기기의 진행으로 클라우드를 갱신했습니다.")).catch((cause) => setNotice(cause instanceof Error ? cause.message : "동기화에 실패했습니다.")); }}>이 기기 진행 유지</button></div></div></Modal>}
     </div>
   );
@@ -1431,6 +1472,7 @@ function GameTable({
     ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
     : run.hand;
   const displayHand = orderHand(cardsLeftInHand, handOrderIds);
+  const cue = inputLocked ? {} : guideCue(run, selectedIds, Boolean(selectedUnoId));
   const reactiveCardIds = useMemo(
     () => reactiveCardIdsForNextSlot(run, displayHand, selectedIds, inputLocked),
     [run, displayHand, selectedIds, inputLocked],
@@ -1500,6 +1542,7 @@ function GameTable({
       <div className="rotate-hint" role="note"><span aria-hidden="true">↻</span> 가로 화면에서 카드 테이블을 더 넓게 볼 수 있어요.</div>
       <div
         className="mobile-game-shell deck-game-shell"
+        data-lesson={run.guided && run.ante === 1 ? run.roundNumber : undefined}
       >
         <GameLeftRail
           run={run}
@@ -1529,7 +1572,7 @@ function GameTable({
         >
           <header className="deck-stage-header">
             <div><span>플레이 공간</span><strong>MELTDOWN</strong></div>
-            <p role="status" aria-live="polite">{notice || (selectedIds.length ? `${selectedIds.length}/5 카드 선택됨` : "카드를 선택해 조합을 만드세요")}</p>
+            <p role="status" aria-live="polite">{notice || (selectedIds.length ? `${selectedIds.length}/5 카드 선택됨` : "")}</p>
           </header>
 
           <ModifierRail run={run} breakdown={shown} scoreEvent={currentScoreEvent} className="deck-modifier-rail" />
@@ -1618,6 +1661,7 @@ function GameTable({
                 selectedIds={selectedIds}
                 selectedCards={selectedCards}
                 previewOptions={reactionPreviewOptions}
+                hint={cue.line}
               />
             )}
           </section>
@@ -1716,7 +1760,7 @@ function GameTable({
 
           <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
             <div className="deck-hand-meta">
-              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}`} aria-label="사용할 촉매 카드 선택">
+              <section className={`deck-effect-quickbar${run.unoUsedThisAnte ? " is-used" : ""}${selectedUnoId ? " has-active-mayhem" : ""}${cue.button === "catalyst" ? " is-cue" : ""}`} aria-label="사용할 촉매 카드 선택">
                 <header>
                   <span>촉매 카드</span>
                   <b>{run.unoUsedThisAnte ? "이번 라운드 사용함" : selectedUnoId ? "발동 대기 · 1클릭 해제" : "라운드당 1회 · 1클릭 장전"}</b>
@@ -1761,11 +1805,11 @@ function GameTable({
                 <output>{selectedIds.length}/5</output>
               </div>
             </div>
-            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} isMuted={(card) => isMutedBy(activeBoss(run), card)} onToggleCard={onToggleCard} />
+            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
             <div className="table-action-dock">
-              <button id="play-hand-button" type="button" className="table-action play-action" disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "점수 계산" : "내기"}</span></button>
+              <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "점수 계산" : "내기"}</span></button>
               <SortControl disabled={inputLocked} onChange={onSort} />
-              <button id="discard-button" type="button" className="table-action discard-action" disabled={inputLocked || !selectedIds.length || run.discardsLeft < 1} onClick={onDiscard}><kbd>D</kbd><span>{discardPlayback ? "버리는 중" : "버리기"}</span></button>
+              <button id="discard-button" type="button" className={`table-action discard-action${cue.button === "discard" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length || run.discardsLeft < 1} onClick={onDiscard}><kbd>D</kbd><span>{discardPlayback ? "버리는 중" : "버리기"}</span></button>
             </div>
           </section>
         </section>
@@ -1817,6 +1861,7 @@ function ResultView({
   signedIn,
   onRank,
   onRestart,
+  onNextDeck,
   onLobby,
 }: {
   run: RunState;
@@ -1824,9 +1869,12 @@ function ResultView({
   signedIn: boolean;
   onRank: () => void;
   onRestart: () => void;
+  onNextDeck: (deckId: DeckId) => void;
   onLobby: () => void;
 }) {
   const won = run.phase === "won";
+  const deck = deckOf(run);
+  const nextDeck = won ? deckAfter(deck.id) : null;
   const shortfall = Math.max(0, run.target - run.score);
   const achievedPct = run.target > 0 ? Math.min(100, Math.round((run.score / run.target) * 100)) : 0;
   const shortfallPct = won ? 0 : Math.max(1, 100 - achievedPct);
@@ -1864,7 +1912,7 @@ function ResultView({
       tips.push(`STAGE ${run.ante} 보스(${boss.title}) 대비: ${boss.counterTip}`);
     }
     if (run.jokers.length < 3) {
-      tips.push(`코어 슬롯이 비어 있었습니다(${run.jokers.length}/4). 초반 보급소에서 시너지 코어를 채워 POWER와 HEAT를 함께 키워보세요.`);
+      tips.push(`코어 슬롯이 비어 있었습니다(${run.jokers.length}/${deck.coreSlots}). 초반 보급소에서 시너지 코어를 채워 POWER와 HEAT를 함께 키워보세요.`);
     }
     if (run.coins >= 12) {
       tips.push(`지갑에 ${run.coins}¢가 남아 있었습니다. 보스전 직전 보급소에서 덱 개조나 연료팩에 과감히 투자해 보세요.`);
@@ -1892,7 +1940,7 @@ function ResultView({
             <h1>{won ? "멜트다운 달성!" : boss ? `${boss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
             <p>
               {won
-                ? "5개의 STAGE를 모두 돌파했습니다!"
+                ? `${deck.name}으로 보스 다섯을 모두 쓰러뜨렸습니다`
                 : `STAGE ${run.ante} · ${ROUND_LABEL[run.round]}에서 ${run.score.toLocaleString()} / ${run.target.toLocaleString()}점 (${shortfall.toLocaleString()}점 남음)`}
             </p>
           </div>
@@ -1933,7 +1981,7 @@ function ResultView({
                 ? `${boss.title} · 누적 손실 -${totalBossLost.toLocaleString()}점`
                 : totalBossLost > 0
                   ? "런 전체 보스 디버프 누적 손실"
-                  : `보유 코어 ${run.jokers.length}/4 · 잔여 ${run.coins}¢`}
+                  : `보유 코어 ${run.jokers.length}/${deck.coreSlots} · 잔여 ${run.coins}¢`}
             </small>
           </article>
           <article className="result-metric">
@@ -1965,6 +2013,17 @@ function ResultView({
           </section>
         )}
 
+        {nextDeck && (
+          <section className="result-unlock" aria-label="해금된 덱">
+            <img src={deckBackPath(nextDeck.id)} alt="" />
+            <div>
+              <span>새 덱 해금</span>
+              <strong>{nextDeck.name}</strong>
+              <small><b>{nextDeck.perk}</b><i>{nextDeck.penalty}</i></small>
+            </div>
+          </section>
+        )}
+
         {!won && tips.length > 0 && (
           <section className="result-tips" aria-label="다음 런 전략 힌트">
             <h2>다음엔 이걸 바꿔보세요</h2>
@@ -1979,7 +2038,7 @@ function ResultView({
         {notice && <div className="status-strip">{notice}</div>}
         <div className="result-actions">
           <button type="button" className="secondary-button" onClick={onLobby}>로비로</button>
-          <button type="button" className="primary-button" onClick={onRestart}>새 빌드로 재도전</button>
+          <button type="button" className="primary-button" onClick={nextDeck ? () => onNextDeck(nextDeck.id) : onRestart}>{nextDeck ? "다음 덱 도전" : "다시 도전"}</button>
           <button type="button" className="secondary-button" disabled={!signedIn} onClick={onRank}>{signedIn ? "공식 기록 제출" : "로그인 후 기록 제출"}</button>
         </div>
       </section>
@@ -1987,6 +2046,6 @@ function ResultView({
   );
 }
 
-function SettingsModal({ user, online, audio, highContrast, reducedMotion, autoLandscape, onHighContrast, onReducedMotion, onAutoLandscape, onClose }: { user: InitialUser | null; online: boolean; audio: ReturnType<typeof useGameAudio>; highContrast: boolean; reducedMotion: boolean; autoLandscape: boolean; onHighContrast: (value: boolean) => void; onReducedMotion: (value: boolean) => void; onAutoLandscape: (value: boolean) => void; onClose: () => void }) {
-  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user?.email ?? "기기 안에만 진행 상황을 저장합니다."}</small></div><a href={user ? "/signout-with-chatgpt?return_to=%2F" : "/signin-with-chatgpt?return_to=%2F"}>{user ? "로그아웃" : "로그인"}</a></div><p className="settings-help">{user ? "클라우드 저장이 활성화되어 다른 기기에서 로그인해 이어할 수 있습니다." : "로그인하면 런, 방명록과 랭킹 기록을 계정에 연결합니다."}</p></section><section><span className="kicker">접근성 · 화면</span><div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>점수 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 점수, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
+function SettingsModal({ user, online, audio, highContrast, reducedMotion, autoLandscape, guideDone, onReplayGuide, onHighContrast, onReducedMotion, onAutoLandscape, onClose }: { user: InitialUser | null; online: boolean; audio: ReturnType<typeof useGameAudio>; highContrast: boolean; reducedMotion: boolean; autoLandscape: boolean; guideDone: boolean; onReplayGuide: () => void; onHighContrast: (value: boolean) => void; onReducedMotion: (value: boolean) => void; onAutoLandscape: (value: boolean) => void; onClose: () => void }) {
+  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user?.email ?? "기기 안에만 진행 상황을 저장합니다."}</small></div><a href={user ? "/signout-with-chatgpt?return_to=%2F" : "/signin-with-chatgpt?return_to=%2F"}>{user ? "로그아웃" : "로그인"}</a></div><p className="settings-help">{user ? "클라우드 저장이 활성화되어 다른 기기에서 로그인해 이어할 수 있습니다." : "로그인하면 런, 방명록과 랭킹 기록을 계정에 연결합니다."}</p></section><section><span className="kicker">접근성 · 화면</span><div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>점수 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div><div className="setting-row"><span><b>첫 판 안내</b><small>{guideDone ? "표준 노심 첫 스테이지의 안내를 다시 켭니다." : "다음 표준 노심 새 게임에서 나옵니다."}</small></span><button type="button" className="secondary-button" disabled={!guideDone} onClick={onReplayGuide}>다시 보기</button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 점수, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
 }

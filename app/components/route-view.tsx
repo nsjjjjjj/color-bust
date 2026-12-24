@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { bossForStage } from "../../lib/game/bosses";
-import { targetFor } from "../../lib/game/decks";
+import { deckOf, targetFor } from "../../lib/game/decks";
 import {
   ROUND_INFO,
   ROUND_ORDER,
@@ -76,6 +76,9 @@ export function RouteView({
   const currentIndex = ROUND_ORDER.indexOf(run.round);
   const stageBoss = bossForStage(run, run.ante);
   const heldTags = run.tags ?? [];
+  const deck = deckOf(run);
+  // A first run meets skipping only after it has played a round.
+  const firstLesson = run.guided && run.roundNumber === 1;
   const stageLabel = run.mode === "endless" ? `STAGE ${run.ante} · ENDLESS` : `STAGE ${run.ante} / 5`;
   const bossCountdown = roundsUntilBossText(run.round);
 
@@ -104,6 +107,13 @@ export function RouteView({
           >
             {bossCountdown}
           </span>
+          <div className="dm-route__deck" title={[deck.name, deck.perk, deck.penalty].filter(Boolean).join(" · ")}>
+            <i aria-hidden="true" />
+            <span>
+              <strong>{deck.name}</strong>
+              {deck.penalty && <small>{deck.penalty}</small>}
+            </span>
+          </div>
         </div>
 
         <div className="dm-route__wallet" aria-label={`보유 코인 ${run.coins}코인`}>
@@ -241,7 +251,6 @@ export function RouteView({
                     )}
                   </div>
                   <p className="dm-route__boss-debuff-desc">{stageBoss.description}</p>
-                  <small className="dm-route__boss-tip">TIP · {stageBoss.counterTip}</small>
                 </div>
               )}
 
@@ -271,7 +280,7 @@ export function RouteView({
                 )}
 
                 {/* Current non-boss skip panel */}
-                {!isBoss && state === "current" && skipTagId && skipDef && (
+                {!isBoss && state === "current" && !firstLesson && skipTagId && skipDef && (
                   <div className="dm-route__skip-panel">
                     <div className="dm-route__skip-head">
                       <span className="dm-route__skip-kicker">건너뛰면 받는 보상</span>
@@ -300,7 +309,7 @@ export function RouteView({
                 )}
 
                 {/* Upcoming non-boss skip preview */}
-                {!isBoss && state === "upcoming" && skipTagId && skipDef && (
+                {!isBoss && state === "upcoming" && !firstLesson && skipTagId && skipDef && (
                   <div className="dm-route__skip-preview">
                     <div className="dm-route__skip-head">
                       <span className="dm-route__skip-kicker">건너뛰기 보상 미리보기</span>
@@ -320,7 +329,7 @@ export function RouteView({
 
                 {/* Boss cannot be skipped */}
                 {isBoss && state !== "done" && (
-                  <div className="dm-route__no-skip">보스전은 건너뛸 수 없습니다</div>
+                  <div className="dm-route__no-skip">건너뛰기 불가</div>
                 )}
               </div>
             </article>
@@ -334,7 +343,8 @@ export function RouteView({
           {stageNodes.map((stageNum) => {
             const nodeState: CardPositionState =
               stageNum < run.ante ? "done" : stageNum === run.ante ? "current" : "upcoming";
-            const nodeBoss = bossForStage(run, stageNum);
+            // Later bosses stay a surprise until their stage begins.
+            const nodeBoss = stageNum <= run.ante ? bossForStage(run, stageNum) : null;
             const nodeTarget = targetFor(run, stageNum, "boss");
             return (
               <li
@@ -343,14 +353,16 @@ export function RouteView({
                 aria-current={nodeState === "current" ? "step" : undefined}
               >
                 <div className="dm-route__stage-portrait">
-                  <BossPortrait bossId={nodeBoss.bossId} className="dm-route__stage-svg" />
+                  {nodeBoss
+                    ? <BossPortrait bossId={nodeBoss.bossId} className="dm-route__stage-svg" />
+                    : <span className="dm-route__stage-unknown" aria-hidden="true">?</span>}
                 </div>
                 <div className="dm-route__stage-info">
                   <div className="dm-route__stage-row">
-                    <strong>ST.{stageNum}</strong>
+                    <strong>BOSS {stageNum}</strong>
                     {nodeState === "done" && <span className="dm-route__stage-done">클리어</span>}
                   </div>
-                  <span className="dm-route__stage-boss">{nodeBoss.bossName}</span>
+                  <span className="dm-route__stage-boss">{nodeBoss ? nodeBoss.bossName : "???"}</span>
                   <span className="dm-route__stage-target">{nodeTarget.toLocaleString()}</span>
                 </div>
               </li>

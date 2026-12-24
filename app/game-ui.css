@@ -736,7 +736,7 @@
 
 .deck-pile-card-back {
   color: transparent;
-  background: #19153d url("/art/card-back.png") center / cover no-repeat;
+  background: #19153d var(--deck-back, url("/art/backs/core.png")) center / cover no-repeat;
 }
 
 .deck-pile-card-face b { font-size: 23px; }

@@ -268,7 +268,7 @@ export function Lobby({
                 <ColorCard card={LOBBY_LOGO_CARDS[1]} displayOnly revealScoreDetails={false} />
               </span>
               <span className="dm-lobby__fan-card is-slot-3 is-back">
-                <img src="/art/card-back.png" alt="" className="dm-lobby__card-back-img" />
+                <img src="/art/backs/core.png" alt="" className="dm-lobby__card-back-img" />
               </span>
               <span className="dm-lobby__fan-card is-slot-4">
                 <ColorCard card={LOBBY_LOGO_CARDS[2]} displayOnly revealScoreDetails={false} />
@@ -326,7 +326,7 @@ export function Lobby({
                 onClick={() => onStart("standard")}
               >
                 <span className="dm-lobby__btn-label">새 게임</span>
-                <small className="dm-lobby__btn-meta">5 STAGE · 기본 런</small>
+                <small className="dm-lobby__btn-meta">덱 선택</small>
               </button>
             )}
           </div>

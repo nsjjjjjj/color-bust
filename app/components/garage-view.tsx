@@ -892,7 +892,6 @@ export function GarageView({
               </div>
               <b>{upcoming.stageBoss.title}</b>
               <small>{upcoming.stageBoss.description}</small>
-              <p className="dm-shop-upcoming__tip">대비: {upcoming.stageBoss.counterTip}</p>
             </div>
           )}
         </section>
@@ -1128,6 +1127,7 @@ export function GarageView({
 
         <div
           className="dm-shop-bottom-row"
+          hidden={deckLabOffers.length + packOffers.length === 0}
           data-has-selected={bottomHasSelected ? "true" : undefined}
         >
           <section

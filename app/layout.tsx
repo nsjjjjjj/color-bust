@@ -11,6 +11,8 @@ import "./juice.css";
 import "./compact.css";
 import "./reactor.css";
 import "./reactor-play.css";
+import "./deck-select.css";
+import "./guide.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
@@ -59,7 +61,7 @@ export default function RootLayout({
         <link rel="preload" as="image" href="/art/card-frame-yellow.png" />
         <link rel="preload" as="image" href="/art/card-frame-green.png" />
         <link rel="preload" as="image" href="/art/card-frame-blue.png" />
-        <link rel="preload" as="image" href="/art/card-back.png" />
+        <link rel="preload" as="image" href="/art/backs/core.png" />
         <link rel="preload" as="image" href="/art/mayhem-card.png" />
       </head>
       <body>

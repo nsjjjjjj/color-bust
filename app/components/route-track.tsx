@@ -77,7 +77,7 @@ export function RouteTrack({ run }: RouteTrackProps) {
       {stageBoss && (
         <div
           className="route-track__boss-line"
-          title={`${stageBoss.bossName} · ${stageBoss.title} (목표 ✦${stageBossTarget.toLocaleString()}) — ${stageBoss.counterTip}`}
+          title={`${stageBoss.bossName} · ${stageBoss.description} (목표 ✦${stageBossTarget.toLocaleString()})`}
         >
           <PixelSkull className="route-track__boss-skull" />
           <strong className="route-track__boss-name">{stageBoss.bossName}</strong>

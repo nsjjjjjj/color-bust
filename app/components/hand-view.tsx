@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuideCue } from "../../lib/ui/guide-cue";
 import {
   useEffect,
   useMemo,
@@ -118,6 +119,7 @@ export function HandView({
   discardingIds = [],
   resolving,
   isMuted,
+  cue,
   onToggleCard,
 }: {
   cards: readonly GameCard[];
@@ -126,6 +128,7 @@ export function HandView({
   discardingIds?: readonly string[];
   resolving: boolean;
   isMuted?: (card: GameCard) => boolean;
+  cue?: GuideCue;
   onToggleCard: (id: string) => void;
 }) {
   const { elementRef, width, viewportHeight } = useMeasuredViewport();
@@ -153,7 +156,7 @@ export function HandView({
 
         return (
           <div
-            className={`deck-hand-card${reactive ? " is-reactive" : ""}`}
+            className={`deck-hand-card${reactive ? " is-reactive" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
             data-selected={selected || undefined}
             data-select-order={selected ? orderIndex + 1 : undefined}
             data-reactive={reactive || undefined}

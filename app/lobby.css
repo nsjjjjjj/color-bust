@@ -295,75 +295,44 @@
   text-shadow: 2px 2px 0 #050a0d;
 }
 
-/* ── 5 Boss Portraits Teaser ───────────────────────────────────────────── */
+/* ── 10 Boss Portraits Teaser ──────────────────────────────────────────── */
 
 .dm-lobby__bosses {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
   width: min(560px, 100%);
 }
 
 .dm-lobby__boss {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 6px 7px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
   border: 2px solid rgba(114, 158, 170, 0.38);
   background: linear-gradient(180deg, rgba(11, 22, 28, 0.88), rgba(6, 13, 18, 0.92));
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.62);
+  box-sizing: border-box;
   min-width: 0;
 }
 
-.dm-lobby__boss.is-final {
-  border-color: rgba(255, 92, 92, 0.75);
-  background: linear-gradient(180deg, rgba(42, 13, 18, 0.9), rgba(18, 7, 10, 0.94));
-}
-
 .dm-lobby__boss-frame {
-  width: clamp(38px, 5.2vh, 52px);
-  height: clamp(38px, 5.2vh, 52px);
+  width: 100%;
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   border: 2px solid rgba(255, 255, 255, 0.14);
   background: rgba(3, 8, 11, 0.85);
-  flex-shrink: 0;
-}
-
-.dm-lobby__boss.is-final .dm-lobby__boss-frame {
-  border-color: rgba(255, 210, 77, 0.55);
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .dm-lobby__boss-sprite {
   width: 86%;
   height: 86%;
   display: block;
-}
-
-.dm-lobby__boss-stage {
-  color: #69d8e6;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.dm-lobby__boss.is-final .dm-lobby__boss-stage {
-  color: #ff8c82;
-}
-
-.dm-lobby__boss-name {
-  color: #edf1ee;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.15;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ── Action Menu ───────────────────────────────────────────────────────── */
@@ -611,25 +580,16 @@ html.is-compact-landscape .dm-lobby__tagline {
 
 html.is-compact-landscape .dm-lobby__bosses {
   width: 100%;
-  gap: 5px;
-}
-
-html.is-compact-landscape .dm-lobby__boss {
-  padding: 4px 3px 5px;
   gap: 3px;
 }
 
+html.is-compact-landscape .dm-lobby__boss {
+  padding: 2px;
+}
+
 html.is-compact-landscape .dm-lobby__boss-frame {
-  width: 32px;
-  height: 32px;
-}
-
-html.is-compact-landscape .dm-lobby__boss-stage {
-  display: none;
-}
-
-html.is-compact-landscape .dm-lobby__boss-name {
-  font-size: 10px;
+  width: 100%;
+  height: auto;
 }
 
 html.is-compact-landscape .dm-lobby__menu {

@@ -5,7 +5,7 @@ const APP_SHELL = [
   "/icons/icon.svg",
   "/icons/icon-maskable.svg",
   "/art/menu-marble.png",
-  "/art/card-back.png",
+  "/art/backs/core.png",
   "/art/card-frame-red.png",
   "/art/card-frame-yellow.png",
   "/art/card-frame-green.png",

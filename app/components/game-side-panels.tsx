@@ -48,18 +48,6 @@ const ROUND_LABELS: Readonly<Record<RunState["round"], string>> = {
   boss: "스테이지 최종 TARGET",
 };
 
-const ROUND_RULES: Readonly<Record<RunState["round"], string>> = {
-  small: "덱의 흐름을 확인하며 목표 점수를 넘기세요.",
-  big: "더 높은 목표 점수로 현재 빌드를 검증합니다.",
-  boss: "STAGE의 마지막 관문입니다. 보스 디버프에 대응해 목표를 넘기세요.",
-};
-
-const ROUND_DEBUFFS: Readonly<Record<RunState["round"], string>> = {
-  small: "추가 디버프 없음",
-  big: "추가 디버프 없음",
-  boss: "보스 간섭 활성",
-};
-
 function formatMultiplier(value: number): string {
   const rounded = Math.round(value * 100) / 100;
   return Number.isInteger(rounded)
@@ -195,11 +183,13 @@ export function GameLeftRail({
           <div className="mobile-run-rail-blind-copy">
             <span>{ROUND_LABELS[run.round]}</span>
             <h2 id="mobile-run-rail-title">{roundTitle}</h2>
-            <div className="mobile-run-rail-round-effect">
-              <b>{bossDebuff ? "보스 디버프" : "라운드 규칙"}</b>
-              <strong>{bossDebuff ? bossDebuff.title : ROUND_DEBUFFS[run.round]}</strong>
-              <p>{bossDebuff ? bossDebuff.description : ROUND_RULES[run.round]}</p>
-            </div>
+            {bossDebuff && (
+              <div className="mobile-run-rail-round-effect">
+                <b>보스 디버프</b>
+                <strong>{bossDebuff.title}</strong>
+                <p>{bossDebuff.description}</p>
+              </div>
+            )}
           </div>
         </header>
         <div className="mobile-run-rail-round-goal">

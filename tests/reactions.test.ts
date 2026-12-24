@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { bossForStage } from "../lib/game/bosses";
 import {
   CARD_COLORS,
   GameRuleError,
@@ -50,7 +51,7 @@ test("order decides which neighbours react, each kind once, and muted cards brea
   assert.deepEqual(names([r, b, r2]), ["steam-burst"]);
   assert.deepEqual(names([r, b, y]), ["steam-burst", "chain-bolt"]);
   assert.deepEqual(names([b, r, y]), ["steam-burst", "overcharge"]);
-  assert.deepEqual(names([r, b, y], { mutedColor: "blue" }), []);
+  assert.deepEqual(names([r, b, y], { isMuted: (item: GameCard) => item.color === "blue" }), []);
   assert.deepEqual(reactionsFor({ playedCards: [r, b, y], scoringIds: new Set(["r", "y"]) }).map(({ reaction }) => reaction.id), ["overcharge"]);
 });
 
@@ -89,7 +90,8 @@ test("overflow pairs only reacting cards and is capped", () => {
 });
 
 test("a beaten boss leaves a trophy or coins", () => {
-  const base: RunState = { ...createRun({ seed: "trophy" }), round: "boss", ante: 4, target: 1, hand: [card("a", 9, "red")] };
+  const seed = Array.from({ length: 99 }, (_, i) => `trophy-${i}`).find((s) => bossForStage({ seed: s }, 4).bossId === "drain-lord")!;
+  const base: RunState = { ...createRun({ seed }), round: "boss", ante: 4, target: 1, hand: [card("a", 9, "red")] };
   const reward = playHand(base, ["a"]).state;
   assert.deepEqual(reward.pendingReward?.trophy, { bossId: "drain-lord" });
   const kept = claimRoundReward(reward);

@@ -102,6 +102,8 @@ export interface ReactionTableProps {
   readonly selectedIds: readonly string[];
   readonly selectedCards: readonly GameCard[];
   readonly previewOptions?: PlayHandOptions;
+  /** One short line a first run shows while nothing reacts. */
+  readonly hint?: string;
 }
 
 export function ReactionTable({
@@ -109,6 +111,7 @@ export function ReactionTable({
   selectedIds,
   selectedCards,
   previewOptions,
+  hint,
 }: ReactionTableProps) {
   const residues = run.residues ?? [];
 
@@ -239,7 +242,7 @@ export function ReactionTable({
         })}
       </div>
 
-      <div className={`rp-summary${chainBurst ? " is-burst" : reactions.length > 0 ? " is-active" : ""}`} aria-live="polite">
+      <div className={`rp-summary${chainBurst ? " is-burst" : reactions.length > 0 ? " is-active" : hint ? "" : " is-idle"}`} aria-live="polite">
         {reactions.length > 0 ? (
           <>
             <span className="rp-summary-chain">
@@ -253,19 +256,7 @@ export function ReactionTable({
               </strong>
             )}
           </>
-        ) : selectedCards.length > 0 ? (
-          <span className="rp-summary-hint">
-            예상 반응 없음 · 서로 다른 원소를 나란히 배치하면 반응 발동
-          </span>
-        ) : residues.length > 0 ? (
-          <span className="rp-summary-hint">
-            잔류 원소 {residues.length}칸 활성 · 해당 순번에 다른 원소 배치 시 반응
-          </span>
-        ) : (
-          <span className="rp-summary-hint">
-            선택 순서 1–5대로 계산 · 인접한 다른 원소끼리 원소 반응 발동
-          </span>
-        )}
+        ) : hint ? <span className="rp-summary-hint">{hint}</span> : null}
       </div>
     </div>
   );

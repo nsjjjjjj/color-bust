@@ -825,7 +825,7 @@
 }
 .dm-pack-choice__back {
   color: #64dce6;
-  background: url("/art/card-back.png") center/cover no-repeat, #18133a;
+  background: var(--deck-back, url("/art/backs/core.png")) center/cover no-repeat, #18133a;
   image-rendering: pixelated;
   transform: rotateY(0);
 }

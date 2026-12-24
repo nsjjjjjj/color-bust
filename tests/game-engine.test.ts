@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  BOSS_IDS,
   DEFAULT_COMMUNITY_UNO_CARDS,
+  DISCARDS_PER_ROUND,
+  HANDS_PER_ROUND,
   JOKER_IDS,
   UNO_MODULE_CATALOG,
+  activeBoss,
+  bossForStage,
   buyCardPack,
   buyDeckWork,
   buyHandUpgrade,
@@ -20,6 +25,7 @@ import {
   PackGenerator,
   PACK_DEFINITIONS,
   validateCommunityUnoCard,
+  type BossId,
   type GameCard,
   type RunState,
 } from "../lib/game/index";
@@ -256,88 +262,76 @@ test("takes modifier and upgrade pack rewards through their own acquisition path
   assert.ok(shop.deck!.find((card) => card.id === target.id)?.enhancement);
 });
 
-test("enforces Balatro balance curve and Boss Blind debuff mechanics", async () => {
-  const {
-    DISCARDS_PER_ROUND,
-    ROUND_TARGETS,
-    bossDebuffForRun,
-  } = await import("../lib/game/index");
+/** A run whose stage 1 boss is the wanted one, standing in that boss round. */
+function bossRound(bossId: BossId, ante = 1): RunState {
+  for (let index = 0; index < 2_000; index += 1) {
+    const seed = `boss-${index}`;
+    if (bossForStage({ seed }, ante).bossId === bossId) {
+      return { ...createRun({ seed }), ante, round: "boss" };
+    }
+  }
+  throw new Error(`no seed puts ${bossId} at stage ${ante}`);
+}
 
-  assert.equal(DISCARDS_PER_ROUND, 3);
-  assert.equal(ROUND_TARGETS[1].small, 300);
-  assert.equal(bossDebuffForRun(1, "small", "seed-a"), null);
+test("draws five different bosses at random and keeps harsh ones out of early stages", () => {
+  const seen = new Set<BossId>();
+  const orders = new Set<string>();
+  for (let index = 0; index < 300; index += 1) {
+    const run = { seed: `order-${index}` };
+    const order = Array.from({ length: 10 }, (_, stage) => bossForStage(run, stage + 1).bossId);
+    assert.equal(new Set(order).size, 10, "ten stages meet ten different bosses");
+    order.slice(0, 5).forEach((id) => seen.add(id));
+    orders.add(order.slice(0, 5).join());
+    assert.ok(!["drain-lord", "mayhem-king", "hour-reaper", "gravity-titan"].includes(order[0]));
+    assert.notEqual(order[1], "mayhem-king");
+    assert.deepEqual(bossForStage(run, 3), bossForStage(run, 3));
+  }
+  assert.equal(seen.size, BOSS_IDS.length);
+  assert.ok(orders.size > 250);
+  assert.equal(activeBoss({ ...createRun({ seed: "calm" }), round: "big" }), null);
+});
 
-  // Stage 1 Boss: suit-mute zeroes numeric POWER and enhancement of muted color
-  const boss1 = bossDebuffForRun(1, "boss", "boss-mute-seed");
-  assert.equal(boss1?.kind, "suit-mute");
-  assert.ok(boss1?.mutedColor);
-  const mutedColor = boss1!.mutedColor!;
-  const otherColor = mutedColor === "red" ? "blue" : "red";
-  const baseRun = createRun({ seed: "boss-mute-seed" });
-  const mutedCard: GameCard = { id: "m-9", rank: 9, color: mutedColor, enhancement: "charged" };
-  const activeCard: GameCard = { id: "a-9", rank: 9, color: otherColor, enhancement: "charged" };
-  const bossRun1: RunState = {
-    ...baseRun,
-    ante: 1,
-    round: "boss",
-    hand: [mutedCard, activeCard],
+test("applies each boss rule to the score and the round", () => {
+  const cards = (ranks: readonly number[], color: GameCard["color"] = "blue") =>
+    ranks.map((rank, index) => ({ ...card(`c${index}-${rank}`, rank as GameCard["rank"], color) }));
+  const against = (bossId: BossId, hand: readonly GameCard[], extra: Partial<RunState> = {}) => {
+    const boss = { ...bossRound(bossId, 3), hand, ...extra };
+    const ids = hand.map(({ id }) => id);
+    return { boss: previewHand(boss, ids), calm: previewHand({ ...boss, round: "big" }, ids) };
   };
-  const mutedPreview = previewHand(bossRun1, [mutedCard.id]);
-  const activePreview = previewHand(bossRun1, [activeCard.id]);
-  assert.equal(mutedPreview.numericChips, 0);
-  assert.ok(activePreview.total > mutedPreview.total);
 
-  // Stage 2 Boss: repeat-tax penalizes replaying an already-used pattern in the same round
-  const boss2 = bossDebuffForRun(2, "boss", "boss-repeat-seed");
-  assert.equal(boss2?.kind, "repeat-tax");
-  const pairRun: RunState = {
-    ...createRun({ seed: "boss-repeat-seed" }),
-    ante: 2,
-    round: "boss",
-    hand: [card("p1", 7, "red"), card("p2", 7, "red")],
-    handHistory: [],
-  };
-  const firstPair = previewHand(pairRun, ["p1", "p2"]);
-  const repeatedPair = previewHand({ ...pairRun, handHistory: ["pair"] }, ["p1", "p2"]);
-  assert.ok(repeatedPair.total < firstPair.total);
-  assert.equal(repeatedPair.jokerXMultiplier, 0.65);
+  const muted = bossRound("mute-queen");
+  const mutedColor = activeBoss(muted)!.mutedColor!;
+  const silenced = { ...card("m-9", 9, mutedColor), enhancement: "charged" as const };
+  const mutedHand = previewHand({ ...muted, hand: [silenced] }, ["m-9"]);
+  assert.equal(mutedHand.numericChips, 0);
+  assert.equal(mutedHand.appliedCardEffects?.length, 0);
 
-  // Stage 3 Boss: discard-cut reduces discards by 1 when entering the boss round
-  const boss3 = bossDebuffForRun(3, "boss", "boss-discard-seed");
-  assert.equal(boss3?.kind, "discard-cut");
-  assert.equal(boss3?.discardDelta, -1);
-  const preBoss3: RunState = {
-    ...createRun({ seed: "boss-discard-seed" }),
-    ante: 3,
-    round: "big",
-    phase: "shop",
-  };
-  const enteredBoss3 = nextRound(preBoss3);
-  assert.equal(enteredBoss3.round, "boss");
-  assert.equal(enteredBoss3.discardsLeft, DISCARDS_PER_ROUND - 1);
+  const pair = [card("p1", 7, "red"), card("p2", 7, "red")];
+  assert.equal(against("loop-crusher", pair, { handHistory: ["pair"] }).boss.jokerXMultiplier, 0.65);
+  assert.equal(against("loop-crusher", pair).boss.jokerXMultiplier, 1);
+  assert.equal(against("pack-hydra", pair).boss.jokerXMultiplier, 0.7);
+  assert.equal(against("fog-widow", pair).boss.jokerXMultiplier, 0.5);
+  assert.equal(against("fog-widow", pair, { handHistory: ["flush"] }).boss.jokerXMultiplier, 1);
 
-  // Stage 4 Boss: base-halve halves base HEAT (rounded up)
-  const boss4 = bossDebuffForRun(4, "boss", "boss-halve-seed");
-  assert.equal(boss4?.kind, "base-halve");
-  const flushCards = [1, 3, 5, 7, 9].map((r) => card(`f-${r}`, r as GameCard["rank"], "blue"));
-  const normalFlush = previewHand({ ...createRun({ seed: "boss-halve-seed" }), ante: 4, round: "big", hand: flushCards }, flushCards.map((c) => c.id));
-  const bossFlush = previewHand({ ...createRun({ seed: "boss-halve-seed" }), ante: 4, round: "boss", hand: flushCards }, flushCards.map((c) => c.id));
-  assert.equal(normalFlush.baseMultiplier, 4);
-  assert.equal(bossFlush.baseMultiplier, 2);
-  assert.ok(bossFlush.total < normalFlush.total);
+  const flush = against("drain-lord", cards([1, 3, 5, 7, 9]));
+  assert.deepEqual([flush.calm.baseMultiplier, flush.boss.baseMultiplier], [4, 2]);
+  assert.equal(against("pack-hydra", cards([1, 3, 5, 7, 9])).boss.jokerXMultiplier, 1);
+  assert.equal(against("gravity-titan", cards([1, 3, 5, 7, 9])).boss.numericChips, 2 + 4 + 6);
 
-  // Stage 5 Boss: final-overclock combines suit-mute and repeat-tax
-  const boss5 = bossDebuffForRun(5, "boss", "boss-final-seed");
-  assert.equal(boss5?.kind, "final-overclock");
-  assert.ok(boss5?.mutedColor);
-  assert.equal(boss5?.repeatPenaltyFactor, 0.75);
+  const reacting = [card("r", 5, "red"), card("b", 5, "blue")];
+  assert.equal(against("null-knight", reacting).boss.appliedReactions, undefined);
+  assert.ok(against("null-knight", reacting).calm.appliedReactions?.length);
+
+  const entered = (bossId: BossId) => nextRound({ ...bossRound(bossId, 2), round: "big", phase: "shop" });
+  assert.equal(entered("freeze-warden").discardsLeft, DISCARDS_PER_ROUND - 1);
+  assert.equal(entered("hour-reaper").handsLeft, HANDS_PER_ROUND - 1);
 });
 
 test("drafts 3 orthogonal Starter 코어, ships 8 balanced CATALYST cards, and records combo & post-mortem telemetry", async () => {
   const {
     chooseStarterMod,
     STARTER_MOD_META,
-    bossDebuffForRun,
   } = await import("../lib/game/index");
 
   assert.ok(DEFAULT_COMMUNITY_UNO_CARDS.length >= 8);
@@ -364,11 +358,12 @@ test("drafts 3 orthogonal Starter 코어, ships 8 balanced CATALYST cards, and r
   assert.throws(() => chooseStarterMod(drafted, fresh.starterModChoices![1]), /이미 완료/);
 
   // Boss hand tracks exact bossScoreLost, comboRecipe, bestHand, handTypeCounts, and MayhemMoment
-  const boss1 = bossDebuffForRun(1, "boss", "starter-draft-test")!;
-  const mutedColor = boss1.mutedColor!;
+  const mutedSeed = bossRound("mute-queen").seed;
+  const mutedColor = bossForStage({ seed: mutedSeed }, 1).mutedColor!;
   const safeColor = mutedColor === "red" ? "blue" : "red";
   const bossRun: RunState = {
     ...drafted,
+    seed: mutedSeed,
     ante: 1,
     round: "boss",
     target: 50,

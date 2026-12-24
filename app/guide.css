@@ -1,0 +1,51 @@
+/* First-run cues. They wait a moment, so a player who already knows never sees one. */
+
+@keyframes cue-pick {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
+}
+
+@keyframes cue-drop {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 8px; }
+}
+
+@keyframes cue-press {
+  0%, 100% { box-shadow: 0 0 0 0 #ffd36b; }
+  50% { box-shadow: 0 0 0 5px #ffd36b; }
+}
+
+.deck-hand-card.is-cue-pick .number-card { animation: cue-pick 0.9s steps(6, end) 1.1s infinite; }
+.deck-hand-card.is-cue-drop .number-card { animation: cue-drop 0.9s steps(6, end) 1.1s infinite; }
+.deck-game-shell .is-cue { animation: cue-press 0.9s steps(4, end) 0.5s infinite; }
+
+.app-shell.reduced-motion .deck-hand-card.is-cue-pick .number-card { animation: none; outline: 3px solid #ffd36b; }
+.app-shell.reduced-motion .deck-hand-card.is-cue-drop .number-card { animation: none; opacity: 0.6; }
+.app-shell.reduced-motion .deck-game-shell .is-cue { animation: none; box-shadow: 0 0 0 4px #ffd36b; }
+
+/* Nothing is on the table until its lesson: discards in round 2, the catalyst in round 3. */
+[data-lesson="1"] .discard-action,
+[data-lesson="1"] .deck-sort-control,
+[data-lesson="1"] .deck-modifier-rail,
+[data-lesson="1"] .deck-effect-quickbar,
+[data-lesson="2"] .deck-effect-quickbar { visibility: hidden; }
+
+.rp-summary.is-idle { border-color: transparent; background: none; }
+[data-lesson] .rp-summary-hint { color: #ffd36b; font-size: 14px; }
+
+.dm-route__deck { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dm-route__deck i { flex: none; width: 24px; height: 36px; background: var(--deck-back) center / cover; image-rendering: pixelated; }
+.dm-route__deck span { display: grid; min-width: 0; line-height: 1.3; }
+.dm-route__deck strong { font-size: 13px; color: #f2ebe0; }
+.dm-route__deck small { font-size: 11px; color: #ff8d6b; }
+.dm-route__stage-unknown { display: grid; place-items: center; width: 100%; height: 100%; color: #6d7278; font-size: 18px; }
+
+.result-unlock { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 2px solid #ffd36b; background: #1c1710; text-align: left; }
+.result-unlock img { width: 44px; height: 66px; image-rendering: pixelated; }
+.result-unlock span { font-size: 11px; color: #ffd36b; }
+.result-unlock strong { display: block; font-size: 18px; }
+.result-unlock small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; }
+.result-unlock small b { color: #8ef7a8; font-weight: 400; }
+.result-unlock small i { color: #ff8d6b; font-style: normal; }
+.dm-shop-bottom-row[hidden] { display: none; }
+html.is-compact-landscape .result-unlock { grid-column: 2; }

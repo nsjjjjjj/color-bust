@@ -173,7 +173,7 @@ export type BossId =
   | "pack-hydra";
 
 /** Starting decks, easiest first. */
-export type DeckId = "core" | "coolant" | "surge" | "scrap" | "twin" | "glass" | "collapse";
+export type DeckId = "core" | "coolant" | "surge" | "scrap" | "glass" | "twin" | "collapse";
 
 export interface AppliedEffect {
   readonly sourceId: string;

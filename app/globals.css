@@ -918,7 +918,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 .shop-table-deck .pile-card.back {
   color:transparent;
   background-color:#17133f;
-  background-image:url("/art/card-back.png");
+  background-image:var(--deck-back, url("/art/backs/core.png"));
   background-position:center;
   background-size:cover;
   image-rendering:pixelated;
@@ -944,7 +944,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 .shop-window { background-color:#172126; background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px); }
 .shop-window .shop-card { background-color:#222c31; background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 3px,transparent 3px 7px); }
 .shop-window .shop-community-uno .shop-type-art { color:#121212; background:conic-gradient(from 45deg,#ef534a 0 25%,#efc541 0 50%,#55bce8 0 75%,#55bd78 0); }
-.shop-window .shop-hand-upgrade .shop-type-art { color:#e9f2ed; background-color:#274b70; background-image:url("/art/card-back.png"); background-size:cover; }
+.shop-window .shop-hand-upgrade .shop-type-art { color:#e9f2ed; background-color:#274b70; background-image:url("/art/backs/core.png"); background-size:cover; }
 
 @media (orientation: landscape) and (max-height:600px) and (max-width:1000px) {
   .shop-window .shop-shelf { grid-template-columns:repeat(3,minmax(0,1fr)); }
