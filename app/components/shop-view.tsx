@@ -13,6 +13,7 @@ import {
   roundAfter,
   roundsUntilBoss,
 } from "../../lib/game/constants";
+import { sellValue } from "../../lib/game/engine";
 import { deckOf, targetFor } from "../../lib/game/decks";
 import {
   CARD_ENHANCEMENT_CONFIG,
@@ -604,11 +605,11 @@ export function ShopView({
         <div className="sx-stand">
           <div className="sx-counter">
             <div className="sx-actions">
-              <button type="button" className="sx-next-btn" disabled={Boolean(run.packOpening)} onClick={onNext}>다음<br />라운드</button>
+              <button type="button" className="sx-next-btn" disabled={Boolean(run.packOpening || busyId)} onClick={onNext}>다음<br />라운드</button>
               <button
                 type="button"
                 className="sx-reroll-btn"
-                disabled={!run.shop || run.coins < rerollCost || Boolean(run.packOpening)}
+                disabled={!run.shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
                 onClick={() => { clearActive(); onReroll(); }}
               >
                 리롤<b>{rerollCost}¢</b>
@@ -652,7 +653,7 @@ export function ShopView({
           )}
           {core && (
             <button type="button" className="sx-btn is-sell" onClick={() => { clearActive(); onSell(core.instanceId); }}>
-              판매 +{Math.max(1, Math.floor(JOKER_CATALOG[core.jokerId].price / 2))}¢
+              판매 +{sellValue(core)}¢
             </button>
           )}
         </div>

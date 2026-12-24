@@ -654,6 +654,7 @@ export function buyJoker(state: RunState, offerId: string): RunState {
     instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-${offer.jokerId}`,
     jokerId: offer.jokerId,
     acquiredRound: state.roundNumber,
+    paid: offer.price,
     ...(offer.jokerId === "combo-compiler" ? { counter: 0 } : {}),
   };
   return addAction(
@@ -735,13 +736,19 @@ export function buyVoucher(state: RunState, offerId: string): RunState {
   }
   const { coins, shop } = payAndMarkSold(state, offer);
   const next: RunState = { ...state, coins, shop, vouchers: [...(state.vouchers ?? []), offer.voucherId] };
-  const factor = offer.voucherId === "wholesale" ? WHOLESALE_FACTOR : 1;
+  const { priceFactor } = rulesOf(next);
+  const repriced = (item: ShopOffer): ShopOffer => offer.voucherId !== "wholesale" ? item : {
+    ...item,
+    price: Math.max(1, Math.round(item.fullPrice === undefined
+      ? item.price * WHOLESALE_FACTOR
+      : item.fullPrice * (shop?.priceFactor ?? 1) * priceFactor)),
+  };
   return addAction(
     {
       ...next,
       shop: shop && {
         ...shop,
-        offers: shop.offers.map((item) => ({ ...item, price: Math.max(1, Math.round(item.price * factor)) })),
+        offers: shop.offers.map(repriced),
         rerollCost: rerollCost(shop.rerolls, rulesOf(next)),
       },
     },
@@ -1054,6 +1061,11 @@ export function buyShopOffer(
   }
 }
 
+/** Half the list price, but never more than the core cost. */
+export function sellValue({ jokerId, paid = Infinity }: JokerInstance): number {
+  return Math.min(paid, Math.max(1, Math.floor(JOKER_CATALOG[jokerId].price / 2)));
+}
+
 export function sellJoker(state: RunState, instanceId: string): RunState {
   ensurePhase(state, "shop");
   const joker = state.jokers.find(
@@ -1063,7 +1075,7 @@ export function sellJoker(state: RunState, instanceId: string): RunState {
     throw new GameRuleError("JOKER_NOT_FOUND", "판매할 코어를 찾을 수 없습니다.");
   }
 
-  const refund = Math.max(1, Math.floor(JOKER_CATALOG[joker.jokerId].price / 2));
+  const refund = sellValue(joker);
   return addAction(
     {
       ...state,

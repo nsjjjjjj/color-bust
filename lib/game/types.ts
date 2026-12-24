@@ -123,6 +123,8 @@ export interface JokerInstance {
   readonly acquiredRound: number;
   readonly selectedColor?: CardColor;
   readonly counter?: number;
+  /** What the shop charged. Selling never pays back more. */
+  readonly paid?: number;
 }
 
 export type UnoPositiveModuleId =
@@ -316,13 +318,17 @@ export interface VoucherShopOffer {
   readonly voucherId: VoucherId;
 }
 
-export type ShopOffer =
+export type ShopOffer = (
   | JokerShopOffer
   | HandUpgradeShopOffer
   | UnoShopOffer
   | DeckWorkShopOffer
   | CardPackShopOffer
-  | VoucherShopOffer;
+  | VoucherShopOffer
+) & {
+  /** Price before any discount. Missing on shops saved by older versions. */
+  readonly fullPrice?: number;
+};
 
 export interface ShopState {
   readonly id: string;

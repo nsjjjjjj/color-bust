@@ -96,7 +96,7 @@ export function generateShop(
   const isOpen = (round: number) => !state.guided || state.roundNumber >= round;
   const rules = rulesOf(state);
   const priceScale = priceFactor * rules.priceFactor;
-  const priced = (offer: ShopOffer): ShopOffer => ({ ...offer, price: Math.max(1, Math.round(offer.price * priceScale)) });
+  const priced = (offer: ShopOffer): ShopOffer => ({ ...offer, fullPrice: offer.price, price: Math.max(1, Math.round(offer.price * priceScale)) });
   const idBase = `shop-${state.roundNumber}-${rerolls}`;
   const rack: ShopOffer[] = [];
 

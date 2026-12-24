@@ -4,6 +4,7 @@ import { DEFAULT_COMMUNITY_UNO_CARDS } from "../lib/game/constants";
 import { DECKS, deckOf } from "../lib/game/decks";
 import {
   buyCardPack,
+  buyJoker,
   buyVoucher,
   chooseStarterMod,
   claimRoundReward,
@@ -11,6 +12,7 @@ import {
   leaveShop,
   playHand,
   rerollShop,
+  sellJoker,
   startRound,
   takePackChoices,
 } from "../lib/game/engine";
@@ -114,4 +116,14 @@ test("a pack can be closed without taking anything", () => {
     assert.deepEqual([closed.deck, closed.jokers, closed.handLevels, closed.communityUno], [opened.deck, opened.jokers, opened.handLevels, opened.communityUno]);
   }
   assert.throws(() => takePackChoices(openPack(shop, "large"), ["nope"]));
+});
+
+test("stacked discounts round once and a discounted core never sells for a profit", () => {
+  const stocked = withOffer(inShop(), { id: "cheap", kind: "joker", jokerId: "crimson-prism", price: 4, fullPrice: 8 });
+  const half: RunState = { ...stocked, shop: { ...stocked.shop!, priceFactor: 0.5 } };
+  const cheap = buyVoucher(withOffer(withOffer(half, { id: "w", kind: "voucher", voucherId: "wholesale", price: 1 }), { id: "three", kind: "hand-upgrade", handType: "pair", price: 2, fullPrice: 3 }), "w");
+  assert.equal(cheap.shop!.offers.find(({ id }) => id === "three")!.price, 1);
+  const owned = buyJoker(cheap, "cheap");
+  assert.equal(owned.coins, cheap.coins - 3);
+  assert.equal(sellJoker(owned, owned.jokers.at(-1)!.instanceId).coins, cheap.coins);
 });
