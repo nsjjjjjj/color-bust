@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_COMMUNITY_UNO_CARDS } from "../lib/game/constants";
 import { createRun } from "../lib/game/engine";
 import { buildScoreEvents } from "../lib/game/score-events";
 import { calculateHandScore } from "../lib/game/scoring";
@@ -32,9 +31,8 @@ test("builds hand, base, scoring-card, and final events in play order", () => {
     baseMultiplier: 2,
     jokerMultiplierBonus: 0,
     jokerXMultiplier: 1,
-    chipsBeforeUno: 20,
-    multiplierBeforeUno: 2,
-    scoreBeforeUno: 40,
+    chips: 20,
+    multiplier: 2,
     total: 40,
     coinGain: 0,
     roundReward: 0,
@@ -73,21 +71,16 @@ test("builds hand, base, scoring-card, and final events in play order", () => {
   );
   assert.equal(events.at(-1)?.type, "final-score");
   assert.equal(events.at(-1)?.currentTotal, breakdown.total);
-  assert.equal(events.at(-1)?.currentChips, breakdown.chipsBeforeUno);
-  assert.equal(events.at(-1)?.currentMultiplier, breakdown.multiplierBeforeUno);
+  assert.equal(events.at(-1)?.currentChips, breakdown.chips);
+  assert.equal(events.at(-1)?.currentMultiplier, breakdown.multiplier);
   assert.equal(events.at(-1)?.total, breakdown.total);
   assert.equal(JSON.stringify({ breakdown, selectedCards }), before);
 });
 
-test("plays card-anchored/global 코어 effects before UNO and preserves the engine total", () => {
+test("plays card-anchored/global 코어 effects before a used catalyst and preserves the engine total", () => {
   const selectedCards = [0, 1, 2, 3, 4].map((rank) =>
     card(`red-${rank}`, rank as GameCard["rank"], "red"),
   );
-  const uno = DEFAULT_COMMUNITY_UNO_CARDS.find(
-    ({ id }) => id === "community-low-pulse",
-  );
-  assert.ok(uno);
-
   const initial = createRun({ seed: "score-event-order" });
   const state: RunState = {
     ...initial,
@@ -96,27 +89,21 @@ test("plays card-anchored/global 코어 effects before UNO and preserves the eng
       { instanceId: "joker-redline", jokerId: "redline", acquiredRound: 1 },
       { instanceId: "joker-zero", jokerId: "zero-day", acquiredRound: 1 },
     ],
-    communityUno: [uno],
+    charged: ["precision-glass"],
   };
-  const { breakdown } = calculateHandScore(state, selectedCards, {
-    unoCardId: uno.id,
-    calledColor: "red",
-  });
+  const { breakdown } = calculateHandScore(state, selectedCards);
   const events = buildScoreEvents(breakdown, selectedCards);
   const eventTypes = events.map(({ type }) => type);
   const lastCardIndex = eventTypes.lastIndexOf("card-score");
   const firstJokerIndex = eventTypes.indexOf("joker-effect");
   const lastJokerIndex = eventTypes.lastIndexOf("joker-effect");
-  const firstUnoIndex = eventTypes.indexOf("uno-effect");
-  const unoResultIndex = eventTypes.indexOf("uno-result");
+  const catalystIndex = eventTypes.indexOf("catalyst-effect");
   const finalIndex = eventTypes.indexOf("final-score");
 
   assert.ok(lastCardIndex > eventTypes.indexOf("base-score"));
   assert.ok(firstJokerIndex > eventTypes.indexOf("base-score"));
-  assert.ok(firstUnoIndex > Math.max(lastCardIndex, lastJokerIndex));
-  assert.ok(unoResultIndex > firstUnoIndex);
-  assert.ok(finalIndex > unoResultIndex);
-  assert.equal(events[unoResultIndex].currentTotal, breakdown.uno?.scoreAfterUno);
+  assert.ok(catalystIndex > Math.max(lastCardIndex, lastJokerIndex));
+  assert.ok(finalIndex > catalystIndex);
   assert.equal(events[finalIndex].currentTotal, breakdown.total);
   assert.equal(events[finalIndex].total, breakdown.total);
   assert.equal(new Set(events.map(({ id }) => id)).size, events.length);
@@ -140,9 +127,8 @@ test("resolves each card enhancement and card-triggered 코어 before the next c
     baseMultiplier: 2,
     jokerMultiplierBonus: 1,
     jokerXMultiplier: 1,
-    chipsBeforeUno: 36,
-    multiplierBeforeUno: 3,
-    scoreBeforeUno: 108,
+    chips: 36,
+    multiplier: 3,
     total: 108,
     coinGain: 0,
     roundReward: 0,
@@ -240,9 +226,8 @@ test("keeps an anchored effect on a submitted kicker instead of dropping it", ()
     baseMultiplier: 2,
     jokerMultiplierBonus: 0,
     jokerXMultiplier: 1,
-    chipsBeforeUno: 26,
-    multiplierBeforeUno: 2,
-    scoreBeforeUno: 52,
+    chips: 26,
+    multiplier: 2,
     total: 52,
     coinGain: 0,
     roundReward: 0,
@@ -268,7 +253,7 @@ test("keeps an anchored effect on a submitted kicker instead of dropping it", ()
 
   assert.equal(kickerEvent?.sourceCardId, "kicker");
   assert.ok(events.indexOf(kickerEvent!) > lastPairCardIndex);
-  assert.equal(kickerEvent?.currentChips, breakdown.chipsBeforeUno);
+  assert.equal(kickerEvent?.currentChips, breakdown.chips);
 });
 
 test("adds aggregate adjustments when granular effects do not expose full totals", () => {
@@ -285,9 +270,8 @@ test("adds aggregate adjustments when granular effects do not expose full totals
     baseMultiplier: 1,
     jokerMultiplierBonus: 2,
     jokerXMultiplier: 1.5,
-    chipsBeforeUno: 19,
-    multiplierBeforeUno: 3,
-    scoreBeforeUno: 85,
+    chips: 19,
+    multiplier: 3,
     total: 85,
     coinGain: 0,
     roundReward: 0,
@@ -307,13 +291,13 @@ test("adds aggregate adjustments when granular effects do not expose full totals
     ({ type }) => type === "aggregate-adjustment",
   );
 
-  assert.ok(adjustments.some(({ sourceEffectId }) => sourceEffectId === "pre-uno-chip-total"));
+  assert.ok(adjustments.some(({ sourceEffectId }) => sourceEffectId === "chip-total"));
   assert.ok(
     adjustments.some(
-      ({ sourceEffectId }) => sourceEffectId === "pre-uno-multiplier-total",
+      ({ sourceEffectId }) => sourceEffectId === "multiplier-total",
     ),
   );
-  assert.ok(adjustments.some(({ sourceEffectId }) => sourceEffectId === "pre-uno-x-total"));
+  assert.ok(adjustments.some(({ sourceEffectId }) => sourceEffectId === "x-total"));
   assert.equal(events.at(-1)?.currentTotal, breakdown.total);
   assert.equal(events.at(-1)?.total, breakdown.total);
 });

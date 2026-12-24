@@ -21,7 +21,7 @@ import "./held.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
-  "네 가지 색의 숫자 카드로 패턴을 만들고, 촉매 카드로 한 수를 뒤집는 로그라이크 카드 게임.";
+  "네 가지 색의 숫자 카드로 패턴을 만들고, 촉매로 한 수를 뒤집는 로그라이크 카드 게임.";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -67,7 +67,6 @@ export default function RootLayout({
         <link rel="preload" as="image" href="/art/card-frame-green.png" />
         <link rel="preload" as="image" href="/art/card-frame-blue.png" />
         <link rel="preload" as="image" href="/art/backs/core.png" />
-        <link rel="preload" as="image" href="/art/mayhem-card.png" />
       </head>
       <body>
         {children}

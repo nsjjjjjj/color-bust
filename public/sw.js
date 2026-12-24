@@ -10,7 +10,6 @@ const APP_SHELL = [
   "/art/card-frame-yellow.png",
   "/art/card-frame-green.png",
   "/art/card-frame-blue.png",
-  "/art/mayhem-card.png",
   "/fonts/Galmuri11.woff2",
   "/fonts/Galmuri11-Bold.woff2",
 ];

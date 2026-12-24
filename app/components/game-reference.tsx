@@ -307,7 +307,6 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
   { keys: ["Enter"], description: "선택한 카드로 점화" },
   { keys: ["D"], description: "선택한 카드 배출" },
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },
-  { keys: ["U"], description: "촉매 카드 선택 또는 해제" },
   { keys: ["H"], description: "패턴 가이드 열기" },
   { keys: ["K"], description: "덱 보기" },
   { keys: ["?"], description: "단축키 도움말 열기" },

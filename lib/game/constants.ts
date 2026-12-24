@@ -124,8 +124,8 @@ export const ROUND_TARGETS: Readonly<
   1: { small: 300, surge: 400, big: 520, boss: 700 },
   2: { small: 1050, surge: 1450, big: 1950, boss: 2600 },
   3: { small: 3200, surge: 4200, big: 5400, boss: 6900 },
-  4: { small: 7400, surge: 9400, big: 11800, boss: 14500 },
-  5: { small: 16000, surge: 20000, big: 25000, boss: 31500 },
+  4: { small: 7200, surge: 9100, big: 11300, boss: 13800 },
+  5: { small: 15300, surge: 19000, big: 23500, boss: 29500 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */

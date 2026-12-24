@@ -73,17 +73,17 @@ test("each win opens the next deck and progress survives odd stored values", () 
 test("a guided first stage teaches one thing per round and can be won by its cues", () => {
   let run = createPlayableRun("standard", "guide", { guided: true });
   assert.equal(run.starterModChoices?.length, 0);
-  assert.equal(run.communityUno.length, 0);
+  assert.equal(run.catalysts.length, 0);
 
   run = startRound(run);
-  const first = guideCue(run, [], false);
+  const first = guideCue(run, []);
   assert.deepEqual([...first.pick!].sort(), ["blue-7", "red-7"]);
-  assert.equal(guideCue(run, first.pick!, false).button, "play");
-  assert.equal(guideCue(run, ["green-2"], false).pick, undefined, "another choice silences the cue");
+  assert.equal(guideCue(run, first.pick!).button, "play");
+  assert.equal(guideCue(run, ["green-2"]).pick, undefined, "another choice silences the cue");
   const reacted = playHand(run, first.pick!);
   assert.equal(reacted.breakdown.appliedReactions?.length, 1);
   run = reacted.state;
-  assert.ok(guideCue(run, [], false).line);
+  assert.ok(guideCue(run, []).line);
   const chained = playHand(run, ["yellow-9", "green-9", "yellow-4", "green-4"]);
   assert.ok(chained.breakdown.appliedReactions?.some(({ sourceId }) => sourceId === "chain-burst"));
   assert.equal(chained.state.phase, "reward");
@@ -93,10 +93,10 @@ test("a guided first stage teaches one thing per round and can be won by its cue
   run = leaveShop(run);
   assert.equal(run.starterModChoices?.length, 3);
   run = startRound(chooseStarterMod(run, run.starterModChoices![0]));
-  const junk = guideCue(run, [], false).drop!;
-  assert.equal(guideCue(run, junk, false).button, "discard");
+  const junk = guideCue(run, []).drop!;
+  assert.equal(guideCue(run, junk).button, "discard");
   run = discardCards(run, junk);
-  const blues = guideCue(run, [], false).pick!;
+  const blues = guideCue(run, []).pick!;
   const flush = playHand(run, blues);
   assert.equal(flush.breakdown.handType, "flush");
   run = flush.state;
@@ -107,9 +107,9 @@ test("a guided first stage teaches one thing per round and can be won by its cue
   assert.equal(run.phase, "reward");
   run = leaveShop(claimRoundReward(run));
   run = startRound(run);
-  assert.deepEqual([run.round, run.roundNumber, run.communityUno.length], ["big", 3, 1]);
-  assert.equal(guideCue(run, [], false).button, "catalyst");
-  assert.deepEqual(guideCue({ ...run, ante: 2 }, [], false), {});
+  assert.deepEqual([run.round, run.roundNumber, run.catalysts.length], ["big", 3, 1]);
+  assert.equal(guideCue(run, []).button, "catalyst");
+  assert.deepEqual(guideCue({ ...run, ante: 2 }, []), {});
 });
 
 test("replays need the deck and guide a run really used", () => {
