@@ -860,6 +860,15 @@ html.is-compact-landscape .rp-summary:has(.rp-summary-hint) {
   display: none !important;
 }
 
+/* The first run's one-line lessons sit on the foot of the table. */
+html.is-compact-landscape [data-lesson] .rp-summary:has(.rp-summary-hint) {
+  display: flex !important;
+  top: auto !important;
+  bottom: 2px !important;
+  background: rgb(6 12 16 / 0.92) !important;
+}
+html.is-compact-landscape [data-lesson] .rp-summary-hint { font-size: 12px !important; }
+
 html.is-compact-landscape .rp-slot-unit,
 html.is-compact-landscape .rp-slot-unit:first-child {
   flex: 0 0 auto !important;
