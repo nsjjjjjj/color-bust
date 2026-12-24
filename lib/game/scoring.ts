@@ -16,7 +16,6 @@ import type {
   RunState,
   ScoreBreakdown,
 } from "./types";
-import { GameRuleError } from "./types";
 
 export interface CalculatedHandScore {
   readonly breakdown: ScoreBreakdown;

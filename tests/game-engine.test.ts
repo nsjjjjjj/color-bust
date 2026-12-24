@@ -93,13 +93,14 @@ test("finishes standard after 20 cleared rounds and continues endless to ante 6"
   assert.equal(endless.round, "small");
 });
 
-test("keeps discarded cards out of the draw pile until the next round", () => {
+test("used cards come back only when the draw pile runs dry", () => {
   const top = card("top", 3, "red");
-  const discarded = card("discarded", 8, "blue");
-  const result = drawCards([top], [discarded], 2, 123);
-  assert.deepEqual(result.drawn.map((item) => item.id), ["top"]);
-  assert.deepEqual(result.discardPile.map((item) => item.id), ["discarded"]);
-  assert.equal(result.drawPile.length, 0);
+  const used = card("used", 8, "blue");
+  const one = drawCards([top], [used], 1, 123);
+  assert.deepEqual([one.drawn, one.drawPile, one.discardPile], [[top], [], [used]]);
+  const two = drawCards([top], [used], 2, 123);
+  assert.deepEqual([two.drawn, two.drawPile, two.discardPile], [[top, used], [], []]);
+  assert.equal(drawCards([], [], 2, 123).drawn.length, 0);
 });
 
 test("shows a receipt and pays a cleared-round reward exactly once", () => {

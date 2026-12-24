@@ -16,7 +16,7 @@ export {
   claimRoundReward,
   buyJoker,
   buyCatalyst,
-  useCatalyst,
+  spendCatalyst,
   buyHandUpgrade,
   buyVoucher,
   buyDeckWork,

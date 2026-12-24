@@ -16,7 +16,7 @@ import {
   skipRound,
   startRound,
   takePackChoices,
-  useCatalyst,
+  spendCatalyst,
 } from "./engine";
 import { GameRuleError, type CardColor, type CatalystId, type DeckId, type JokerId, type RunMode, type RunState } from "./types";
 
@@ -63,7 +63,7 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
     case "use-catalyst": {
       const id = text(payload, "catalystId") as CatalystId;
       if (!CATALYST_IDS.includes(id)) throw new RunReplayError("Unknown catalyst.");
-      return useCatalyst(run, id, texts(payload, "cardIds"));
+      return spendCatalyst(run, id, texts(payload, "cardIds"));
     }
     case "discard":
       return discardCards(run, texts(payload, "cardIds"));

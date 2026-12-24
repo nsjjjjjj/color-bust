@@ -629,7 +629,7 @@ function withCatalysts(state: RunState, added: readonly CatalystId[]): readonly 
 }
 
 /** Uses a catalyst up. The selected cards matter only to catalysts that name targets. */
-export function useCatalyst(state: RunState, catalystId: CatalystId, cardIds: readonly string[] = []): RunState {
+export function spendCatalyst(state: RunState, catalystId: CatalystId, cardIds: readonly string[] = []): RunState {
   if (!state.catalysts.includes(catalystId)) {
     throw new GameRuleError("CATALYST_NOT_OWNED", "가지고 있지 않은 촉매입니다.");
   }

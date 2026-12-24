@@ -17,7 +17,7 @@ import {
   skipRound,
   startRound,
   takePackChoices,
-  useCatalyst,
+  spendCatalyst,
 } from "../lib/game/engine";
 import { deckAfter, deckOf } from "../lib/game/decks";
 import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
@@ -1000,7 +1000,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   function handleUseCatalyst(id: CatalystId) {
     if (!run || scorePlayback || discardPlayback) return;
     const source = shellQuery(`[data-catalyst="${id}"]`);
-    if (!updateRun(() => useCatalyst(run, id, CATALYSTS[id].targets ? selectedIds : []))) return;
+    if (!updateRun(() => spendCatalyst(run, id, CATALYSTS[id].targets ? selectedIds : []))) return;
     fx.hit({ shake: 0.2, theme: "prism", from: source, power: 1.4, art: catalystArtPath(id) });
     audio.playEffect("catalyst", { maxVoices: 1 });
     // The storm sweeps the whole hand away; every other catalyst keeps the picked cards.

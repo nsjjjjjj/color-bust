@@ -202,7 +202,7 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
 }
 
 /** Uses the first held catalyst that works right now, picking obvious targets. */
-function useOne(run: RunState, play: Play): RunState | null {
+function spendOne(run: RunState, play: Play): RunState | null {
   for (const id of run.catalysts) {
     const { boost, targets } = G.CATALYSTS[id];
     let cards: readonly GameCard[] = [];
@@ -211,7 +211,7 @@ function useOne(run: RunState, play: Play): RunState | null {
       const suits = G.CARD_COLORS.map((color) => run.hand.filter((card) => card.color === color)).sort((a, b) => b.length - a.length);
       cards = [suits[0][0], ...suits.slice(1).flat().slice(0, Math.max(1, 5 - suits[0].length))].slice(0, targets.max);
     } else if (boost && run.handsLeft > 2) continue;
-    if (!G.catalystBlock(run, id, cards.length)) return G.useCatalyst(run, id, cards.map((card) => card.id));
+    if (!G.catalystBlock(run, id, cards.length)) return G.spendCatalyst(run, id, cards.map((card) => card.id));
   }
   return null;
 }
@@ -248,7 +248,7 @@ export function playRun(seed: string, bot: Bot, log: Log) {
     }
     // Behind the goal and out of discards worth making: spend a catalyst.
     if (play.score * run.handsLeft < needed * (bot === "skilled" ? 1 : 0.8) || (run.handsLeft === 1 && play.score < needed)) {
-      const used = useOne(run, play);
+      const used = spendOne(run, play);
       if (used) {
         run = used;
         continue;

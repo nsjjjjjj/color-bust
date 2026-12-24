@@ -6,7 +6,6 @@ import { bossForStage } from "../../lib/game/bosses";
 import { CATALYST_SLOTS } from "../../lib/game/catalysts";
 import {
   HAND_RULES,
-  JOKER_CATALOG,
   ROUND_INFO,
   SUIT_INFO,
   roundAfter,
@@ -23,11 +22,9 @@ import {
 } from "../../lib/game/garage-config";
 import { PACK_DEFINITIONS } from "../../lib/game/packs";
 import type {
-  CardRarity,
   DeckWorkShopOffer,
   GameCard,
   HandType,
-  JokerId,
   PackChoice,
   PackOpening,
   RunState,

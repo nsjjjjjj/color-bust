@@ -25,7 +25,7 @@ import {
   skipRound,
   startRound,
   takePackChoices,
-  useCatalyst,
+  spendCatalyst,
   verifyFinishedRun,
   type CardColor,
   type GameCard,
@@ -177,7 +177,7 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
       const best = [...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank);
       for (const id of run.catalysts) {
         const targets = best.slice(0, CATALYSTS[id].targets?.min ?? 0).map((card) => card.id);
-        if (!catalystBlock(run, id, targets.length)) run = useCatalyst(run, id, targets);
+        if (!catalystBlock(run, id, targets.length)) run = spendCatalyst(run, id, targets);
       }
       best.splice(0, best.length, ...[...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank));
       run = playHand(run, best.slice(0, 5).map(({ id }) => id)).state;
