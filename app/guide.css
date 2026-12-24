@@ -23,10 +23,8 @@
 .app-shell.reduced-motion .deck-hand-card.is-cue-drop .number-card { animation: none; opacity: 0.6; }
 .app-shell.reduced-motion .deck-game-shell .is-cue { animation: none; box-shadow: 0 0 0 4px #ffd36b; }
 
-/* Cores and the catalyst stay off the table until their lesson. */
-[data-lesson="1"] .deck-modifier-rail,
-[data-lesson="1"] .deck-effect-quickbar,
-[data-lesson="2"] .deck-effect-quickbar { visibility: hidden; }
+/* Cores and catalysts stay off the table in the first lesson. */
+[data-lesson="1"] .deck-modifier-rail { visibility: hidden; }
 
 .rp-summary.is-idle { border-color: transparent; background: none; }
 [data-lesson] .rp-summary-hint { color: #ffd36b; font-size: 14px; }

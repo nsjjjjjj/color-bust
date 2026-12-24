@@ -1,26 +1,21 @@
 import type {
   CardColor,
-  CommunityUnoCard,
   HandRule,
   HandType,
   JokerDefinition,
   JokerId,
   RoundType,
   SkipTagId,
-  UnoModuleDefinition,
-  UnoModuleId,
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 5;
+export const RULESET_VERSION = 6;
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
 export const HANDS_PER_ROUND = 4;
 export const DISCARDS_PER_ROUND = 3;
 export const JOKER_SLOT_LIMIT = 4;
-export const UNO_SLOT_LIMIT = 3;
-export const UNO_SCORE_CAP = 2.25;
 
 export const ROUND_ORDER: readonly RoundType[] = ["small", "surge", "big", "boss"];
 
@@ -456,123 +451,6 @@ export const JOKER_IDS = Object.freeze(
   Object.keys(JOKER_CATALOG) as JokerId[],
 );
 
-export const UNO_MODULE_CATALOG: Readonly<
-  Record<UnoModuleId, UnoModuleDefinition>
-> = {
-  "color-burst": {
-    id: "color-burst",
-    name: "원소 폭발",
-    description: "연결 색이 2장 이상 연소하면 연료 +24, 온도 +2",
-    kind: "positive",
-    points: 1,
-  },
-  "number-echo": {
-    id: "number-echo",
-    name: "잔향 증폭",
-    description: "최고 숫자 연료 2배 추가(최대 +20) 및 온도 +2",
-    kind: "positive",
-    points: 1,
-  },
-  "steady-mult": {
-    id: "steady-mult",
-    name: "안정 가열",
-    description: "조건 없이 온도 +4",
-    kind: "positive",
-    points: 1,
-  },
-  "low-frequency": {
-    id: "low-frequency",
-    name: "저온 증폭",
-    description: "연소한 0~3 카드마다 연료 +10, 온도 +1",
-    kind: "positive",
-    points: 1,
-  },
-  "double-call": {
-    id: "double-call",
-    name: "이중 연소",
-    description: "연결 색 연소 카드마다 연료 +10, 온도 +1",
-    kind: "positive",
-    points: 2,
-  },
-  "spectrum-drive": {
-    id: "spectrum-drive",
-    name: "다원소 구동",
-    description: "3색 이상 연소 시 온도 +6, 온도 ×1.25",
-    kind: "positive",
-    points: 2,
-  },
-  "precision-boost": {
-    id: "precision-boost",
-    name: "정밀 연소",
-    description: "5장 모두 연소하면 촉매 출력 ×1.55",
-    kind: "positive",
-    points: 2,
-  },
-  "last-signal": {
-    id: "last-signal",
-    name: "최후의 섬광",
-    description: "남은 점화 2회 이하일 때 촉매 출력 ×1.65",
-    kind: "positive",
-    points: 2,
-  },
-  "off-color-tax": {
-    id: "off-color-tax",
-    name: "불순물 손실",
-    description: "연결하지 않은 색마다 연료 -5 (최대 -20)",
-    kind: "negative",
-    points: -1,
-  },
-  "signal-loss": {
-    id: "signal-loss",
-    name: "연료 손실",
-    description: "촉매 연료 -14",
-    kind: "negative",
-    points: -1,
-  },
-  "mult-drain": {
-    id: "mult-drain",
-    name: "열 누출",
-    description: "촉매 온도 -2",
-    kind: "negative",
-    points: -1,
-  },
-  "narrow-band": {
-    id: "narrow-band",
-    name: "좁은 배관",
-    description: "색상 연결 기본 보너스 상한 연료 +18",
-    kind: "negative",
-    points: -1,
-  },
-  "glass-output": {
-    id: "glass-output",
-    name: "균열 용기",
-    description: "촉매 적용 결과 ×0.82",
-    kind: "negative",
-    points: -2,
-  },
-  "single-channel": {
-    id: "single-channel",
-    name: "단일 배관",
-    description: "연결 색이 2장 미만이면 긍정 효과 절반만 적용",
-    kind: "negative",
-    points: -2,
-  },
-  "weak-start": {
-    id: "weak-start",
-    name: "약한 불꽃",
-    description: "긍정 모듈 추가 연료 35% 감소",
-    kind: "negative",
-    points: -2,
-  },
-  "hard-cap": {
-    id: "hard-cap",
-    name: "압력 제한",
-    description: "촉매 출력 상한이 ×2.25에서 ×1.60으로 감소",
-    kind: "negative",
-    points: -2,
-  },
-};
-
 export interface StarterModMeta {
   readonly archetype: "색상 집중" | "숫자 · 패턴" | "운영 · 변주";
   readonly headline: string;
@@ -650,73 +528,6 @@ export function pickStarterModChoices(seed: string): readonly JokerId[] {
     return pool[acc % pool.length];
   });
 }
-
-export const DEFAULT_COMMUNITY_UNO_CARDS: readonly CommunityUnoCard[] = [
-  {
-    id: "community-first-signal",
-    name: "점화의 불씨",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["color-burst"],
-    negativeModules: ["off-color-tax"],
-  },
-  {
-    id: "community-color-overdrive",
-    name: "폭주하는 원소",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["double-call"],
-    negativeModules: ["hard-cap"],
-  },
-  {
-    id: "community-precision-glass",
-    name: "유리 단검",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["precision-boost"],
-    negativeModules: ["glass-output"],
-  },
-  {
-    id: "community-low-pulse",
-    name: "심해의 맥동",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["low-frequency", "number-echo"],
-    negativeModules: ["signal-loss", "off-color-tax"],
-  },
-  {
-    id: "community-prism-surge",
-    name: "무지개 폭풍",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["spectrum-drive"],
-    negativeModules: ["single-channel"],
-  },
-  {
-    id: "community-final-spark",
-    name: "최후의 섬광",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["last-signal"],
-    negativeModules: ["hard-cap"],
-  },
-  {
-    id: "community-echo-chamber",
-    name: "메아리 종",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["number-echo", "steady-mult"],
-    negativeModules: ["narrow-band", "signal-loss"],
-  },
-  {
-    id: "community-crimson-focus",
-    name: "응축된 분노",
-    author: "MELTDOWN",
-    version: 1,
-    positiveModules: ["color-burst", "steady-mult"],
-    negativeModules: ["weak-start"],
-  },
-];
 
 /** The round after this one, and whether it opens a new stage. */
 export function roundAfter(round: RoundType): { readonly round: RoundType; readonly newStage: boolean } {

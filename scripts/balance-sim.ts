@@ -30,7 +30,7 @@ function reactionShare(b: Game.ScoreBreakdown): number {
   const effects = b.appliedReactions ?? [];
   const chips = effects.reduce((sum, effect) => sum + (effect.chips ?? 0), 0);
   const factor = effects.reduce((product, effect) => product * (effect.xMultiplier ?? 1), 1);
-  return 1 - (b.chipsBeforeUno - chips) / b.chipsBeforeUno / factor;
+  return 1 - (b.chips - chips) / b.chips / factor;
 }
 
 /** Bot decisions use their own random stream so they never disturb the run. */
@@ -74,9 +74,8 @@ interface Play {
   score: number;
 }
 
-function bestPlay(state: RunState, bot: Bot, unoCardId?: string, width = 10): Play {
-  const options = unoCardId ? { unoCardId } : {};
-  const total = (cards: readonly GameCard[]) => calculateHandScore(state, cards, options).breakdown.total;
+function bestPlay(state: RunState, bot: Bot, width = 10): Play {
+  const total = (cards: readonly GameCard[]) => calculateHandScore(state, cards).breakdown.total;
   const ranked = subsets(state.hand.length)
     .map((pick) => pick.map((i) => state.hand[i]))
     .map((cards) => ({ cards, cheap: cheapScore(cards, state) }))
@@ -138,8 +137,8 @@ function chooseDiscard(state: RunState, bot: Bot, random: () => number): string[
 function buildStrength(state: RunState, deals: readonly (readonly GameCard[])[]): number {
   let sum = 0;
   for (const hand of deals) {
-    const probe = { ...state, hand, handsLeft: 2, unoUsedThisAnte: false } as RunState;
-    sum += bestPlay(probe, "casual", undefined, 5).score;
+    const probe = { ...state, hand, handsLeft: 2, charged: [] } as RunState;
+    sum += bestPlay(probe, "casual", 5).score;
   }
   return sum / deals.length;
 }
@@ -171,8 +170,8 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
             const swap = swaps.sort((a, b) => b.score - a.score)[0];
             if (swap.score > now * 1.15) run = G.buyJoker(G.sellJoker(run, swap.old.instanceId), offer.id);
           }
-        } else if (offer.kind === "community-uno" && run.communityUno.length < 2) {
-          run = G.buyUnoCard(run, offer.id);
+        } else if (offer.kind === "catalyst") {
+          run = G.buyCatalyst(run, offer.id);
         } else if (offer.kind === "hand-upgrade" && (bot === "casual" ? random() < 0.5 : offer.handType === favourite || ["flush", "straight", "two-pair", "full-house"].includes(offer.handType))) {
           run = G.buyHandUpgrade(run, offer.id);
         } else if (offer.kind === "voucher") {
@@ -202,6 +201,21 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
   return run;
 }
 
+/** Uses the first held catalyst that works right now, picking obvious targets. */
+function useOne(run: RunState, play: Play): RunState | null {
+  for (const id of run.catalysts) {
+    const { boost, targets } = G.CATALYSTS[id];
+    let cards: readonly GameCard[] = [];
+    if (id === "echo-chamber") cards = play.cards.slice(0, 1);
+    else if (targets) {
+      const suits = G.CARD_COLORS.map((color) => run.hand.filter((card) => card.color === color)).sort((a, b) => b.length - a.length);
+      cards = [suits[0][0], ...suits.slice(1).flat().slice(0, Math.max(1, 5 - suits[0].length))].slice(0, targets.max);
+    } else if (boost && run.handsLeft > 2) continue;
+    if (!G.catalystBlock(run, id, cards.length)) return G.useCatalyst(run, id, cards.map((card) => card.id));
+  }
+  return null;
+}
+
 interface Log {
   byStage: Record<number, [number, number]>;
   hands: Partial<Record<HandType, number>>;
@@ -223,14 +237,8 @@ export function playRun(seed: string, bot: Bot, log: Log) {
       run = G.nextRound(shop(run, bot, random));
       continue;
     }
-    let play = bestPlay(run, bot);
+    const play = bestPlay(run, bot);
     const needed = run.target - run.score;
-    if (!run.unoUsedThisAnte && run.communityUno.length && play.score < needed) {
-      const boosted = run.communityUno.map((card) => ({ card, play: bestPlay(run, bot, card.id, 4) })).sort((a, b) => b.play.score - a.play.score)[0];
-      if (boosted.play.score > play.score * 1.1 || run.handsLeft === 1) {
-        play = { ...boosted.play, uno: boosted.card.id } as Play;
-      }
-    }
     if (play.score < needed && run.discardsLeft > 0 && play.score * run.handsLeft < needed * 1.4) {
       const out = chooseDiscard(run, bot, random);
       if (out) {
@@ -238,9 +246,16 @@ export function playRun(seed: string, bot: Bot, log: Log) {
         continue;
       }
     }
-    const unoCardId = (play as Play & { uno?: string }).uno;
+    // Behind the goal and out of discards worth making: spend a catalyst.
+    if (play.score * run.handsLeft < needed * (bot === "skilled" ? 1 : 0.8) || (run.handsLeft === 1 && play.score < needed)) {
+      const used = useOne(run, play);
+      if (used) {
+        run = used;
+        continue;
+      }
+    }
     const stage = run.ante;
-    const result = G.playHand(run, play.cards.map((card) => card.id), unoCardId ? { unoCardId } : {});
+    const result = G.playHand(run, play.cards.map((card) => card.id));
     const b = result.breakdown;
     log.hands[b.handType] = (log.hands[b.handType] ?? 0) + 1;
     if (HAS_REACTIONS) {

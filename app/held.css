@@ -1,0 +1,43 @@
+/*
+ * Held cores and catalysts above the table: the detail panel the shop uses,
+ * opened under the card, and the marks for catalysts that can be used now.
+ */
+.modifier-rail-panel {
+  position: absolute;
+  z-index: 170;
+  top: 100%;
+  left: 0;
+  /* Transparent bridge: the pointer can travel from the card to the button. */
+  padding-top: 8px;
+}
+.modifier-rail-panel[hidden] { display: none; }
+.is-catalysts .modifier-rail-panel { right: 0; left: auto; }
+.modifier-rail-panel .sx-panel { position: relative; z-index: auto; text-align: left; }
+
+.modifier-rail-slot.is-usable .modifier-rail-slot-trigger { border-color: #ffd36b !important; }
+.is-catalysts.is-cue .modifier-rail-slot.is-usable .modifier-rail-slot-trigger { animation: held-cue 0.9s steps(2, jump-none) infinite; }
+@keyframes held-cue {
+  from { box-shadow: 0 0 0 0 #ffd36b; }
+  to { box-shadow: 0 0 0 4px #ffd36b; }
+}
+
+/* Catalysts already used, waiting for the next ignition. */
+.deck-charged {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0.15em 0.6em;
+  border: 2px solid #ffd36b;
+  background: #2b2110;
+  color: #fff4d0;
+  font-size: var(--sx-s);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.deck-charged img { width: 1.2em; height: 1.8em; image-rendering: pixelated; }
+
+.app-shell.reduced-motion .is-catalysts.is-cue .modifier-rail-slot-trigger { animation: none !important; box-shadow: 0 0 0 4px #ffd36b; }
+@media (prefers-reduced-motion: reduce) {
+  .is-catalysts.is-cue .modifier-rail-slot-trigger { animation: none !important; box-shadow: 0 0 0 4px #ffd36b; }
+}

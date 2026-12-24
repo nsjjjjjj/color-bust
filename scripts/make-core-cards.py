@@ -3295,14 +3295,14 @@ CARDS: list[tuple[str, str, str, str, Callable[[Layer], None]]] = [
     ("pocket-baron", "rare", "+18", "blue", draw_pocket_baron),
     ("ace-of-zeros", "rare", "x1.35", "mult", draw_ace_of_zeros),
     # Batch 5 (37..44: Catalysts)
-    ("community-first-signal", "catalyst", "", "", draw_cat_first_signal),
-    ("community-color-overdrive", "catalyst", "", "", draw_cat_color_overdrive),
-    ("community-precision-glass", "catalyst", "", "", draw_cat_precision_glass),
-    ("community-low-pulse", "catalyst", "", "", draw_cat_low_pulse),
-    ("community-prism-surge", "catalyst", "", "", draw_cat_prism_surge),
-    ("community-final-spark", "catalyst", "", "", draw_cat_final_spark),
-    ("community-echo-chamber", "catalyst", "", "", draw_cat_echo_chamber),
-    ("community-crimson-focus", "catalyst", "", "", draw_cat_crimson_focus),
+    ("first-signal", "catalyst", "", "", draw_cat_first_signal),
+    ("color-overdrive", "catalyst", "", "", draw_cat_color_overdrive),
+    ("precision-glass", "catalyst", "", "", draw_cat_precision_glass),
+    ("low-pulse", "catalyst", "", "", draw_cat_low_pulse),
+    ("prism-surge", "catalyst", "", "", draw_cat_prism_surge),
+    ("final-spark", "catalyst", "", "", draw_cat_final_spark),
+    ("echo-chamber", "catalyst", "", "", draw_cat_echo_chamber),
+    ("crimson-focus", "catalyst", "", "", draw_cat_crimson_focus),
 ]
 
 

@@ -127,52 +127,15 @@ export interface JokerInstance {
   readonly paid?: number;
 }
 
-export type UnoPositiveModuleId =
-  | "color-burst"
-  | "number-echo"
-  | "steady-mult"
-  | "low-frequency"
-  | "double-call"
-  | "spectrum-drive"
-  | "precision-boost"
-  | "last-signal";
-
-export type UnoNegativeModuleId =
-  | "off-color-tax"
-  | "signal-loss"
-  | "mult-drain"
-  | "narrow-band"
-  | "glass-output"
-  | "single-channel"
-  | "weak-start"
-  | "hard-cap";
-
-export type UnoModuleId = UnoPositiveModuleId | UnoNegativeModuleId;
-export type UnoModuleKind = "positive" | "negative";
-
-export interface UnoModuleDefinition {
-  readonly id: UnoModuleId;
-  readonly name: string;
-  readonly description: string;
-  readonly kind: UnoModuleKind;
-  /** Positive modules use +1/+2, negative modules use -1/-2. */
-  readonly points: -2 | -1 | 1 | 2;
-}
-
-export interface CommunityUnoCard {
-  readonly id: string;
-  readonly name: string;
-  readonly author: string;
-  readonly version: number;
-  readonly positiveModules: readonly UnoPositiveModuleId[];
-  readonly negativeModules: readonly UnoNegativeModuleId[];
-}
-
-export interface UnoValidationResult {
-  readonly valid: boolean;
-  readonly pointTotal: number;
-  readonly errors: readonly string[];
-}
+export type CatalystId =
+  | "low-pulse"
+  | "precision-glass"
+  | "first-signal"
+  | "crimson-focus"
+  | "prism-surge"
+  | "color-overdrive"
+  | "echo-chamber"
+  | "final-spark";
 
 export type BossId =
   | "mute-queen"
@@ -199,26 +162,11 @@ export interface AppliedEffect {
   readonly coins?: number;
   /** Lets the presentation resolve a card and its core triggers as one beat. */
   readonly sourceCardId?: string;
-  readonly sourceKind?: "card" | "mod" | "mayhem" | "reaction" | "trophy";
+  readonly sourceKind?: "card" | "mod" | "catalyst" | "reaction" | "trophy";
   /** Reactions only: the other card, the residue slot, and the place in the chain. */
   readonly partnerCardId?: string;
   readonly residueSlot?: number;
   readonly chain?: number;
-}
-
-export interface UnoScoreBreakdown {
-  readonly cardId: string;
-  readonly cardName: string;
-  readonly calledColor: CardColor;
-  readonly colorCallChips: number;
-  readonly chipDelta: number;
-  readonly multiplierDelta: number;
-  readonly xMultiplier: number;
-  readonly capMultiplier: number;
-  readonly scoreBeforeUno: number;
-  readonly uncappedScore: number;
-  readonly scoreAfterUno: number;
-  readonly appliedEffects: readonly AppliedEffect[];
 }
 
 export interface ScoreBreakdown {
@@ -235,10 +183,8 @@ export interface ScoreBreakdown {
   readonly baseMultiplier: number;
   readonly jokerMultiplierBonus: number;
   readonly jokerXMultiplier: number;
-  readonly chipsBeforeUno: number;
-  readonly multiplierBeforeUno: number;
-  readonly scoreBeforeUno: number;
-  readonly uno?: UnoScoreBreakdown;
+  readonly chips: number;
+  readonly multiplier: number;
   readonly total: number;
   readonly coinGain: number;
   readonly roundReward: number;
@@ -247,6 +193,7 @@ export interface ScoreBreakdown {
   /** Elemental reactions between neighbouring scoring cards, in play order. */
   readonly appliedReactions?: readonly AppliedEffect[];
   readonly appliedTrophies?: readonly AppliedEffect[];
+  readonly appliedCatalysts?: readonly AppliedEffect[];
   /** Exact score reduced by the active Boss Blind debuff on this hand, if any. */
   readonly bossScoreLost?: number;
   /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "화염 심장", "사원소 왕관"]). */
@@ -267,11 +214,11 @@ export interface HandUpgradeShopOffer {
   readonly handType: HandType;
 }
 
-export interface UnoShopOffer {
+export interface CatalystShopOffer {
   readonly id: string;
-  readonly kind: "community-uno";
+  readonly kind: "catalyst";
   readonly price: number;
-  readonly card: CommunityUnoCard;
+  readonly catalystId: CatalystId;
 }
 
 export type DeckWorkKind =
@@ -321,7 +268,7 @@ export interface VoucherShopOffer {
 export type ShopOffer = (
   | JokerShopOffer
   | HandUpgradeShopOffer
-  | UnoShopOffer
+  | CatalystShopOffer
   | DeckWorkShopOffer
   | CardPackShopOffer
   | VoucherShopOffer
@@ -373,7 +320,7 @@ export interface CatalystPackChoice {
   readonly id: string;
   readonly kind: "catalyst";
   readonly rarity: CardRarity;
-  readonly card: CommunityUnoCard;
+  readonly catalystId: CatalystId;
 }
 
 export type PackChoice =
@@ -428,34 +375,17 @@ export interface BestHandRecord {
   readonly round: RoundType;
 }
 
-export interface MayhemMoment {
-  readonly id: string;
-  readonly cardId: string;
-  readonly cardName: string;
-  readonly author: string;
-  readonly calledColor: CardColor;
-  readonly scoreBefore: number;
-  readonly scoreAfter: number;
-  readonly scoreGain: number;
-  readonly clearedRound: boolean;
-  readonly wasBoss: boolean;
-  readonly ante: number;
-  readonly round: RoundType;
-  readonly handName: string;
-}
-
 export interface RunStats {
   readonly handsPlayed: number;
   readonly cardsDiscarded: number;
   readonly roundsCleared: number;
   readonly highestHandScore: number;
   readonly totalScore: number;
-  readonly unoUses: number;
+  readonly catalystsUsed: number;
   readonly handTypeCounts?: Readonly<Partial<Record<HandType, number>>>;
   readonly bestHand?: BestHandRecord | null;
   readonly bossScoreLost?: number;
   readonly roundBossScoreLost?: number;
-  readonly mayhemMoments?: readonly MayhemMoment[];
   readonly roundsSkipped?: number;
 }
 
@@ -464,7 +394,8 @@ export type RunActionType =
   | "play-hand"
   | "discard"
   | "buy-joker"
-  | "buy-uno"
+  | "buy-catalyst"
+  | "use-catalyst"
   | "buy-deck-work"
   | "buy-card-pack"
   | "buy-voucher"
@@ -524,9 +455,9 @@ export interface RunState {
   readonly deckId?: DeckId;
   /** A first run: stage 1 deals set hands and opens one system at a time. */
   readonly guided?: boolean;
-  readonly communityUno: readonly CommunityUnoCard[];
-  readonly communityUnoPool: readonly CommunityUnoCard[];
-  readonly unoUsedThisAnte: boolean;
+  readonly catalysts: readonly CatalystId[];
+  /** Used boosts waiting for the next hand. */
+  readonly charged?: readonly CatalystId[];
   readonly handLevels: Readonly<Record<HandType, number>>;
   readonly handHistory: readonly HandType[];
   readonly shop: ShopState | null;
@@ -540,17 +471,11 @@ export interface CreateRunOptions {
   readonly seed?: string | number;
   readonly mode?: RunMode;
   readonly startingCoins?: number;
-  readonly communityUnoPool?: readonly CommunityUnoCard[];
-  readonly starterUno?: CommunityUnoCard;
+  readonly catalysts?: readonly CatalystId[];
   /** The UI opens on the route screen; simulations may start in the round. */
   readonly openOnRoute?: boolean;
   readonly deckId?: DeckId;
   readonly guided?: boolean;
-}
-
-export interface PlayHandOptions {
-  readonly unoCardId?: string;
-  readonly calledColor?: CardColor;
 }
 
 export interface PlayHandResult {

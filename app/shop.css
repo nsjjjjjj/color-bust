@@ -5,10 +5,6 @@
  * share these rules.
  */
 .sx-shop {
-  --sx-s: clamp(13px, calc(var(--card-h) * 0.074), 19px);
-  --sx-m: clamp(14px, calc(var(--card-h) * 0.088), 23px);
-  --sx-l: clamp(16px, calc(var(--card-h) * 0.13), 36px);
-  --sx-gap: calc(var(--card-h) * 0.055);
   position: relative;
   display: grid;
   grid-template-columns: var(--pc-rail-w, 300px) minmax(0, 1fr);
@@ -23,9 +19,9 @@
 .app-shell.is-immersive > .sx-shop { height: 100dvh; }
 html.is-forced-landscape .app-shell.is-immersive > .sx-shop { height: 100%; }
 .sx-shop *, .sx-shop *::before { box-sizing: border-box; }
-.sx-shop :is(h1, h2, p, ul) { margin: 0; padding: 0; }
-.sx-shop button { font: inherit; border-radius: 0; cursor: pointer; }
-.sx-shop button:disabled { cursor: not-allowed; }
+:is(.sx-shop, .sx-info) :is(h1, h2, p, ul) { margin: 0; padding: 0; }
+:is(.sx-shop, .sx-info) button { font: inherit; border-radius: 0; cursor: pointer; }
+:is(.sx-shop, .sx-info) button:disabled { cursor: not-allowed; }
 .sx-shop img { display: block; image-rendering: pixelated; }
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
@@ -222,7 +218,7 @@ html.is-forced-landscape .app-shell.is-immersive > .sx-shop { height: 100%; }
 .reduced-motion :is(.sx-pack__sealed img, .sx-choice__card > *, .sx-wallet strong) { animation: none !important; }
 
 /* ── Phones: three card rows in under 400px of height ────────────────────── */
-html.is-compact-landscape .sx-shop { --sx-s: 11px; --sx-m: 13px; grid-template-columns: clamp(148px, 23vw, 196px) minmax(0, 1fr); }
+html.is-compact-landscape .sx-shop { grid-template-columns: clamp(148px, 23vw, 196px) minmax(0, 1fr); }
 html.is-forced-landscape .sx-shop { grid-template-columns: clamp(148px, 23vh, 196px) minmax(0, 1fr); }
 html.is-compact-landscape .sx-rail { gap: 5px; padding: 6px 6px 6px max(6px, env(safe-area-inset-left)); border-right-width: 2px; }
 html.is-compact-landscape .sx-sign { padding: 6px; outline-offset: -6px; }

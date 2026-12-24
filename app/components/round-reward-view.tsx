@@ -103,9 +103,6 @@ export function RoundRewardView({
       : []),
   ];
   const destination = reward.nextPhase === "won" ? "결과 확인" : "보급소 입장";
-  const roundMoment = [...(run.stats.mayhemMoments ?? [])]
-    .reverse()
-    .find((moment) => moment.ante === run.ante && moment.round === run.round);
 
   return (
     <main className="dm-reward" aria-labelledby="dm-reward-title">
@@ -213,21 +210,6 @@ export function RoundRewardView({
           </div>
           <output>+{effectiveTotal}¢</output>
         </section>
-
-        {roundMoment && (
-          <section className="dm-reward__mayhem-spotlight" aria-label="촉매 카드 활약 기록">
-            <div className="dm-reward__mayhem-copy">
-              <span>최고의 촉매</span>
-              <strong>
-                “{roundMoment.cardName}”
-                {roundMoment.wasBoss ? " 덕분에 보스 클리어!" : " 덕분에 라운드 돌파!"}
-              </strong>
-              <small>
-                {roundMoment.handName}에서 {roundMoment.scoreGain >= 0 ? `출력 +${roundMoment.scoreGain.toLocaleString()}` : `출력 ${roundMoment.scoreAfter.toLocaleString()}`}
-              </small>
-            </div>
-          </section>
-        )}
 
         <p className="dm-reward__notice" role="status" aria-live="polite">
           {notice || "보상은 수령 버튼을 누른 뒤 지갑에 반영됩니다."}

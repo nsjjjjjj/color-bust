@@ -6,7 +6,7 @@ import {
   type CardPackKind,
   type CardRank,
   type CardRarity,
-  type CommunityUnoCard,
+  type CatalystId,
   type GameCard,
   type HandType,
   type JokerId,
@@ -225,7 +225,7 @@ function drawByRarity<Item>(
 /** What the run already holds never comes out of a pack again. */
 export interface PackPool {
   readonly ownedCores: readonly JokerId[];
-  readonly catalysts: readonly CommunityUnoCard[];
+  readonly catalysts: readonly CatalystId[];
 }
 
 const EMPTY_POOL: PackPool = { ownedCores: [], catalysts: [] };
@@ -250,7 +250,7 @@ export const PackGenerator = {
       case "pattern":
         return draw(HAND_TYPES, (handType) => PATTERN_RARITY[handType], (handType, rarity, id) => ({ id: `${id}-${handType}`, kind: "pattern", rarity, handType }));
       case "catalyst":
-        return draw(catalysts, () => "rare", (card, rarity, id) => ({ id: `${id}-${card.id}`, kind: "catalyst", rarity, card }));
+        return draw(catalysts, () => "rare", (catalystId, rarity, id) => ({ id: `${id}-${catalystId}`, kind: "catalyst", rarity, catalystId }));
       case "card":
         return generateCardChoices(packKind, idPrefix, initialRngState);
     }

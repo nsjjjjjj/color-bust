@@ -455,8 +455,7 @@
 
   /* Grid tracks default to var(--card-w); when constrained, first N-1 tracks compress
      so cards overlap cleanly while every card stays exact var(--card-w) x var(--card-h). */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-joker-slots,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: var(--card-w);
@@ -465,19 +464,19 @@
     overflow: visible;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-joker-slots, .modifier-rail-uno-slots):has(> :nth-child(3):last-child) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots:has(> :nth-child(3):last-child) {
     grid-template-columns: repeat(2, minmax(calc(var(--card-w) * 0.52), var(--card-w))) var(--card-w);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-joker-slots, .modifier-rail-uno-slots):has(> :nth-child(4):last-child) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots:has(> :nth-child(4):last-child) {
     grid-template-columns: repeat(3, minmax(calc(var(--card-w) * 0.52), var(--card-w))) var(--card-w);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-joker-slots, .modifier-rail-uno-slots):has(> :nth-child(5):last-child) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots:has(> :nth-child(5):last-child) {
     grid-template-columns: repeat(4, minmax(calc(var(--card-w) * 0.5), var(--card-w))) var(--card-w);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-joker-slots, .modifier-rail-uno-slots) > .modifier-rail-slot {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots > .modifier-rail-slot {
     position: relative;
     width: var(--card-w);
     height: var(--card-h);

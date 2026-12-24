@@ -107,12 +107,10 @@ export function GameLeftRail({
   const canShowResult = !isSelecting && (isResolving || showingLastHand);
   const visibleBreakdown = canShowResult ? breakdown : null;
   const resolvedChips = visibleBreakdown
-    ? visibleBreakdown.chipsBeforeUno + (visibleBreakdown.uno?.chipDelta ?? 0)
+    ? visibleBreakdown.chips
     : 0;
   const resolvedMultiplier = visibleBreakdown
-    ? (visibleBreakdown.multiplierBeforeUno + (visibleBreakdown.uno?.multiplierDelta ?? 0))
-      * visibleBreakdown.jokerXMultiplier
-      * (visibleBreakdown.uno?.xMultiplier ?? 1)
+    ? visibleBreakdown.multiplier * visibleBreakdown.jokerXMultiplier
     : 0;
   const calculationStarted = isResolving
     ? Boolean(scoreEvent) && scoreEvent?.type !== "hand-detected"
@@ -238,7 +236,7 @@ export function GameLeftRail({
         {(() => {
           const activeStat = !isResolving || !scoreEvent
             ? "idle"
-            : scoreEvent.operation === "multiply-score" || scoreEvent.type === "uno-result"
+            : scoreEvent.operation === "multiply-score"
               ? "xmult"
               : scoreEvent.operation === "add-multiplier"
                 ? "mult"

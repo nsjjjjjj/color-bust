@@ -4,18 +4,16 @@ import type {
   CardColor,
   CardEnhancement,
   CardPackKind,
+  CatalystId,
   DeckWorkKind,
   HandType,
   JokerId,
   VoucherId,
 } from "../../lib/game/types";
-import { DEFAULT_COMMUNITY_UNO_CARDS } from "../../lib/game/constants";
 
-const CATALYST_ART_IDS = new Set(DEFAULT_COMMUNITY_UNO_CARDS.map(({ id }) => id));
 
-/** Cards made by players in older versions have no picture of their own. */
-export function catalystArtPath(cardId: string): string {
-  return CATALYST_ART_IDS.has(cardId) ? `/art/catalysts/${cardId}.png` : "/art/mayhem-card.png";
+export function catalystArtPath(id: CatalystId): string {
+  return `/art/catalysts/${id}.png`;
 }
 
 export function cardFramePath(color: CardColor): string {

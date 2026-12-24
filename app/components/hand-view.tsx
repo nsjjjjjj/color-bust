@@ -241,7 +241,7 @@ export function HandView({
 type CardFeedback = {
   readonly value: string;
   readonly unit: string;
-  readonly kind: "card" | "enhancement" | "mod" | "mayhem";
+  readonly kind: "card" | "enhancement" | "mod";
   readonly tone: "chips" | "mult" | "xmult" | "coins";
 };
 
@@ -288,9 +288,7 @@ function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
     unit: [...new Set(units)].join(" · "),
     kind: event.sourceKind === "mod"
       ? "mod"
-      : event.sourceKind === "mayhem"
-        ? "mayhem"
-        : event.type === "card-effect" ? "enhancement" : "card",
+      : event.type === "card-effect" ? "enhancement" : "card",
     tone,
   };
 }

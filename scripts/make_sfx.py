@@ -509,7 +509,7 @@ def sfx_buy() -> np.ndarray:
     return finalize(buf, fade_out_ms=35.0, limiter_drive=1.15)
 
 
-def sfx_uno() -> np.ndarray:
+def sfx_catalyst() -> np.ndarray:
     rng = make_rng("uno")
     t = time_axis(0.68)
     # Catalyst armed: immediate ignition click + rising FM energy charge + D5/A5 lock chime
@@ -1275,7 +1275,7 @@ GENERATORS = {
     "card-draw.wav": sfx_card_draw,
     "deck-setup.wav": sfx_deck_setup,
     "buy.wav": sfx_buy,
-    "uno.wav": sfx_uno,
+    "catalyst.wav": sfx_catalyst,
     "pack-open.wav": sfx_pack_open,
     "pack-reveal.wav": sfx_pack_reveal,
     # Moments

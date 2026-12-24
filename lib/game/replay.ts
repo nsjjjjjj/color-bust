@@ -1,3 +1,4 @@
+import { CATALYST_IDS } from "./catalysts";
 import { CARD_COLORS, JOKER_IDS, RULESET_VERSION } from "./constants";
 import { DECK_IDS } from "./decks";
 import {
@@ -15,8 +16,9 @@ import {
   skipRound,
   startRound,
   takePackChoices,
+  useCatalyst,
 } from "./engine";
-import { GameRuleError, type CardColor, type DeckId, type JokerId, type RunMode, type RunState } from "./types";
+import { GameRuleError, type CardColor, type CatalystId, type DeckId, type JokerId, type RunMode, type RunState } from "./types";
 
 /** About 50 stages of play; keeps a forged log from tying up the server. */
 const MAX_ACTIONS = 3_000;
@@ -56,18 +58,17 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
       if (!JOKER_IDS.includes(jokerId)) throw new RunReplayError("Unknown starter.");
       return chooseStarterMod(run, jokerId);
     }
-    case "play-hand": {
-      const unoCardId = optionalText(payload, "unoCardId");
-      const calledColor = optionalText(payload, "calledColor");
-      return playHand(run, texts(payload, "cardIds"), {
-        ...(unoCardId ? { unoCardId } : {}),
-        ...(calledColor ? { calledColor: color(calledColor) } : {}),
-      }).state;
+    case "play-hand":
+      return playHand(run, texts(payload, "cardIds")).state;
+    case "use-catalyst": {
+      const id = text(payload, "catalystId") as CatalystId;
+      if (!CATALYST_IDS.includes(id)) throw new RunReplayError("Unknown catalyst.");
+      return useCatalyst(run, id, texts(payload, "cardIds"));
     }
     case "discard":
       return discardCards(run, texts(payload, "cardIds"));
     case "buy-joker":
-    case "buy-uno":
+    case "buy-catalyst":
     case "upgrade-hand":
     case "buy-card-pack":
     case "buy-voucher":

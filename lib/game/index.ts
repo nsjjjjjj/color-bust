@@ -15,7 +15,8 @@ export {
   discardCards,
   claimRoundReward,
   buyJoker,
-  buyUnoCard,
+  buyCatalyst,
+  useCatalyst,
   buyHandUpgrade,
   buyVoucher,
   buyDeckWork,
@@ -59,15 +60,6 @@ export {
 } from "./hands";
 export { calculateHandScore } from "./scoring";
 export { applyJokers } from "./jokers";
-export {
-  applyCommunityUno,
-  pickOptimalMayhemColor,
-  previewMayhemActivation,
-  validateCommunityUnoCard,
-  assertValidCommunityUnoCard,
-  describeUnoModule,
-  isKnownUnoModule,
-  UNO_BASE_DESCRIPTION,
-  UNO_BUILDER_RULE,
-} from "./uno";
+export { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, catalystBlock, type CatalystDefinition } from "./catalysts";
+export { upgradeRun } from "./upgrade-run";
 export { hashSeed, nextRandom, randomInt, shuffle } from "./rng";

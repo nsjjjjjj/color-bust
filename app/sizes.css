@@ -6,8 +6,13 @@
 :root {
   --card-h: clamp(128px, 19.4vh, 252px);
   --card-w: calc(var(--card-h) * 2 / 3);
+  /* Text beside a card, wherever its details are shown. */
+  --sx-s: clamp(13px, calc(var(--card-h) * 0.074), 19px);
+  --sx-m: clamp(14px, calc(var(--card-h) * 0.088), 23px);
+  --sx-l: clamp(16px, calc(var(--card-h) * 0.13), 36px);
+  --sx-gap: calc(var(--card-h) * 0.055);
 }
 
 /* Phones play in landscape; a rotated portrait phone measures its height by width. */
-html.is-compact-landscape { --card-h: clamp(80px, 24.4vh, 118px); }
+html.is-compact-landscape { --card-h: clamp(80px, 24.4vh, 118px); --sx-s: 11px; --sx-m: 13px; }
 html.is-forced-landscape { --card-h: clamp(80px, 24.4vw, 118px); }
