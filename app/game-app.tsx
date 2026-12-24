@@ -31,7 +31,7 @@ import {
   UNO_MODULE_CATALOG,
   skipTagForRound,
 } from "../lib/game/constants";
-import { bestChainLength, type ReactionId } from "../lib/game/reactions";
+import { REACTIONS, bestChainLength } from "../lib/game/reactions";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
 import {
   pickOptimalMayhemColor,
@@ -86,7 +86,7 @@ import { StarterDraftModal } from "./components/starter-draft-modal";
 import { BossIntro } from "./components/boss-intro";
 import { BossPortrait } from "./components/route-art";
 import { COLLIDE_MS, FxStage, fx } from "./fx/stage";
-import { FX_THEMES, MOD_FX, REACTION_FX, SUIT_FX, type ArenaScene } from "./fx/themes";
+import { FX_THEMES, MOD_FX, SUIT_FX, type ArenaScene } from "./fx/themes";
 import {
   audioSceneForBossAnte,
   scoreScaleSemitones,
@@ -218,6 +218,25 @@ function showChainBurst(event: ScoreEvent, playEffect: (name: SoundEffect, optio
   });
 }
 
+/** Blows the two elements up between their cards, louder and higher along a chain. */
+function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
+  const reaction = REACTIONS.find(({ id }) => id === event.sourceEffectId);
+  if (!reaction || !card) return;
+  const link = (event.chain ?? 1) - 1;
+  const source = playedCardElement(card.id);
+  const partner = event.partnerCardId ? playedCardElement(event.partnerCardId) : null;
+  const met = reaction.colors.find((color) => color !== card.color) ?? card.color;
+  fx.detonate({
+    reaction: reaction.id,
+    name: reaction.name,
+    card: source,
+    partner,
+    others: [...document.querySelectorAll(".deck-game-shell .deck-played-card")].filter((element) => element !== source && element !== partner),
+    themes: [SUIT_FX[card.color], SUIT_FX[met]],
+    power: 1 + link * 0.6,
+  }, () => playEffect(`reaction-${reaction.id}`, { semitoneOffset: link, gain: 0.85 + link * 0.05, maxVoices: 3 }));
+}
+
 /** Plays the visual side of one scoring step: particles, backdrop, and shake. */
 function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: number, ratio: number): void {
   const build = Math.min(1, step / CHAIN_PEAK);
@@ -235,15 +254,6 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
     const slot = shellQuery(".modifier-rail-slot-current");
     fx.hit({ shake, theme, from: slot ?? source, power: multiplied ? 1.8 : 1.1, art: modArtPath(jokerId) });
     if (source) fx.hit({ shake: 0, theme, from: source, power: multiplied ? 1.4 : 0.7 });
-    return;
-  }
-  if (event.type === "reaction-effect") {
-    const [theme, partnerTheme] = REACTION_FX[event.sourceEffectId as ReactionId] ?? ["prism", "prism"];
-    const chain = event.chain ?? 1;
-    const partner = event.partnerCardId ? playedCardElement(event.partnerCardId) : null;
-    fx.link(partner, source, partnerTheme, 1 + chain * 0.4);
-    fx.hit({ shake: 0.2 + chain * 0.09, theme, from: source, power: 1 + chain * 0.25 });
-    if (source) fx.hit({ shake: 0, surge: 0.2 + chain * 0.12, theme: partnerTheme, from: partner ?? source, power: 0.8 + chain * 0.15 });
     return;
   }
   if (event.sourceKind === "trophy") {
@@ -297,7 +307,8 @@ function scoreEventPlaybackDelay(
   // Crisp Balatro-style rhythmic beat on multiplier / catalyst surges without feeling frozen
   const chain = event.chain ?? 0;
   if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 620;
-  if (chain > 0) return Math.max(210, 330 - chain * 24);
+  // An explosion needs room to go off; a long chain still speeds up.
+  if (chain > 0) return Math.max(330, 560 - chain * 40);
   const impactBeat = event.operation === "multiply-score" || event.type === "uno-result"
     ? 120
     : isMultiplierSpikeEvent(event)
@@ -844,19 +855,14 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       showChainBurst(event, playEffect);
       return;
     }
+    if (event.type === "reaction-effect") {
+      showReaction(event, card, playEffect);
+      return;
+    }
     showScoreImpact(event, card, eventStep, ratio);
 
     if (event.type === "final-score") {
       playEffect("score-slam", { gain: 0.55 + ratio * 0.35, playbackRate: 1.12 - ratio * 0.16, maxVoices: 1 });
-      return;
-    }
-    if (event.type === "reaction-effect") {
-      // Each link of the chain sounds one semitone higher than the last.
-      const link = (event.chain ?? 1) - 1;
-      playEffect("reaction", { semitoneOffset: link, gain: 0.85 + link * 0.06, maxVoices: 3 });
-      for (const theme of REACTION_FX[event.sourceEffectId as ReactionId] ?? []) {
-        playEffect(FX_THEMES[theme].sound, { semitoneOffset: link, gain: 0.55, maxVoices: 2 });
-      }
       return;
     }
     if (event.operation === "multiply-score") {

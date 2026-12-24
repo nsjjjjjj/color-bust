@@ -1,6 +1,5 @@
 import type { SoundEffect } from "../use-game-audio";
 import type { BossId } from "../../lib/game/types";
-import type { ReactionId } from "../../lib/game/reactions";
 import type { CardColor, JokerId } from "../../lib/game/types";
 
 /** How a burst moves. Each motion has its own emitter in particles.ts. */
@@ -38,16 +37,6 @@ export const SUIT_FX: Readonly<Record<CardColor, FxThemeId>> = {
   yellow: "volt",
   green: "venom",
   blue: "frost",
-};
-
-/** What bursts when two elements meet: at the card that completes it, then its partner. */
-export const REACTION_FX: Readonly<Record<ReactionId, readonly [FxThemeId, FxThemeId]>> = {
-  "toxic-blast": ["venom", "fire"],
-  "acid-current": ["venom", "volt"],
-  overcharge: ["forge", "volt"],
-  "chain-bolt": ["volt", "frost"],
-  "steam-burst": ["splash", "fire"],
-  crystallize: ["frost", "venom"],
 };
 
 /** Theme plus a pitch offset in the soundtrack's scale, so no two core sound alike. */

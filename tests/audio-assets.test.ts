@@ -35,10 +35,10 @@ const expectedTracks = {
 } as const;
 
 const expectedEffects = {
-  "card-select": "/audio/card-select.m4a",
-  "card-play": "/audio/card-play.mp3",
-  "card-draw": "/audio/card-draw.mp3",
-  "deck-setup": "/audio/deck-setup.mp3",
+  "card-select": "/audio/card-select.wav",
+  "card-play": "/audio/card-play.wav",
+  "card-draw": "/audio/card-draw.wav",
+  "deck-setup": "/audio/deck-setup.wav",
   score: "/audio/score-chip.wav",
   "score-mult": "/audio/score-mult.wav",
   "score-xmult": "/audio/score-xmult.wav",
@@ -50,6 +50,12 @@ const expectedEffects = {
   "boss-intro": "/audio/boss-intro.wav",
   "last-hand": "/audio/last-hand.wav",
   reaction: "/audio/reaction.wav",
+  "reaction-toxic-blast": "/audio/reaction-toxic-blast.wav",
+  "reaction-acid-current": "/audio/reaction-acid-current.wav",
+  "reaction-overcharge": "/audio/reaction-overcharge.wav",
+  "reaction-steam-burst": "/audio/reaction-steam-burst.wav",
+  "reaction-chain-bolt": "/audio/reaction-chain-bolt.wav",
+  "reaction-crystallize": "/audio/reaction-crystallize.wav",
   "chain-burst": "/audio/chain-burst.wav",
   "critical-sign": "/audio/critical-sign.wav",
   hover: "/audio/hover.wav",
@@ -65,12 +71,12 @@ const expectedEffects = {
   "fx-splash": "/audio/fx-splash.wav",
   "fx-forge": "/audio/fx-forge.wav",
   "fx-paper": "/audio/fx-paper.wav",
-  buy: "/audio/buy.m4a",
-  uno: "/audio/uno.m4a",
-  "pack-open": "/audio/pack-open.m4a",
-  "pack-reveal": "/audio/pack-reveal.m4a",
-  win: "/audio/win.m4a",
-  lose: "/audio/lose.m4a",
+  buy: "/audio/buy.wav",
+  uno: "/audio/uno.wav",
+  "pack-open": "/audio/pack-open.wav",
+  "pack-reveal": "/audio/pack-reveal.wav",
+  win: "/audio/win.wav",
+  lose: "/audio/lose.wav",
 } as const;
 
 const expectedAudioPaths: string[] = [
@@ -451,7 +457,7 @@ test("service worker precaches every audio asset and serves byte ranges offline"
     assert.ok(cachedPaths.has(pathname), `${pathname} is missing from the install cache`);
   }
 
-  const pathname = "/audio/card-play.mp3";
+  const pathname = "/audio/card-play.wav";
   const original = await readFile(new URL(`public${pathname}`, root));
   harness.goOffline();
 

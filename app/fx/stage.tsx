@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { ReactionId } from "../../lib/game/reactions";
 import { ArenaRenderer } from "./arena";
+import { BLAST_LOOKS, CHARGE_S } from "./blast";
 import { ParticleField } from "./particles";
 import { FX_THEMES, type ArenaScene, type FxThemeId } from "./themes";
 
@@ -17,6 +19,22 @@ export interface FxHit {
   readonly power?: number;
   /** Large artwork that flashes behind the cards. */
   readonly art?: string;
+}
+
+/** The card width, in CSS pixels, that explosions are drawn for. */
+const BLAST_CARD_WIDTH = 116;
+
+export interface FxDetonation {
+  readonly reaction: ReactionId;
+  readonly name: string;
+  readonly card: Element | null;
+  /** Null when the card met an element left on the table. */
+  readonly partner: Element | null;
+  readonly others: readonly Element[];
+  /** Elements of the card and of what it met. */
+  readonly themes: readonly [FxThemeId, FxThemeId];
+  /** 1 for a first reaction, more along a chain. */
+  readonly power: number;
 }
 
 /** Time from the first move to the impact of two colliding cards. */
@@ -79,6 +97,7 @@ class FxDirector {
   private readonly screen = new ScreenShake();
   private calm = false;
   private hitStopTimer = 0;
+  private readonly blastTimers = new Set<number>();
   private scene: ArenaScene = "menu";
 
   attach(arena: HTMLCanvasElement, particles: HTMLCanvasElement, cutIn: HTMLElement): () => void {
@@ -94,6 +113,8 @@ class FxDirector {
       this.screen.stop();
       this.setChain(0);
       window.clearTimeout(this.hitStopTimer);
+      this.blastTimers.forEach((timer) => window.clearTimeout(timer));
+      this.blastTimers.clear();
       delete document.documentElement.dataset.hitstop;
       this.arena = null;
       this.field = null;
@@ -146,10 +167,66 @@ class FxDirector {
     else delete root.dataset.chain;
   }
 
-  /** Lightning-like arc from one element to another. */
-  link(from: Element | null, to: Element | null, theme: FxThemeId, power: number): void {
-    if (this.calm || !from || !to) return;
-    this.field?.link(FX_THEMES[theme].colors, this.locate(from), this.locate(to), power);
+  /**
+   * Two elements rush together and explode between their cards. `boom` runs at
+   * the moment of detonation, for the sound.
+   */
+  detonate({ reaction, name, card, partner, others, themes, power }: FxDetonation, boom: () => void): void {
+    if (this.calm || !card) {
+      boom();
+      return;
+    }
+    const flash = BLAST_LOOKS[reaction].flash;
+    const [cx, cy] = this.locate(card);
+    const [px, py] = partner ? this.locate(partner) : [cx, cy];
+    const at = [(cx + px) / 2, (cy + py) / 2] as const;
+    // A leftover element has no card, so it comes up from the slot under this one.
+    const ends = partner ? [[cx, cy], [px, py]] as const : [[cx, cy - 90], [cx, cy + 90]] as const;
+    const size = Math.max(0.45, Math.min(1.45, (card as HTMLElement).offsetWidth / BLAST_CARD_WIDTH));
+    this.field?.detonate({
+      reaction, at, power, size,
+      sources: ends.map((from, index) => [from, FX_THEMES[themes[index]].colors] as const),
+      others: others.map((other) => this.locate(other)),
+    });
+    this.blastTimers.add(window.setTimeout(() => {
+      boom();
+      this.arena?.hit(Math.min(1, 0.7 + power * 0.1), flash);
+      this.screen.add(Math.min(0.9, 0.42 + power * 0.1));
+      navigator.vibrate?.(Math.round(20 + power * 10));
+      this.nameBlast(name, flash, at);
+      for (const element of [card, partner]) {
+        element?.querySelector(".number-card")?.animate(
+          [{ filter: "brightness(4) saturate(0)" }, { filter: "brightness(1.8)", offset: 0.4 }, { filter: "none" }],
+          { duration: 300, easing: "steps(5, end)" },
+        );
+      }
+      for (const other of others) {
+        const [ox, oy] = this.locate(other);
+        const push = (Math.sign(ox - at[0]) || 1) * Math.min(46, (22 + power * 7) * (190 / Math.max(120, Math.hypot(ox - at[0], oy - at[1]))));
+        other.animate(
+          [
+            { transform: "none", composite: "add" },
+            { transform: `translate(${push}px, -6px) rotate(${push * 0.28}deg)`, offset: 0.18, composite: "add" },
+            { transform: "none", composite: "add" },
+          ],
+          { duration: 420, easing: "cubic-bezier(.2, .9, .3, 1)" },
+        );
+      }
+    }, CHARGE_S * 1000));
+  }
+
+  /** The reaction's name, burnt into the middle of its explosion. */
+  private nameBlast(name: string, color: string, [x, y]: readonly [number, number]): void {
+    if (!this.canvas) return;
+    const label = document.createElement("div");
+    label.className = "fx-blast-name";
+    label.setAttribute("aria-hidden", "true");
+    label.textContent = name;
+    label.style.left = `${x}px`;
+    label.style.top = `${y}px`;
+    label.style.setProperty("--blast", color);
+    label.addEventListener("animationend", () => label.remove());
+    this.canvas.after(label);
   }
 
   /** Stops cards, numbers, and particles for a beat, then runs what they were waiting for. */
