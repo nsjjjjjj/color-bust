@@ -1,0 +1,1275 @@
+/* ==========================================================================
+   MELTDOWN — PC Readability & Layout Scale (app/pc.css)
+   Imported LAST in app/layout.tsx and pages-site/main.tsx.
+   Scoped strictly to fine-pointer PC viewports (>=1100x600) and never matches
+   compact/forced-landscape phone layouts.
+   ========================================================================== */
+
+@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  /* ── Base PC Tokens (1280x720, 1366x650) ──────────────────────────────── */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) {
+    --pc-kbd: 11px;
+    --pc-sub: 13px;
+    --pc-label: 13.5px;
+    --pc-body: 14px;
+    --pc-title: 17px;
+    --pc-num: 22px;
+    --pc-num-lg: 28px;
+    --pc-score-xl: 34px;
+    --pc-btn: 18px;
+    --pc-sort: 14px;
+    --pc-rail-w: 348px;
+    --pc-pile-w: 136px;
+    --pc-pile-reserve: 158px;
+    --pc-slot-max: 162px;
+    --pc-slot-h: 114px;
+    --pc-table-max: 840px;
+
+    --dm-hud-width: var(--pc-rail-w);
+    --dm-pile-reserve: var(--pc-pile-reserve);
+  }
+
+  /* ── Medium PC (1440x900) ─────────────────────────────────────────────── */
+  @media (min-width: 1400px) and (min-height: 820px) {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) {
+      --pc-kbd: 12px;
+      --pc-sub: 14px;
+      --pc-label: 15px;
+      --pc-body: 15px;
+      --pc-title: 20px;
+      --pc-num: 26px;
+      --pc-num-lg: 34px;
+      --pc-score-xl: 42px;
+      --pc-btn: 21px;
+      --pc-sort: 16px;
+      --pc-rail-w: 396px;
+      --pc-pile-w: 152px;
+      --pc-pile-reserve: 178px;
+      --pc-slot-max: 184px;
+      --pc-slot-h: 134px;
+      --pc-table-max: 960px;
+    }
+  }
+
+  /* ── Full HD PC (1920x950, 1920x1080) ─────────────────────────────────── */
+  @media (min-width: 1800px) and (min-height: 900px) {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) {
+      --pc-kbd: 13px;
+      --pc-sub: 15px;
+      --pc-label: 16px;
+      --pc-body: 16px;
+      --pc-title: 22px;
+      --pc-num: 32px;
+      --pc-num-lg: 40px;
+      --pc-score-xl: 50px;
+      --pc-btn: 25px;
+      --pc-sort: 19px;
+      --pc-rail-w: 456px;
+      --pc-pile-w: 176px;
+      --pc-pile-reserve: 208px;
+      --pc-slot-max: 216px;
+      --pc-slot-h: 158px;
+      --pc-table-max: 1120px;
+    }
+  }
+
+  /* ── QHD / 4K PC (2560x1300+) — ~1.3x of 1080p ─────────────────────────── */
+  @media (min-width: 2300px) and (min-height: 1150px) {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) {
+      --pc-kbd: 16px;
+      --pc-sub: 20px;
+      --pc-label: 21px;
+      --pc-body: 21px;
+      --pc-title: 29px;
+      --pc-num: 42px;
+      --pc-num-lg: 52px;
+      --pc-score-xl: 64px;
+      --pc-btn: 32px;
+      --pc-sort: 24px;
+      --pc-rail-w: 580px;
+      --pc-pile-w: 224px;
+      --pc-pile-reserve: 266px;
+      --pc-slot-max: 280px;
+      --pc-slot-h: 204px;
+      --pc-table-max: 1450px;
+    }
+  }
+
+  /* ========================================================================
+     1. PLAY SCREEN — SHELL & LEFT RAIL
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-shell {
+    grid-template-columns: var(--pc-rail-w) minmax(0, 1fr) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail.pixel-panel {
+    gap: 10px;
+    padding: 12px 14px;
+    overflow-x: hidden;
+    overflow-y: hidden;
+  }
+
+  /* Route progress strip at top of left rail */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track {
+    gap: 5px;
+    padding: 8px 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__stage {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__countdown {
+    font-size: var(--pc-sub);
+    padding: 2px 7px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__dot,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__label {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__step {
+    padding: 3px 5px;
+    gap: 4px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__boss,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__boss-name,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__boss-sep,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__boss-title {
+    font-size: var(--pc-sub);
+  }
+
+  /* Target / Blind box */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind {
+    min-height: 0 !important;
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-blind-mark {
+    width: 62px;
+    height: 76px;
+    margin: 10px 0 10px 10px;
+    font-size: var(--pc-num);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind-copy {
+    gap: 5px;
+    padding: 10px 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind-copy > span {
+    font-size: var(--pc-sub) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind-copy h2 {
+    font-size: clamp(20px, 1.45vw, 34px) !important;
+    line-height: 1.1;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-effect {
+    gap: 3px;
+    padding-top: 6px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-effect b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-effect strong {
+    font-size: var(--pc-label) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-round-effect p {
+    font-size: var(--pc-sub) !important;
+    line-height: 1.35;
+    -webkit-line-clamp: initial;
+  }
+
+  /* Goal & Clear reward */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-goal > div {
+    gap: 5px;
+    padding: 10px 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-round-goal span {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-goal strong {
+    font-size: var(--pc-num) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-goal strong small {
+    font-size: var(--pc-sub);
+    margin-top: 3px;
+  }
+
+  /* Round score */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-score {
+    min-height: 0;
+    gap: 8px;
+    padding: 11px 14px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-current span {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-score-target {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-current strong {
+    font-size: var(--pc-score-xl) !important;
+    line-height: 1;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-progress {
+    height: 11px;
+  }
+
+  /* Hand preview & POWER x HEAT */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview {
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-hand-name {
+    gap: 4px;
+    margin-bottom: 10px;
+    font-size: var(--pc-title);
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-hand-name strong {
+    display: block;
+    font-size: inherit;
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-hand-name small {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-chips,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-mult {
+    min-height: 88px;
+    gap: 5px;
+    padding: 9px 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-equation span {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-equation strong {
+    font-size: var(--pc-num-lg) !important;
+    line-height: 1.05;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-equation-sign {
+    font-size: var(--pc-num);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview-total {
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview-total span {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview-total strong {
+    font-size: var(--pc-num);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-score-event span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-score-event b {
+    font-size: var(--pc-sub);
+  }
+
+  /* Rail lower: Run Info / Options / Mini tools / Hands & Discards / Wallet */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-lower {
+    min-height: 0;
+    grid-template-columns: minmax(146px, 0.92fr) minmax(168px, 1.08fr);
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-lower-actions {
+    grid-template-rows: auto auto;
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-lower-stats {
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-tools button {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-run-info .rail-tool-primary,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-options .rail-tool-primary {
+    min-height: 52px !important;
+    font-size: var(--pc-title) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
+    min-height: 44px !important;
+    padding: 4px 2px !important;
+    font-size: var(--pc-sub) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-tools .rail-tool-mini > span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-tools .rail-tool-mini b {
+    font-size: var(--pc-sub) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-resources div {
+    padding: 8px 4px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-resources dt {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-resources dd {
+    font-size: var(--pc-num-lg);
+    margin-top: 4px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-wallet {
+    min-height: 56px;
+    padding: 8px 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-wallet span {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-wallet strong {
+    font-size: var(--pc-num);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-run-meta dt {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-run-meta dd {
+    font-size: var(--pc-title);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-run-meta small {
+    font-size: var(--pc-sub);
+  }
+
+  /* ========================================================================
+     2. PLAY SCREEN — TABLE, STAGE HEADER, CORE/CATALYST RAIL, REACTION SLOTS
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table {
+    grid-template-rows: auto auto minmax(120px, 1fr) auto !important;
+    padding: 12px var(--pc-pile-reserve) 14px 18px;
+    gap: 10px !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-stage-header {
+    min-height: 38px !important;
+    padding: 6px 12px !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-stage-header span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-stage-header p {
+    font-size: var(--pc-sub) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-stage-header strong {
+    font-size: var(--pc-label) !important;
+  }
+
+  /* Core (MOD) & Catalyst Rail */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-root {
+    min-height: 92px !important;
+    gap: 10px !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-section {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-section-header h2,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-section-header span {
+    font-size: var(--pc-label) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-trigger,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-empty-slot {
+    min-height: 58px !important;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 8px;
+    padding: 6px 8px !important;
+  }
+
+  /* A held card gets the room its name needs; empty slots give it up. */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots {
+    display: flex;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-uno-slots > :not(.modifier-rail-empty-slot) {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-icon {
+    width: 40px;
+    height: 46px;
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-copy strong {
+    font-size: var(--pc-label) !important;
+    line-height: 1.2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-copy small {
+    font-size: var(--pc-sub);
+    line-height: 1.2;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-empty-slot > span {
+    font-size: var(--pc-title);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-empty-slot small {
+    font-size: var(--pc-sub);
+  }
+
+  /* Modifier rail tooltips */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip {
+    width: min(360px, 32vw);
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-header strong {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-header small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-description,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-meta dt,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-meta dd,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-effects span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tooltip-effects b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-module span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-module b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-module i {
+    font-size: var(--pc-sub);
+    line-height: 1.4;
+  }
+
+  /* Trophies in ModifierRail */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-root.has-trophies {
+    grid-template-columns: minmax(0, 1.58fr) minmax(0, 0.64fr) auto !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-badge {
+    width: 44px;
+    height: 44px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  @media (max-width: 1799px) {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-trigger,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-empty-slot {
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 5px;
+      padding: 4px 6px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-icon {
+      width: 32px;
+      height: 38px;
+    }
+  }
+
+  /* 5-Slot Reaction Table */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-table {
+    max-width: var(--pc-table-max);
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-unit,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-unit:first-child {
+    flex: 1 1 0;
+    max-width: var(--pc-slot-max);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot {
+    min-height: var(--pc-slot-h);
+    padding: 18px 8px 10px;
+    gap: 6px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-index {
+    top: 4px;
+    left: 7px;
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-rank {
+    font-size: var(--pc-num-lg);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-suit {
+    width: 22px;
+    height: 22px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-residue-svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-suit-name,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-residue-name,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-residue-tag,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-connector-pill {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-summary,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-summary-hint,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-summary-burst {
+    font-size: var(--pc-label);
+  }
+
+  /* ========================================================================
+     3. PLAY SCREEN — HAND CARDS, TOOLTIPS, ACTION DOCK, SORT, PILES
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .card-shortcut {
+    font-size: var(--pc-kbd);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-type-label {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-corner-rank {
+    font-size: max(13px, var(--pc-sub));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-enhancement-badge,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-muted-badge {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-select-order {
+    min-width: 26px;
+    height: 26px;
+    font-size: var(--pc-label);
+  }
+
+  /* Hovered card tooltip — readable & always inside viewport */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-card .card-hover-info {
+    width: max-content;
+    min-width: 170px;
+    max-width: min(290px, 26vw);
+    padding: 8px 12px;
+    gap: 4px;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-card:first-child .card-hover-info {
+    left: 0;
+    transform: none;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-card:last-child .card-hover-info {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-card .card-hover-info b {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-card .card-hover-info small {
+    font-size: var(--pc-sub);
+    line-height: 1.4;
+  }
+
+  /* Hand tools (ESC 해제, 0/5) & Effect quickbar */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-hand-tools.selection-tools {
+    min-height: 36px !important;
+    gap: 10px !important;
+    padding: 4px 12px !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-hand-tools.selection-tools button {
+    min-height: 28px !important;
+    font-size: var(--pc-sub) !important;
+    padding: 3px 10px !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-hand-tools.selection-tools button kbd {
+    font-size: var(--pc-kbd);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-hand-tools.selection-tools output {
+    font-size: var(--pc-label) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar header,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar header span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar header b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar button b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-effect-quickbar button small {
+    font-size: var(--pc-sub);
+  }
+
+  /* Play / Sort / Discard Action Dock */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-action-dock {
+    width: min(860px, 84%) !important;
+    min-width: min(620px, 100%);
+    min-height: 92px;
+    margin-top: 14px;
+    grid-template-columns: minmax(210px, 1.05fr) minmax(210px, 0.9fr) minmax(210px, 1.05fr);
+    gap: 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-action,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .discard-action {
+    min-height: 76px !important;
+    font-size: var(--pc-btn) !important;
+    padding: 10px 16px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-action kbd {
+    font-size: var(--pc-kbd);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control {
+    min-height: 76px;
+    gap: 6px;
+    padding: 7px 9px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control > span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control-two-way > span {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control button,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control-two-way button {
+    min-height: 40px !important;
+    font-size: var(--pc-sort) !important;
+    padding: 6px 10px;
+  }
+
+  /* Right Pile Dock & Popovers */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-dock {
+    width: var(--pc-pile-w);
+    right: 16px;
+    bottom: 20px;
+    gap: 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .deck-pile-button-label {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-button {
+    min-height: 196px;
+    padding: 12px 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-card {
+    width: 86px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-count,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-count {
+    font-size: var(--pc-title);
+    padding: 3px 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-button {
+    min-height: 104px;
+    padding: 10px 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-card {
+    width: 44px;
+  }
+
+  /* Pile popover: keep cleanly on screen */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover {
+    max-height: calc(100vh - 48px);
+    max-width: calc(100vw - var(--pc-rail-w) - var(--pc-pile-reserve) - 24px);
+    overflow-y: auto;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-rank-heading,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-top-card > span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-copy b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-copy small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-rank b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-rank small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-top-card strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-hint,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-empty {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-count,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header span {
+    font-size: var(--pc-title);
+  }
+
+  /* ========================================================================
+     4. SHORT-HEIGHT PC (1280x720, 1366x650) — FIT RAIL WITHOUT SHRINKING TEXT
+     ======================================================================== */
+
+  @media (max-height: 759px) {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail.pixel-panel {
+      gap: 4px;
+      padding: 6px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track {
+      gap: 3px;
+      padding: 4px 7px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .route-track__step {
+      padding: 1px 4px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Drop decorative emblem & redundant sub-caption on short screens so boss effect fits cleanly */
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-blind-mark,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-goal strong small,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-score-event,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-run-meta small {
+      display: none;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind-copy {
+      gap: 2px;
+      padding: 5px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-blind-copy h2 {
+      font-size: 18px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-effect {
+      gap: 1px;
+      padding-top: 3px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-round-effect p {
+      line-height: 1.25;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-goal > div {
+      gap: 2px;
+      padding: 4px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-round-goal strong {
+      font-size: 19px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-score {
+      gap: 4px;
+      padding: 6px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-current strong {
+      font-size: 28px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-progress {
+      height: 6px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview {
+      padding: 6px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-hand-name {
+      gap: 2px;
+      margin-bottom: 5px;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-chips,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-mult {
+      min-height: 48px;
+      gap: 2px;
+      padding: 4px 4px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-equation strong {
+      font-size: 24px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview-total {
+      margin-top: 4px;
+      padding-top: 4px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-preview-total strong {
+      font-size: 18px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-lower {
+      gap: 5px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-lower-actions,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-lower-stats {
+      gap: 4px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-run-info .rail-tool-primary,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-options .rail-tool-primary {
+      min-height: 34px !important;
+      padding: 4px 6px !important;
+      font-size: 14px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
+      min-height: 30px !important;
+      padding: 2px 1px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-resources div {
+      padding: 4px 2px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-resources dd {
+      font-size: 22px;
+      margin-top: 1px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-wallet {
+      min-height: 36px;
+      padding: 4px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .mobile-run-rail-wallet strong {
+      font-size: 20px;
+    }
+
+    /* Short-height play table & hand dock */
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table {
+      gap: 5px !important;
+      padding: 6px var(--pc-pile-reserve) 6px 10px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-stage-header {
+      min-height: 28px !important;
+      padding: 3px 8px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-root {
+      min-height: 64px !important;
+      gap: 6px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-section {
+      padding: 4px 6px !important;
+      gap: 3px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-trigger,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-empty-slot {
+      min-height: 38px !important;
+      padding: 3px 5px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot-copy small {
+      display: none;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot {
+      min-height: 82px;
+      padding: 16px 5px 5px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-residue-svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage {
+      grid-template-rows: auto minmax(146px, 24vh) 78px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-action-dock {
+      min-height: 64px;
+      margin-top: 6px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-action,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .discard-action {
+      min-height: 54px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control {
+      min-height: 58px;
+      gap: 3px;
+      padding: 4px 6px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control button,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-sort-control-two-way button {
+      min-height: 28px !important;
+      padding: 3px 6px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-dock {
+      bottom: 10px;
+      gap: 6px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-button {
+      min-height: 142px;
+      padding: 7px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-card {
+      width: 60px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-button {
+      min-height: 76px;
+      padding: 6px 8px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-discard .deck-pile-card {
+      width: 32px;
+    }
+
+    /* Short-height shop (1280x720, 1366x650): prevent top/bottom shelf overlap */
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main {
+      gap: 4px !important;
+      align-content: stretch !important;
+      grid-template-rows: auto auto minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-tray__group {
+      padding: 4px 8px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-tray__group > header {
+      margin-bottom: 3px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-tray-slot-empty {
+      min-height: 40px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-garage-notice {
+      padding: 3px 8px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main .dm-shop-floor {
+      padding: 4px 10px 6px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main .dm-shop-floor--main {
+      padding-top: 6px !important;
+      margin-top: 0 !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-bottom-row {
+      margin-bottom: 0 !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main .dm-shop-floor > header {
+      min-height: 20px !important;
+      margin-bottom: 2px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-card-slot {
+      padding: 4px 6px !important;
+      gap: 3px !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-card-slot .dm-shop-slot__art {
+      max-height: clamp(72px, 13.5vh, 108px) !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-bottom-row .dm-balatro-card-slot .dm-shop-slot__art {
+      max-height: clamp(64px, 12vh, 96px) !important;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-card-slot .dm-shop-slot__buy {
+      min-height: 28px !important;
+      padding: 3px 8px !important;
+    }
+  }
+
+  /* ========================================================================
+     5. SHOP SCREEN (dm-garage / dm-balatro-shop)
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-shop {
+    grid-template-columns: clamp(280px, 21.5vw, 440px) minmax(0, 1fr) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-open-pill,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-marquee__sub,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-marquee small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__head span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__target span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__debuff-head span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__debuff-head em,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__debuff small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__tip,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-wallet-card span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-wallet-card small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-actions button.is-next span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-tray__group > header span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-tray__group > header b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-tray-slot-empty,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-tray-mod__info strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-tray-mod__sell,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-tray-mayhem strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-garage-notice,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main .dm-shop-floor > header span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main .dm-shop-floor > header p,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-tooltip__rarity,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-tooltip__head small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-tooltip__effect,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-tooltip__detail,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-slot__rarity,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-slot__copy > small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-slot__copy > span {
+    font-size: var(--pc-sub) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-upcoming__debuff b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-tooltip__name,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-slot__title,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-card-slot .dm-shop-price-tag,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-slot__buy-label,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-shop-slot__buy-price,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-actions button,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-actions button b {
+    font-size: var(--pc-label) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-main .dm-shop-floor > header h2 {
+    font-size: var(--pc-title) !important;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-balatro-actions button.is-next b {
+    font-size: var(--pc-title) !important;
+  }
+
+  /* ========================================================================
+     6. ROUTE SCREEN (dm-route)
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__wallet-label,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__nav-btn,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__notice,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-label,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-chip,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-chip strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-chip em,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__countdown,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__status-pill,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stat dt,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__muted-suit,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__boss-debuff-desc,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__boss-tip,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-kicker,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__timing-chip,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-copy p,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-warn,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__no-skip,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-row strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-done,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-boss,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-target,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__deck strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__deck small {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__key-hint {
+    font-size: var(--pc-kbd);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__card-kicker,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__boss-debuff-top strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-copy strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__skip-btn {
+    font-size: var(--pc-label);
+  }
+
+  /* ========================================================================
+     7. REWARD & BOSS REWARD SCREEN (dm-reward / rp-trophy-choice)
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__header-copy > span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__header p,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__wallets span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__line-copy b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__line-copy small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__total span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__total small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__notice,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-choice__head span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-choice__head small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__tag,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__mark,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__coin b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__copy small {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__copy strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__line-icon,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__claim span {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__card {
+    width: min(760px, 94vw);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__card.has-trophy {
+    width: min(860px, 94vw);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__art {
+    width: 54px;
+    height: 54px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__coin {
+    min-width: 66px;
+    width: auto;
+    height: 54px;
+    padding: 0 7px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  /* ========================================================================
+     8. STARTER DRAFT MODAL (dm-starter-*)
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-panel {
+    width: min(1080px, 94vw);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-kicker,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-header__copy p,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-boss-forecast__head span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-boss-forecast__head b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-boss-forecast small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__tag,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__free,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__desc,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__goal span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__goal small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-footer span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-skip {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-boss-forecast strong,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__body > b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__pick {
+    font-size: var(--pc-label);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-starter-card__body h3 {
+    font-size: var(--pc-title);
+  }
+
+  /* ========================================================================
+     9. RESULT, LOBBY, DECK SELECT & MODALS (respecting existing zoom)
+     ======================================================================== */
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby__status {
+    font-size: var(--pc-sub);
+  }
+
+  /* Lobby stage already zooms 1.22x at >=1200x860 and 1.42x at >=1700x1000 */
+  @media (max-height: 859px) {
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby__btn--primary .dm-lobby__btn-meta,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby__btn--small {
+      font-size: var(--pc-sub);
+    }
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-metric :is(span, small),
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-tips li,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-unlock span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-unlock small {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-metric b,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .result-card .result-tips h2 {
+    font-size: var(--pc-title);
+  }
+
+  /* Modals already zoom 1.2x at >=1200x700 in juice.css; keep base text >=12px so effective >=14.4px */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .rp-guide-reactions__head small,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .rp-guide-suit-chip,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .rp-guide-plus,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .rp-guide-rules > div {
+    font-size: 13px;
+  }
+}

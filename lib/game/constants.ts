@@ -12,7 +12,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 3;
+export const RULESET_VERSION = 4;
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;

@@ -482,8 +482,7 @@
 .deck-score-particles i:nth-child(8) { --px: -78px; --py: 54px; }
 
 /* Cards: bespoke square frame + accessible suit glyph, no oval motif. */
-.deck-game-view .number-card,
-.deck-inspector-card {
+.deck-game-view .number-card {
   position: relative;
   border: 0;
   border-radius: 0;
@@ -500,26 +499,15 @@
   touch-action: manipulation;
 }
 
-/* The interactive card tooltip is a child of the card. A clip-path on that
-   parent also clips the tooltip to the card silhouette, so only the compact
-   inspector cards use cut corners. */
-.deck-inspector-card {
-  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-}
-
 .deck-game-view .number-card {
   overflow: visible;
   clip-path: none;
 }
 
-.deck-game-view .card-red,
-.deck-inspector-card.card-red { background-color: #a93f38; }
-.deck-game-view .card-yellow,
-.deck-inspector-card.card-yellow { color: #19150d; background-color: #c6982c; }
-.deck-game-view .card-green,
-.deck-inspector-card.card-green { background-color: #397653; }
-.deck-game-view .card-blue,
-.deck-inspector-card.card-blue { background-color: #356f91; }
+.deck-game-view .card-red { background-color: #a93f38; }
+.deck-game-view .card-yellow { color: #19150d; background-color: #c6982c; }
+.deck-game-view .card-green { background-color: #397653; }
+.deck-game-view .card-blue { background-color: #356f91; }
 
 .deck-game-view .number-card::after {
   inset: 5px;
@@ -1153,28 +1141,6 @@
 .modifier-rail-summary-effects strong { color: var(--dm-score); font-size: 7px; }
 
 /* Detailed deck modal. */
-.deck-inspector-layout { display: grid; gap: var(--dm-space-2); padding: var(--dm-space-2); }
-.deck-inspector-summary { margin: 0; color: var(--dm-muted); font-size: 10px; line-height: 1.6; }
-.deck-inspector-summary strong { color: var(--dm-score); }
-.deck-inspector-piles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--dm-space-1); }
-.deck-inspector-pile { display: grid; gap: 8px; padding: 10px; border: 2px solid var(--dm-line); background: var(--dm-panel-soft); }
-.deck-inspector-pile > header { display: flex; justify-content: space-between; gap: 8px; }
-.deck-inspector-pile > header span { color: var(--dm-muted); font-size: 8px; }
-.deck-inspector-pile > header strong { color: var(--dm-score); font-size: 10px; }
-.deck-inspector-color-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
-.deck-inspector-color-row span { display: grid; place-items: center; gap: 2px; padding: 4px; border: 1px solid var(--dm-line-soft); font-size: 7px; }
-.deck-inspector-ranks { display: grid; gap: 8px; padding: 10px; border: 2px solid var(--dm-line); background: var(--dm-panel-soft); }
-.deck-inspector-ranks > header { display: flex; justify-content: space-between; gap: 8px; }
-.deck-inspector-ranks > header span { color: var(--dm-info); font-size: 8px; }
-.deck-inspector-rank-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.deck-inspector-rank-grid span { display: grid; place-items: center; gap: 3px; padding: 7px 3px; border: 1px solid var(--dm-line-soft); background: #080d10; }
-.deck-inspector-rank-grid b { font-size: 10px; }
-.deck-inspector-rank-grid small { color: var(--dm-score); font-size: 8px; }
-.deck-inspector-card-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--dm-space-1); }
-.deck-inspector-card-group { min-width: 0; display: grid; gap: 7px; }
-.deck-inspector-card-group h3 { margin: 0; color: var(--dm-muted); font-size: 8px; }
-.deck-inspector-card-list { min-height: 52px; max-height: 150px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 7px; overflow: auto; border: 2px solid var(--dm-line-soft); background: #080d10; }
-.deck-inspector-card { width: 30px; height: 42px; display: grid; place-items: center; border-width: 2px; box-shadow: 2px 2px var(--dm-shadow); font-size: 9px; }
 
 .shop-window .shop-community-uno .shop-type-art {
   border-radius: 0 !important;
@@ -1528,10 +1494,6 @@
   .deck-hand-stage .card-hover-info { top: 8px; bottom: auto; transform: translateX(-50%); }
   .deck-hand-stage .table-action-dock { width: 100%; min-width: 0; grid-template-columns: 1fr .75fr 1.25fr; }
   .deck-color-link { right: 70px !important; bottom: 236px !important; }
-
-  .deck-inspector-piles,
-  .deck-inspector-card-groups { grid-template-columns: 1fr; }
-  .deck-inspector-rank-grid { grid-template-columns: repeat(5, 1fr); }
 }
 
 .high-contrast .deck-game-view .mobile-run-rail.pixel-panel,
@@ -3791,8 +3753,7 @@
 }
 
 .deck-game-view .number-card,
-.deck-game-view .deck-hand-card > .number-card,
-.deck-inspector-card {
+.deck-game-view .deck-hand-card > .number-card {
   border: 0 !important;
 }
 
@@ -4062,33 +4023,6 @@
   object-fit: cover;
   image-rendering: pixelated;
   display: block;
-}
-
-/* Deck Inspector modal: clean per-color frames & no half-sliced bottom row */
-.deck-inspector-suit-svg {
-  width: 16px;
-  height: 16px;
-  display: inline-block;
-  vertical-align: middle;
-}
-
-.deck-inspector-card-list {
-  max-height: 230px;
-  padding: 9px;
-  gap: 6px;
-}
-
-.deck-inspector-card {
-  width: 34px;
-  height: 48px;
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  color: #fff4d0 !important;
-  text-shadow: 1px 1px 0 #050708, -1px -1px 0 #050708;
-  font-size: 12px;
-  font-weight: 700;
 }
 
 /* Always stack round effect label and value cleanly */

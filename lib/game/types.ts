@@ -213,6 +213,8 @@ export interface ScoreBreakdown {
   readonly handLevel: number;
   readonly selectedCardIds: readonly string[];
   readonly scoringCardIds: readonly string[];
+  /** Scoring cards the boss silenced; they add no POWER. */
+  readonly mutedCardIds?: readonly string[];
   readonly baseChips: number;
   readonly numericChips: number;
   readonly jokerChipBonus: number;

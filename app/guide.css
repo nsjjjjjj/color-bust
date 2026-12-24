@@ -23,9 +23,7 @@
 .app-shell.reduced-motion .deck-hand-card.is-cue-drop .number-card { animation: none; opacity: 0.6; }
 .app-shell.reduced-motion .deck-game-shell .is-cue { animation: none; box-shadow: 0 0 0 4px #ffd36b; }
 
-/* Nothing is on the table until its lesson: discards in round 2, the catalyst in round 3. */
-[data-lesson="1"] .discard-action,
-[data-lesson="1"] .deck-sort-control,
+/* Cores and the catalyst stay off the table until their lesson. */
 [data-lesson="1"] .deck-modifier-rail,
 [data-lesson="1"] .deck-effect-quickbar,
 [data-lesson="2"] .deck-effect-quickbar { visibility: hidden; }

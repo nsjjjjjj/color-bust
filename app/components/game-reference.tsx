@@ -11,7 +11,6 @@ import {
   type RunState,
 } from "../../lib/game/types";
 import { Modal } from "./modal";
-import { PILE_COLOR_ACCESSIBILITY, summarizePile } from "./pile-inspector";
 import { cardFramePath, SuitPixelIcon } from "./pixel-art";
 
 const bodyStyle: CSSProperties = {
@@ -59,10 +58,12 @@ const numberStyle: CSSProperties = {
 export interface HandGuideProps {
   handLevels: RunState["handLevels"];
   stage?: number;
+  /** The deck's reaction strength. */
+  reactionPower?: number;
   onClose: () => void;
 }
 
-export function HandGuide({ handLevels, stage = 1, onClose }: HandGuideProps) {
+export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }: HandGuideProps) {
   return (
     <Modal title="패턴 레벨 가이드" onClose={onClose} wide>
       <div className="dm-hand-guide" style={bodyStyle}>
@@ -136,7 +137,7 @@ export function HandGuide({ handLevels, stage = 1, onClose }: HandGuideProps) {
                 </span>
                 <span className="rp-guide-arrow" aria-hidden="true">→</span>
                 <strong className="rp-guide-reaction-name">{reaction.name}</strong>
-                <span className="rp-guide-reaction-effect">{reactionEffectText(reaction, stage)}</span>
+                <span className="rp-guide-reaction-effect">{reactionEffectText(reaction, stage, reactionPower)}</span>
               </li>
             ))}
           </ul>
@@ -152,7 +153,7 @@ export function HandGuide({ handLevels, stage = 1, onClose }: HandGuideProps) {
             </div>
             <div>
               <dt>오버플로우 결정</dt>
-              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 쌍으로 충돌해 쌍당 1¢(최대 3¢)로 결정화됩니다.</dd>
+              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 쌍으로 충돌해 쌍당 1¢로 결정화됩니다. 기본 한 쌍이고, 목표를 절반 넘길 때마다 한 쌍씩 늘어 최대 세 쌍입니다.</dd>
             </div>
             <div>
               <dt>보스 전리품</dt>
@@ -165,92 +166,98 @@ export function HandGuide({ handLevels, stage = 1, onClose }: HandGuideProps) {
   );
 }
 
+export type PileView = "draw" | "discard";
+
 export interface DeckInspectorProps {
+  view: PileView;
+  onView: (view: PileView) => void;
   drawPile: readonly GameCard[];
   discardPile: readonly GameCard[];
   hand: readonly GameCard[];
   onClose: () => void;
 }
 
-const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
-  red: "빨강",
-  blue: "파랑",
-  green: "초록",
-  yellow: "노랑",
-};
+const COLOR_ORDER: readonly CardColor[] = ["red", "yellow", "green", "blue"];
 
-export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInspectorProps) {
-  const piles = [
-    { id: "draw", label: "드로우 더미", cards: drawPile },
-    { id: "discard", label: "버린 더미", cards: discardPile },
-    { id: "hand", label: "현재 손패", cards: hand },
-  ] as const;
-  const allCards = [...drawPile, ...discardPile, ...hand];
-  const deckSize = allCards.length;
-  const totalSummary = summarizePile(allCards);
-  const ranks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-  const colorOrder: readonly CardColor[] = ["red", "yellow", "green", "blue"];
-  const sortedPiles = piles.map((pile) => ({
-    ...pile,
-    summary: summarizePile(pile.cards),
-    sortedCards: [...pile.cards].sort((left, right) => left.rank - right.rank || colorOrder.indexOf(left.color) - colorOrder.indexOf(right.color)),
-  }));
-
+function PileCard({ card, spent = false }: { card: GameCard; spent?: boolean }) {
+  const suit = SUIT_INFO[card.color];
+  const label = `${suit.name} ${card.rank}${spent ? ", 덱에 없음" : ""}`;
   return (
-    <Modal title="덱 인스펙터" onClose={onClose} wide>
-      <div className="deck-inspector-layout">
-        <p className="deck-inspector-summary">
-          현재 숫자 덱 <strong>{deckSize}장</strong>의 위치와 구성을 보여줍니다. 촉매 카드는 숫자 덱과 분리되어 상단 효과 슬롯에 보관됩니다.
+    <li
+      className={`pile-view__card is-${card.color}${spent ? " is-spent" : ""}`}
+      style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
+      title={label}
+      aria-label={label}
+    >
+      <b>{card.rank}</b>
+    </li>
+  );
+}
+
+/** What can still be drawn: every card of the deck by element, spent ones dimmed. */
+function DrawPileView({ drawPile, discardPile, hand }: Pick<DeckInspectorProps, "drawPile" | "discardPile" | "hand">) {
+  const waiting = new Set(drawPile.map(({ id }) => id));
+  const deck = [...drawPile, ...discardPile, ...hand];
+  return (
+    <div className="pile-view__suits">
+      {COLOR_ORDER.map((color) => {
+        const cards = deck.filter((card) => card.color === color).sort((a, b) => a.rank - b.rank);
+        if (cards.length === 0) return null;
+        return (
+          <section className="pile-view__suit" key={color}>
+            <h3>
+              <SuitPixelIcon color={color} className="pile-view__icon" />
+              <span>{SUIT_INFO[color].name}</span>
+              <b>{cards.filter(({ id }) => waiting.has(id)).length}<small>/{cards.length}</small></b>
+            </h3>
+            <ul>{cards.map((card) => <PileCard card={card} spent={!waiting.has(card.id)} key={card.id} />)}</ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What is gone this round, the latest card first. */
+function DiscardPileView({ discardPile }: Pick<DeckInspectorProps, "discardPile">) {
+  if (discardPile.length === 0) return <p className="pile-view__empty">아직 낸 카드도 버린 카드도 없습니다.</p>;
+  return (
+    <>
+      <ul className="pile-view__counts">
+        {COLOR_ORDER.map((color) => (
+          <li key={color}>
+            <SuitPixelIcon color={color} className="pile-view__icon" />
+            <span>{SUIT_INFO[color].name}</span>
+            <b>{discardPile.filter((card) => card.color === color).length}</b>
+          </li>
+        ))}
+      </ul>
+      <ul className="pile-view__spent">{[...discardPile].reverse().map((card) => <PileCard card={card} key={card.id} />)}</ul>
+    </>
+  );
+}
+
+export function DeckInspector({ view, onView, drawPile, discardPile, hand, onClose }: DeckInspectorProps) {
+  const tabs = [
+    { id: "draw", label: "남은 덱", count: drawPile.length },
+    { id: "discard", label: "버린 카드", count: discardPile.length },
+  ] as const;
+  return (
+    <Modal title={view === "draw" ? "남은 덱" : "버린 카드"} onClose={onClose} wide>
+      <div className="pile-view" data-view={view}>
+        <div className="pile-view__tabs" role="group" aria-label="더미 선택">
+          {tabs.map(({ id, label, count }) => (
+            <button type="button" key={id} aria-pressed={view === id} onClick={() => onView(id)}>
+              <span>{label}</span><b>{count}</b>
+            </button>
+          ))}
+        </div>
+        <p className="pile-view__note">
+          {view === "draw" ? "밝은 카드가 앞으로 나올 카드입니다." : "이번 라운드에 내거나 버린 카드입니다. 최근 카드가 앞에 옵니다."}
         </p>
-
-        <section className="deck-inspector-piles" aria-label="위치별 카드 분포">
-          {sortedPiles.map((pile) => (
-            <article className="deck-inspector-pile" key={pile.id}>
-              <header><span>{pile.label}</span><strong>{pile.cards.length}장</strong></header>
-              <div className="deck-inspector-color-row">
-                {colorOrder.map((color) => (
-                  <span
-                    key={color}
-                    title={`${PILE_COLOR_ACCESSIBILITY[color].koreanLabel} ${COLOR_LABELS[color]} ${pile.summary.byColor[color]}장`}
-                    aria-label={`${PILE_COLOR_ACCESSIBILITY[color].koreanLabel} ${COLOR_LABELS[color]} ${pile.summary.byColor[color]}장`}
-                  >
-                    <SuitPixelIcon color={color} className="deck-inspector-suit-svg" />
-                    {pile.summary.byColor[color]}
-                  </span>
-                ))}
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section className="deck-inspector-ranks" aria-labelledby="deck-inspector-ranks-title">
-          <header><span id="deck-inspector-ranks-title">숫자별 전체 구성</span><small>0은 10 POWER</small></header>
-          <div className="deck-inspector-rank-grid">
-            {ranks.map((rank) => <span key={rank}><b>{rank}</b><small>×{totalSummary.byRank[rank]}</small></span>)}
-          </div>
-        </section>
-
-        <section className="deck-inspector-card-groups" aria-label="위치별 카드 목록">
-          {sortedPiles.map((pile) => (
-            <article className="deck-inspector-card-group" key={pile.id}>
-              <h3>{pile.label} · {pile.cards.length}</h3>
-              <div className="deck-inspector-card-list">
-                {pile.sortedCards.map((card) => (
-                  <span
-                    className={`deck-inspector-card card-${card.color}`}
-                    style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
-                    key={card.id}
-                    title={`${PILE_COLOR_ACCESSIBILITY[card.color].koreanLabel} ${COLOR_LABELS[card.color]} ${card.rank}`}
-                    aria-label={`${PILE_COLOR_ACCESSIBILITY[card.color].koreanLabel} ${COLOR_LABELS[card.color]} ${card.rank} 카드`}
-                  >
-                    <b>{card.rank}</b>
-                  </span>
-                ))}
-                {pile.cards.length === 0 && <small>비어 있음</small>}
-              </div>
-            </article>
-          ))}
-        </section>
+        {view === "draw"
+          ? <DrawPileView drawPile={drawPile} discardPile={discardPile} hand={hand} />
+          : <DiscardPileView discardPile={discardPile} />}
       </div>
     </Modal>
   );
@@ -268,7 +275,7 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },
   { keys: ["U"], description: "촉매 카드 선택 또는 해제" },
   { keys: ["H"], description: "족보 가이드 열기" },
-  { keys: ["K"], description: "덱 인스펙터 열기" },
+  { keys: ["K"], description: "남은 덱과 버린 카드 보기" },
   { keys: ["?"], description: "단축키 도움말 열기" },
   { keys: ["Esc"], description: "열린 창 닫기 또는 카드 선택 해제" },
 ] as const;

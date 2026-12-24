@@ -144,13 +144,14 @@ export function overflowPairs(
   target: number,
 ): readonly (readonly [string, string])[] {
   const allowed = Math.min(OVERFLOW_CAP, 1 + Math.floor((score - target) / (target / 2)));
-  const pool = [...cardsLeft];
+  const byColor = new Map<CardColor, GameCard[]>();
+  for (const card of cardsLeft) byColor.set(card.color, [...(byColor.get(card.color) ?? []), card]);
   const pairs: (readonly [string, string])[] = [];
-  while (pool.length > 1 && pairs.length < allowed) {
-    const first = pool.shift()!;
-    const partner = pool.findIndex((card) => reactionBetween(first.color, card.color));
-    if (partner < 0) continue;
-    pairs.push([first.id, pool.splice(partner, 1)[0].id]);
+  // Taking from the two largest elements never strands a pair, whatever order the hand is in.
+  while (pairs.length < allowed) {
+    const [first, second] = [...byColor.values()].sort((a, b) => b.length - a.length);
+    if (!first?.length || !second?.length) break;
+    pairs.push([first.shift()!.id, second.shift()!.id]);
   }
   return pairs;
 }
