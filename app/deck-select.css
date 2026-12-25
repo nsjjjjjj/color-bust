@@ -826,9 +826,158 @@ html.is-compact-landscape .deck-select__stamp--mini {
   height: 14px;
 }
 
-/* Large screens: scale stage comfortably with available room */
-@media (min-width: 1700px) and (min-height: 1000px) {
-  html:not(.is-compact-landscape) .deck-select__stage {
-    zoom: 1.22;
+/* Computers: scale deck showcase and unlock ladder proportionally with --ui-scale */
+@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select {
+    padding: calc(16 * var(--u)) calc(24 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__stage {
+    zoom: var(--ui-scale, 1);
+    width: min(1040px, calc(94vw / var(--ui-scale, 1)));
+    gap: 26px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__showcase {
+    width: 100%;
+    padding: 28px 36px;
+    gap: 38px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__stack {
+    width: 220px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__padlock--hero {
+    width: 52px;
+    height: 62px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__stamp--hero {
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-badge--hero {
+    left: 8px;
+    bottom: 8px;
+    padding: 4px 8px 4px 6px;
+    font-size: max(15px, calc(13px / var(--ui-scale, 1)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__info {
+    gap: 15px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__name {
+    font-size: 40px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__traits {
+    min-height: 62px;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__trait {
+    font-size: 18px;
+    gap: 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__trait-sign {
+    width: 22px;
+    height: 22px;
+    font-size: 15px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat {
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-pips {
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-pip {
+    min-height: 44px;
+    font-size: max(15px, calc(13px / var(--ui-scale, 1)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-rules {
+    padding: 10px 14px;
+    gap: 5px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-rule,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-locked {
+    font-size: max(14px, calc(13px / var(--ui-scale, 1)));
+    padding: 8px 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-rule {
+    padding: 0;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__mode {
+    gap: 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__mode-btn {
+    min-height: 48px;
+    font-size: 17px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__actions {
+    gap: 12px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__btn--back {
+    min-width: 112px;
+    min-height: 60px;
+    font-size: 18px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__btn--start {
+    min-height: 60px;
+    font-size: 22px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__btn--start:disabled {
+    font-size: 17px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__ladder {
+    width: 100%;
+    gap: 20px;
+    padding: 10px 4px 4px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__rail {
+    height: 7px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__node {
+    width: 116px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__padlock--mini {
+    width: 26px;
+    height: 31px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__stamp--mini {
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select__heat-badge--mini {
+    left: 4px;
+    bottom: 4px;
+    padding: 2px 5px 2px 4px;
+    font-size: max(12px, calc(13px / var(--ui-scale, 1)));
   }
 }

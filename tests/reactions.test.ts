@@ -125,7 +125,10 @@ test("a beaten boss leaves a trophy or coins", () => {
   const kept = claimRoundReward(reward);
   assert.deepEqual(kept.trophies, [{ bossId: "drain-lord" }]);
   const shelf = [{ bossId: "fog-widow" as const }, { bossId: "pack-hydra" as const }];
-  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }).trophies, [shelf[1], { bossId: "drain-lord" }], "a full shelf drops its oldest");
+  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }).trophies, [shelf[1], { bossId: "drain-lord" }], "a full shelf drops its oldest unless told otherwise");
+  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }, "trophy", 1).trophies, [shelf[0], { bossId: "drain-lord" }], "the player picks what goes");
+  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }, "coins", 1).trophies, shelf);
+  assert.throws(() => claimRoundReward({ ...reward, trophies: shelf }, "trophy", 2), /전리품/);
   const sold = claimRoundReward(reward, "coins");
   assert.equal(sold.trophies?.length ?? 0, 0);
   assert.equal(sold.coins, kept.coins + reward.pendingReward!.trophyCoins!);

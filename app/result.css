@@ -80,3 +80,43 @@ html.is-compact-landscape .result-card .status-strip { display: none; }
 html.is-compact-landscape .result-card .result-actions button { min-height: 42px; font-size: 13px; }
 html.is-compact-landscape .app-shell .result-card.result-card--postmortem.is-won { grid-template-rows: auto minmax(0, 1fr) auto; }
 html:not(.is-compact-landscape) .result-card .result-metric :is(span, small) { font-size: 12px; }
+
+/* Computers: scale result card width, spacing, boss icon, and buttons with --u (overrides pc.css). */
+@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell main.result-view {
+    padding: calc(20 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-card.result-card--postmortem {
+    width: min(calc(1060 * var(--u)), 92vw) !important;
+    padding: calc(28 * var(--u)) calc(34 * var(--u));
+    gap: calc(16 * var(--u)) calc(22 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-card .result-top {
+    gap: calc(22 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-boss {
+    width: calc(112 * var(--u));
+    height: calc(112 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-card h1 {
+    font-size: max(28px, calc(46 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-card .result-actions button {
+    min-height: calc(54 * var(--u));
+    font-size: max(15px, calc(18 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-unlock img {
+    width: calc(48 * var(--u));
+    height: calc(72 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell .result-unlock strong {
+    font-size: max(18px, calc(21 * var(--u)));
+  }
+}

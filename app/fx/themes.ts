@@ -1,6 +1,6 @@
 import type { SoundEffect } from "../use-game-audio";
 import type { BossId } from "../../lib/game/types";
-import type { CardColor, JokerId } from "../../lib/game/types";
+import type { CardColor, CatalystId, JokerId } from "../../lib/game/types";
 
 /** How a burst moves. Each motion has its own emitter in particles.ts. */
 export type FxMotion =
@@ -41,40 +41,40 @@ export const SUIT_FX: Readonly<Record<CardColor, FxThemeId>> = {
 
 /** Theme plus a pitch offset in the soundtrack's scale, so no two core sound alike. */
 export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semitones: number]>> = {
-  "zero-day": ["void", 0],
+  "zero-day": ["fire", 3],
   redline: ["fire", 0],
   "blue-buffer": ["frost", 0],
   "green-loop": ["venom", 0],
   "yellow-ticket": ["gold", 0],
   "odd-signal": ["volt", 0],
   "even-signal": ["circuit", 0],
-  "cache-hit": ["paper", 0],
+  "cache-hit": ["void", 3],
   "splash-mode": ["splash", 0],
   "spectrum-analyzer": ["prism", 0],
-  "monochrome-monitor": ["circuit", 5],
+  "monochrome-monitor": ["blade", 3],
   "sequence-accelerator": ["volt", 5],
-  "full-stack": ["paper", -5],
+  "full-stack": ["forge", 3],
   "spare-battery": ["volt", -5],
-  "last-commit": ["blade", 0],
-  "version-control": ["circuit", -5],
+  "last-commit": ["fire", 7],
+  "version-control": ["prism", 3],
   "cmyk-core": ["prism", -5],
-  "combo-compiler": ["circuit", 10],
-  "hot-swap": ["fire", 5],
+  "combo-compiler": ["forge", 7],
+  "hot-swap": ["prism", 7],
   "null-pointer": ["void", -5],
   "pattern-archive": ["paper", 5],
   "discard-furnace": ["forge", 0],
   "deck-sculptor": ["blade", 5],
-  "growth-ledger": ["gold", 3],
+  "growth-ledger": ["frost", 3],
   "gold-bullion": ["gold", -5],
-  "mint-press": ["forge", 5],
+  "mint-press": ["gold", 3],
   "flush-dividend": ["gold", 7],
   "high-roller": ["gold", 10],
   "crimson-prism": ["fire", -5],
-  "straight-reactor": ["volt", 10],
+  "straight-reactor": ["blade", 0],
   "overload-forge": ["forge", -5],
   "minimalist-blade": ["blade", -5],
   "chromatic-lens": ["prism", 5],
-  "shortcut-bridge": ["splash", 5],
+  "shortcut-bridge": ["void", 7],
   "pocket-baron": ["void", 5],
   "ace-of-zeros": ["void", -9],
   "spark-hound": ["volt", 3],
@@ -91,10 +91,42 @@ export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semito
   "reaction-glutton": ["forge", 10],
   "coin-chemist": ["gold", -9],
   "coat-smith": ["forge", -9],
-  "wax-fairy": ["splash", 10],
+  "wax-fairy": ["fire", 5],
   "catalyst-ghost": ["void", 10],
   "still-monk": ["paper", 10],
 };
+
+/** What each catalyst turns into as it is used up. */
+export const CATALYST_FX: Readonly<Record<CatalystId, FxThemeId>> = {
+  "low-pulse": "splash",
+  "precision-glass": "blade",
+  "first-signal": "fire",
+  "crimson-focus": "fire",
+  "prism-surge": "prism",
+  "color-overdrive": "prism",
+  "echo-chamber": "gold",
+  "final-spark": "volt",
+  "chain-fuse": "forge",
+  "venom-vial": "venom",
+  "coat-gilt": "gold",
+  "coat-heatsink": "fire",
+  "coat-bounty": "gold",
+  "coat-conductive": "volt",
+  "coat-rekindle": "fire",
+  "coat-growth": "circuit",
+  "coat-volatile": "void",
+  "coat-trigger": "forge",
+  "coat-settling": "frost",
+  "coat-salvage": "paper",
+};
+
+/** The suit most of the scoring cards share, or all four together when none leads. */
+export function leadingTheme(cards: readonly { readonly color: CardColor }[]): FxThemeId {
+  const counts = new Map<CardColor, number>();
+  for (const { color } of cards) counts.set(color, (counts.get(color) ?? 0) + 1);
+  const [first, second] = [...counts].sort((a, b) => b[1] - a[1]);
+  return first && first[1] > (second?.[1] ?? 0) ? SUIT_FX[first[0]] : "prism";
+}
 
 /** Backdrop colours: deep, main, accent. */
 export type ArenaPalette = readonly [deep: string, main: string, accent: string];

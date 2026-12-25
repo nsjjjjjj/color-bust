@@ -112,7 +112,6 @@ export function calculateHandScore(
     const reactionList = reacts ? reactionEffects(triggered, selectedCards, state.ante, deck.reactionPower, tuning) : [];
     const trophies = trophyEffects(state.trophies ?? [], {
       scoringCards,
-      cardCount: selectedCards.length,
       handType: evaluated.type,
       handHistory: state.handHistory,
       handsLeft: state.handsLeft,
@@ -132,7 +131,7 @@ export function calculateHandScore(
   const played = score(isMuted, canReact);
   const { jokers: jokerResult, cardEffects: appliedCardEffects, reactionList: appliedReactions, trophies: appliedTrophies, chips } = played;
   const multiplier = baseMultiplier + played.heat;
-  const effectiveXMultiplier = played.boost * bossHandFactor(bossDebuff, evaluated.type, state.handHistory, selectedCards.length);
+  const effectiveXMultiplier = played.boost * bossHandFactor(bossDebuff, evaluated.type, state.handHistory, scoringCards.length);
   const total = Math.max(1, Math.floor(chips * multiplier * effectiveXMultiplier));
 
   // Compute exact score lost due to the active Boss Blind debuff (if any).

@@ -148,7 +148,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
           <dl className="rp-guide-rules">
             <div>
               <dt>잔류 원소</dt>
-              <dd>마지막에 연소한 카드 두 장의 원소가 테이블 슬롯에 남아, 다음 점화에 같은 슬롯으로 낸 다른 원소 카드와 반응합니다.</dd>
+              <dd>마지막에 연소한 카드 두 장의 원소가 테이블에 남아, 다음 점화에 같은 순서로 낸 다른 원소 카드와 반응합니다.</dd>
             </div>
             <div>
               <dt>연쇄 보너스</dt>

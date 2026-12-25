@@ -273,7 +273,6 @@
 }
 
 .deck-game-view .mobile-run-rail-tools button > span { font-size: 15px; }
-.deck-game-view .mobile-run-rail-tools kbd { display: none; }
 
 /* Center: cards own the brightest and largest surface. */
 .deck-play-table {
@@ -385,52 +384,6 @@
 .deck-resolve-card .number-card {
   width: clamp(76px, 7vw, 118px);
   pointer-events: none;
-}
-
-.deck-score-event {
-  position: absolute;
-  z-index: 8;
-  left: 5%;
-  top: 50%;
-  width: min(190px, 28%);
-  display: grid;
-  gap: 5px;
-  padding: 10px;
-  border: 3px solid var(--dm-info);
-  transform: translateY(-50%);
-  color: var(--dm-text);
-  background: rgba(8,14,17,.95);
-  box-shadow: 5px 5px var(--dm-shadow);
-  animation: dm-score-fly-left 210ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.deck-score-event span {
-  color: var(--dm-info);
-  font-size: 8px;
-}
-
-.deck-score-event strong {
-  color: var(--dm-score);
-  font-size: clamp(18px, 2vw, 30px);
-  font-variant-numeric: tabular-nums;
-}
-
-.deck-score-event small {
-  color: var(--dm-muted);
-  font-size: 7px;
-  line-height: 1.4;
-}
-
-.deck-score-event > i {
-  color: var(--dm-text);
-  font-size: 9px;
-  font-style: normal;
-}
-
-.deck-score-event-strong,
-.deck-score-event-final {
-  border-color: var(--dm-score);
-  animation: dm-score-major 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Cards: bespoke square frame + accessible suit glyph, no oval motif. */
@@ -962,17 +915,6 @@
   100% { transform: scale(1); }
 }
 
-@keyframes dm-score-fly-left {
-  from { opacity: 0; transform: translate(45px, -50%) scale(.78); }
-  to { opacity: 1; transform: translate(0, -50%) scale(1); }
-}
-
-@keyframes dm-score-major {
-  0% { opacity: 0; transform: translate(60px, -50%) scale(.7); }
-  55% { opacity: 1; transform: translate(-4px, -50%) scale(1.08); }
-  100% { opacity: 1; transform: translate(0, -50%) scale(1); }
-}
-
 /* Compact landscape phone: same hierarchy, compressed rather than rearranged. */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
   .deck-game-shell {
@@ -1033,11 +975,6 @@
   .deck-resolve-idle small { display: none; }
   .deck-resolve-cards { gap: 3px; padding: 4px; }
   .deck-resolve-card .number-card { width: 43px; }
-  .deck-score-event { left: 2%; width: 94px; gap: 2px; padding: 4px; border-width: 1px; box-shadow: 2px 2px var(--dm-shadow); }
-  .deck-score-event span { font-size: 4px; }
-  .deck-score-event strong { font-size: 11px; }
-  .deck-score-event small { max-height: 14px; overflow: hidden; font-size: 4px; }
-  .deck-score-event > i { font-size: 5px; }
 
   .deck-pile-dock { right: 4px; top: 34px; bottom: 4px; width: 57px; gap: 5px; }
   .deck-pile-button { min-height: 70px; gap: 2px; padding: 3px; border-width: 1px; }
@@ -1061,7 +998,6 @@
 
   .deck-hand-stage .table-hand-tools { min-height: 26px; gap: 2px; padding: 2px; border-width: 1px; }
   .deck-hand-stage .table-hand-tools button { min-height: 21px; padding: 2px 4px; border-width: 1px; font-size: 5px; }
-  .deck-hand-stage .table-hand-tools kbd { display: none; }
   .deck-hand-stage .table-hand-tools output { min-width: 20px; font-size: 6px; }
   .deck-hand-stage .mobile-table-hand.hand-zone { gap: 2px; padding: 12px 2px 1px; overflow-x: auto; overflow-y: hidden; }
   .deck-hand-stage .mobile-table-hand .number-card { width: clamp(42px, 6.3vw, 51px); border-width: 3px; box-shadow: 3px 3px var(--dm-shadow); }
@@ -1070,11 +1006,9 @@
   .deck-game-view .card-number { font-size: 23px; }
   .card-mini-suit { width: 5px; height: 5px; }
   .deck-game-view .card-chip-value { right: 4px; top: 4px; padding: 1px 2px; border-width: 1px; font-size: 4px; }
-  .deck-game-view .card-shortcut { display: none; }
   .deck-game-view .selection-order { width: 16px; height: 16px; border-width: 1px; font-size: 6px; }
   .deck-hand-stage .table-action-dock { width: 270px; min-width: 270px; grid-template-columns: 75px 67px 112px; gap: 3px; padding-top: 3px; }
   .deck-hand-stage .table-action { min-height: 37px; border-width: 2px; font-size: 7px; }
-  .deck-hand-stage .table-action kbd { display: none; }
   .deck-hand-stage .table-action-state { border-width: 1px; }
   .deck-hand-stage .table-action-state b { font-size: 5px; }
   .deck-hand-stage .table-action-state span { font-size: 8px; }
@@ -1167,7 +1101,6 @@
   .deck-pile-card { width: 35px; border-width: 2px; }
   .deck-pile-popover { position: fixed; z-index: 120; left: 12px; right: 12px; top: 50%; width: auto; transform: translateY(-50%); }
   .deck-resolve-card .number-card { width: 58px; }
-  .deck-score-event { left: 3%; width: 120px; }
 
   .deck-hand-stage { grid-template-rows: auto 152px 52px !important; }
   .deck-hand-meta { align-items: stretch; flex-direction: column; }
@@ -1190,7 +1123,6 @@
 .high-contrast .deck-play-table { border-color: #d8e1dc; }
 
 .reduced-motion .deck-resolve-card,
-.reduced-motion .deck-score-event,
 .reduced-motion .mobile-run-rail-score-event,
 .reduced-motion .mobile-run-rail-current strong,
 .reduced-motion .mobile-run-rail-preview-total strong {
@@ -1550,11 +1482,6 @@
   width: 100%;
   height: 100%;
   transform: none;
-}
-
-.deck-score-event {
-  left: 2%;
-  width: min(180px, 24%);
 }
 
 /* HandLayoutManager owns geometry; card buttons only own appearance and input. */
@@ -2169,7 +2096,6 @@
   }
   .deck-hand-stage .table-action,
   .deck-hand-stage .discard-action { min-height: 88px; font-size: clamp(18px, 1.12vw, 22px); }
-  .deck-hand-stage .table-action kbd { font-size: 14px; }
   .deck-sort-control { min-height: 94px; gap: 6px; padding: 8px; border-width: 3px; }
   .deck-sort-control > span { font-size: 14px; font-weight: 700; text-align: center; }
   .deck-sort-control button { min-height: 42px; padding: 7px; border-width: 2px; font-size: 15px; font-weight: 700; }
@@ -2633,11 +2559,6 @@
 
 /* ── Garage card patches ─────────────────────────────────────────────── */
 
-/* Card-by-card POWER → patch → MOD hit chain. */
-.deck-resolve-zone[data-score-event="card-score"] > .deck-score-event {
-  visibility: hidden;
-}
-
 /* Full deck comparison: live cards remain saturated while cards that already
    left the draw pile stay in their original slots as muted silhouettes. */
 .deck-pile-draw-preview {
@@ -2830,13 +2751,11 @@
 
 .deck-stage-header p,
 .mobile-run-rail-round-effect p,
-.deck-score-event small,
 .deck-pile-reference-note {
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
 
-.deck-score-event small,
 .deck-pile-popover-hint {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif !important;
   font-weight: 500;
@@ -2845,7 +2764,6 @@
 }
 
 @media (orientation: landscape) and (min-width: 1001px) {
-  .deck-score-event small,
   .deck-pile-popover-hint { font-size: 11px; }
 }
 
@@ -3034,8 +2952,7 @@
 }
 
 .deck-game-view .mobile-run-rail-round-effect p,
-.deck-game-view .deck-stage-header p,
-.deck-game-view .deck-score-event small{
+.deck-game-view .deck-stage-header p{
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif !important;
   font-weight: 500;
   line-height: 1.5;
@@ -3154,7 +3071,6 @@
 
 .number-card .card-number,
 .number-card .card-corner,
-.number-card .card-shortcut,
 .number-card .card-chip-value {
   z-index: 4;
 }
@@ -3177,12 +3093,6 @@
 .deck-game-view .card-corner.top {
   left: 13px;
   top: 11px;
-}
-
-.deck-game-view .card-shortcut {
-  right: 12px;
-  top: 10px;
-  font-size: 10px;
 }
 
 /* Vivid glowing crystalline suit behind the bold pixel number (matching og-mayhem-ui.png) */
@@ -4080,78 +3990,6 @@
   transition: transform 0.16s cubic-bezier(0.2, 0.92, 0.28, 1.25), box-shadow 0.16s ease;
 }
 
-.deck-skip-playback {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 22;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 2px solid #59a8b5;
-  background: rgba(8, 22, 26, 0.94);
-  color: #d9f6fa;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 2px 2px 0 #020708;
-  cursor: pointer;
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-.deck-skip-playback kbd {
-  padding: 1px 5px;
-  border: 1px solid #76c5d1;
-  background: #102f36;
-  color: #95f2fc;
-  font-size: 10px;
-}
-.deck-skip-playback:hover {
-  filter: brightness(1.18);
-  transform: translateY(-1px);
-}
-
-@keyframes dm-combo-summary-in {
-  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.95); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
-.deck-combo-summary {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  z-index: 28;
-  transform: translateX(-50%);
-  max-width: calc(100% - 24px);
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 5px 8px;
-  padding: 5px 12px;
-  border: 2px solid #f4c64b;
-  border-radius: 5px;
-  background: rgba(10, 18, 22, 0.96);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
-  font-size: 11px;
-  animation: dm-combo-summary-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.deck-combo-summary span {
-  padding: 2px 6px;
-  background: #40300a;
-  color: #ffd966;
-  font-size: 10px;
-  font-weight: 800;
-}
-.deck-combo-summary strong {
-  color: #f4fbf9;
-  font-size: 12px;
-}
-.deck-combo-summary em {
-  color: #82ffa8;
-  font-style: normal;
-  font-weight: 900;
-}
-
 .rail-combo-recipe {
   margin-top: 5px;
   padding: 5px 7px;
@@ -4784,9 +4622,6 @@
     filter 220ms ease,
     opacity 240ms ease !important;
 }
-.deck-score-event {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
-}
 
 /* 5. 3-Tier Big Score Celebration Effects (GREAT / MEGA / OVERKILL) +  Dual Flames */
 .mobile-run-rail-equation.is-tier-mega {
@@ -5198,10 +5033,6 @@ html.is-forced-landscape .deck-hand-stage .table-action,
 html.is-forced-landscape .deck-hand-stage .discard-action {
   min-height: 34px !important;
   font-size: 10.5px !important;
-}
-html.is-forced-landscape .deck-hand-stage .table-action kbd,
-html.is-forced-landscape .deck-hand-stage .table-hand-tools kbd {
-  display: none !important;
 }
 html.is-forced-landscape .deck-sort-control {
   padding: 2px !important;

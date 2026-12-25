@@ -498,9 +498,9 @@ export function playHand(
 /**
  * Pays a saved reward receipt exactly once, then opens the Garage or win view.
  * A boss receipt also hands over its trophy, or coins when the player prefers.
- * A full shelf drops its oldest trophy for the new one.
+ * On a full shelf the new trophy takes the place of the one at `dropTrophy`.
  */
-export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy"): RunState {
+export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy", dropTrophy = 0): RunState {
   ensurePhase(state, "reward");
   const reward = state.pendingReward;
   if (!reward) {
@@ -508,6 +508,11 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
   }
 
   const takesCoins = Boolean(reward.trophy) && bossChoice === "coins";
+  const held = state.trophies ?? [];
+  const drops = Boolean(reward.trophy) && !takesCoins && held.length >= TROPHY_SLOTS;
+  if (drops && !held[dropTrophy]) {
+    throw new GameRuleError("TROPHY_NOT_FOUND", "버릴 전리품을 찾을 수 없습니다.");
+  }
   const paid = reward.total + (takesCoins ? reward.trophyCoins ?? 0 : 0);
 
   let nextState = addAction(
@@ -515,7 +520,7 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
       ...state,
       phase: reward.nextPhase,
       coins: state.coins + paid,
-      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy].slice(-TROPHY_SLOTS) } : {}),
+      ...(reward.trophy && !takesCoins ? { trophies: [...held.filter((_, index) => !drops || index !== dropTrophy), reward.trophy] } : {}),
       roundIncome: 0,
       pendingReward: null,
       packOpening: null,
@@ -532,6 +537,7 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
       modIncome: reward.modIncome,
       total: paid,
       ...(reward.trophy ? { bossChoice: takesCoins ? "coins" : "trophy" } : {}),
+      ...(drops ? { dropTrophy } : {}),
     },
   );
 

@@ -699,10 +699,111 @@ html.is-compact-landscape .dm-lobby__btn--small {
   }
 }
 
-/* Large screens: the whole title lockup grows with the room it has. */
-@media (min-width: 1200px) and (min-height: 860px) {
-  .dm-lobby__stage { zoom: 1.22; }
-}
-@media (min-width: 1700px) and (min-height: 1000px) {
-  .dm-lobby__stage { zoom: 1.42; }
+/* Computers: scale the whole title screen smoothly with --ui-scale so it fills the window. */
+@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby {
+    padding: calc(16 * var(--u)) calc(24 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__topbar {
+    top: calc(16 * var(--u));
+    right: calc(22 * var(--u));
+    gap: calc(10 * var(--u));
+    zoom: var(--ui-scale, 1);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__fullscreen,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__status {
+    padding: 8px 14px;
+    font-size: max(14px, calc(13px / var(--ui-scale, 1)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__stage {
+    zoom: var(--ui-scale, 1);
+    width: min(820px, calc(94vw / var(--ui-scale, 1)));
+    gap: 18px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__hero {
+    gap: 14px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__lockup {
+    width: min(720px, 100%);
+    padding-top: 102px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__fan {
+    height: 204px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__fan-card {
+    top: 4px;
+    width: 122px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__wordmark {
+    width: 468px;
+    max-width: 100%;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__tagline {
+    padding: 7px 18px;
+    font-size: 18px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__bosses {
+    width: min(680px, 100%);
+    gap: 8px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__boss {
+    padding: 4px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__menu {
+    width: min(540px, 100%);
+    gap: 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__primary,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__secondary {
+    gap: 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__utility {
+    gap: 10px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--primary,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--new-inline {
+    min-height: 70px;
+    padding: 10px 18px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--primary .dm-lobby__btn-label {
+    font-size: 24px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--primary .dm-lobby__btn-meta {
+    font-size: max(14px, calc(13px / var(--ui-scale, 1)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--new-inline {
+    min-width: 124px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--new-inline .dm-lobby__btn-label {
+    font-size: 18px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--secondary {
+    min-height: 50px;
+    font-size: 17px;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby .dm-lobby__btn--small {
+    min-height: 44px;
+    font-size: max(15px, calc(13px / var(--ui-scale, 1)));
+  }
 }

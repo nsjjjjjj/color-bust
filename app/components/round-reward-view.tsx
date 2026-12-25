@@ -23,7 +23,7 @@ export interface RoundRewardViewProps {
   readonly reward?: RoundReward | null;
   readonly claiming?: boolean;
   readonly onTick?: (step: number) => void;
-  readonly onClaim: (choice: BossRewardChoice) => void;
+  readonly onClaim: (choice: BossRewardChoice, dropTrophy: number) => void;
 }
 
 /** Receipts already built once won't replay if the view remounts. */
@@ -54,6 +54,7 @@ export function RoundRewardView({
   onClaim,
 }: RoundRewardViewProps) {
   const [bossChoice, setBossChoice] = useState<BossRewardChoice>("trophy");
+  const [dropTrophy, setDropTrophy] = useState(0);
   const claimBtnRef = useRef<HTMLButtonElement>(null);
   const hurriedRef = useRef(false);
   const onTickRef = useRef(onTick);
@@ -128,8 +129,7 @@ export function RoundRewardView({
   const trophyDetails = trophy ? trophyInfo(trophy) : null;
   const trophyCoins = reward?.trophyCoins ?? TROPHY_COINS;
   const effectiveTotal = (reward?.total ?? 0) + (trophy && bossChoice === "coins" ? trophyCoins : 0);
-  const oldestTrophy = trophy && (run.trophies?.length ?? 0) >= TROPHY_SLOTS ? (run.trophies?.[0] ?? null) : null;
-  const oldestDetails = oldestTrophy ? trophyInfo(oldestTrophy) : null;
+  const crowded = trophy && bossChoice === "trophy" && (run.trophies?.length ?? 0) >= TROPHY_SLOTS ? run.trophies ?? [] : [];
 
   const totalDurationMs = useMemo(() => {
     if (lines.length === 0) return INITIAL_DELAY_MS + BUTTON_COUNT_MS;
@@ -223,7 +223,7 @@ export function RoundRewardView({
         });
       }
     }
-    onClaim(bossChoice);
+    onClaim(bossChoice, dropTrophy);
   };
 
   if (!reward) {
@@ -375,10 +375,26 @@ export function RoundRewardView({
                 </i>
               </button>
             </div>
-            {oldestTrophy && oldestDetails && (
-              <div className="rp-trophy-evict" role="note">
-                <BossPortrait bossId={oldestTrophy.bossId} className="rp-trophy-evict__portrait" />
-                <span>가장 오래된 {oldestDetails.name}이 빠집니다</span>
+            {crowded.length > 0 && (
+              <div className="rp-trophy-evict" role="radiogroup" aria-label="버릴 전리품 선택">
+                <span className="rp-trophy-evict__title">버릴 전리품</span>
+                {crowded.map((held, index) => {
+                  const { name, description } = trophyInfo(held);
+                  return (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={dropTrophy === index}
+                      className="rp-trophy-evict__option"
+                      key={`${held.bossId}-${index}`}
+                      onClick={() => setDropTrophy(index)}
+                    >
+                      <BossPortrait bossId={held.bossId} className="rp-trophy-evict__portrait" />
+                      <span><b>{name}</b><small>{description}</small></span>
+                      <em>{dropTrophy === index ? "버림" : "보관"}</em>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </section>

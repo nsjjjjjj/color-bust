@@ -8,8 +8,9 @@
   pointer-events: none;
 }
 
+.fx-flights.is-top { z-index: 80; }
 .fx-flights > * { will-change: translate, transform, opacity; }
-.fx-burn { image-rendering: pixelated; filter: drop-shadow(0 0 10px rgb(255 120 30 / .8)); }
+.fx-burn { image-rendering: pixelated; filter: drop-shadow(0 0 10px var(--burn)); }
 .fx-picture { image-rendering: pixelated; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .5)); }
 
 .fx-token {
@@ -28,7 +29,7 @@ html.is-compact-landscape .fx-token { padding: 0 5px; font-size: 15px; box-shado
 .fx-stamp { position: absolute; display: flex; gap: 6px; }
 .fx-stamp b {
   padding: 5px 11px 4px;
-  font: 700 28px/1 "Galmuri11", monospace;
+  font: 700 calc(28px * var(--stamp-size, 1))/1 "Galmuri11", monospace;
   color: #fff;
   background: var(--stamp);
   box-shadow: 0 0 0 3px #0b0d10, 5px 6px 0 rgb(0 0 0 / .5);
@@ -36,14 +37,57 @@ html.is-compact-landscape .fx-token { padding: 0 5px; font-size: 15px; box-shado
 }
 .fx-stamp .is-chips { --stamp: #1583d1; }
 .fx-stamp .is-mult { --stamp: #e0461f; }
-.fx-stamp .is-xmult { --stamp: #c4152f; font-size: 34px; }
+.fx-stamp .is-xmult { --stamp: #c4152f; font-size: calc(34px * var(--stamp-size, 1)); }
 .fx-stamp .is-coins { --stamp: #b98410; }
-.fx-stamp .is-total { --stamp: #14100a; color: #ffe08a; }
 .fx-stamp.is-big b { padding: 10px 24px 8px; font-size: calc(72px * var(--stamp-size, 1)); box-shadow: 0 0 0 5px #0b0d10, 9px 11px 0 rgb(0 0 0 / .5); }
 html.is-compact-landscape .fx-stamp { gap: 3px; }
-html.is-compact-landscape .fx-stamp b { padding: 3px 6px 2px; font-size: 17px; box-shadow: 0 0 0 2px #0b0d10, 3px 3px 0 rgb(0 0 0 / .5); }
-html.is-compact-landscape .fx-stamp .is-xmult { font-size: 21px; }
+html.is-compact-landscape .fx-stamp b { padding: 3px 6px 2px; font-size: calc(17px * var(--stamp-size, 1)); box-shadow: 0 0 0 2px #0b0d10, 3px 3px 0 rgb(0 0 0 / .5); }
+html.is-compact-landscape .fx-stamp .is-xmult { font-size: calc(21px * var(--stamp-size, 1)); }
 html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size: calc(40px * var(--stamp-size, 1)); box-shadow: 0 0 0 3px #0b0d10, 5px 6px 0 rgb(0 0 0 / .5); }
+
+/* A hand's total: bare digits, larger and hotter the more of the goal they cover. */
+.fx-tally {
+  --size: calc(var(--card-h) * .5);
+  --face: #fff3cc;
+  --side: #c9781c;
+  position: absolute;
+  display: flex;
+  font: 700 var(--size)/1 "Galmuri11", monospace;
+  color: var(--face);
+  white-space: nowrap;
+}
+.fx-tally.is-tier-1 { --size: calc(var(--card-h) * .64); --face: #ffe08a; --side: #d8641a; }
+.fx-tally.is-tier-2 { --size: calc(var(--card-h) * .8); --face: #ffd04a; --side: #d13a16; }
+.fx-tally.is-tier-3 { --size: calc(var(--card-h) * .98); --face: #fff6d8; --side: #ff3d1f; }
+.fx-tally b {
+  position: relative;
+  display: block;
+  font-weight: 700;
+  text-shadow:
+    .05em 0 #0b0d10, -.05em 0 #0b0d10, 0 -.05em #0b0d10, .05em .05em #0b0d10, -.05em .05em #0b0d10,
+    0 .05em var(--side), 0 .1em var(--side), .05em .12em #0b0d10, -.05em .12em #0b0d10, 0 .16em #0b0d10;
+}
+.fx-tally i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.2em;
+  height: 1em;
+  margin: -.5em 0 0 -1.1em;
+  border: .09em solid var(--side);
+  animation: tally-ring 460ms cubic-bezier(.1, .7, .3, 1) both;
+}
+.fx-tally.is-leaving i { display: none; }
+@keyframes tally-ring {
+  from { opacity: 1; scale: .5; }
+  to { opacity: 0; scale: 3.2; border-width: .01em; }
+}
+.fx-tally.is-tier-3.is-down:not(.is-leaving) b { animation: tally-tremble 90ms steps(2) infinite; }
+.fx-tally.is-tier-3 b:nth-of-type(even) { animation-direction: reverse; }
+@keyframes tally-tremble {
+  from { transform: translate(-.02em, .015em); }
+  to { transform: translate(.02em, -.015em); }
+}
 
 /* The card that scores stands out; the blow itself comes from punch(). */
 .deck-resolve-card.deck-played-card.is-source { z-index: 16; }
@@ -95,35 +139,6 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
   z-index: 9;
   background: #19153d center / 100% 100% no-repeat;
   image-rendering: pixelated;
-}
-
-/* What a hand was made of, one source after another, then its total. */
-.app-shell .score-shares { flex-wrap: nowrap; gap: 6px; padding: 6px 10px; }
-.score-shares .score-share {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 2px 6px;
-  background: rgb(255 255 255 / .06);
-  white-space: nowrap;
-}
-.score-shares .score-share small { color: #c4cfcc; font-size: 12px; font-weight: 400; }
-.score-shares .score-share b { font-size: 15px; }
-.score-shares .is-chips { color: #7fe4ff; }
-.score-shares .is-mult { color: #ff9a5c; }
-.score-shares .is-xmult { color: #ffd36b; }
-.score-shares em { white-space: nowrap; padding-left: 6px; color: #82ffa8; font-size: 18px; }
-.score-shares em::before { content: "= "; }
-html.is-compact-landscape .score-shares { width: max-content; max-width: 96%; min-height: 0; gap: 4px; padding: 4px 6px; }
-html.is-compact-landscape .score-shares .score-share { padding: 1px 4px; gap: 3px; }
-html.is-compact-landscape .score-shares .score-share small { font-size: 10px; }
-html.is-compact-landscape .score-shares .score-share b { font-size: 12px; }
-html.is-compact-landscape .score-shares em { padding-left: 3px; font-size: 14px; }
-.app-shell:not(.reduced-motion) .score-shares > * {
-  animation: score-share-in 200ms cubic-bezier(.2, 1.6, .4, 1) calc(var(--share-i) * 70ms) backwards;
-}
-@keyframes score-share-in {
-  from { opacity: 0; translate: 0 10px; scale: .6; }
 }
 
 /* Thrown cards keep their colour while the rest of the hand steps back. */

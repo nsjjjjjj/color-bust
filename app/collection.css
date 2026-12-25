@@ -583,3 +583,178 @@ html.is-compact-landscape .col-detail__effect {
     line-height: 1.4;
   }
 }
+
+/* ── Computers: scale site topbar & collection view with --u ────────────── */
+
+@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) {
+    --topbar-h: max(60px, calc(66 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell:not(.is-immersive) {
+    padding-top: var(--topbar-h);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell:not(.is-immersive) > .topbar {
+    height: var(--topbar-h);
+    padding: 0 max(24px, calc(48 * var(--u)));
+    gap: calc(24 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .brand {
+    gap: calc(10 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .brand-mark {
+    width: calc(28 * var(--u));
+    height: calc(28 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .brand b {
+    font-size: max(16px, calc(20 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .topnav {
+    gap: calc(8 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .nav-button {
+    padding: calc(9 * var(--u)) calc(16 * var(--u));
+    font-size: max(14px, calc(15 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .top-actions {
+    gap: calc(10 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .online-pill {
+    font-size: max(13px, calc(13 * var(--u)));
+    gap: calc(8 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .icon-button {
+    width: max(36px, calc(40 * var(--u)));
+    height: max(36px, calc(40 * var(--u)));
+    font-size: max(14px, calc(16 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .profile-button {
+    width: auto;
+    padding: 0 calc(14 * var(--u));
+    gap: calc(9 * var(--u));
+    font-size: max(13px, calc(14 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .topbar .profile-button i {
+    width: max(20px, calc(24 * var(--u)));
+    height: max(20px, calc(24 * var(--u)));
+    font-size: max(12px, calc(13 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .content-view.collection-view {
+    width: min(86vw, calc(1440 * var(--u)));
+    padding: calc(32 * var(--u)) calc(24 * var(--u)) calc(64 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-header {
+    gap: calc(16 * var(--u));
+    margin-bottom: calc(22 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-header__title {
+    padding-bottom: calc(12 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-header__title h1 {
+    font-size: max(26px, calc(38 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-total {
+    padding: calc(6 * var(--u)) calc(14 * var(--u));
+    font-size: max(15px, calc(20 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-tabs {
+    gap: calc(10 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-tab {
+    min-height: calc(54 * var(--u));
+    padding: calc(10 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u));
+    gap: calc(8 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-tab__label {
+    font-size: max(14px, calc(17 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-tab__count {
+    font-size: max(13px, calc(14 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-tab__bar {
+    height: max(4px, calc(5 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-rarities {
+    gap: calc(10 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-rarity {
+    padding: calc(6 * var(--u)) calc(12 * var(--u));
+    gap: calc(8 * var(--u));
+    font-size: max(13px, calc(14 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-rarity__dot {
+    width: calc(9 * var(--u));
+    height: calc(9 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-empty {
+    padding: calc(54 * var(--u)) calc(24 * var(--u));
+    font-size: max(15px, calc(18 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-body {
+    grid-template-columns: minmax(0, 1fr) max(300px, calc(340 * var(--u)));
+    gap: calc(24 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-body.is-empty {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-grid {
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) + 14 * var(--u)), 1fr));
+    gap: calc(14 * var(--u)) calc(12 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-card {
+    padding: calc(10 * var(--u)) calc(8 * var(--u)) calc(11 * var(--u));
+    gap: calc(8 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-card__name {
+    font-size: max(13px, calc(14 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-detail {
+    top: calc(var(--topbar-h, 66px) + 18 * var(--u));
+    padding: calc(22 * var(--u));
+    gap: calc(16 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-detail__kind {
+    font-size: max(13px, calc(14 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-detail__name {
+    font-size: max(20px, calc(24 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .col-detail__effect {
+    padding-top: calc(14 * var(--u));
+    font-size: max(14px, calc(16 * var(--u)));
+  }
+}

@@ -561,10 +561,10 @@ export function GameLeftRail({
         <div className="mobile-run-rail-lower-actions">
           <nav className="mobile-run-rail-tools rail-tools-trio" aria-label="게임 도구">
             <button type="button" className="rail-tool-primary" onClick={onOpenDeckInspector}>
-              <span aria-hidden="true">▤</span><b>런 정보</b><kbd>K</kbd>
+              <span aria-hidden="true">▤</span><b>런 정보</b>
             </button>
             <button type="button" className="rail-tool-mini" onClick={onOpenHandGuide} aria-label="패턴 보기">
-              <span aria-hidden="true">♠</span><b>패턴</b><kbd>H</kbd>
+              <span aria-hidden="true">♠</span><b>패턴</b>
             </button>
             <button type="button" className="rail-tool-primary rail-tool-settings" onClick={onOpenSettings}>
               <span aria-hidden="true">⚙</span><b>옵션</b>

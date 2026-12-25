@@ -17,7 +17,7 @@ export interface BossDebuffInfo {
   readonly repeatPenaltyFactor?: number;
   /** Applies to the first hand of the round. */
   readonly firstHandFactor?: number;
-  /** Applies to hands with fewer than five cards. */
+  /** Applies unless five cards take part in the pattern; loose cards do not count. */
   readonly shortHandFactor?: number;
   readonly discardDelta?: number;
   readonly handDelta?: number;
@@ -128,8 +128,8 @@ const BOSSES: Readonly<Record<BossId, BossDefinition>> = {
     build: () => ({
       bossName: "팩 하이드라",
       title: "포식 본능",
-      description: "5장보다 적게 내면 출력 -30%",
-      counterTip: "남는 카드도 함께 내서 다섯 칸을 채우세요.",
+      description: "패턴에 든 카드가 5장보다 적으면 출력 -30%",
+      counterTip: "직렬·동색·융합처럼 다섯 장으로 이루는 패턴을 노리세요.",
       shortHandFactor: 0.7,
     }),
   },
@@ -180,10 +180,10 @@ export function bossHandFactor(
   boss: BossDebuffInfo | null,
   handType: HandType,
   handHistory: readonly HandType[],
-  cardCount: number,
+  patternCards: number,
 ): number {
   if (!boss) return 1;
   return (handHistory.includes(handType) ? boss.repeatPenaltyFactor ?? 1 : 1)
     * (handHistory.length === 0 ? boss.firstHandFactor ?? 1 : 1)
-    * (cardCount < MAX_PLAY_CARDS ? boss.shortHandFactor ?? 1 : 1);
+    * (patternCards < MAX_PLAY_CARDS ? boss.shortHandFactor ?? 1 : 1);
 }

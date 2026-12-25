@@ -207,12 +207,12 @@
 
 /* ── Number faces and the deck picker ────────────────────────────────────── */
 .sx-face { --face: var(--card-h); position: relative; display: grid; place-items: center; width: calc(var(--face) * 2 / 3); height: var(--face); background-size: 100% 100%; image-rendering: pixelated; }
-.sx-face b { margin-top: -8%; color: #fff3cc; font-size: calc(var(--face) * 0.3); line-height: 1; text-shadow: 2px 0 0 #0b0e14, -2px 0 0 #0b0e14, 0 2px 0 #0b0e14, 0 -2px 0 #0b0e14, 3px 4px 0 #0b0e14; }
+.sx-face b { color: #fff3cc; font-size: calc(var(--face) * 0.38); line-height: 1; text-shadow: 2px 0 0 #0b0e14, -2px 0 0 #0b0e14, 0 2px 0 #0b0e14, 0 -2px 0 #0b0e14, 3px 4px 0 #0b0e14; }
 .sx-face__suit { position: absolute; top: 9%; left: 12%; width: calc(var(--face) * 0.1); height: calc(var(--face) * 0.1); }
-.sx-face__coating { position: absolute; left: 9%; bottom: 19%; z-index: 3; width: 22%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(1px 1px 0 #0b0e14); }
-.sx-face small { position: absolute; bottom: 8.5%; color: #ffe9a8; font-size: max(10px, calc(var(--face) * 0.075)); line-height: 1.2; }
+.sx-face__coating { position: absolute; left: 9%; bottom: 17%; z-index: 3; width: 22%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(1px 1px 0 #0b0e14); }
+.sx-face small { position: absolute; bottom: 8.5%; color: #ffe9a8; font-size: max(10px, calc(var(--face) * 0.075)); line-height: 1.2; text-shadow: 1px 0 0 #0b0e14, -1px 0 0 #0b0e14, 0 1px 0 #0b0e14, 0 -1px 0 #0b0e14, 1px 2px 0 #0b0e14; }
 .sx-face[data-enhancement]::before { content: ""; position: absolute; inset: 2%; border: 2px solid #ffd36b; }
-.sx-picker { display: grid; gap: 6px; max-height: calc(var(--card-h) * 2.6); overflow: auto; overscroll-behavior: contain; }
+.sx-picker { display: grid; gap: 6px; max-height: calc(var(--card-h) * 2.6); overflow: auto; overscroll-behavior: contain; padding: 8px; }
 .sx-picker__row { display: flex; flex-wrap: wrap; gap: 6px; }
 .sx-picker button { padding: 0; border: 0; background: none; box-shadow: none !important; }
 .sx-picker .sx-face { --face: max(58px, calc(var(--card-h) * 0.5)); }
@@ -220,7 +220,13 @@
 .sx-picker .sx-face small { display: none; }
 .sx-picker button:disabled { opacity: 0.28; }
 .sx-picker button:not(:disabled):hover { transform: translateY(-3px); }
-.sx-picker button[aria-pressed="true"] { outline: 3px solid #ffd36b; }
+/* The pick stands up in full colour with a tick; everything else steps back. */
+.sx-picker[data-picked] button:not([aria-pressed="true"]) { filter: brightness(0.45) saturate(0.6); }
+.sx-picker[data-picked] button:not(:disabled):not([aria-pressed="true"]):hover { filter: brightness(0.85); }
+.sx-picker button[aria-pressed="true"] { position: relative; z-index: 2; outline: 4px solid #ffd36b; outline-offset: 1px; transform: translateY(-4px) scale(1.1); }
+.sx-tick { position: absolute; z-index: 5; top: -0.55em; right: -0.55em; display: grid; place-items: center; width: 1.7em; height: 1.7em; border: 2px solid #0b0e14; background: #ffd36b; color: #0b0e14; font-size: calc(var(--sx-s) * 0.9); font-weight: 700; line-height: 1; }
+.sx-picked { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5em; min-height: 1.9em; margin: 0; color: #c9cfd2; font-size: var(--sx-m); }
+.sx-picked b { padding: 0.15em 0.6em; background: #ffd36b; color: #17120a; font-weight: 700; }
 
 /* ── Pack opening ────────────────────────────────────────────────────────── */
 .sx-overlay { position: absolute; z-index: 40; inset: 0; display: grid; place-items: center; padding: var(--sx-gap); background: rgb(6 8 10 / 0.92); color: var(--rx-text); font-size: var(--sx-s); line-height: 1.4; }
@@ -253,12 +259,18 @@
 .sx-choice[data-shown] .sx-info { visibility: visible; }
 .sx-choice:not(:disabled):hover { background: rgb(255 255 255 / 0.05); }
 .sx-choice[aria-pressed="true"] { border-color: #ffd36b !important; background: rgb(255 211 107 / 0.1); }
-.sx-choice[aria-pressed="true"] .sx-choice__card { transform: translateY(-4%); }
+.sx-choice[aria-pressed="true"] .sx-choice__card { outline: 4px solid #ffd36b; outline-offset: 3px; }
+.sx-pack[data-filled] .sx-choice[aria-pressed="false"] .sx-choice__card { filter: brightness(0.45) saturate(0.6); }
+.sx-choice__card > .sx-tick { inset: -0.7em -0.7em auto auto; width: 1.9em; height: 1.9em; font-size: var(--sx-m); animation: none !important; }
 .sx-pack__target { display: grid; justify-items: center; gap: 0.5em; max-width: 100%; }
-.sx-pack__target strong { color: #ffd36b; font-size: var(--sx-m); }
 .sx-pack[data-target] .sx-pack__choices { min-height: 0; }
 .sx-pack[data-target] .sx-choice .sx-info { display: none; }
 .sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 1.7); }
+
+@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  .sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 2.15); }
+  .sx-pack__target .sx-face { --face: calc(var(--card-h) * 0.46); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sx-pack__sealed img, .sx-choice[data-shown] .sx-choice__card > *, .sx-cell.is-dealing { animation: none; }
