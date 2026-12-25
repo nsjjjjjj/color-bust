@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 
 import { activeBoss, isMutedBy } from "../../lib/game/bosses";
-import { SUIT_INFO } from "../../lib/game/constants";
 import { previewHand } from "../../lib/game/engine";
 import { reactionBetween } from "../../lib/game/reactions";
 import type { AppliedEffect, CardColor, GameCard, RunState, ScoreBreakdown } from "../../lib/game/types";

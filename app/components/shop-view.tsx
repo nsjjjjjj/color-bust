@@ -64,6 +64,8 @@ export interface ShopViewProps {
   readonly onTakePack: (choiceIds: readonly string[], targetCardId?: string) => void;
   readonly onPackOpen: () => void;
   readonly onPackReveal: (index: number) => void;
+  /** An epic or legendary offer has just touched down on the counter. */
+  readonly onRareLanding?: (rarity: "rare" | "legendary") => void;
 }
 
 function isReducedMotion(): boolean {
@@ -566,6 +568,7 @@ export function ShopView({
   onTakePack,
   onPackOpen,
   onPackReveal,
+  onRareLanding,
 }: ShopViewProps) {
   const shop = run.shop ?? shopOverride ?? null;
   const offers = shop?.offers ?? NO_OFFERS;
@@ -617,6 +620,7 @@ export function ShopView({
           return next;
         });
         const cardEl = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(item.id)}"] .sx-card`);
+        onRareLanding?.(rarity);
         fx.hit({
           shake: rarity === "legendary" ? 0.36 : 0.16,
           surge: rarity === "legendary" ? 0.68 : 0.34,
@@ -750,7 +754,7 @@ export function ShopView({
     buyTimer.current = window.setTimeout(() => {
       setBusyId(null);
       onBuy(wanted);
-    }, 120);
+    }, cardEl && wanted.kind !== "card-pack" && !isReducedMotion() ? 300 : 120);
   }
 
   const offerCell = (wanted: ShopOffer): ReactNode => (

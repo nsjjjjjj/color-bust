@@ -1470,6 +1470,11 @@ export function GameApp() {
           }}
           onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
+          onReceiptTick={(step) => audio.playEffect("score", { semitoneOffset: Math.min(step * 0.5, 12), gain: 0.5, maxVoices: 4 })}
+          onRareLanding={(rarity) => {
+            if (rarity === "legendary") audio.playEffect("critical-sign", { gain: 0.75, maxVoices: 1 });
+            audio.playEffect(rarity === "legendary" ? "fx-gold" : "fx-prism", { gain: 0.8, maxVoices: 2 });
+          }}
           onLeaveShop={() => {
             if (updateRun(() => leaveShop(run))) audio.playEffect("card-select");
             setLastBreakdown(null);
@@ -1610,6 +1615,8 @@ function GameTable({
   onTakePack,
   onPackOpen,
   onPackReveal,
+  onReceiptTick,
+  onRareLanding,
   onLeaveShop,
 }: {
   run: RunState;
@@ -1647,6 +1654,8 @@ function GameTable({
   onTakePack: (choiceIds: readonly string[], targetCardId?: string) => void;
   onPackOpen: () => void;
   onPackReveal: (index: number) => void;
+  onReceiptTick: (step: number) => void;
+  onRareLanding: (rarity: "rare" | "legendary") => void;
   onLeaveShop: () => void;
 }) {
   const [cachedReward, setCachedReward] = useState(run.pendingReward ?? null);
@@ -1783,6 +1792,7 @@ function GameTable({
               reward={run.pendingReward ?? cachedReward}
               claiming={transitioning}
               onClaim={onClaimReward}
+              onTick={onReceiptTick}
             />
           );
         }
@@ -1801,6 +1811,7 @@ function GameTable({
               onTakePack={onTakePack}
               onPackOpen={onPackOpen}
               onPackReveal={onPackReveal}
+              onRareLanding={onRareLanding}
             />
           );
         }

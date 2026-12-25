@@ -100,6 +100,7 @@ export function ModifierRail({
   const rootRef = useRef<HTMLElement>(null);
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
   const arrivalTimersRef = useRef<Map<string, number>>(new Map());
+  const packOpenRef = useRef(Boolean(run.packOpening));
   const prevRunIdRef = useRef<string>(run.runId);
   const prevCoreIdsRef = useRef<readonly string[] | null>(null);
   const prevCatalystIdsRef = useRef<readonly CatalystId[] | null>(null);
@@ -148,6 +149,8 @@ export function ModifierRail({
 
       if (newlyArrived.length > 0 && rootRef.current) {
         const root = rootRef.current;
+        // Straight from an opened pack, the card is still on its way over.
+        const wait = packOpenRef.current && !run.packOpening ? 300 : 0;
         for (const key of newlyArrived) {
           const el = root.querySelector<HTMLElement>(
             `[data-core-id="${CSS.escape(key)}"], [data-catalyst="${CSS.escape(key)}"]`,
@@ -155,13 +158,14 @@ export function ModifierRail({
           if (!el) continue;
           el.classList.remove("is-arriving");
           void el.offsetWidth;
+          el.style.setProperty("--arrive-delay", `${wait}ms`);
           el.classList.add("is-arriving");
           const existing = arrivalTimersRef.current.get(key);
           if (existing) window.clearTimeout(existing);
           const timer = window.setTimeout(() => {
             arrivalTimersRef.current.delete(key);
             el.classList.remove("is-arriving");
-          }, 440);
+          }, 440 + wait);
           arrivalTimersRef.current.set(key, timer);
         }
       }
@@ -186,6 +190,7 @@ export function ModifierRail({
     prevRunIdRef.current = run.runId;
     prevCoreIdsRef.current = currentCoreIds;
     prevCatalystIdsRef.current = currentCatalystIds;
+    packOpenRef.current = Boolean(run.packOpening);
 
     // Cache live core snapshots for any future removal.
     const root = rootRef.current;
@@ -199,7 +204,7 @@ export function ModifierRail({
         }
       }
     }
-  }, [run.runId, run.jokers, run.catalysts]);
+  }, [run.runId, run.jokers, run.catalysts, run.packOpening]);
 
   useEffect(() => {
     if (openTooltip === null) return;
