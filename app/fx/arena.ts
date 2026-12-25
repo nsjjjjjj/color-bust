@@ -19,7 +19,9 @@ void main(){
   float b = floor((.5 + .5 * cos(q.x * .8 - q.y) + d) * 5.0) / 5.0;
   vec3 col = mix(deep, main_, smoothstep(.1, .85, a));
   col = mix(col, accent, smoothstep(.62, 1.0, b) * (.42 + pulse * .3));
-  col = mix(col * .74, deep * .45, smoothstep(.25, 1.05, len) * .8);
+  vec2 norm = (gl_FragCoord.xy - .5 * size) / (.5 * size);
+  float vig = smoothstep(.35, 1.4, length(norm)) * .32;
+  col = mix(col * .78, deep * .9, vig);
   float wave = exp(-pow((len - (1.0 - ring) * 1.5) * 8.0, 2.0)) * ring;
   col += flash * (wave * .75 + pulse * .22 * exp(-3.0 * len));
   gl_FragColor = vec4(col, 1.0);

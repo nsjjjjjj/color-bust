@@ -5,7 +5,7 @@ import type { ReactionId } from "../../lib/game/reactions";
 import { ArenaRenderer } from "./arena";
 import { BLAST_LOOKS, CHARGE_S } from "./blast";
 import { ParticleField } from "./particles";
-import { FX_THEMES, type ArenaScene, type FxThemeId } from "./themes";
+import { FX_THEMES, sceneEdgeColor, type ArenaScene, type FxThemeId } from "./themes";
 
 export interface FxHit {
   /** Screen shake, 0 to 1. Repeated hits add up. */
@@ -309,7 +309,18 @@ export function FxStage({ scene, calm }: { readonly scene: ArenaScene; readonly 
   const cutInRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => fx.attach(arenaRef.current!, particleRef.current!, cutInRef.current!), []);
-  useEffect(() => fx.setScene(scene), [scene]);
+  useEffect(() => {
+    fx.setScene(scene);
+    const color = sceneEdgeColor(scene);
+    document.documentElement.style.setProperty("--scene-bg", color);
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.append(meta);
+    }
+    meta.content = color;
+  }, [scene]);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => fx.setCalm(calm || query.matches);

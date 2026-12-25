@@ -76,7 +76,7 @@
 
 html,
 body {
-  background: var(--rx-void) !important;
+  background: var(--scene-bg, #4c1b0a) !important;
   color: var(--rx-text);
 }
 
@@ -93,23 +93,11 @@ body {
 /* Reactor chamber backdrop: tone down any legacy teal/purple canvas wash
    into dark lead/gunmetal void with subtle warm furnace depth. */
 .fx-backdrop {
-  background:
-    radial-gradient(ellipse 80% 45% at 50% 105%, rgba(255, 106, 31, 0.14), transparent 65%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(58, 66, 72, 0.08) 0 1px,
-      transparent 1px 32px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(58, 66, 72, 0.08) 0 1px,
-      transparent 1px 32px
-    ),
-    var(--rx-void) !important;
+  background: var(--scene-bg, #4c1b0a) !important;
 }
 
 .fx-backdrop .fx-arena {
-  opacity: 0.72;
+  opacity: 0.92;
 }
 
 /* Remove rounded pills & blur-glow soup on chrome */
