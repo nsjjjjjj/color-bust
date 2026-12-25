@@ -33,14 +33,21 @@
 
 ## 효과음
 
-스팀펑크 원자로에 맞춰 카드·칩·동전과 스위치·걸쇠·밸브·증기·철문·모루·불꽃·방전·얼음 녹음을 잘라 겹쳐 만든 모노 44.1 kHz 16-bit WAV 파일입니다. 모두 CC0 음원이며 출처는 [SOURCES.md](SOURCES.md)에 있습니다. 실로폰·종처럼 음정이 울리는 소리는 쓰지 않습니다.
+실제 녹음을 통으로 쓴 모노 32 kHz 16-bit WAV 파일입니다. 바람을 가르는 소리, 증기, 철문, 천둥, 불길, 물, 종이와 카드가 중심입니다. 모두 CC0 음원이며 출처는 [SOURCES.md](SOURCES.md)에 있습니다.
 
-- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — 연료가 오를 때, 온도가 더해질 때, 온도가 곱해질 때. 연쇄가 길수록 기계가 빨라지듯 짧고 높아집니다.
-- `score-slam.wav`, `score-roll.wav` — 최종 점수 확정과 라운드 점수로 합산될 때
+지키는 규칙:
+
+- 짧게 잘라 "톡톡" 튀게 만들지 않습니다. 소리는 부드럽게 일어나 끝까지 자연스럽게 사라집니다.
+- 스파크·장작·얼음 깨짐처럼 "빠지직"거리는 소리와 실로폰·종처럼 음정이 울리는 소리는 쓰지 않습니다.
+- 음높이는 최대 4반음까지만 바꿉니다.
+- 자주 나는 소리는 `-2`, `-3` 파일까지 여러 녹음이 번갈아 나옵니다.
+
+- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — 연료가 오를 때(카드를 내려치는 바람), 온도가 더해질 때(증기 한 번), 온도가 곱해질 때(철문과 증기)
+- `score-slam.wav`, `score-roll.wav`, `coin-pour.wav` — 최종 점수 확정, 라운드 점수로 합산될 때(긴 증기 한 번), 돈이 올라갈 때(동전이 쏟아지는 소리 한 번)
 - `fx-*.wav` — 카드 속성과 코어별 고유 발동음(불, 전기, 독, 서리, 금, 공허, 프리즘, 회로, 칼날, 물보라, 단조, 종이)
 - `reaction-toxic-blast.wav`, `reaction-acid-current.wav`, `reaction-overcharge.wav`, `reaction-steam-burst.wav`, `reaction-chain-bolt.wav`, `reaction-crystallize.wav` — 6종 원소 반응 폭발음(독성 폭발, 산성 전류, 과충전, 증기 폭발, 연쇄 낙뢰, 결정화)
-- `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 범용 결정 충돌음(코인 등), 원자로 폭주 대폭발, 6연쇄 이상이 가능한 손패를 뽑았을 때
+- `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 범용 충돌음, 원자로 폭주 대폭발, 6연쇄 이상이 가능한 손패를 뽑았을 때
 - `pattern.wav`, `hover.wav` — 패턴 완성, 카드 위에 올렸을 때
 - `boss-intro.wav`, `last-hand.wav`, `round-clear.wav`, `tag-gain.wav` — 보스 등장, 마지막 핸드, 라운드 클리어, 건너뛰기 보상
-- `deck-setup.wav`, `card-draw.wav`, `card-play.wav`, `card-select.wav` — 덱 준비(카드를 맞추고 걸쇠를 잠금), 카드 보충, 제출·버리기, 선택
+- `deck-setup.wav`, `card-draw.wav`, `card-play.wav`, `card-select.wav` — 덱 준비, 카드 보충, 제출·버리기, 선택
 - `buy.wav`, `pack-open.wav`, `pack-reveal.wav`, `win.wav`, `lose.wav` — 구매, 팩 개봉·공개, 승리, 패배

@@ -33,6 +33,7 @@ export type SoundEffect =
   | "score-xmult"
   | "score-slam"
   | "score-roll"
+  | "coin-pour"
   | "round-clear"
   | "pattern"
   | "tag-gain"
@@ -73,6 +74,8 @@ type AudioAsset = {
   /** How far the music drops under this sound: 0.4 leaves 40% of it. */
   readonly duck?: number;
   readonly playbackRate?: number;
+  /** Other recordings of the same sound, so one heard all the time never repeats itself. */
+  readonly takes?: readonly string[];
 };
 
 type AudioSetting = "musicEnabled" | "effectsEnabled" | "musicVolume" | "effectsVolume";
@@ -104,11 +107,10 @@ export const BGM_WIND_DOWN_MS = 1_500;
 export const DEFAULT_EFFECT_VOICE_LIMIT = 4;
 export const DEFAULT_SCORE_TICK_VOICE_LIMIT = 3;
 export const DEFAULT_SCORE_TICK_SEMITONES = 1.25;
-/** The WAV hits start on their first sample, so nothing is skipped. */
 export const SCORE_EFFECT_START_OFFSET_SECONDS = 0;
-/** Normal score beats are 240ms, so the tick must release before the next hit. */
-export const SCORE_EFFECT_MAX_DURATION_MS = 220;
-export const SCORE_EFFECT_FADE_DURATION_MS = 36;
+/** Longer than a score beat (240ms): one card rings out under the next instead of being cut short. */
+export const SCORE_EFFECT_MAX_DURATION_MS = 520;
+export const SCORE_EFFECT_FADE_DURATION_MS = 160;
 
 /** Filled in by the build from the sounds themselves (vite.config.ts); empty when run without it. */
 declare const __AUDIO_VERSION__: string;
@@ -135,16 +137,17 @@ export const AUDIO_TRACKS = {
 } satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
 export const AUDIO_EFFECTS = {
-  "card-select": { src: at("card-select.wav"), gain: 0.48 },
-  "card-play": { src: at("card-play.wav"), gain: 0.72, duck: 0.7 },
-  "card-draw": { src: at("card-draw.wav"), gain: 0.62 },
+  "card-select": { src: at("card-select.wav"), takes: [at("card-select-2.wav"), at("card-select-3.wav")], gain: 0.48 },
+  "card-play": { src: at("card-play.wav"), takes: [at("card-play-2.wav"), at("card-play-3.wav")], gain: 0.72, duck: 0.7 },
+  "card-draw": { src: at("card-draw.wav"), takes: [at("card-draw-2.wav"), at("card-draw-3.wav")], gain: 0.62 },
   "card-mute": { src: at("card-mute.wav"), gain: 0.7 },
   "deck-setup": { src: at("deck-setup.wav"), gain: 0.74 },
-  score: { src: at("score-chip.wav"), gain: 0.48, duck: 0.55 },
-  "score-mult": { src: at("score-mult.wav"), gain: 0.54, duck: 0.5 },
+  score: { src: at("score-chip.wav"), takes: [at("score-chip-2.wav"), at("score-chip-3.wav")], gain: 0.48, duck: 0.55 },
+  "score-mult": { src: at("score-mult.wav"), takes: [at("score-mult-2.wav")], gain: 0.54, duck: 0.5 },
   "score-xmult": { src: at("score-xmult.wav"), gain: 0.8, duck: 0.3 },
   "score-slam": { src: at("score-slam.wav"), gain: 0.86, duck: 0.22 },
   "score-roll": { src: at("score-roll.wav"), gain: 0.4, duck: 0.45 },
+  "coin-pour": { src: at("coin-pour.wav"), gain: 0.42 },
   "round-clear": { src: at("round-clear.wav"), gain: 0.8, duck: 0.35 },
   pattern: { src: at("pattern.wav"), gain: 0.44 },
   "tag-gain": { src: at("tag-gain.wav"), gain: 0.7 },
@@ -180,22 +183,33 @@ export const AUDIO_EFFECTS = {
   lose: { src: at("lose.wav"), gain: 0.74, duck: 0.3 },
 } as const satisfies Readonly<Record<SoundEffect, AudioAsset | null>>;
 
+const takesOf = ({ src, takes = [] }: AudioAsset): readonly string[] => [src, ...takes];
+const EFFECT_SOURCES = Object.values(AUDIO_EFFECTS).flatMap(takesOf);
+
+/** One of the recordings at random, never the same one twice in a row. */
+const lastTake = new Map<string, string>();
+function nextTake(definition: AudioAsset): string {
+  const takes = takesOf(definition);
+  if (takes.length === 1) return definition.src;
+  const others = takes.filter((take) => take !== lastTake.get(definition.src));
+  const take = others[Math.floor(Math.random() * others.length)];
+  lastTake.set(definition.src, take);
+  return take;
+}
+
 export function tuneForStage(place: keyof typeof STAGE_TUNES, stage: number): AudioScene {
   const tunes = STAGE_TUNES[place];
   return tunes[(Math.max(1, stage) - 1) % tunes.length];
 }
 
-/** D minor pentatonic, the key every track is written in. */
-const SCORE_SCALE = [0, 3, 5, 7, 10] as const;
-
-/**
- * Pitch of the nth hit in a scoring chain: starts an octave down and climbs the
- * soundtrack's scale for two octaves, so long chains build up without clashing.
- */
+/** Pitch of the nth hit in a scoring chain: one step up each time for ten hits, so a chain builds without the recordings sounding sped up. */
 export function scoreScaleSemitones(step: number): number {
-  const safeStep = Number.isFinite(step) ? Math.max(0, Math.min(10, Math.floor(step))) : 0;
-  return SCORE_SCALE[safeStep % 5] + 12 * Math.floor(safeStep / 5) - 12;
+  return Number.isFinite(step) ? Math.max(0, Math.min(10, Math.floor(step))) : 0;
 }
+
+/** The recordings stay recognisable within about four semitones; past that they turn into chirps and pops. */
+const PITCH_SHARE = 0.5;
+const PITCH_LIMIT_SEMITONES = 4;
 
 export function scoreTickPlaybackRate(
   progressionStep: number,
@@ -205,8 +219,8 @@ export function scoreTickPlaybackRate(
   const safeStep = Number.isFinite(progressionStep) ? Math.max(0, progressionStep) : 0;
   const safeStepSize = Number.isFinite(semitonesPerStep) ? semitonesPerStep : DEFAULT_SCORE_TICK_SEMITONES;
   const safeOffset = Number.isFinite(semitoneOffset) ? semitoneOffset : 0;
-  const rate = 2 ** ((safeOffset + safeStep * safeStepSize) / 12);
-  return Math.max(0.5, Math.min(2, rate));
+  const semitones = (safeOffset + safeStep * safeStepSize) * PITCH_SHARE;
+  return 2 ** (Math.max(-PITCH_LIMIT_SEMITONES, Math.min(PITCH_LIMIT_SEMITONES, semitones)) / 12);
 }
 
 function clampVolume(value: number): number {
@@ -227,6 +241,7 @@ function releaseAudio(audio: HTMLAudioElement): void {
 
 /** Pushes the sound effects past plain full scale; the limiter behind it keeps the peaks whole. */
 const EFFECTS_DRIVE = 1.5;
+const VOICE_RELEASE_SECONDS = 0.06;
 const DUCK_HOLD_SECONDS = 0.32;
 const DUCK_ATTACK_SECONDS = 0.012;
 const DUCK_RELEASE_SECONDS = 0.26;
@@ -499,7 +514,7 @@ export class WebAudioEffectEngine {
     limiter.threshold.value = -9;
     limiter.knee.value = 8;
     limiter.ratio.value = 8;
-    // Slow enough to let the click at the front of a hit through.
+    // Slow enough to let the front of a hit through.
     limiter.attack.value = 0.004;
     limiter.release.value = 0.14;
     this.masterGain.connect(limiter);
@@ -679,7 +694,7 @@ export class WebAudioEffectEngine {
     voices.add(voice);
     source.onended = () => {
       voices?.delete(voice);
-      if (voices && voices.size === 0) {
+      if (voices?.size === 0 && this.activeVoices.get(options.groupKey) === voices) {
         this.activeVoices.delete(options.groupKey);
       }
       try {
@@ -728,17 +743,16 @@ export class WebAudioEffectEngine {
   }
 
   private stopSingleVoice(voice: ActiveWebAudioVoice): void {
-    voice.source.onended = null;
+    const { gain } = voice.gainNode;
+    const now = this.ctx?.currentTime ?? 0;
     try {
-      voice.source.stop();
+      // Cutting a sound off mid-wave is heard as a click, so it fades; onended disconnects it.
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(gain.value, now);
+      gain.linearRampToValueAtTime(0.0001, now + VOICE_RELEASE_SECONDS);
+      voice.source.stop(now + VOICE_RELEASE_SECONDS);
     } catch {
       // Ignore already-stopped nodes.
-    }
-    try {
-      voice.source.disconnect();
-      voice.gainNode.disconnect();
-    } catch {
-      // Ignore already-disconnected nodes.
     }
   }
 }
@@ -1110,14 +1124,11 @@ export function useGameAudio(scene: AudioScene) {
   useEffect(() => {
     const engine = getWebAudioEffectEngine();
     if (!engine) return;
-    const allEffectSources: string[] = Object.values(AUDIO_EFFECTS)
-      .filter((definition) => definition !== null)
-      .map((definition) => definition.src);
-    engine.preload(allEffectSources);
+    engine.preload(EFFECT_SOURCES);
 
     const handleUnlock = () => {
       engine.unlock();
-      engine.preload(allEffectSources);
+      engine.preload(EFFECT_SOURCES);
     };
     window.addEventListener("touchstart", handleUnlock, { capture: true, passive: true });
     window.addEventListener("pointerdown", handleUnlock, true);
@@ -1156,10 +1167,7 @@ export function useGameAudio(scene: AudioScene) {
     if (!settingsHydrated || !effectsEnabled || typeof Audio === "undefined") return;
     const engine = getWebAudioEffectEngine();
     if (engine) {
-      const allEffectSources: string[] = Object.values(AUDIO_EFFECTS)
-        .filter((definition) => definition !== null)
-        .map((definition) => definition.src);
-      engine.preload(allEffectSources);
+      engine.preload(EFFECT_SOURCES);
       return;
     }
     if (preloadedEffectsRef.current.length === 0) {
@@ -1272,7 +1280,7 @@ export function useGameAudio(scene: AudioScene) {
     if (engine) {
       engine.configure(active, effectsVolume);
       engine.unlock();
-      if (engine.play(definition.src, {
+      if (engine.play(nextTake(definition), {
         groupKey: "score",
         gain: definition.gain * callGain,
         playbackRate,
@@ -1301,7 +1309,7 @@ export function useGameAudio(scene: AudioScene) {
     if (engine) {
       engine.configure(active, effectsVolume);
       engine.unlock();
-      engine.preload([AUDIO_EFFECTS.score.src]);
+      engine.preload(takesOf(AUDIO_EFFECTS.score));
     }
     const pool = getScorePool();
     pool?.configure(active, effectsVolume);
@@ -1354,7 +1362,7 @@ export function useGameAudio(scene: AudioScene) {
     if (engine) {
       engine.configure(true, effectsVolume);
       engine.unlock();
-      if (engine.play(definition.src, {
+      if (engine.play(nextTake(definition), {
         groupKey: name,
         gain: effectiveGain,
         playbackRate,
@@ -1374,7 +1382,7 @@ export function useGameAudio(scene: AudioScene) {
       releaseAudio(oldest);
     }
 
-    const sound = new Audio(definition.src);
+    const sound = new Audio(nextTake(definition));
     sound.preload = "auto";
     effectGainsRef.current.set(sound, effectiveGain);
     sound.volume = clampVolume(effectsVolume * effectiveGain);

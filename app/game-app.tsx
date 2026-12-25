@@ -213,7 +213,6 @@ const CRITICAL_CHAIN = 6;
 
 /** Highest chain step used for pitch and tempo; later hits hold the peak. */
 const CHAIN_PEAK = 12;
-const ROLL_TICKS = 5;
 
 function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
@@ -661,15 +660,11 @@ export function GameApp() {
     fx.flare(board, "fire", 1.2 + again * 0.4);
   }, [heat, playEffect]);
 
-  // The rolling total climbs one scale step per tick, so every payout ends on a peak.
-  const rollTotal = scorePlayback?.breakdown.total ?? 0;
-  const rollStep = scoreAnimationActive && rollTotal > 0
-    ? Math.max(0, Math.min(ROLL_TICKS, Math.floor(ROLL_TICKS * (1 - (scoreAnimationTarget - displayRoundScore) / rollTotal))))
-    : -1;
+  // The total runs into the gauge on one long breath of steam.
+  const rolling = scoreAnimationActive && (scorePlayback?.breakdown.total ?? 0) > 0;
   useEffect(() => {
-    if (rollStep < 0) return;
-    playEffect("score-roll", { semitoneOffset: scoreScaleSemitones(rollStep), gain: 0.7 + rollStep / ROLL_TICKS * 0.7, maxVoices: 2 });
-  }, [playEffect, rollStep]);
+    if (rolling) playEffect("score-roll", { maxVoices: 1 });
+  }, [playEffect, rolling]);
 
   const clearedPlaybackKey = scorePlayback?.phase === "discarding" && scorePlayback.breakdown.roundReward > 0
     ? scorePlayback.key
@@ -1265,12 +1260,12 @@ export function GameApp() {
     playEffect("card-draw", { semitoneOffset: Math.min(step, 9), gain: 0.8, maxVoices: 5 });
   }, [playEffect]);
 
-  /** Coins click faster and higher as the wallet spins up, and the last one rings. */
+  /** One pour of coins for the whole spin, however many there are. */
+  const pouredRef = useRef(0);
   const coinTick = useCallback((progress: number, last: boolean) => {
-    playEffect("score-roll", { semitoneOffset: scoreScaleSemitones(Math.round(progress * 9)), gain: 0.4 + progress * 0.35, maxVoices: 3 });
-    if (!last) return;
-    playEffect("fx-gold", { gain: 0.45, maxVoices: 1 });
-    punch(shellQuery(".rg-wallet strong"), 0.9, 360);
+    if (pouredRef.current === 0 || progress < pouredRef.current) playEffect(last ? "fx-gold" : "coin-pour", { maxVoices: 1 });
+    pouredRef.current = last ? 0 : progress;
+    if (last) punch(shellQuery(".rg-wallet strong"), 0.9, 360);
   }, [playEffect]);
 
   function handlePlay() {

@@ -49,6 +49,7 @@ const expectedEffects = {
   "score-xmult": "/audio/score-xmult.wav",
   "score-slam": "/audio/score-slam.wav",
   "score-roll": "/audio/score-roll.wav",
+  "coin-pour": "/audio/coin-pour.wav",
   "round-clear": "/audio/round-clear.wav",
   pattern: "/audio/pattern.wav",
   "tag-gain": "/audio/tag-gain.wav",
@@ -87,6 +88,7 @@ const expectedEffects = {
 const expectedAudioPaths: string[] = [
   ...Object.values(expectedTracks),
   ...Object.values(expectedEffects),
+  ...Object.values(AUDIO_EFFECTS).flatMap((effect) => "takes" in effect ? effect.takes : []),
 ].filter((path): path is NonNullable<typeof path> => path !== null).sort();
 
 function sources(definitions: Record<string, { readonly src: string } | null>) {
@@ -133,16 +135,15 @@ test("score ticks rise in pitch and stay inside a safe playback-rate range", () 
   const rates = [0, 1, 2, 3, 4].map((step) => scoreTickPlaybackRate(step));
   assert.deepEqual(rates, [...rates].sort((left, right) => left - right));
   assert.ok(rates[4] > rates[0]);
-  assert.equal(scoreTickPlaybackRate(10_000), 2);
-  assert.equal(scoreTickPlaybackRate(0, 1.25, -100), 0.5);
+  // Recordings sped up past this turn into chirps and pops.
+  assert.ok(scoreTickPlaybackRate(10_000) < 1.27);
+  assert.ok(scoreTickPlaybackRate(0, 1.25, -100) > 0.78);
   assert.equal(DEFAULT_SCORE_TICK_VOICE_LIMIT, 3);
 });
 
-test("a scoring chain climbs the soundtrack's scale and holds at the top", () => {
+test("a scoring chain climbs step by step and holds at the top", () => {
   const chain = Array.from({ length: 12 }, (_, step) => scoreScaleSemitones(step));
-  assert.deepEqual(chain, [-12, -9, -7, -5, -2, 0, 3, 5, 7, 10, 12, 12]);
-  assert.equal(scoreTickPlaybackRate(0, 0, chain[0]), 0.5);
-  assert.equal(scoreTickPlaybackRate(0, 0, chain[11]), 2);
+  assert.deepEqual(chain, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10]);
 });
 
 test("score effect pool preloads voices, deduplicates event tokens, and trims each hit", () => {
@@ -209,7 +210,6 @@ test("score effect pool preloads voices, deduplicates event tokens, and trims ea
     assert.equal(FakeScoreAudio.instances[0].currentTime, SCORE_EFFECT_START_OFFSET_SECONDS);
     assert.equal(FakeScoreAudio.instances[1].playCalls, 1);
     assert.equal(FakeScoreAudio.instances[1].playbackRate, 1.2);
-    assert.ok(SCORE_EFFECT_MAX_DURATION_MS < 240);
     assert.ok(SCORE_EFFECT_FADE_DURATION_MS > 0);
   } finally {
     pool.dispose();
@@ -349,6 +349,7 @@ test("WebAudioEffectEngine pre-decodes SFX buffers, plays with pitch/gain, and e
         gain: {
           setValueAtTime: () => undefined,
           linearRampToValueAtTime: () => undefined,
+          cancelScheduledValues: () => undefined,
         },
         connect: () => undefined,
         disconnect: () => undefined,
@@ -433,6 +434,7 @@ test("WebAudioEffectEngine pre-decodes SFX buffers, plays with pitch/gain, and e
     assert.equal(createdSources[beforeSources].playbackRate.value, 1.25);
     assert.equal(createdSources[beforeSources].startedWith?.[1], SCORE_EFFECT_START_OFFSET_SECONDS);
     assert.notEqual(createdSources[beforeSources].stoppedAt, null, "oldest voice should be stopped at voiceLimit");
+    assert.ok((createdSources[beforeSources].stoppedAt ?? 0) > 1.5, "a voice fades out instead of being cut off");
 
     engine.stopAll();
     assert.notEqual(createdSources[beforeSources + 2].stoppedAt, null);
