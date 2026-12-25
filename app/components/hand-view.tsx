@@ -23,7 +23,8 @@ function useMeasuredViewport(variant: HandLayoutVariant) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 0, viewportHeight: 0, cardHeight: 0 });
 
-  useEffect(() => {
+  // Before the first paint: until then the cards lie in places that are only guessed.
+  useLayoutEffect(() => {
     const element = elementRef.current;
     if (!element) return;
 
@@ -176,7 +177,7 @@ function layoutStyle(
 
 const DEAL_STEP_MS = 55;
 export const SUBMIT_STEP_MS = 40;
-export const SUBMIT_FLIGHT_MS = 230;
+export const SUBMIT_FLIGHT_MS = 160;
 
 const cardElements = (host: HTMLElement | null) => [...(host?.querySelectorAll<HTMLElement>("[data-card-id]") ?? [])];
 
@@ -357,13 +358,15 @@ export function PlayedCardsView({
     [width, viewportHeight, cardHeight],
   );
 
-  // Played cards come from their places in the hand and leave past the deck.
+  // Played cards already lie on the table: they are pressed down where they are, and leave past the deck.
+  const measured = width > 0;
   useLayoutEffect(() => {
+    if (!measured) return;
     const elements = cardElements(elementRef.current);
     if (playbackPhase === "moving") {
       elements.forEach((element, step) => {
         const origin = takePlace(element.dataset.cardId!);
-        if (origin) flyIn(element, origin, { delay: step * SUBMIT_STEP_MS, duration: SUBMIT_FLIGHT_MS, arc: 30 });
+        if (origin) flyIn(element, origin, { delay: step * SUBMIT_STEP_MS, duration: SUBMIT_FLIGHT_MS });
       });
     } else if (playbackPhase === "discarding") {
       elements.forEach((element, step) => {
@@ -371,7 +374,7 @@ export function PlayedCardsView({
         flyOut(element, { ...offscreen(from), y: from.y + 40 }, { delay: step * 30, duration: 330, spin: 40 + step * 12, arc: 46, scale: 0.8 });
       });
     }
-  }, [elementRef, playbackPhase]);
+  }, [elementRef, playbackPhase, measured]);
   const cardScorePositions = useMemo(() => {
     const positions = new Map<string, {
       firstEventIndex: number;
@@ -407,7 +410,8 @@ export function PlayedCardsView({
       data-score-phase={playbackPhase}
       data-score-event-index={playbackPhase === "moving" ? undefined : scoreEventIndex}
     >
-      {cards.map((card, index) => {
+      {/* Laid down only where they belong: a card moved afterwards would slide there. */}
+      {measured && cards.map((card, index) => {
         const scorePosition = cardScorePositions.get(card.id);
         const isScoringCard = breakdown.scoringCardIds.includes(card.id)
           || Boolean(scorePosition);
