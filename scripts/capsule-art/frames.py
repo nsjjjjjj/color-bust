@@ -15,12 +15,12 @@ from px import BRASS, COPPER, Canvas, rgb_ramp
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-INK = (10, 13, 18)
+INK = (38, 28, 74)
 METAL = {
-    "common": rgb_ramp("#1b2128", "#3a4654", "#5f7184", "#8c9fb2", "#c6d4e0"),
-    "uncommon": rgb_ramp("#0a2140", "#15457c", "#2478c0", "#4fb8ff", "#c4ecff"),
-    "rare": rgb_ramp("#210d42", "#4a2190", "#7d43cf", "#b66dff", "#ead2ff"),
-    "legendary": rgb_ramp("#3a2200", "#85540c", "#c98a1c", "#ffd36b", "#fff6cf"),
+    "common": rgb_ramp("#38306c", "#4f538f", "#7686b8", "#a4badd", "#e2f0ff"),
+    "uncommon": rgb_ramp("#1f3a80", "#1f58a8", "#2478c0", "#4fb8ff", "#c4ecff"),
+    "rare": rgb_ramp("#3b2178", "#5a2ca6", "#7d43cf", "#b66dff", "#ead2ff"),
+    "legendary": rgb_ramp("#6b3324", "#a35a18", "#c98a1c", "#ffd36b", "#fff6cf"),
 }
 RARITIES = """
 import { JOKER_CATALOG } from "./lib/game/constants.ts";

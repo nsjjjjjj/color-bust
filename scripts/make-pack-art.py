@@ -11,10 +11,15 @@ Outputs:
 
 from __future__ import annotations
 
+import colorsys
 import math
+import sys
 import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from clean_tone import clean  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKS_DIR = REPO_ROOT / "public" / "art" / "packs"
@@ -27,19 +32,19 @@ SHOTS_DIR = REPO_ROOT.parent / "shots"
 
 SCALE = 4
 TRANSPARENT = (0, 0, 0, 0)
-OUTLINE = "#0b0e14"
+OUTLINE = "#261c4a"
 
 # Core 4 elements 
 ELEM = {
     "red":    ("#520d16", "#9c1923", "#e6392e", "#ff8436", "#ffde66"),
     "blue":   ("#0c244a", "#1754a8", "#2d98eb", "#78d6ff", "#e0faff"),
     "green":  ("#09361a", "#167a3a", "#2ec45c", "#74f082", "#d4ffc2"),
-    "yellow": ("#4d3006", "#a86e0c", "#ebae18", "#ffe448", "#fffcc2"),
+    "yellow": ("#8e4c1e", "#cf841c", "#f4b828", "#ffe45c", "#fffcc8"),
     "violet": ("#1d0d38", "#471e80", "#8a3de6", "#cc78ff", "#f3d9ff"),
     "magenta":("#3b0a2b", "#8a165e", "#e62e9c", "#ff7acc", "#ffd6f0"),
     "cyan":   ("#072630", "#116173", "#20b2c9", "#6ef2ff", "#e0ffff"),
-    "gold":   ("#4f3008", "#966010", "#d99b1e", "#ffd447", "#fff5b8"),
-    "steel":  ("#161c24", "#2a3442", "#4b5b70", "#7c91ab", "#bdcfe0"),
+    "gold":   ("#8a4420", "#c97a20", "#f0ac30", "#ffd860", "#fff6c4"),
+    "steel":  ("#38306c", "#4f538f", "#7686b8", "#a4badd", "#e2f0ff"),
 }
 
 _FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
@@ -63,7 +68,16 @@ def load_galmuri(bold: bool = True, size: int = 11) -> ImageFont.FreeTypeFont:
 
 def hex_rgba(h: str, a: int = 255) -> tuple[int, int, int, int]:
     h = h.lstrip("#")
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+    return (*clean(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)), a)
+
+
+def wall(h: str, light: float = 0.0) -> str:
+    """A flat wall in the hue of a dark tint: `light` 0 for the wall, 1 for the disc of light on it."""
+    h = h.lstrip("#")
+    hue, _, _ = colorsys.rgb_to_hsv(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+    warm = hue < 0.2 or hue > 0.9
+    red, green, blue = colorsys.hsv_to_rgb(0.95 if warm else hue, 0.6 - 0.05 * light, (0.5 if warm else 0.54) + 0.15 * light)
+    return "#" + "".join(f"{round(v * 255):02x}" for v in (red, green, blue))
 
 
 class PixelCanvas:
@@ -95,12 +109,6 @@ class PixelCanvas:
             for y in range(y0, y1 + 1):
                 self.set(x0, y, c)
                 self.set(x1, y, c)
-
-    def dither_rect(self, x0: int, y0: int, x1: int, y1: int, c1: str, c2: str) -> None:
-        col1, col2 = hex_rgba(c1), hex_rgba(c2)
-        for y in range(max(0, y0), min(self.h, y1 + 1)):
-            for x in range(max(0, x0), min(self.w, x1 + 1)):
-                self.px[x, y] = col1 if (x + y) % 2 == 0 else col2
 
     def line(self, x0: int, y0: int, x1: int, y1: int, color: str, thickness: int = 1) -> None:
         c = hex_rgba(color)
@@ -540,39 +548,18 @@ def draw_pack_sachet(
             elif x >= x1 - 1:
                 col = foil[0]
             elif x >= x1 - 3:
-                col = foil[1] if (y % 2 == 0 or x == x1 - 3) else foil[0]
+                col = foil[1]
             elif x == x1 - 4:
                 col = foil[2] if y < 65 else foil[1]
             else:
                 if holo and (is_sheen_main or is_sheen_thin):
                     band_idx = ((x + y) // 18) % len(holo_cols)
-                    col = holo_cols[band_idx] if (is_sheen_main and (x + y) % 2 == 0) else foil[3]
+                    col = holo_cols[band_idx] if is_sheen_main else foil[3]
                 elif is_sheen_main:
-                    col = foil[3] if (x + y) % 2 == 0 else foil[2]
-                elif is_sheen_thin:
-                    col = foil[3]
+                    col = foil[2]
                 else:
-                    if u < 0.35 and y < 56:
-                        col = foil[2]
-                    elif u > 0.72 or y > 82:
-                        col = foil[0] if (x + y) % 3 == 0 else foil[1]
-                    else:
-                        col = foil[1]
+                    col = foil[1]
             c.set(x, y, col)
-
-    if bulge:
-        for yy in range(30, 80):
-            x0, x1 = body_bounds(yy)
-            if yy % 2 == 0:
-                c.set(x0 + 5, yy, foil[4])
-                c.set(x1 - 5, yy, foil[0])
-
-    # 4. Subtle foil corner brackets (matching MELTDOWN backs/core.png language)
-    for ox, oy, sx, sy in ((11, 19, 1, 1), (68, 19, -1, 1), (11, 80, 1, -1), (68, 80, -1, -1)):
-        for i in range(6):
-            c.set(ox + sx * i, oy, foil[3])
-            c.set(ox, oy + sy * i, foil[3])
-        c.set(ox + sx * 2, oy + sy * 2, foil[4])
 
     # 5. Lower-third Name Banner (y=84..102, spanning x=2..77 -> inner fill x=4..75 = 72px wide!)
     bx0, bx1 = 2, 77
@@ -1136,9 +1123,9 @@ def draw_voucher_plate(c: PixelCanvas, bay_tint: str = "#121720") -> None:
             if near_tl:
                 col = "#7c8fa3"
             elif near_br:
-                col = "#1a2029"
+                col = "#38306c"
             else:
-                col = "#2b3442" if (y % 5 != 0) else "#344052"
+                col = "#5a6aa4"
             c.set(x, y, col)
 
     # 2. Outer 1px dark outline (at x=1 and x=78 => only 1px transparent margin!)
@@ -1158,28 +1145,17 @@ def draw_voucher_plate(c: PixelCanvas, bay_tint: str = "#121720") -> None:
                 elif not in_plate(x + 3, y) or not in_plate(x, y + 3):
                     col = "#8c570c"
                 else:
-                    col = "#f2be1c" if (x + y) % 3 != 0 else "#d99b1e"
+                    col = "#f2be1c"
                 c.set(x, y, col)
 
     # Top mounting slot (industrial tag detail)
     c.rect(31, 4, 48, 7, OUTLINE, fill=True)
-    c.rect(32, 5, 47, 6, "#0d1117", fill=True)
+    c.rect(32, 5, 47, 6, "#38306c", fill=True)
 
     # 4. Expanded recessed dark icon bay (x=10..69, y=12..87 -> 60x76)
     c.rect(10, 12, 69, 87, OUTLINE, fill=True)
-    c.rect(11, 13, 68, 86, bay_tint, fill=True)
-    c.line(11, 13, 68, 13, "#0b0e14")
-    c.line(11, 13, 11, 86, "#0b0e14")
-    c.line(11, 86, 68, 86, "#3a4659")
-    c.line(68, 13, 68, 86, "#3a4659")
-    # Subtle workshop reticle dots + corner brackets inside bay
-    for gy in range(20, 82, 10):
-        for gx in range(16, 65, 10):
-            c.set(gx, gy, "#222b38")
-    for ox, oy, sx, sy in ((13, 15, 1, 1), (66, 15, -1, 1), (13, 84, 1, -1), (66, 84, -1, -1)):
-        for i in range(4):
-            c.set(ox + sx * i, oy, "#4b5b70")
-            c.set(ox, oy + sy * i, "#4b5b70")
+    c.rect(11, 13, 68, 86, wall(bay_tint), fill=True)
+    c.circle(40, 50, 27, wall(bay_tint, 1))
 
     # 5. Four chunky corner rivets
     for rx, ry in ((8, 8), (VW - 9, 8), (8, VH - 9), (VW - 9, VH - 9)):
@@ -1534,36 +1510,19 @@ def draw_pattern_card_base(c: PixelCanvas, cosmic_accent: str = "#1a3c73", doubl
             elif dx == 4 or dy == 4:
                 c.set(x, y, OUTLINE)
             elif dx == 5 or dy == 5:
-                c.set(x, y, "#64e8ff" if ((x + y) % 6 < 4) else "#1b7a99")
+                c.set(x, y, "#64e8ff")
             elif dx == 6 or dy == 6:
                 c.set(x, y, OUTLINE)
             else:
-                # Deep navy star-chart interior with subtle radial nebula glow
-                dist = math.hypot((x - 40) / 30.0, (y - 52) / 42.0)
-                if dist < 0.65:
-                    col = cosmic_accent if (x + y) % 2 == 0 else "#102447"
-                elif dist < 1.05:
-                    col = "#0d1b38"
-                else:
-                    col = "#070f21"
-                c.set(x, y, col)
+                # A flat evening sky with one round light behind the figure
+                c.set(x, y, "#3a6cc4" if math.hypot(x - 40, y - 52) < 31 else "#2c4c9c")
 
     # Compass-star brass-cyan corner ornaments
     for cx0, cy0 in ((6, 6), (CW - 7, 6), (6, CH - 7), (CW - 7, CH - 7)):
         c.rect(cx0 - 1, cy0 - 1, cx0 + 1, cy0 + 1, "#ffe466", fill=True)
         c.set(cx0, cy0, "#ffffff")
 
-    # Subtle celestial chart rings & star dots
-    c.circle(40, 52, 27.0, "#163463", r_in=26.2)
-    c.circle(40, 52, 17.5, "#132c54", r_in=16.8)
-    for sx, sy in ((14, 16), (65, 18), (15, 84), (64, 82), (26, 14), (54, 15), (12, 52), (67, 50)):
-        c.set(sx, sy, "#78d6ff")
-    for sx, sy in ((20, 26), (60, 29), (19, 74), (61, 72)):
-        c.set(sx, sy, "#ffe466")
-
     # Bottom level-up arrow glow (y=88..111)
-    c.ellipse(40, 102, 22, 7, "#113d66", fill=True)
-    c.ellipse(40, 102, 16, 4, "#1e6fa3", fill=True)
     if double_arrow:
         for ay in (98, 90):
             pts = [(40, ay), (51, ay + 8), (45, ay + 8), (45, ay + 12), (35, ay + 12), (35, ay + 8), (29, ay + 8)]
@@ -1789,16 +1748,14 @@ def draw_work_card_base(c: PixelCanvas, bay_bg: str = "#161b24") -> None:
             elif dy <= 9:
                 # Top & bottom diagonal black-and-orange caution hazard rails
                 stripe = ((x + y) // 4) % 2 == 0
-                c.set(x, y, "#e66820" if stripe else "#1a1e26")
+                c.set(x, y, "#f58a34" if stripe else "#4a3a7a")
             elif dy == 10:
                 c.set(x, y, OUTLINE)
             elif dx <= 6:
                 # Brushed steel side rails
-                c.set(x, y, "#4b5b70" if dx == 5 else "#2a3442")
+                c.set(x, y, "#8fa8d6" if dx == 5 else "#6274ae")
             else:
-                # Dark workshop steel interior with subtle grid
-                col = "#1d2430" if (x % 10 == 0 or y % 10 == 0) else bay_bg
-                c.set(x, y, col)
+                c.set(x, y, wall(bay_bg, 1 if math.hypot(x - 40, y - 60) < 30 else 0))
 
     # 4 heavy steel corner bolts
     for bx, by in ((6, 6), (CW - 7, 6), (6, CH - 7), (CW - 7, CH - 7)):

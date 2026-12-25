@@ -36,7 +36,7 @@ export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
   "toxic-blast": {
     flash: "#b6f24a",
     fire: [["#a6e03a", "#efffb8", "#ffffff"], ["#4f9e24", "#a6e83a", "#efffb8"], ["#55297d", "#5fae2a", "#b6f24a"]],
-    smoke: [["#4b7a12", "#8fd42a", "#d8ff6a"], ["#43296f", "#7f49bd", "#b583e6"], ["#241a3f", "#4a2d78", "#7f49bd"]],
+    smoke: [["#5f9320", "#8fd42a", "#d8ff6a"], ["#5a3c8e", "#7f49bd", "#b583e6"], ["#3f3a7a", "#5e3e92", "#7f49bd"]],
     fireReach: 38, smokeCount: 24, smokeReach: 34, smokeRise: 78, smokeSpan: 1.15,
     bits: { kind: "drop", count: 26, speed: 180, gravity: 260, colors: ["#efffb8", "#8fd42a", "#b06bff"] },
     bubbles: 14, pops: 3, mushroom: true,
@@ -45,7 +45,7 @@ export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
   "acid-current": {
     flash: "#f2ff4a",
     fire: [["#b8d81a", "#f6ffb0", "#ffffff"], ["#5fae1e", "#c8f03a", "#f6ffb0"], ["#2c7a2a", "#7dd42a", "#d8ff6a"]],
-    smoke: [["#2c7a2a", "#7dd42a", "#c8f03a"], ["#1a4a2a", "#3a8a34", "#7dd42a"]],
+    smoke: [["#3a934d", "#7dd42a", "#c8f03a"], ["#327d5a", "#429a51", "#7dd42a"]],
     fireReach: 36, smokeCount: 12, smokeReach: 38, smokeRise: 12, smokeSpan: 0.6,
     bits: { kind: "drop", count: 40, speed: 215, gravity: 330, colors: ["#f6ffb0", "#c8f03a", "#5fae1e"] },
     bolts: { count: 6, reach: 84, colors: ["#d8d81a", "#ffffff"] },
@@ -55,7 +55,7 @@ export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
   overcharge: {
     flash: "#ffe14a",
     fire: [["#ffe14a", "#ffffff", "#ffffff"], ["#ffa01f", "#ffe14a", "#ffffff"], ["#e0401a", "#ff8a1f", "#ffe14a"]],
-    smoke: [["#5a2a1a", "#a3481f", "#ff8a1f"], ["#2a1c1a", "#4f3028", "#a3481f"]],
+    smoke: [["#843a2e", "#a3481f", "#ff8a1f"], ["#603359", "#7c4764", "#a3481f"]],
     fireReach: 42, smokeCount: 12, smokeReach: 42, smokeRise: 22, smokeSpan: 0.6,
     bits: { kind: "spark", count: 46, speed: 330, gravity: 120, colors: ["#ffffff", "#fff27a", "#ffa01f"] },
     bolts: { count: 10, reach: 108, colors: ["#ffb01f", "#fffbe0"] },
@@ -65,7 +65,7 @@ export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
   "steam-burst": {
     flash: "#dff8ff",
     fire: [["#ffb03a", "#fff1d0", "#ffffff"], ["#a8dcee", "#f2fdff", "#ffffff"], ["#7fb8d0", "#d4f2fb", "#ffffff"]],
-    smoke: [["#8fc4d8", "#e2f7fd", "#ffffff"], ["#6f9fb4", "#bfe0ec", "#f2fdff"], ["#4f7486", "#8fb6c6", "#d4f2fb"]],
+    smoke: [["#bad3f3", "#f8fbff", "#ffffff"], ["#96b0e0", "#e0effe", "#ffffff"], ["#7185c5", "#afcaef", "#f1f8ff"]],
     fireReach: 44, smokeCount: 32, smokeReach: 74, smokeRise: 30, smokeSpan: 1.15,
     bits: { kind: "ember", count: 20, speed: 200, gravity: 150, colors: ["#fff1a8", "#ff8a2a", "#8fe9ff"] },
   },
@@ -73,7 +73,7 @@ export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
   "chain-bolt": {
     flash: "#8fe4ff",
     fire: [["#8fe4ff", "#ffffff", "#ffffff"], ["#3aa0ff", "#bdf3ff", "#ffffff"], ["#2f58d8", "#5cc6ff", "#fff27a"]],
-    smoke: [["#22408a", "#3a78c8", "#8fe4ff"]],
+    smoke: [["#2f479a", "#3a78c8", "#d5e7fb"]],
     fireReach: 30, smokeCount: 8, smokeReach: 30, smokeRise: 14, smokeSpan: 0.45,
     bits: { kind: "shard", count: 24, speed: 240, gravity: 170, colors: ["#ffffff", "#bdf3ff", "#fff27a"] },
     bolts: { count: 5, reach: 82, colors: ["#4fb4ff", "#ffffff"] },
@@ -83,7 +83,7 @@ export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
   crystallize: {
     flash: "#7dffd0",
     fire: [["#7dffd0", "#e8fff6", "#ffffff"], ["#2fc4a0", "#9af5dc", "#ffffff"]],
-    smoke: [["#1f7a78", "#4fd0b8", "#c8fff0"], ["#17484f", "#2a8a86", "#4fd0b8"]],
+    smoke: [["#2e8793", "#4fd0b8", "#c8fff0"], ["#2c6b7f", "#37919a", "#4fd0b8"]],
     fireReach: 22, smokeCount: 12, smokeReach: 48, smokeRise: 6, smokeSpan: 0.7,
     bits: { kind: "shard", count: 14, speed: 180, gravity: 130, colors: ["#ffffff", "#9af5dc", "#5cc6ff"] },
     spikes: 15,
@@ -167,13 +167,13 @@ export class Blast {
     const [x, y] = spec.at;
 
     this.cloud(spec.at, scale, 0);
-    for (let i = 0; i < look.smokeCount * amount; i += 1) {
+    for (let i = 0; i < look.smokeCount * amount * 0.6; i += 1) {
       const angle = rand(0, TAU);
       const stem = look.mushroom && i % 3 === 0;
       const speed = (stem ? 0.15 : rand(0.35, 1)) * look.smokeReach * scale * 4;
       this.puffs.push({
         x: x + rand(-8, 8), y: y + rand(-6, 6), vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * (look.mushroom ? 0.3 : 0.7),
-        rise: look.smokeRise * size * (stem ? rand(0, 0.8) : rand(0.8, 1.2)), drag: 4, r: rand(11, 19) * (stem ? 0.75 : 1) * scale, at: rand(0.08, 0.24),
+        rise: look.smokeRise * size * (stem ? rand(0, 0.8) : rand(0.8, 1.2)), drag: 4, r: rand(15, 24) * (stem ? 0.75 : 1) * scale, at: rand(0.08, 0.24),
         span: look.smokeSpan * rand(0.65, 1), shades: look.smoke,
       });
     }
@@ -182,12 +182,12 @@ export class Blast {
       const far = rand(44, 74) * scale;
       this.cloud([x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.7], 0.42 * size, 0.13 + i * 0.07);
     }
-    for (let i = 0; i < look.bits.count * amount; i += 1) {
+    for (let i = 0; i < look.bits.count * amount * 0.6; i += 1) {
       const angle = rand(0, TAU);
       const speed = look.bits.speed * rand(0.35, 1) * (0.8 + amount * 0.25) * size;
       this.bits.push({
         x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - look.bits.gravity * 0.22, gravity: look.bits.gravity,
-        size: look.bits.kind === "drop" ? rand(3, 7) : rand(2, 4.6), at: rand(0, 0.05), span: rand(0.4, 0.95),
+        size: look.bits.kind === "drop" ? rand(5, 9) : rand(4, 7), at: rand(0, 0.05), span: rand(0.4, 0.95),
         color: pick(look.bits.colors), kind: look.bits.kind,
       });
     }
@@ -299,8 +299,8 @@ export class Blast {
       ctx.fillStyle = color;
       for (let i = 0; i < dots; i += 1) {
         const angle = (i / dots) * TAU;
-        // The front tears into arcs as it runs out of force.
-        if (Math.sin(angle * 5 + reach) + Math.sin(angle * 13) * 0.6 < k * 3.4 - 1.9) continue;
+        // The front opens into four clean arcs as it runs out of force.
+        if (Math.sin(angle * 4 + reach) < k * 2.6 - 1.9) continue;
         ctx.fillRect(Math.round(x + Math.cos(angle) * radius - size / 2), Math.round(y + Math.sin(angle) * radius * 0.82 - size / 2), size, size);
       }
     }
@@ -341,7 +341,7 @@ export class Blast {
       bit.x += bit.vx * dt;
       bit.y += bit.vy * dt;
       const k = (this.t - bit.at) / bit.span;
-      const size = Math.max(1, bit.size * (1 - k * 0.7));
+      const size = Math.max(1, bit.size * (1 - k ** 1.6));
       const trail = bit.kind === "spark" ? 0.05 : bit.kind === "shard" ? 0.035 : 0.018;
       ctx.fillStyle = bit.color;
       line(ctx, [bit.x, bit.y], [bit.x - bit.vx * trail, bit.y - bit.vy * trail], size, 1);
@@ -374,7 +374,7 @@ export class Blast {
       const [cos, sin] = [Math.cos(spike.angle), Math.sin(spike.angle)];
       const tip: Point = [x + cos * length, y + sin * length];
       const side = (offset: number): Point => [x - sin * offset, y + cos * offset];
-      ctx.fillStyle = "#17636e";
+      ctx.fillStyle = "#24808c";
       line(ctx, side(0), tip, spike.width + 2, 1);
       ctx.fillStyle = "#3fc8b0";
       line(ctx, side(0), tip, spike.width, 1);
@@ -406,7 +406,7 @@ export class Blast {
         continue;
       }
       const size = r * Math.min(1, k * 3);
-      ctx.fillStyle = "#1f5a34";
+      ctx.fillStyle = "#2f8a4c";
       disc(ctx, x, top, size + 1);
       ctx.fillStyle = "#a6f04a";
       disc(ctx, x, top, size);

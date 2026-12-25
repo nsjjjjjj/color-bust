@@ -32,16 +32,6 @@
 
 .number-card.number-card .card-coating-film { z-index: 2; }
 
-/* A lit rim in the coating's own colour tells a treated card from a plain one at a glance. */
-.number-card .card-coating-film::before {
-  content: "";
-  position: absolute;
-  inset: 17.5% 16.5% 15%;
-  border: calc(var(--card-w, 80px) * .045) solid var(--coat-shine-b);
-  box-shadow: inset 0 0 calc(var(--card-w, 80px) * .07) var(--coat-rim);
-  mix-blend-mode: screen;
-}
-
 /* Slow pixel shine sweep across the inner face, tuned by coating rarity. */
 .number-card .card-coating-film::after {
   content: "";
@@ -93,49 +83,42 @@
 /* Per-coating film art & shine tint */
 .number-card.coating-gilt .card-coating-film {
   background-image: url("/art/finish/coat-gilt.png");
-  --coat-rim: #ffcf3d;
   --coat-shine-a: rgba(255, 224, 92, 0.42);
   --coat-shine-b: rgba(255, 252, 214, 0.88);
 }
 
 .number-card.coating-heatsink .card-coating-film {
   background-image: url("/art/finish/coat-heatsink.png");
-  --coat-rim: #ff7a1f;
   --coat-shine-a: rgba(255, 146, 62, 0.42);
   --coat-shine-b: rgba(255, 232, 168, 0.82);
 }
 
 .number-card.coating-bounty .card-coating-film {
   background-image: url("/art/finish/coat-bounty.png");
-  --coat-rim: #ffe27a;
   --coat-shine-a: rgba(255, 222, 98, 0.36);
   --coat-shine-b: rgba(255, 250, 206, 0.72);
 }
 
 .number-card.coating-conductive .card-coating-film {
   background-image: url("/art/finish/coat-conductive.png");
-  --coat-rim: #35e6ff;
   --coat-shine-a: rgba(94, 240, 255, 0.44);
   --coat-shine-b: rgba(255, 202, 128, 0.82);
 }
 
 .number-card.coating-rekindle .card-coating-film {
   background-image: url("/art/finish/coat-rekindle.png");
-  --coat-rim: #ff4d1f;
   --coat-shine-a: rgba(255, 130, 56, 0.48);
   --coat-shine-b: rgba(255, 246, 186, 0.9);
 }
 
 .number-card.coating-growth .card-coating-film {
   background-image: url("/art/finish/coat-growth.png");
-  --coat-rim: #4dff7c;
   --coat-shine-a: rgba(96, 244, 138, 0.42);
   --coat-shine-b: rgba(226, 255, 208, 0.82);
 }
 
 .number-card.coating-volatile .card-coating-film {
   background-image: url("/art/finish/coat-volatile.png");
-  --coat-rim: #ff5cf0;
   --coat-shine-b: rgba(255, 214, 252, 0.9);
 }
 
@@ -155,21 +138,24 @@
 
 .number-card.coating-trigger .card-coating-film {
   background-image: url("/art/finish/coat-trigger.png");
-  --coat-rim: #ff4766;
   --coat-shine-a: rgba(255, 108, 120, 0.46);
   --coat-shine-b: rgba(255, 242, 168, 0.88);
 }
 
 .number-card.coating-settling .card-coating-film {
   background-image: url("/art/finish/coat-settling.png");
-  --coat-rim: #a8ecff;
   --coat-shine-a: rgba(164, 234, 255, 0.4);
   --coat-shine-b: rgba(244, 252, 255, 0.82);
 }
 
+.number-card.coating-lucky .card-coating-film {
+  background-image: url("/art/finish/coat-lucky.png");
+  --coat-shine-a: rgba(196, 255, 120, 0.4);
+  --coat-shine-b: rgba(248, 255, 214, 0.86);
+}
+
 .number-card.coating-salvage .card-coating-film {
   background-image: url("/art/finish/coat-salvage.png");
-  --coat-rim: #cfdde6;
   --coat-shine-a: rgba(196, 218, 232, 0.36);
   --coat-shine-b: rgba(246, 252, 255, 0.74);
 }

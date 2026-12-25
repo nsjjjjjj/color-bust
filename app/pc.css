@@ -163,7 +163,7 @@
     height: 100%;
     display: block;
     object-fit: cover;
-    image-rendering: pixelated;
+    image-rendering: auto;
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-empty-slot {
@@ -597,7 +597,7 @@ html:root:root .deck-pile-mini-card {
   background-image: var(--face);
   background-size: 100% 100%;
   background-color: transparent;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 html:root:root .deck-pile-card-matrix .deck-pile-mini-card > b { display: none; }
 html:root:root .deck-pile-card-matrix .deck-pile-mini-card-ratio {

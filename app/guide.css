@@ -27,14 +27,14 @@
 [data-lesson] .rp-summary-hint { color: #ffd36b; font-size: 14px; }
 
 .dm-route__deck { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dm-route__deck i { flex: none; width: 24px; height: 36px; background: var(--deck-back) center / cover; image-rendering: pixelated; }
+.dm-route__deck i { flex: none; width: 24px; height: 36px; background: var(--deck-back) center / cover; image-rendering: auto; }
 .dm-route__deck span { display: grid; min-width: 0; line-height: 1.3; }
 .dm-route__deck strong { font-size: 13px; color: #f2ebe0; }
 .dm-route__deck small { font-size: 11px; color: #ff8d6b; }
 .dm-route__stage-unknown { display: grid; place-items: center; width: 100%; height: 100%; color: #6d7278; font-size: 18px; }
 
 .result-unlock { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 2px solid #ffd36b; background: #1c1710; text-align: left; }
-.result-unlock img { width: 44px; height: 66px; image-rendering: pixelated; }
+.result-unlock img { width: 44px; height: 66px; image-rendering: auto; }
 .result-unlock span { font-size: 11px; color: #ffd36b; }
 .result-unlock strong { display: block; font-size: 18px; }
 .result-unlock small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; }

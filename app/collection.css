@@ -284,7 +284,7 @@
   height: 100%;
   display: block;
   object-fit: contain;
-  image-rendering: pixelated;
+  image-rendering: auto;
   filter: drop-shadow(3px 4px 0 rgba(4, 7, 11, 0.72));
 }
 
@@ -345,7 +345,7 @@
   height: 100%;
   display: block;
   object-fit: contain;
-  image-rendering: pixelated;
+  image-rendering: auto;
   filter: drop-shadow(4px 5px 0 rgba(4, 7, 11, 0.78));
 }
 

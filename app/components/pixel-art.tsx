@@ -102,7 +102,6 @@ function PixelSprite({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      shapeRendering="crispEdges"
       aria-hidden="true"
       className={className}
     >
@@ -111,8 +110,8 @@ function PixelSprite({
           key={index}
           x={rect.x}
           y={rect.y}
-          width={rect.w}
-          height={1}
+          width={rect.w + 0.05}
+          height={1.05}
           fill={rect.fill}
         />
       ))}

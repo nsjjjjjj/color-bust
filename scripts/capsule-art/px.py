@@ -14,16 +14,16 @@ def rgb_ramp(*hexes):
     return [hex2rgb(x) for x in hexes]
 
 
-# Shared Steampunk Reactor Palette (matched to now-play.png and card-a.png)
-STEEL = rgb_ramp("#0a0d12", "#11151a", "#1b2128", "#324150", "#5a7085", "#9ab2c7")
-BRASS = rgb_ramp("#2b180b", "#59421a", "#7d5c25", "#c79a4b", "#e8c678", "#fff0b3")
-COPPER = rgb_ramp("#260e08", "#5e2412", "#a34624", "#db7544", "#ffbe94")
-GLASS_BG = rgb_ramp("#070c11", "#0c141c", "#14202b")
+# Shared palette: indigo ink and blue metal instead of black and grey, brass that stays warm in the shade
+STEEL = rgb_ramp("#261c4a", "#38306c", "#4a4a8c", "#6274ae", "#8fa8d6", "#d2e4fa")
+BRASS = rgb_ramp("#6a3230", "#a8602c", "#cf8a38", "#eeb450", "#ffd882", "#fff4c8")
+COPPER = rgb_ramp("#5e2838", "#94402e", "#c8603a", "#f0905a", "#ffc8a0")
+GLASS_BG = rgb_ramp("#322a60", "#3c3472", "#4a4488")
 
 CREAM_HI = hex2rgb("#fffdf0")
 CREAM = hex2rgb("#fff2cf")
 CREAM_SH = hex2rgb("#d9be82")
-OUTLINE = hex2rgb("#0a0d12")
+OUTLINE = hex2rgb("#261c4a")
 
 ELEMS = {
     "red": {
@@ -67,14 +67,6 @@ ELEMS = {
         "icon_dark": hex2rgb("#1b6cb5"),
     },
 }
-
-BAYER4 = np.array([
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5],
-], dtype=np.int32)
-
 
 class Canvas:
     def __init__(self, w=W, h=H, bg=(0, 0, 0, 0)):
@@ -199,9 +191,6 @@ class Canvas:
             inter.sort()
             for i in range(0, len(inter) - 1, 2):
                 self.hline(int(round(inter[i])), int(round(inter[i + 1])), y, col)
-
-    def dither_check(self, x, y, level):
-        return (BAYER4[int(y) & 3, int(x) & 3] + 0.5) / 16.0 < level
 
     def blit_mask(self, mask, ox, oy, col):
         h, w = mask.shape
@@ -484,9 +473,9 @@ def draw_fuel_rod_silhouette(c, accent_glow=None, closed_back=False):
 
     # 4. Side steel armor rails (cylindrically shaded, light from upper-left)
     for x in range(6, 14):
-        idx = [2, 3, 5, 4, 3, 2, 1, 0][x - 6]
+        idx = [3, 5, 4, 4, 3, 3, 2, 0][x - 6]
         c.vline(x, 22, 100, STEEL[idx])
-        c.vline(W - 1 - x, 22, 100, STEEL[max(0, idx - 1)])
+        c.vline(W - 1 - x, 22, 100, STEEL[[2, 2, 3, 3, 3, 4, 2, 0][x - 6]])
 
     # Side locking notches carved into outer rails
     for ny in (42, 75):
@@ -499,21 +488,11 @@ def draw_fuel_rod_silhouette(c, accent_glow=None, closed_back=False):
     for y0, y1 in [(10, 21), (101, 110)]:
         for y in range(y0, y1 + 1):
             for x in range(8, 72):
-                t = (x - 8) / 63.0
-                d = abs(t - 0.27)
-                ci = 4 if d < 0.09 else (3 if d < 0.26 else (2 if d < 0.52 else 1))
-                if y == y0:
-                    ci = max(1, ci - 1)
-                elif y == y0 + 1:
-                    ci = min(5, ci + 1)
-                elif y == y1:
-                    ci = max(0, ci - 2)
-                c.set(x, y, BRASS[ci])
-        # Cooling vent slots in center-right / center
+                c.set(x, y, BRASS[5 if y == y0 else 1 if y >= y1 - 1 else 4 if x + y - y0 < 40 else 3])
+        # Three cooling slots
         vy = y0 + 4 if y0 == 10 else y0 + 3
-        for vx in range(29, 58, 6):
-            c.rect(vx, vy, vx + 2, vy + 2, BRASS[0])
-            c.hline(vx, vx + 2, vy + 3, BRASS[4])
+        for vx in (32, 38, 44):
+            c.rect(vx, vy, vx + 3, vy + 2, BRASS[0])
         draw_rivet(c, 12, y0 + 5 if y0 == 10 else y0 + 4, STEEL)
         draw_rivet(c, 67, y0 + 5 if y0 == 10 else y0 + 4, STEEL)
 
@@ -534,7 +513,7 @@ def draw_fuel_rod_silhouette(c, accent_glow=None, closed_back=False):
     if not closed_back:
         for x in range(14, 66):
             t = (x - 14) / 51.0
-            bg = GLASS_BG[0] if (t < 0.14 or t > 0.86) else (GLASS_BG[2] if 0.22 < t < 0.44 else GLASS_BG[1])
+            bg = GLASS_BG[2] if t < 0.3 else GLASS_BG[1]
             c.vline(x, 22, 100, bg)
 
     # Status lamp on upper-right brass collar (and upper-left when plain/back)
@@ -549,43 +528,15 @@ def draw_fuel_rod_silhouette(c, accent_glow=None, closed_back=False):
         c.set(17, 14, (255, 255, 255))
 
 
-def draw_glass_overlay(c, num=5, stress_cracks=False):
-    """Curved glass specular sheen + brass pressure gauge ticks + overpressure cracks."""
-    # Curved left-side glass specular highlight
-    for y0, y1 in [(25, 38), (48, 66), (76, 95)]:
+def draw_glass_overlay(c, num=5):
+    """One clean streak of light down the glass, and the gauge that shows how full the capsule is."""
+    for x, y0, y1 in ((17, 26, 60), (18, 26, 60), (17, 65, 71), (18, 65, 71)):
         for y in range(y0, y1):
-            r, g, b, a = c.get(17, y)
-            if a > 0:
-                c.set(17, y, (min(255, r + 75), min(255, g + 92), min(255, b + 102)))
-            if y0 + 2 <= y <= y1 - 3:
-                r2, g2, b2, a2 = c.get(18, y)
-                if a2 > 0:
-                    c.set(18, y, (min(255, r2 + 38), min(255, g2 + 50), min(255, b2 + 58)))
-
-    # Right-side brass pressure gauge ticks (1..10; 0 means full 10!)
+            r, g, b, _ = c.get(x, y)
+            c.set(x, y, tuple(min(255, v + 46) for v in (r, g, b)))
     level = 10 if num == 0 else num
     for i in range(1, 11):
-        ty = int(99 - (i / 10.5) * 74)
-        tick_len = 5 if i % 2 == 1 else 3
-        col = BRASS[4] if i <= level else STEEL[3]
-        c.hline(65 - tick_len, 65, ty, col)
-        c.set(65 - tick_len, ty + 1, STEEL[0])
-
-    if stress_cracks:
-        crack_col = (242, 252, 255)
-        crack_sh = (22, 14, 18)
-        cracks = [
-            [(14, 24), (24, 31), (19, 41), (25, 48)],
-            [(24, 31), (32, 27)],
-            [(65, 25), (55, 33), (61, 43), (54, 52)],
-            [(55, 33), (47, 30)],
-            [(14, 78), (22, 84), (17, 93)],
-            [(65, 80), (57, 87), (62, 95)],
-        ]
-        for seg in cracks:
-            for a, b in zip(seg, seg[1:]):
-                c.line(a[0], a[1] + 1, b[0], b[1] + 1, crack_sh)
-                c.line(a[0], a[1], b[0], b[1], crack_col)
+        c.rect(61, 101 - i * 7, 64, 102 - i * 7, BRASS[4] if i <= level else STEEL[1])
 
 
 def draw_big_digit(c, num):
@@ -600,9 +551,8 @@ def draw_big_digit(c, num):
     for y in range(mh):
         for x in range(mw):
             if m[y, x]:
-                c.set(ox + x + 2, oy + y + 3, OUTLINE)
-                c.set(ox + x + 3, oy + y + 2, OUTLINE)
-                c.set(ox + x + 3, oy + y + 3, OUTLINE)
+                c.set(ox + x, oy + y + 3, OUTLINE)
+                c.set(ox + x + 1, oy + y + 3, OUTLINE)
     c.blit_mask(out2, ox, oy, OUTLINE)
 
     # Bright cream fill with upper-left highlight and warm lower bevel

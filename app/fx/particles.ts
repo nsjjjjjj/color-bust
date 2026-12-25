@@ -58,9 +58,35 @@ export interface Storm {
 }
 
 const PIXEL = 3;
-const MAX_PARTICLES = 900;
+const MAX_PARTICLES = 420;
+/** Fewer, larger pieces: a hundred single pixels read as noise, thirty solid ones as an explosion. */
+const FEWER = 0.62;
+const LARGER = 1.45;
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
+
+/** A solid round pixel cluster. */
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  const left = Math.round(x - size / 2);
+  const top = Math.round(y - size / 2);
+  if (size < 4) return ctx.fillRect(left, top, size, size);
+  const cut = size < 7 ? 1 : 2;
+  ctx.fillRect(left + cut, top, size - cut * 2, size);
+  ctx.fillRect(left, top + cut, size, size - cut * 2);
+  if (cut > 1) ctx.fillRect(left + 1, top + 1, size - 2, size - 2);
+}
+
+/** A closed ring of whole pixels, never a string of dots. */
+function hoop(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, width: number): void {
+  const inner = Math.max(0, radius - width);
+  for (let dy = -Math.ceil(radius); dy <= radius; dy += 1) {
+    const out = Math.round(Math.sqrt(Math.max(0, radius * radius - dy * dy)));
+    const gap = Math.abs(dy) < inner ? Math.round(Math.sqrt(inner * inner - dy * dy)) : 0;
+    if (out <= gap) continue;
+    ctx.fillRect(Math.round(x) - out, Math.round(y) + dy, out - gap, 1);
+    ctx.fillRect(Math.round(x) + gap, Math.round(y) + dy, out - gap, 1);
+  }
+}
 
 /** Chunky particles on a third-resolution canvas; sleeps when nothing is alive. */
 export class ParticleField {
@@ -92,7 +118,7 @@ export class ParticleField {
     const goal = wallet && [wallet[0] / PIXEL, wallet[1] / PIXEL] as const;
     const x = cssX / PIXEL;
     const y = cssY / PIXEL;
-    const count = (base: number) => Math.round(base * Math.min(3.2, power));
+    const count = (base: number) => Math.max(1, Math.round(base * (base > 8 ? FEWER : 1) * Math.min(3.2, power)));
     const add = (part: Partial<Particle> & Pick<Particle, "vx" | "vy">) => {
       if (this.particles.length >= MAX_PARTICLES) return;
       this.particles.push({
@@ -221,7 +247,7 @@ export class ParticleField {
     const [x, y] = [cssX / PIXEL, cssY / PIXEL];
     // The throw has to cross the screen whatever its size.
     const reach = Math.max(0.55, Math.min(1.7, this.canvas.width / 480));
-    for (let i = 0; i < 50 + level * 45; i += 1) {
+    for (let i = 0; i < (50 + level * 45) * FEWER; i += 1) {
       const angle = rand(0, Math.PI * 2);
       const v = rand(60, 210 + level * 45) * reach * (sideways ? 1.5 : 1);
       const across = Math.cos(angle) * v;
@@ -269,7 +295,7 @@ export class ParticleField {
   flare([left, top, width, height]: readonly [number, number, number, number], colors: readonly string[], power: number): void {
     if (!this.ctx) return;
     const [x, y, w, h] = [left / PIXEL, top / PIXEL, width / PIXEL, height / PIXEL];
-    for (let i = 0; i < Math.round(22 + power * 26); i += 1) {
+    for (let i = 0; i < Math.round((22 + power * 26) * FEWER); i += 1) {
       const side = Math.random() < 0.7 ? (Math.random() < 0.6 ? 0 : 1) : 2;
       const push = rand(40, 90 + power * 70);
       this.spawn(side === 2
@@ -318,12 +344,12 @@ export class ParticleField {
       this.due[kind] = Math.max(0, this.due[kind]);
     };
 
-    every("ember", 0.075 / (level * room), () => this.spawn({
+    every("ember", 0.12 / (level * room), () => this.spawn({
       x: rand(0, w), y: h + 2, vx: rand(-12, 12), vy: rand(-70, -40) * (1 + level * 0.28), gravity: -26, drag: 0.2,
       size: rand(1.5, 2.5 + level * 0.8), span: rand(0.8, 1.6), colors: palette(),
     }));
     // The board that adds it all up blows off sparks for as long as the hand runs hot.
-    every("vent", 0.05 / (level * room), () => {
+    every("vent", 0.08 / (level * room), () => {
       const [bx, by, bw, bh] = storm.board.map((value) => value / PIXEL);
       const top = Math.random() < 0.7;
       this.spawn({
@@ -386,7 +412,7 @@ export class ParticleField {
       });
     }
     if (level >= 5) {
-      every("rain", 0.045 / room, () => this.spawn({
+      every("rain", 0.07 / room, () => this.spawn({
         x: rand(0, w), y: -4, vx: rand(-70, -20), vy: rand(150, 260), gravity: 80, drag: 0.1, angle: 1.9, stretch: rand(2, 4),
         size: rand(2, 3), span: rand(0.8, 1.3), colors: palette(), kind: "shard",
       }));
@@ -437,14 +463,8 @@ export class ParticleField {
     for (const ring of this.rings) {
       const t = ring.life / ring.span;
       ctx.fillStyle = ring.color;
-      ctx.globalAlpha = 1 - t;
-      const radius = ring.reach * (1 - (1 - t) ** 3);
-      const dots = Math.max(12, Math.round(radius * 2.4));
-      const width = t < 0.5 ? 2 : 1;
-      for (let i = 0; i < dots; i += 1) {
-        const angle = (i / dots) * Math.PI * 2;
-        ctx.fillRect(Math.round(ring.x + Math.cos(angle) * radius), Math.round(ring.y + Math.sin(angle) * radius), width, width);
-      }
+      ctx.globalAlpha = 1;
+      hoop(ctx, ring.x, ring.y, ring.reach * (1 - (1 - t) ** 3), Math.max(1, Math.round(5 * (1 - t))));
     }
 
     this.strokes = this.strokes.filter((stroke) => (stroke.life += dt) < stroke.span + stroke.delay);
@@ -452,14 +472,15 @@ export class ParticleField {
       const t = (stroke.life - stroke.delay) / stroke.span;
       if (t < 0) continue;
       ctx.fillStyle = stroke.color;
-      ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+      ctx.globalAlpha = 1;
+      const width = Math.max(1, Math.round((stroke.width + 1) * (t < 0.5 ? 1 : 2 - t * 2)));
       const shown = Math.min(1, t * 2.5) * (stroke.points.length - 1);
       for (let i = 0; i < shown; i += 1) {
         const [ax, ay] = stroke.points[i];
         const [bx, by] = stroke.points[i + 1];
         const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
         for (let s = 0; s <= steps * Math.min(1, shown - i); s += 1) {
-          ctx.fillRect(Math.round(ax + ((bx - ax) * s) / steps), Math.round(ay + ((by - ay) * s) / steps), stroke.width, stroke.width);
+          ctx.fillRect(Math.round(ax + ((bx - ax) * s) / steps), Math.round(ay + ((by - ay) * s) / steps), width, width);
         }
       }
     }
@@ -488,9 +509,10 @@ export class ParticleField {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.angle += p.spin * dt;
-      ctx.globalAlpha = t < 0.75 ? 1 : 1 - (t - 0.75) * 4;
+      // Pieces shrink away instead of turning see-through, so they stay one flat colour to the end.
+      ctx.globalAlpha = 1;
       ctx.fillStyle = p.colors[Math.min(p.colors.length - 1, Math.floor(t * p.colors.length))];
-      const size = Math.max(1, Math.round(p.size * (p.kind === "coin" ? 1 : 1 - t * 0.6)));
+      const size = Math.max(1, Math.round(p.size * LARGER * (p.kind === "coin" && t < 0.85 ? 1 : 1 - t ** 1.6)));
       const px = Math.round(p.x);
       const py = Math.round(p.y);
       if (p.kind === "coin") {
@@ -503,10 +525,10 @@ export class ParticleField {
           ctx.fillRect(Math.round(p.x + Math.cos(p.angle) * i), Math.round(p.y + Math.sin(p.angle) * i), Math.max(1, size - 1), Math.max(1, size - 1));
         }
       } else if (p.kind === "drop") {
-        ctx.fillRect(px, py, size, size);
-        ctx.fillRect(px + (size >> 2), py - size, Math.max(1, size >> 1), size);
+        dot(ctx, px, py, size);
+        ctx.fillRect(px - (size >> 2), py - size, Math.max(1, size >> 1), size);
       } else {
-        ctx.fillRect(px, py, size, size);
+        dot(ctx, px, py, size);
       }
     }
     // Explosions keep real time on slow devices, so they stay on their sound and name.

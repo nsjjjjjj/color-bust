@@ -186,7 +186,7 @@
     linear-gradient(90deg, rgba(255,255,255,.12) 0 5px, transparent 5px calc(100% - 5px), rgba(0,0,0,.18) calc(100% - 5px)),
     repeating-linear-gradient(135deg, transparent 0 7px, rgba(255,255,255,.035) 7px 9px);
   box-shadow: 6px 7px var(--dm-shadow), inset 0 0 0 3px rgba(0,0,0,.28);
-  image-rendering: pixelated;
+  image-rendering: auto;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -1900,7 +1900,7 @@
   background-position: center;
   background-size: 100% 100%;
   background-repeat: no-repeat;
-  image-rendering: pixelated;
+  image-rendering: auto;
   filter: none;
 }
 
@@ -2015,7 +2015,7 @@
   width: 92%;
   height: 92%;
   object-fit: contain;
-  image-rendering: pixelated;
+  image-rendering: auto;
   display: block;
 }
 
@@ -2592,7 +2592,7 @@
   object-fit: cover;
   border-radius: 4px;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.72);
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .dm-starter-card__body {
   display: grid;

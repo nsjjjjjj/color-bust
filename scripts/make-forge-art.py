@@ -2,7 +2,7 @@
 """Generate MELTDOWN Forge expansion pixel art:
 - 18 new catalyst cards -> scripts/capsule-art/drawings/catalysts/<id>.png (80x120 -> 320x480 palette PNG)
 - 15 new core cards     -> scripts/capsule-art/drawings/mods/<id>.png (80x120 -> 320x480 palette PNG)
-- 1 coating stamp       -> public/art/coatings/lucky.png (16x16 -> 64x64 transparent palette PNG)
+- 1 coating stamp       -> public/art/coatings/lucky.png (16x16 -> 256x256 transparent palette PNG)
 
 Reuses Layer primitives, RAMPS, backgrounds, frames, badges, draw_blank_coat_card,
 and seal helpers from make-core-cards.py, make-traits-art.py, and make-link-art.py
@@ -66,7 +66,7 @@ bg_ocean = base.bg_ocean
 # Extra ramps for forge expansion
 FORGE_RAMPS: dict[str, list[tuple[int, int, int, int]]] = {
     "blueprint": [rgba("#081938"), rgba("#10326e"), rgba("#1c5bb8"), rgba("#5ca3ff"), rgba("#d6ebff")],
-    "brass": [rgba("#362009"), rgba("#754913"), rgba("#bd8224"), rgba("#f2c64b"), rgba("#fff5b8")],
+    "brass": [rgba("#8a4420"), rgba("#bf7624"), rgba("#e8a83a"), rgba("#fbd264"), rgba("#fff5b8")],
     "smoke": [rgba("#1a1e26"), rgba("#39414f"), rgba("#6c788c"), rgba("#a9b6c9"), rgba("#e8f0fa")],
 }
 
@@ -1966,7 +1966,7 @@ def draw_core_pattern_professor(c: Layer) -> None:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# COATING STAMP: lucky (16x16 -> 64x64 transparent palette PNG)
+# COATING STAMP: lucky (16x16 -> 256x256 transparent palette PNG)
 # ═════════════════════════════════════════════════════════════════════════════
 
 def draw_stamp_lucky(c: Layer) -> None:
@@ -2148,7 +2148,7 @@ def main() -> None:
         canvas = Layer(16, 16)
         draw_stamp_lucky(canvas)
         lucky_path = COATINGS_DIR / "lucky.png"
-        sz = save_stamp_png(Image.fromarray(canvas.buf, mode="RGBA"), lucky_path, scale=4)
+        sz = save_stamp_png(Image.fromarray(canvas.buf, mode="RGBA"), lucky_path, scale=16)
         print(f"Coating stamp: lucky.png ({sz} B)")
 
     if args.sheet:

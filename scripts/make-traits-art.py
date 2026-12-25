@@ -2,7 +2,7 @@
 """Generate MELTDOWN reaction-traits pixel art:
 - 17 new core cards -> public/art/mods/<id>.png (80x120 -> 320x480 palette PNG)
 - 12 new catalyst cards -> public/art/catalysts/<id>.png (80x120 -> 320x480 palette PNG)
-- 10 coating stamps -> public/art/coatings/<id>.png (16x16 -> 64x64 transparent palette PNG)
+- 10 coating stamps -> public/art/coatings/<id>.png (16x16 -> 256x256 transparent palette PNG)
 
 Shares all primitives, ramps, frames, and badges with scripts/make-core-cards.py
 without touching any of the 44 existing PNGs.
@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import math
-import random
 from pathlib import Path
 from typing import Callable
 
@@ -51,10 +50,10 @@ bg_ocean = base.bg_ocean
 
 # Extra ramps for new cards (5-step hue-shifted)
 EXTRA_RAMPS: dict[str, list[tuple[int, int, int, int]]] = {
-    "copper": [rgba("#2e120b"), rgba("#6e2e19"), rgba("#b8572a"), rgba("#eb924b"), rgba("#ffe09e")],
+    "copper": [rgba("#7a3226"), rgba("#a8502c"), rgba("#d87a40"), rgba("#f5aa66"), rgba("#ffe2b0")],
     "ash": [rgba("#17161c"), rgba("#32303b"), rgba("#595666"), rgba("#8a8699"), rgba("#c4c0d1")],
     "stone": [rgba("#1a1e24"), rgba("#373f4a"), rgba("#616c7a"), rgba("#96a3b3"), rgba("#d2dce6")],
-    "amber": [rgba("#361706"), rgba("#78370c"), rgba("#c46916"), rgba("#ffb02e"), rgba("#fff099")],
+    "amber": [rgba("#8a4020"), rgba("#c06a1e"), rgba("#f09a2a"), rgba("#ffc650"), rgba("#fff2ae")],
     "pink": [rgba("#2e0c26"), rgba("#6e1f5c"), rgba("#bd429e"), rgba("#ff85db"), rgba("#ffe0f7")],
     "wax": [rgba("#360912"), rgba("#7a1529"), rgba("#c92a42"), rgba("#ff6174"), rgba("#ffc7cf")],
 }
@@ -303,32 +302,6 @@ def draw_chain_spider(c: Layer) -> None:
     fire = RAMPS["fire"]
     obs = RAMPS["obsidian"]
     gold = RAMPS["gold"]
-
-    # Background chain-link web radiating from center (drawn before spider)
-    web = Layer()
-    spokes = [
-        (4, 10), (40, 4), (75, 10),
-        (4, 52), (75, 52),
-        (6, 94), (74, 94),
-    ]
-    for sx, sy in spokes:
-        # Dashed chain links along spoke
-        steps = 10
-        for i in range(1, steps):
-            t = i / steps
-            x = int(40 + (sx - 40) * t)
-            y = int(50 + (sy - 50) * t)
-            col = steel[2] if i % 2 == 0 else steel[1]
-            web.disc(x, y, 1.4, col)
-    # Concentric chain rings
-    for rad in (22, 35):
-        for deg in range(0, 360, 14):
-            a = math.radians(deg)
-            x = int(40 + rad * math.cos(a))
-            y = int(50 + rad * 0.9 * math.sin(a))
-            if 5 <= x <= 74 and 6 <= y <= 96:
-                web.disc(x, y, 1.3, steel[2] if (deg // 14) % 2 == 0 else steel[3])
-    c.blit(web)
 
     # Mechanical spider body & articulated legs
     subj = Layer()
@@ -879,13 +852,7 @@ def draw_catalyst_ghost(c: Layer) -> None:
 def draw_still_monk(c: Layer) -> None:
     """still-monk [uncommon] 'x1.5': serene stone monk meditating, no elements, calm greys with one warm light."""
     # Calm neutral dark-slate temple backdrop (no elemental fire/ice/venom/volt)
-    c.gradient_v(4, 115, [rgba("#0c0e12"), rgba("#171b22"), rgba("#232933"), rgba("#14181f")])
-    # Subtle calm stone arch behind monk
-    for deg in range(180, 361, 4):
-        a = math.radians(deg)
-        ax = int(40 + 28 * math.cos(a))
-        ay = int(56 + 34 * math.sin(a))
-        c.disc(ax, ay, 1.5, rgba("#2c3442"))
+    c.backdrop("purple")
     # One warm soft lantern/halo light right behind the monk's chest/hands
     c.radial_glow(40, 56, 28, [rgba("#ffe6a3"), rgba("#8a6838"), rgba("#232933"), rgba("#171b22")])
 
@@ -1179,7 +1146,7 @@ NEW_CORES: list[tuple[str, str, str, str, Callable[[Layer], None]]] = [
     ("catalyst-ghost", "uncommon", "+2", "red", draw_catalyst_ghost),
     ("still-monk", "uncommon", "x1.5", "mult", draw_still_monk),
     ("ash-golem", "rare", "x1.25", "mult", draw_ash_golem),
-    ("chain-dragon", "rare", "x2", "mult", draw_chain_dragon),
+    ("chain-dragon", "rare", "x2.5", "mult", draw_chain_dragon),
     ("prism-moth", "rare", "+x0.2", "mult", draw_prism_moth),
     ("wax-fairy", "rare", "x1.25", "mult", draw_wax_fairy),
 ]
@@ -2193,7 +2160,7 @@ def main() -> None:
             canvas = Layer(16, 16)
             fn(canvas)
             out_path = COATINGS_DIR / f"{cid}.png"
-            tot += save_stamp_png(Image.fromarray(canvas.buf, mode="RGBA"), out_path, scale=4)
+            tot += save_stamp_png(Image.fromarray(canvas.buf, mode="RGBA"), out_path, scale=16)
             items.append((cid, out_path))
         print(f"Coatings: {len(items)} stamps ({tot / 1024:.1f} KB)")
         if args.sheet and args.kind == "coatings":

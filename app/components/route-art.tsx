@@ -40,7 +40,6 @@ function PixelSprite({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      shapeRendering="crispEdges"
       aria-hidden="true"
       className={className}
     >
@@ -49,8 +48,8 @@ function PixelSprite({
           key={index}
           x={rect.x}
           y={rect.y}
-          width={rect.w}
-          height={1}
+          width={rect.w + 0.05}
+          height={1.05}
           fill={rect.fill}
         />
       ))}
@@ -64,18 +63,18 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Crowned porcelain mask with glowing crimson eyes and a stitched/sealed mouth
   "mute-queen": {
     palette: {
-      k: "#10060a",
+      k: "#261c4a",
       g: "#f2c144",
       l: "#fff09c",
-      a: "#9e6b16",
+      a: "#a36522",
       r: "#ff3b4e",
-      d: "#7a1426",
-      m: "#e8dfd5",
-      s: "#b8aba2",
-      v: "#6b5f66",
-      p: "#3b172c",
+      d: "#932236",
+      m: "#fff3df",
+      s: "#f0cca8",
+      v: "#ad7578",
+      p: "#65365b",
       w: "#ffffff",
-      x: "#24141c",
+      x: "#592d56",
     },
     rows: [
       "....k......kk......k....",
@@ -108,16 +107,16 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Gear / Ouroboros mechanical golem with glowing furnace eyes
   "loop-crusher": {
     palette: {
-      k: "#0e0906",
-      b: "#8c5c2b",
+      k: "#261c4a",
+      b: "#9b5f38",
       o: "#c98536",
       y: "#ffcf56",
       f: "#ff5c26",
       w: "#fff6c2",
-      s: "#5e6a73",
-      h: "#9aaab5",
-      d: "#323b42",
-      c: "#1f2429",
+      s: "#6f81c2",
+      h: "#a9c4ec",
+      d: "#4f5096",
+      c: "#413c7c",
     },
     rows: [
       "........kk....kk........",
@@ -150,16 +149,16 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Ice-helmet jailer with spiked frost crown, prison-bar visor, and piercing cyan eyes
   "freeze-warden": {
     palette: {
-      k: "#050d17",
+      k: "#261c4a",
       i: "#6ee7ff",
-      w: "#e6fcff",
+      w: "#fcfdff",
       c: "#2ba4d9",
-      b: "#185a8a",
-      n: "#0f2e4d",
-      s: "#8da7bd",
-      d: "#3b5066",
+      b: "#255e9a",
+      n: "#21487e",
+      s: "#a4bfe9",
+      d: "#5c64aa",
       e: "#00ffff",
-      x: "#091829",
+      x: "#382f6c",
     },
     rows: [
       "..k........kk........k..",
@@ -192,16 +191,16 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Hooded vampire siphon with glowing magenta eyes and fanged energy core
   "drain-lord": {
     palette: {
-      k: "#0c0512",
-      p: "#4c1c6e",
+      k: "#261c4a",
+      p: "#632c8d",
       v: "#8232b8",
       l: "#c66eff",
       r: "#ff2e63",
-      w: "#ffe6f0",
-      f: "#c9c0d4",
-      s: "#7d728c",
-      d: "#270f3b",
-      x: "#13071f",
+      w: "#fffaf1",
+      f: "#cbdff8",
+      s: "#7b93d1",
+      d: "#502576",
+      x: "#261c4a",
     },
     rows: [
       "..........kkkk..........",
@@ -234,16 +233,16 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Glitching crowned jester skull in all 4 suit colours (red, yellow, green, blue)
   "mayhem-king": {
     palette: {
-      k: "#09070d",
+      k: "#261c4a",
       r: "#ff4b3e",
       y: "#ffd842",
       g: "#3de07a",
       b: "#38aaff",
-      w: "#f8f4e8",
-      s: "#b5b0a8",
-      d: "#4b4657",
+      w: "#fffcf8",
+      s: "#f1ceab",
+      d: "#5a61a7",
       p: "#d45cff",
-      x: "#14101c",
+      x: "#261c4a",
     },
     rows: [
       ".kk......k....k......kk.",
@@ -276,15 +275,15 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Faceless insulated knight, dark steel-blue helm, glowing indigo visor slit, broken wire plume
   "null-knight": {
     palette: {
-      k: "#080b14",
-      d: "#182236",
-      s: "#2b3e61",
-      m: "#4c6794",
-      h: "#89a8d6",
+      k: "#261c4a",
+      d: "#3f3a7a",
+      s: "#425687",
+      m: "#586d9e",
+      h: "#a6c2ea",
       v: "#7d8cff",
-      w: "#e4e8ff",
+      w: "#f1f8ff",
       b: "#3c47a3",
-      r: "#1f2430",
+      r: "#413c7d",
       c: "#d17a3a",
       y: "#ffe666",
     },
@@ -319,17 +318,17 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Hooded reaper whose face is a brass clock dial with two hands
   "hour-reaper": {
     palette: {
-      k: "#0c0907",
-      x: "#1a1414",
-      c: "#2d2428",
-      p: "#4a3c42",
-      l: "#735f68",
-      b: "#8c5f22",
+      k: "#261c4a",
+      x: "#261c4a",
+      c: "#68385c",
+      p: "#864e68",
+      l: "#b0787a",
+      b: "#9b612f",
       g: "#d19738",
       f: "#ffd98a",
-      w: "#fff6db",
+      w: "#fffdfa",
       r: "#c43329",
-      s: "#aebbc7",
+      s: "#bdd5f4",
     },
     rows: [
       "....kkkkk..kkkkkkkk.....",
@@ -362,16 +361,16 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Massive violet stone head with a black hole forehead eye and orbiting rock chips
   "gravity-titan": {
     palette: {
-      k: "#080510",
-      d: "#271d3d",
-      s: "#463569",
-      m: "#6e569c",
-      h: "#a48cd4",
+      k: "#261c4a",
+      d: "#413c7d",
+      s: "#604c8b",
+      m: "#6d7fc0",
+      h: "#9eb9e5",
       v: "#c08cff",
-      w: "#f6ecff",
+      w: "#f8fbff",
       p: "#7a3be0",
-      x: "#140d24",
-      o: "#523d7a",
+      x: "#362d69",
+      o: "#664f93",
     },
     rows: [
       ".kk.....kkkkkkkk.....kk.",
@@ -404,14 +403,14 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Pale veiled spider woman, several small eyes, mist at the bottom
   "fog-widow": {
     palette: {
-      k: "#091212",
-      x: "#122020",
-      p: "#23383a",
-      d: "#3b5755",
-      s: "#668782",
-      m: "#9ebdb6",
-      f: "#d6e6df",
-      w: "#f3faf7",
+      k: "#261c4a",
+      x: "#261c4a",
+      p: "#4a4a8e",
+      d: "#5d66ac",
+      s: "#7f98d3",
+      m: "#b6d0f2",
+      f: "#e9f3ff",
+      w: "#fdfeff",
       e: "#63ffd0",
       c: "#24ad90",
     },
@@ -446,15 +445,15 @@ const BOSS_SPRITES: Readonly<Record<BossId, PixelGrid>> = {
   // Three green snake heads with open jaws
   "pack-hydra": {
     palette: {
-      k: "#071206",
-      d: "#18421b",
-      g: "#2f7a2c",
+      k: "#261c4a",
+      d: "#4a498d",
+      g: "#3c934d",
       l: "#6ec435",
       h: "#b6f24a",
       y: "#fff066",
       r: "#cc2936",
-      m: "#6e111b",
-      w: "#f7fff0",
+      m: "#8d1f2b",
+      w: "#ffffff",
       u: "#99bd5e",
     },
     rows: [
@@ -509,13 +508,13 @@ const ROUND_EMBLEM_SPRITES: Readonly<Record<Exclude<RoundType, "boss">, PixelGri
   // Emerald/cyan tactical signal diamond shield
   small: {
     palette: {
-      k: "#061214",
-      d: "#145746",
+      k: "#261c4a",
+      d: "#26837a",
       g: "#2ec986",
       l: "#7ff5b8",
       c: "#45e2f5",
-      w: "#ebfff8",
-      s: "#1c383d",
+      w: "#fefeff",
+      s: "#49488c",
     },
     rows: [
       "..........kkkk..........",
@@ -547,7 +546,7 @@ const ROUND_EMBLEM_SPRITES: Readonly<Record<Exclude<RoundType, "boss">, PixelGri
 
   // Violet pressure gauge with rising chevrons
   surge: {
-    palette: { k: "#0d0818", d: "#4a2c8f", p: "#8a5cf0", l: "#e3d2ff", n: "#1b1236", c: "#5fd4ff", w: "#f3fbff" },
+    palette: { k: "#261c4a", d: "#57399c", p: "#8a5cf0", l: "#e5f1ff", n: "#3a3270", c: "#5fd4ff", w: "#ffffff" },
     rows: [
       "..........kkkk..........",
       ".......kkkkppkkkk.......",
@@ -579,12 +578,12 @@ const ROUND_EMBLEM_SPRITES: Readonly<Record<Exclude<RoundType, "boss">, PixelGri
   // High-voltage amber/orange double-chevron warning core
   big: {
     palette: {
-      k: "#140904",
-      d: "#8c3511",
+      k: "#261c4a",
+      d: "#9b351e",
       o: "#f27829",
       y: "#ffd042",
       l: "#fff09c",
-      w: "#fffdf0",
+      w: "#ffffff",
       r: "#ff4733",
     },
     rows: [
@@ -639,11 +638,11 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Golden coin stack / cash drop
   "cash-drop": {
     palette: {
-      k: "#171104",
-      d: "#9c660c",
+      k: "#261c4a",
+      d: "#a26018",
       g: "#f7c73b",
       l: "#fff08a",
-      w: "#fffde3",
+      w: "#ffffff",
     },
     rows: [
       "....kkkkkkkk....",
@@ -668,9 +667,9 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Electric double-up level surge
   overload: {
     palette: {
-      k: "#090f18",
+      k: "#261c4a",
       c: "#45e2f5",
-      l: "#b5faff",
+      l: "#eef6ff",
       w: "#ffffff",
       b: "#1b6fa8",
       y: "#ffd842",
@@ -698,11 +697,11 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Shady contraband core chip
   "black-market": {
     palette: {
-      k: "#0d0614",
+      k: "#261c4a",
       p: "#9f4bff",
       l: "#e09eff",
-      w: "#fff0ff",
-      d: "#3a165e",
+      w: "#fcfdff",
+      d: "#552886",
       g: "#ffd842",
     },
     rows: [
@@ -728,12 +727,12 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Glowing fanned deck cards with sparkles
   "deck-surge": {
     palette: {
-      k: "#080e16",
-      w: "#f4fafc",
+      k: "#261c4a",
+      w: "#fefeff",
       c: "#45e2f5",
       p: "#ff66d9",
       y: "#ffe066",
-      d: "#274354",
+      d: "#426382",
     },
     rows: [
       ".........y......",
@@ -758,11 +757,11 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Extra hand (+1 bright green card fan / magazine)
   "extra-hand": {
     palette: {
-      k: "#07140d",
+      k: "#261c4a",
       g: "#46e07f",
       l: "#a8ffca",
-      w: "#f0fff6",
-      d: "#186b3a",
+      w: "#ffffff",
+      d: "#288c64",
     },
     rows: [
       "....kkkkkkkk....",
@@ -787,11 +786,11 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Quick draw / extra discard swirling arrows
   "extra-discard": {
     palette: {
-      k: "#061018",
+      k: "#261c4a",
       b: "#38aaff",
       c: "#8ae8ff",
-      w: "#effcff",
-      d: "#164e82",
+      w: "#fefeff",
+      d: "#235596",
     },
     rows: [
       ".....kkkkkk.....",
@@ -816,11 +815,11 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Half-price 50% red/gold coupon tag
   "half-price": {
     palette: {
-      k: "#170709",
+      k: "#261c4a",
       r: "#ff4e42",
-      d: "#9c1e1a",
+      d: "#a22a26",
       g: "#ffd842",
-      w: "#fff9e6",
+      w: "#fffffe",
     },
     rows: [
       "......kkkkkkkk..",
@@ -845,12 +844,12 @@ const SKIP_TAG_SPRITES: Readonly<Record<SkipTagId, PixelGrid>> = {
   // Boss bounty crimson skull medal
   "boss-bounty": {
     palette: {
-      k: "#140609",
+      k: "#261c4a",
       r: "#ff3b4e",
-      d: "#821424",
+      d: "#962132",
       g: "#ffd242",
-      w: "#fff4e6",
-      s: "#bdb0a8",
+      w: "#fffdfa",
+      s: "#f2d0ae",
     },
     rows: [
       "....kkkkkkkk....",
