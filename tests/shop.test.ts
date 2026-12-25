@@ -43,15 +43,34 @@ test("the counter always holds a five-card rack, one voucher, and two packs", ()
   }
 });
 
-test("a reroll changes the rack and leaves packs, voucher, and what was sold", () => {
+test("a reroll brings a new rack and new packs, and equipment nobody bought stays", () => {
   const shop = inShop();
   const pack = shop.shop!.offers.find(({ kind }) => kind === "card-pack")!;
   const opened = takePackChoices(buyCardPack(shop, pack.id), []);
   const rerolled = rerollShop(opened);
-  const lower = (run: RunState) => run.shop!.offers.filter(({ kind }) => kind === "voucher" || kind === "card-pack");
-  assert.deepEqual(lower(rerolled), lower(opened));
-  assert.deepEqual(rerolled.shop!.soldOfferIds, [pack.id]);
+  const of = (run: RunState, wanted: string) => run.shop!.offers.filter(({ kind }) => kind === wanted);
+  assert.deepEqual(of(rerolled, "voucher"), of(opened, "voucher"));
+  assert.equal(of(rerolled, "card-pack").length, 2);
+  assert.ok(of(rerolled, "card-pack").every(({ id }) => !of(opened, "card-pack").some((old) => old.id === id)));
+  assert.deepEqual(rerolled.shop!.soldOfferIds, []);
   assert.notDeepEqual(rerolled.shop!.offers.slice(0, 5), opened.shop!.offers.slice(0, 5));
+});
+
+test("a reroll sometimes fills the empty equipment place, never with what a later stage delivers", () => {
+  let arrived = 0;
+  const runs = 400;
+  for (let index = 0; index < runs; index += 1) {
+    const shop = inShop(`spare-${index}`, 99);
+    const bought = buyVoucher(shop, shop.shop!.offers.find(({ kind }) => kind === "voucher")!.id);
+    const offer = rerollShop(bought).shop!.offers.find(({ kind }) => kind === "voucher");
+    if (offer?.kind !== "voucher") continue;
+    arrived += 1;
+    assert.ok(!bought.vouchers!.includes(offer.voucherId));
+    for (const ante of [2, 3, 4, 5]) assert.notEqual(voucherForStage({ ...shop, ante }), offer.voucherId);
+  }
+  assert.ok(arrived > runs * 0.17 && arrived < runs * 0.33, `${arrived} of ${runs}`);
+  const full = { ...inShop("spare-none", 99), vouchers: VOUCHER_IDS };
+  assert.ok(!rerollShop({ ...full, shop: { ...full.shop!, offers: [] } }).shop!.offers.some(({ kind }) => kind === "voucher"));
 });
 
 test("one voucher waits per stage and a bought one is gone until the next", () => {

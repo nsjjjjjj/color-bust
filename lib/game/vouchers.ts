@@ -1,3 +1,4 @@
+import { BOSSES_TO_WIN } from "./bosses";
 import { deckOf, type DeckDefinition } from "./decks";
 import { RESERVE_BONUS_CAP } from "./garage-config";
 import { hashSeed, shuffle } from "./rng";
@@ -50,16 +51,29 @@ export function rulesOf(run: RuleSource): TableRules {
   };
 }
 
-/** One upgrade per stage, fixed by the seed; a missed one can come round again later. */
-export function voucherForStage(run: RuleSource & Pick<RunState, "seed" | "ante">): VoucherId | null {
+type VoucherSource = RuleSource & Pick<RunState, "seed" | "ante">;
+
+function voucherOrder(run: VoucherSource): readonly VoucherId[] {
   // Five core slots is all the table holds.
   const pool = VOUCHER_IDS.filter((id) => id !== "core-socket" || deckOf(run).coreSlots < 5);
-  const order = shuffle(pool, hashSeed(`${run.seed}:vouchers`)).values;
+  return shuffle(pool, hashSeed(`${run.seed}:vouchers`)).values;
+}
+
+/** One upgrade per stage, fixed by the seed; a missed one can come round again later. */
+export function voucherForStage(run: VoucherSource): VoucherId | null {
+  const order = voucherOrder(run);
   const id = order[(run.ante - 1) % order.length];
   return run.vouchers?.includes(id) ? null : id;
 }
 
-export function voucherOffer(run: RuleSource & Pick<RunState, "seed" | "ante">): VoucherShopOffer | null {
+/** What a reroll may bring: anything not installed, except what a later stage is going to deliver. */
+export function spareVouchers(run: VoucherSource): readonly VoucherId[] {
+  const order = voucherOrder(run);
+  const coming = order.slice(run.ante, BOSSES_TO_WIN);
+  return order.filter((id) => !run.vouchers?.includes(id) && !coming.includes(id));
+}
+
+export function voucherOffer(run: VoucherSource): VoucherShopOffer | null {
   const voucherId = voucherForStage(run);
   return voucherId && { id: `voucher-${run.ante}-${voucherId}`, kind: "voucher", price: VOUCHER_PRICE, voucherId };
 }

@@ -21,10 +21,13 @@ import {
 import { GUIDED_OPENS } from "./guided";
 import { catalystRarity, coreRarity, drawByRarity } from "./packs";
 import { nextRandom, randomInt } from "./rng";
-import { rulesOf, voucherOffer, type TableRules } from "./vouchers";
+import { VOUCHER_PRICE, rulesOf, spareVouchers, voucherOffer, type TableRules } from "./vouchers";
 
 /** How often the special cell holds a catalyst instead of deck work. */
 const CATALYST_SHARE = 0.55;
+
+/** How often a reroll fills the empty place for core equipment. */
+export const VOUCHER_REROLL_CHANCE = 0.25;
 
 const PACK_KIND_WEIGHTS: readonly {
   readonly kind: Exclude<CardPackKind, "supply" | "glitch">;
@@ -55,8 +58,8 @@ function choosePackKind(
 }
 
 /**
- * Stocks the shop. A reroll changes the rack only: packs and the stage's core
- * equipment stay as they are, sold or not.
+ * Stocks the shop. A reroll brings a new rack and new packs. Core equipment
+ * that was not bought stays; an empty place for it is filled now and then.
  */
 export function generateShop(
   state: RunState,
@@ -122,15 +125,26 @@ export function generateShop(
     }
   }
 
-  const kept = rerolls > 0 && state.shop
-    ? state.shop.offers.filter(({ kind }) => kind === "card-pack" || kind === "voucher")
-    : null;
+  const sold = state.shop?.soldOfferIds ?? [];
+  const kept = rerolls > 0 ? state.shop?.offers.find(({ id, kind }) => kind === "voucher" && !sold.includes(id)) : undefined;
   const shelf: ShopOffer[] = [];
   if (!kept && isOpen(vouchersOpen)) {
-    const voucher = voucherOffer(state);
-    if (voucher) shelf.push(voucher);
+    if (rerolls === 0) {
+      const voucher = voucherOffer(state);
+      if (voucher) shelf.push(voucher);
+    } else {
+      const spare = spareVouchers(state);
+      const chance = nextRandom(rngState);
+      rngState = chance.nextState;
+      if (spare.length > 0 && chance.value < VOUCHER_REROLL_CHANCE) {
+        const selected = randomInt(rngState, 0, spare.length);
+        rngState = selected.nextState;
+        const voucherId = spare[selected.value];
+        shelf.push({ id: `${idBase}-voucher-${voucherId}`, kind: "voucher", price: VOUCHER_PRICE, voucherId });
+      }
+    }
   }
-  const availablePacks = kept || !isOpen(deckWorkAndPacks)
+  const availablePacks = !isOpen(deckWorkAndPacks)
     ? []
     : PACK_KIND_WEIGHTS.filter(({ kind }) => kind !== "catalyst" || isOpen(catalyst));
   for (let index = 0; index < GARAGE_OFFER_COUNTS.packs && availablePacks.length > 0; index += 1) {
@@ -143,8 +157,8 @@ export function generateShop(
   return {
     shop: {
       id: `shop-${state.runId}-${state.roundNumber}-${rerolls}`,
-      offers: [...rack.map(priced), ...(kept ?? shelf.map(priced))],
-      soldOfferIds: (state.shop?.soldOfferIds ?? []).filter((id) => kept?.some((offer) => offer.id === id)),
+      offers: [...rack.map(priced), ...(kept ? [kept] : []), ...shelf.map(priced)],
+      soldOfferIds: [],
       rerollCost: rerollCost(rerolls, rules),
       rerolls,
       ...(priceFactor === 1 ? {} : { priceFactor }),

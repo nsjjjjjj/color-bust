@@ -30,7 +30,6 @@
 
 .number-card .card-corner,
 .number-card .card-number,
-.number-card .card-chip-value,
 .number-card .card-muted-badge {
   z-index: 4;
   pointer-events: none;
@@ -126,27 +125,6 @@
     3px 4px 0 #0b0e14;
 }
 
-/* ── Shortcut & chip value badges (non-overlapping top-right) ──────────── */
-
-.number-card .card-chip-value,
-.deck-game-view .number-card .card-chip-value,
-.deck-hand-stage .deck-hand-card .card-chip-value {
-  position: absolute;
-  top: 8.5%;
-  right: 10.5%;
-  left: auto;
-  bottom: auto;
-  padding: 2px 4px;
-  border: 1px solid #0b0e14;
-  border-radius: 0;
-  background: rgba(11, 14, 20, 0.92);
-  color: #fff3cc;
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-weight: 700;
-  font-size: clamp(8px, 0.62vw, 10px);
-  line-height: 1;
-}
-
 /* ── Boss-muted ("무력화") badge & state ─────────────────────────────────── */
 
 .number-card.is-boss-muted {
@@ -172,7 +150,7 @@
 }
 
 /* On the table the word lands on the card when its turn comes, and stays there. */
-.deck-played-card .is-boss-muted :is(.card-muted-badge, .card-chip-value) { display: none; }
+.deck-played-card .is-boss-muted .card-muted-badge { display: none; }
 .deck-played-card .number-card.is-boss-muted { filter: saturate(.3) brightness(.68) !important; }
 .played-mute-badge {
   position: absolute;

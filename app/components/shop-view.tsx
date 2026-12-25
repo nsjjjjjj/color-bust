@@ -602,12 +602,11 @@ export function ShopView({
   const panelRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef(0);
 
-  // Deal schedule: full counter on shop entry, rack-only on reroll.
+  // Deal schedule: everything but core equipment that was already waiting.
   const dealSchedule = useMemo(() => {
     if (isReducedMotion() || offers.length === 0) return new Map<string, number>();
-    const batch = rerolls > 0
-      ? rack
-      : [...rack, ...(voucher ? [voucher] : []), ...packs];
+    const waited = rerolls > 0 && !voucher?.id.startsWith(`shop-${run.roundNumber}-${rerolls}-`);
+    const batch = [...rack, ...(voucher && !waited ? [voucher] : []), ...packs];
     const baseDelay = rerolls > 0 ? 40 : 160;
     return buildDealSchedule(batch, baseDelay);
     // Recompute only when the shop or reroll batch changes.
@@ -725,7 +724,7 @@ export function ShopView({
 
   function handleReroll() {
     clearActive();
-    const cards = rootRef.current?.querySelectorAll<HTMLElement>(".sx-rack .sx-cell:not([data-sold]) .sx-card");
+    const cards = rootRef.current?.querySelectorAll<HTMLElement>(":is(.sx-rack, .is-packs) .sx-cell:not([data-sold]) .sx-card");
     cards?.forEach((cardEl, index) => {
       flyCopy(cardEl, offscreen(boxOf(cardEl), index % 2 === 0 ? "top" : "bottom"), {
         delay: index * 35,
@@ -876,7 +875,7 @@ export function ShopView({
           <h2>노심 설비</h2>
           <div className="sx-voucher-body">
             <div className="sx-row">
-              {voucher && !sold.has(voucher.id) ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
+              {voucher && !sold.has(voucher.id) ? offerCell(voucher) : <p className="sx-empty">재보급하면 가끔<br />새 설비 입고</p>}
             </div>
           </div>
         </section>

@@ -11,7 +11,6 @@ import {
   type RefObject,
 } from "react";
 
-import { rankChipValue } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { GameCard, ScoreBreakdown } from "../../lib/game/types";
 import { boxOf, flipCard, flyIn, flyOut, offscreen, takePlace } from "../fx/flights";
@@ -453,7 +452,6 @@ export function PlayedCardsView({
           >
             <ColorCard
               card={{ ...card, value: card.rank }}
-              chipValue={rankChipValue(card.rank)}
               scoring={isScoringCard}
               resolving={isSource}
               muted={isMuted}
