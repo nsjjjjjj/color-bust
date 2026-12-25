@@ -410,9 +410,8 @@ export interface RoundReward {
   readonly modIncome: number;
   /** Paid by a held boss-bounty skip tag. */
   readonly tagBonus?: number;
-  /** Offered by a beaten boss. The player takes it or `trophyCoins` instead. */
+  /** Offered by a beaten boss. The player may leave it. */
   readonly trophy?: BossTrophy;
-  readonly trophyCoins?: number;
   /** Coins the deck keeps back, already taken out of `total`. */
   readonly incomeCut?: number;
   /** Card pairs left in hand that collided into crystals, one coin each. */

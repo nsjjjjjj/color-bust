@@ -45,6 +45,17 @@ html.is-compact-landscape .fx-stamp b { padding: 3px 6px 2px; font-size: calc(17
 html.is-compact-landscape .fx-stamp .is-xmult { font-size: calc(21px * var(--stamp-size, 1)); }
 html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size: calc(40px * var(--stamp-size, 1)); box-shadow: 0 0 0 3px #0b0d10, 5px 6px 0 rgb(0 0 0 / .5); }
 
+/* The core at work steps forward out of its row while the others wait in the dark. */
+.modifier-rail-slot-current:not(.rp-trophy-card) {
+  z-index: 24;
+  translate: 0 7%;
+  scale: 1.14;
+}
+.modifier-rail-slot-current:not(.rp-trophy-card) .modifier-rail-slot-trigger {
+  box-shadow: 0 0 0 4px #ffd36b, 0 0 34px 8px rgb(255 190 70 / .75);
+}
+.modifier-rail-root:has(.modifier-rail-slot-current) .modifier-rail-slot:not(.modifier-rail-slot-current) { filter: brightness(.5); }
+
 /* A hand's total: bare digits, larger and hotter the more of the goal they cover. */
 .fx-tally {
   --size: calc(var(--card-h) * .5);
@@ -96,6 +107,15 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 .counter { position: relative; display: inline-block; }
 .counter__value { display: inline-block; }
 .counter__value.is-changed { animation: counter-hop 320ms cubic-bezier(.2, 1.5, .4, 1); }
+/* The wallet's digits drop in from above like the reels of a cash counter. */
+.counter__reels { display: inline-flex; overflow: hidden; overflow: clip; overflow-clip-margin: 2px; }
+.counter__reels i { font-style: normal; }
+.counter.is-spinning .counter__reels i { animation: counter-reel 90ms ease-out; }
+.mobile-run-rail-wallet:has(.is-spinning) { box-shadow: 0 0 0 2px #ffd36b, 0 0 22px 2px rgb(255 190 70 / .55); }
+.mobile-run-rail-wallet:has(.is-spinning) strong { color: #fff1b0; }
+@keyframes counter-reel {
+  from { transform: translateY(-85%); }
+}
 
 .counter__tag {
   position: absolute;
@@ -145,3 +165,16 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 .is-discarding-hand.is-discarding-hand .deck-hand-stage .deck-hand-layout { opacity: 1; filter: none; }
 .is-discarding-hand .deck-hand-card[data-discarding] .number-card { opacity: 1; filter: none; }
 .is-discarding-hand .deck-hand-card:not([data-discarding]) { filter: brightness(.72) saturate(.8); }
+
+/* The hotter a hand runs, the less the score board holds still. */
+html[data-rage] .mobile-run-rail-equation { box-shadow: 0 0 calc(6px * var(--rage, 1)) calc(1.5px * var(--rage, 1)) rgb(255 106 31 / .7); }
+html[data-rage="2"] { --rage: 2; }
+html[data-rage="3"] { --rage: 3; }
+html[data-rage="4"] { --rage: 4.4; }
+html[data-rage="5"] { --rage: 6; }
+html:is([data-rage="3"], [data-rage="4"], [data-rage="5"]) :is(.mobile-run-rail-chips, .mobile-run-rail-mult) strong { animation: rage-tremble 80ms steps(2) infinite alternate; }
+html:is([data-rage="4"], [data-rage="5"]) .deck-played-card .number-card { animation: rage-tremble 90ms steps(2) infinite alternate; }
+@keyframes rage-tremble {
+  from { transform: translate(calc(var(--rage, 1) * -.35px), calc(var(--rage, 1) * .25px)); }
+  to { transform: translate(calc(var(--rage, 1) * .35px), calc(var(--rage, 1) * -.25px)); }
+}

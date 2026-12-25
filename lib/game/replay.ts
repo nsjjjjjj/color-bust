@@ -81,7 +81,7 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
     case "reroll-shop":
       return rerollShop(run);
     case "claim-reward":
-      return claimRoundReward(run, payload.bossChoice === "coins" ? "coins" : "trophy", typeof payload.dropTrophy === "number" ? payload.dropTrophy : 0);
+      return claimRoundReward(run, payload.bossChoice === "none" ? "none" : "trophy", typeof payload.dropTrophy === "number" ? payload.dropTrophy : 0);
     case "set-hot-swap":
       return setHotSwapColor(run, color(text(payload, "color")), text(payload, "instanceId"));
     case "leave-shop":

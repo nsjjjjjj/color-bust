@@ -194,6 +194,11 @@
     line-height: 1;
   }
 
+  /* A long score shrinks instead of folding its label. */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-current > :is(span, small) { white-space: nowrap; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-current strong[data-long="1"] { font-size: calc(var(--pc-score-xl) * .72) !important; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-current strong[data-long="2"] { font-size: calc(var(--pc-score-xl) * .52) !important; }
+
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .mobile-run-rail-progress {
     height: calc(9 * var(--u));
   }
@@ -678,26 +683,90 @@
     padding: 2px calc(8 * var(--u));
   }
 
-  /* Pile popover: keep cleanly on screen */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover {
-    max-height: calc(100vh - 48px);
-    max-width: calc(100vw - var(--pc-rail-w) - var(--pc-pile-reserve) - 24px);
-    overflow-y: auto;
+  /* What is left in the deck opens large in the middle of the window, as real cards. */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-popover {
+    position: fixed;
+    z-index: 200;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    transform: none;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--pc-pile-reserve));
+    max-height: calc(100vh - 24px);
+    padding: calc(18 * var(--u)) calc(24 * var(--u));
+    box-shadow: 0 0 0 100vmax rgb(4 7 10 / .66), 8px 8px 0 #050709;
+    pointer-events: none;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header span,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header span { font-size: var(--pc-title); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header strong { font-size: calc(30 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw-preview { display: block; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw-summary,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label i,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card > i,
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-groups[data-no-zero] .deck-pile-mini-card[data-rank="0"] { display: none; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix { padding: 0; border: 0; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header small { font-size: var(--pc-label); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-groups { gap: calc(9 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group { grid-template-columns: calc(136 * var(--u)) auto; gap: calc(12 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label { display: grid; grid-template-columns: calc(26 * var(--u)) 1fr; align-items: center; gap: calc(4 * var(--u)) calc(9 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label .deck-pile-mini-group-icon { display: block; width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label b { color: #fff4d0; font-size: calc(18 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label small { display: block !important; grid-column: 2; margin: 0; color: #ffd36b; font-size: calc(20 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix .deck-pile-mini-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(74 * var(--u)); gap: calc(8 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 5 / 7;
+    border: 0;
+    box-shadow: none;
+    background: var(--face) center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix .deck-pile-mini-card > b {
+    position: absolute;
+    inset: 0 0 calc(18 * var(--u));
+    display: grid;
+    place-items: center;
+    place-self: stretch;
+    padding: 0;
+    color: #fff4d0;
+    font-size: calc(38 * var(--u));
+    line-height: 1;
+    text-shadow: 2px 2px 0 #050708, -1px -1px 0 #050708;
+  }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix .deck-pile-mini-card-ratio {
+    position: absolute;
+    inset: auto calc(7 * var(--u)) calc(7 * var(--u));
+    padding: calc(3 * var(--u)) 0;
+    background: rgb(7 10 14 / .86);
+    color: #fff4d0;
+    font-size: calc(17 * var(--u));
+    line-height: 1;
+    text-align: center;
+    text-shadow: none;
+  }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card-ratio b { color: #ffd36b; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card.is-depleted { opacity: 1; filter: grayscale(1) brightness(.42); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card.is-depleted::after { display: none; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card.is-absent { opacity: .12; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.deck-pile-reference-note, .deck-pile-popover-hint) { font-size: var(--pc-label) !important; }
+
+  /* The deck window itself uses the same large cards. */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel:has(.pile-view) { width: min(calc(1120 * var(--u)), calc(100vw - 48px)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view { --pile-card: calc(72 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__card b { font-size: calc(36 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__suit { grid-template-columns: calc(150 * var(--u)) 1fr; }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__suit h3 { font-size: calc(18 * var(--u)); }
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__suit h3 b { font-size: calc(22 * var(--u)); }
+
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-copy b,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-copy small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-hint,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card b,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-empty {
     font-size: var(--pc-sub);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header strong,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-color-count,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header span {
     font-size: var(--pc-title);
@@ -931,7 +1000,6 @@
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-choice__head small,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__tag,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__mark,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__coin b,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__copy small {
     font-size: var(--pc-sub);
   }
@@ -943,13 +1011,6 @@
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__art {
     width: calc(64 * var(--u));
     height: calc(64 * var(--u));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__coin {
-    min-width: calc(66 * var(--u));
-    width: auto;
-    height: calc(64 * var(--u));
-    padding: 0 calc(7 * var(--u));
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option {

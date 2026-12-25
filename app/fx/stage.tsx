@@ -97,6 +97,8 @@ class FxDirector {
   private readonly screen = new ScreenShake();
   private calm = false;
   private hitStopTimer = 0;
+  /** How hot the hand on the table runs, 0 to 5; every blow is as much larger. */
+  private rage = 0;
   private readonly blastTimers = new Set<number>();
   private scene: ArenaScene = "menu";
 
@@ -112,6 +114,7 @@ class FxDirector {
       this.field?.dispose();
       this.screen.stop();
       this.setChain(0);
+      this.setRage(0);
       window.clearTimeout(this.hitStopTimer);
       this.blastTimers.forEach((timer) => window.clearTimeout(timer));
       this.blastTimers.clear();
@@ -130,19 +133,59 @@ class FxDirector {
   setCalm(calm: boolean): void {
     this.calm = calm;
     this.arena?.setStill(calm);
-    if (calm) this.screen.stop();
+    if (calm) {
+      this.screen.stop();
+      this.setRage(0);
+    }
   }
 
   hit({ shake, surge = shake, theme, color, from, power = 1 }: FxHit): void {
     if (this.calm) return;
     const style = theme ? FX_THEMES[theme] : null;
     this.arena?.hit(surge, color ?? style?.colors[1] ?? "#ffffff");
-    if (shake > 0) this.screen.add(shake);
+    if (shake > 0) this.screen.add(shake * (1 + this.rage * 0.12));
     if (style && from) {
       const [x, y] = this.locate(from);
-      this.field?.burst(style.motion, style.colors, x, y, power, this.wallet());
+      this.field?.burst(style.motion, style.colors, x, y, power * (1 + this.rage * 0.2), this.wallet());
     }
     if (shake >= 0.4) navigator.vibrate?.(Math.round(shake * 40));
+  }
+
+  /** A panel spits sparks from its edges. */
+  flare(panel: Element | null, theme: FxThemeId, power: number): void {
+    if (this.calm || !panel) return;
+    const [x, y] = this.locate(panel);
+    const { offsetWidth: w, offsetHeight: h } = panel as HTMLElement;
+    this.field?.flare([x - w / 2, y - h / 2, w, h], FX_THEMES[theme].colors, power * (1 + this.rage * 0.15));
+  }
+
+  /**
+   * How hot the hand runs: every level throws more kinds of things about, more
+   * often and faster. Returns whether it just got hotter. 0 ends it.
+   */
+  setRage(level: number, themes: readonly FxThemeId[] = [], cards: ArrayLike<Element> = [], board?: Element | null): boolean {
+    const root = document.documentElement;
+    const next = this.calm || !cards.length || !board || !themes.length ? 0 : level;
+    const hotter = next > this.rage;
+    this.rage = next;
+    if (!next) {
+      delete root.dataset.rage;
+      this.field?.setStorm(null);
+      return false;
+    }
+    root.dataset.rage = String(next);
+    const [first, last] = [cards[0] as HTMLElement, cards[cards.length - 1] as HTMLElement];
+    const [ax, ay] = this.locate(first);
+    const [bx, by] = this.locate(last);
+    this.field?.setStorm({
+      level: next,
+      palettes: themes.map((theme) => FX_THEMES[theme].colors),
+      centre: [(ax + bx) / 2, (ay + by) / 2],
+      reach: [Math.abs(bx - ax) / 2 + first.offsetWidth * 0.75, first.offsetHeight * 0.62],
+      goal: this.locate(board!),
+    });
+    if (hotter) this.arena?.hit(0.3 + next * 0.14, FX_THEMES[themes[0]].colors[1]);
+    return hotter;
   }
 
   /** Stamps a short line across the table, above the cards. */

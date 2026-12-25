@@ -42,8 +42,21 @@ interface Ring {
   readonly span: number;
 }
 
+/** What a hand gone hot keeps throwing around the table until it ends. Places are CSS pixels. */
+export interface Storm {
+  /** 1 to 5: how hot the hand runs. Every level adds a kind of motion on top of the ones before. */
+  readonly level: number;
+  /** One palette per element in play. */
+  readonly palettes: readonly (readonly string[])[];
+  /** Middle of the played cards and half their width and height. */
+  readonly centre: readonly [number, number];
+  readonly reach: readonly [number, number];
+  /** The score board that the shots home in on. */
+  readonly goal: readonly [number, number];
+}
+
 const PIXEL = 3;
-const MAX_PARTICLES = 420;
+const MAX_PARTICLES = 900;
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 
@@ -57,6 +70,10 @@ export class ParticleField {
   private frame = 0;
   private last = 0;
   private held = 0;
+  private storm: Storm | null = null;
+  private stormTime = 0;
+  /** Seconds until each kind of storm shot fires again. */
+  private readonly due = { ember: 0, shot: 0, pop: 0, bolt: 0, rain: 0 };
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext("2d");
@@ -68,7 +85,7 @@ export class ParticleField {
     const goal = wallet && [wallet[0] / PIXEL, wallet[1] / PIXEL] as const;
     const x = cssX / PIXEL;
     const y = cssY / PIXEL;
-    const count = (base: number) => Math.round(base * Math.min(2, power));
+    const count = (base: number) => Math.round(base * Math.min(3.2, power));
     const add = (part: Partial<Particle> & Pick<Particle, "vx" | "vy">) => {
       if (this.particles.length >= MAX_PARTICLES) return;
       this.particles.push({
@@ -195,6 +212,141 @@ export class ParticleField {
     this.held = time;
   }
 
+  /** Starts, feeds, or (with null) ends the storm. What orbits the cards flies apart when it ends. */
+  setStorm(storm: Storm | null): void {
+    const ended = this.storm;
+    if (!this.ctx || storm === ended) return;
+    this.storm = storm;
+    if (storm) {
+      if (!ended) this.stormTime = 0;
+      this.wake();
+    } else if (ended) {
+      this.orbiters(ended).forEach(([x, y, colors], index) => {
+        const angle = Math.atan2(y - ended.centre[1] / PIXEL, x - ended.centre[0] / PIXEL);
+        for (let i = 0; i < 4; i += 1) this.spawn({ x, y, vx: Math.cos(angle + (i - 1.5) * 0.2) * rand(90, 190), vy: Math.sin(angle + (i - 1.5) * 0.2) * rand(90, 190), colors, size: rand(2, 4), drag: 2, span: 0.5, delay: index * 0.01 });
+      });
+    }
+  }
+
+  /** Sparks spring outward from the edges of a panel, so the numbers on it stay readable. */
+  flare([left, top, width, height]: readonly [number, number, number, number], colors: readonly string[], power: number): void {
+    if (!this.ctx) return;
+    const [x, y, w, h] = [left / PIXEL, top / PIXEL, width / PIXEL, height / PIXEL];
+    for (let i = 0; i < Math.round(22 + power * 26); i += 1) {
+      const side = Math.random() < 0.7 ? (Math.random() < 0.6 ? 0 : 1) : 2;
+      const push = rand(40, 90 + power * 70);
+      this.spawn(side === 2
+        ? { x: x + w, y: rand(y, y + h), vx: push, vy: rand(-50, 20), gravity: 120, colors, size: rand(2, 3 + power * 1.5), span: rand(0.35, 0.8) }
+        : { x: rand(x, x + w), y: side ? y + h : y, vx: rand(-40, 40), vy: side ? push * 0.6 : -push, gravity: side ? 60 : -20, colors, size: rand(2, 3 + power * 1.5), span: rand(0.3, 0.7) });
+    }
+    this.wake();
+  }
+
+  private spawn(part: Partial<Particle> & Pick<Particle, "x" | "y" | "vx" | "vy" | "colors">): void {
+    if (this.particles.length >= MAX_PARTICLES) return;
+    this.particles.push({ gravity: 0, drag: 0.6, size: 2, stretch: 1, spin: 0, angle: 0, life: 0, span: 0.7, delay: 0, kind: "block", ...part });
+  }
+
+  /** Where the blades circling the played cards are now: x, y, palette. */
+  private orbiters({ level, palettes, centre, reach }: Storm): (readonly [number, number, readonly string[]])[] {
+    const count = level < 2 ? 0 : (level - 1) * 3;
+    return Array.from({ length: count }, (_, index) => {
+      const outer = index % 2;
+      const turn = this.stormTime * (2.2 + level * 0.55) * (outer ? -0.8 : 1) + (index / count) * Math.PI * 2;
+      const wide = 1.12 + outer * 0.16 + Math.sin(this.stormTime * 5 + index) * 0.05;
+      return [
+        (centre[0] + Math.cos(turn) * reach[0] * wide) / PIXEL,
+        (centre[1] + Math.sin(turn) * reach[1] * wide * 1.15) / PIXEL,
+        palettes[index % palettes.length],
+      ] as const;
+    });
+  }
+
+  /** The hotter the hand, the more kinds of things fly about at once. */
+  private rage(ctx: CanvasRenderingContext2D, storm: Storm, dt: number): void {
+    const { width: w, height: h } = this.canvas;
+    const { level } = storm;
+    const [cx, cy] = [storm.centre[0] / PIXEL, storm.centre[1] / PIXEL];
+    const [rx, ry] = [storm.reach[0] / PIXEL, storm.reach[1] / PIXEL];
+    // A phone has less room, so it gets fewer of everything.
+    const room = Math.max(0.45, Math.min(1.3, (w * h) / 130000));
+    const palette = () => pick(storm.palettes);
+    this.stormTime += dt;
+    const every = (kind: keyof ParticleField["due"], pause: number, fire: () => void) => {
+      this.due[kind] -= dt;
+      for (let shots = 0; this.due[kind] <= 0 && shots < 6; shots += 1) {
+        this.due[kind] += pause;
+        fire();
+      }
+      this.due[kind] = Math.max(0, this.due[kind]);
+    };
+
+    every("ember", 0.075 / (level * room), () => this.spawn({
+      x: rand(0, w), y: h + 2, vx: rand(-12, 12), vy: rand(-70, -40) * (1 + level * 0.28), gravity: -26, drag: 0.2,
+      size: rand(1.5, 2.5 + level * 0.8), span: rand(0.8, 1.6), colors: palette(),
+    }));
+    if (level >= 2) {
+      for (const [x, y, colors] of this.orbiters(storm)) {
+        // A spinning cross of light with a tail burning out behind it.
+        const arm = 3 + level;
+        const turn = this.stormTime * 14 + x;
+        ctx.globalAlpha = 1;
+        for (let blade = 0; blade < 2; blade += 1) {
+          const [dx, dy] = [Math.cos(turn + blade * Math.PI / 2), Math.sin(turn + blade * Math.PI / 2)];
+          for (let i = -arm; i <= arm; i += 1) {
+            ctx.fillStyle = Math.abs(i) < arm * 0.5 ? "#ffffff" : colors[1];
+            ctx.fillRect(Math.round(x + dx * i), Math.round(y + dy * i), 2, 2);
+          }
+        }
+        this.spawn({ x: x + rand(-1, 1), y: y + rand(-1, 1), vx: 0, vy: 0, size: 3 + level * 0.6, span: 0.2 + level * 0.035, colors });
+      }
+    }
+    if (level >= 3) {
+      every("shot", 0.16 / ((level - 2) * room), () => {
+        const angle = rand(0, Math.PI * 2);
+        const v = rand(90, 170);
+        this.spawn({ x: cx + rand(-rx, rx), y: cy, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, goal: [storm.goal[0] / PIXEL, storm.goal[1] / PIXEL], size: rand(3, 5), span: rand(0.6, 0.9), colors: palette() });
+      });
+    }
+    if (level >= 4) {
+      // The lower edge of the screen catches fire.
+      const colors = storm.palettes[0];
+      ctx.globalAlpha = 0.9;
+      colors.slice(0, 3).reverse().forEach((color, layer) => {
+        ctx.fillStyle = color;
+        for (let x = 0; x < w; x += 3) {
+          const lick = 0.5 + 0.3 * Math.sin(x * 0.09 + this.stormTime * 9) + 0.25 * Math.sin(x * 0.23 - this.stormTime * 14);
+          const height = Math.round(h * (level - 2.6) * 0.045 * Math.max(0.15, lick) * (1 - layer * 0.28));
+          ctx.fillRect(x, h - height, 3, height);
+        }
+      });
+      every("pop", 0.3 / ((level - 3) * room), () => {
+        const [x, y] = [rand(w * 0.22, w * 0.98), rand(h * 0.08, h * 0.92)];
+        const colors = palette();
+        this.ring(x, y, rand(14, 30), colors[1]);
+        for (let i = 0; i < 12; i += 1) {
+          const angle = (i / 12) * Math.PI * 2;
+          const v = rand(60, 110);
+          this.spawn({ x, y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, colors, size: rand(1.5, 3.5), drag: 3, span: 0.42 });
+        }
+      });
+      every("bolt", 0.55 / (level - 3), () => {
+        const colors = palette();
+        const from = Math.random() < 0.5 ? 0 : w;
+        const [tx, ty] = [cx + rand(-rx, rx), cy + rand(-ry, ry)];
+        const start = rand(0, h * 0.5);
+        const points = Array.from({ length: 9 }, (_, index) => [from + ((tx - from) * index) / 8 + (index % 8 ? rand(-6, 6) : 0), start + ((ty - start) * index) / 8 + (index % 8 ? rand(-9, 9) : 0)] as const);
+        this.strokes.push({ points, color: colors[0], width: 2, life: 0, span: 0.2, delay: 0 }, { points: points.map(([x, y]) => [x + 1, y + 2] as const), color: colors[1], width: 1, life: 0, span: 0.26, delay: 0.03 });
+      });
+    }
+    if (level >= 5) {
+      every("rain", 0.045 / room, () => this.spawn({
+        x: rand(0, w), y: -4, vx: rand(-70, -20), vy: rand(150, 260), gravity: 80, drag: 0.1, angle: 1.9, stretch: rand(2, 4),
+        size: rand(2, 3), span: rand(0.8, 1.3), colors: palette(), kind: "shard",
+      }));
+    }
+  }
+
   /** Four-colour paper rain for cleared rounds. */
   confetti(colors: readonly string[], amount = 90): void {
     if (!this.ctx) return;
@@ -232,6 +384,7 @@ export class ParticleField {
     const dt = Math.min(0.05, elapsed);
     this.last = now;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (this.storm) this.rage(ctx, this.storm, dt);
 
     this.rings = this.rings.filter((ring) => (ring.life += dt) < ring.span);
     for (const ring of this.rings) {
@@ -313,7 +466,7 @@ export class ParticleField {
     this.blasts = this.blasts.filter((blast) => blast.draw(ctx, Math.min(0.25, elapsed)));
     ctx.globalAlpha = 1;
 
-    const alive = this.particles.length + this.strokes.length + this.rings.length + this.blasts.length > 0;
+    const alive = this.storm !== null || this.particles.length + this.strokes.length + this.rings.length + this.blasts.length > 0;
     this.frame = alive ? requestAnimationFrame(this.tick) : 0;
     if (!alive) ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
   };

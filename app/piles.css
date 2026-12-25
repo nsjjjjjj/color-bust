@@ -9,6 +9,12 @@
 .pile-view__summary .is-hand::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid #ffd36b; vertical-align: -1px; }
 .pile-view__summary .is-spent { color: #8d979e; }
 .pile-view__summary .is-spent b { color: #aeb6bb; }
+.pile-view__gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pile-view__gear li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 2px solid #3b464e; background: #141a1f; }
+.pile-view__gear img { width: 34px; height: 48px; object-fit: contain; image-rendering: pixelated; }
+.pile-view__gear span { display: grid; gap: 3px; min-width: 0; }
+.pile-view__gear b { color: #ffd36b; font-size: 15px; }
+.pile-view__gear small { color: #c8d0d4; font-size: 13px; line-height: 1.35; }
 
 .pile-view__filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pile-view__filters button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 2px solid #3a444c; border-radius: 0; background: #11171c; color: #aeb6bb; font-size: 16px; white-space: nowrap; }
@@ -33,6 +39,7 @@
 @media (max-width: 700px), (max-height: 500px) {
   .pile-view { --pile-card: 26px; gap: 5px; padding: 6px 12px; }
   .pile-view ul { gap: 4px; }
+  .pile-view__gear { order: 9; }
   .pile-view__summary { gap: 4px 8px; font-size: 13px; }
   .pile-view__summary b { font-size: 14px; }
   .pile-view__summary .is-hand::before { width: 8px; height: 8px; margin-right: 4px; }

@@ -112,7 +112,7 @@ function freeCatalystSlot(): Element | null {
   );
 }
 
-function destinationForOffer(offer: ShopOffer, root: HTMLElement | null): Element | null {
+function destinationForOffer(offer: ShopOffer): Element | null {
   switch (offer.kind) {
     case "joker":
       return freeCoreSlot();
@@ -121,11 +121,8 @@ function destinationForOffer(offer: ShopOffer, root: HTMLElement | null): Elemen
     case "deck-work":
       return document.querySelector(".deck-pile-dock");
     case "voucher":
-      return (
-        root?.querySelector(".sx-installed-inline")
-        ?? root?.querySelector(".sx-box.is-voucher .sx-voucher-body")
-        ?? null
-      );
+      // What is installed is listed under the run's details, not in the shop.
+      return document.querySelector(".rail-tools-trio .rail-tool-primary");
     case "hand-upgrade":
       return patternButton();
     case "card-pack":
@@ -753,7 +750,7 @@ export function ShopView({
       flyToken(`−${wanted.price}¢`, walletEl, cardEl, { duration: 240, arc: 22 });
     }
     if (cardEl && wanted.kind !== "card-pack") {
-      const dest = destinationForOffer(wanted, rootRef.current);
+      const dest = destinationForOffer(wanted);
       if (dest) {
         flyCopy(cardEl, boxOf(dest), {
           duration: 320,
@@ -781,8 +778,6 @@ export function ShopView({
       onToggle={(cellId) => setSelected((current) => (current === cellId ? null : cellId))}
     />
   );
-
-  const installedVouchers = run.vouchers ?? [];
 
   function closeTarget() {
     setTargetOffer(null);
@@ -881,17 +876,8 @@ export function ShopView({
           <h2>노심 설비</h2>
           <div className="sx-voucher-body">
             <div className="sx-row">
-              {voucher ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
+              {voucher && !sold.has(voucher.id) ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
             </div>
-            {installedVouchers.length > 0 && (
-              <ul className="sx-installed-inline" aria-label="설치한 설비">
-                {installedVouchers.map((id) => (
-                  <li key={id} title={`${VOUCHER_CATALOG[id].name} · ${VOUCHER_CATALOG[id].description}`}>
-                    <img src={voucherArtPath(id)} alt={`${VOUCHER_CATALOG[id].name}, ${VOUCHER_CATALOG[id].description}`} />
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </section>
 

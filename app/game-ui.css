@@ -1861,6 +1861,7 @@
 .deck-pile-mini-group { grid-template-columns: 58px minmax(0, 1fr); gap: 6px; }
 .deck-pile-mini-group-label { display: flex; align-items: center; gap: 4px; }
 .deck-pile-mini-group-label i { font-style: normal; }
+.deck-pile-mini-group-icon { display: none; }
 .deck-pile-mini-grid { display: grid; grid-template-columns: repeat(10, minmax(18px, 1fr)); gap: 2px; }
 .deck-pile-mini-card {
   position: relative;

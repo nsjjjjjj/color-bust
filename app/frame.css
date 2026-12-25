@@ -1252,31 +1252,6 @@
   padding: 0;
 }
 
-.sx-installed-inline {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  max-height: var(--card-h);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-installed-inline li {
-  border: 1px solid #48545d;
-  background: #141a1f;
-  padding: 2px;
-}
-
-.sx-installed-inline img {
-  width: clamp(22px, calc(var(--card-w) * 0.34), 38px);
-  height: clamp(32px, calc(var(--card-h) * 0.34), 56px);
-  object-fit: contain;
-  display: block;
-}
-
 /* ── 7. Computers: everything follows the window through --u ─────────────── */
 
 @media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
@@ -1482,11 +1457,6 @@
   /* Shop */
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-shop .sx-counter {
     width: var(--pc-col-w);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .sx-installed-inline img {
-    width: calc(var(--card-w) * 0.34);
-    height: calc(var(--card-h) * 0.34);
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .sx-act__icon {
@@ -1975,16 +1945,6 @@ html.is-compact-landscape .rf-shop .sx-voucher-body {
   flex-direction: row;
   padding: 6px 4px 2px;
   gap: 4px;
-}
-
-html.is-compact-landscape .sx-installed-inline {
-  flex-direction: column;
-  gap: 2px;
-}
-
-html.is-compact-landscape .sx-installed-inline img {
-  width: 20px;
-  height: 30px;
 }
 
 /* ── 9. Reduced Motion — Instant Swap, Zero Sliding ──────────────────────── */

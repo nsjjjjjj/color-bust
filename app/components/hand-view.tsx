@@ -285,7 +285,8 @@ function useSwapDrag(disabled: boolean, onSwap: (from: string, to: string) => vo
     element.style.translate = "";
     element.removeAttribute("data-dragging");
     element.animate([{ translate }, { translate: "0px 0px" }], { duration: 170, easing: "cubic-bezier(.2, .8, .3, 1)" });
-    if (commit && target) onSwap(element.dataset.cardId!, target.dataset.cardId!);
+    // Playing or discarding by key can end the turn while a card is still held.
+    if (commit && !disabled && element.isConnected && target?.isConnected) onSwap(element.dataset.cardId!, target.dataset.cardId!);
     window.setTimeout(() => { swallowClick.current = false; }, 0);
   }
 
@@ -293,12 +294,17 @@ function useSwapDrag(disabled: boolean, onSwap: (from: string, to: string) => vo
     onPointerDown(event: PointerEvent<HTMLDivElement>) {
       swallowClick.current = false;
       const element = (event.target as Element).closest<HTMLElement>("[data-card-id]");
-      if (disabled || drag.current || !element || event.button !== 0) return;
+      // A press that was let go outside the hand leaves its record behind; only a real drag blocks a new one.
+      if (disabled || drag.current?.moving || !element || event.button !== 0) return;
       drag.current = { element, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moving: false, over: null };
     },
     onPointerMove(event: PointerEvent<HTMLDivElement>) {
       const held = drag.current;
       if (!held || held.pointerId !== event.pointerId) return;
+      if (!held.moving && event.buttons === 0) {
+        drag.current = null;
+        return;
+      }
       const dx = event.clientX - held.x;
       const dy = event.clientY - held.y;
       if (!held.moving) {

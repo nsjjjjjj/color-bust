@@ -11,9 +11,10 @@ import {
   type GameCard,
   type RunState,
 } from "../../lib/game/types";
+import { VOUCHER_CATALOG } from "../../lib/game/vouchers";
 import { coatingSummary } from "./card-info";
 import { Modal } from "./modal";
-import { cardFramePath, coatingArtPath, SuitPixelIcon } from "./pixel-art";
+import { cardFramePath, coatingArtPath, SuitPixelIcon, voucherArtPath } from "./pixel-art";
 
 const bodyStyle: CSSProperties = {
   display: "grid",
@@ -164,7 +165,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
             </div>
             <div>
               <dt>보스 전리품</dt>
-              <dd>보스를 처치하면 보스의 규칙을 아군 효과로 바꾼 영구 전리품을 획득하거나, 대신 10¢로 매각할 수 있습니다.</dd>
+              <dd>보스를 처치하면 보스의 규칙을 아군 효과로 바꾼 전리품을 하나 줍니다. 최대 2개까지 가지고, 필요 없으면 받지 않아도 됩니다.</dd>
             </div>
           </dl>
         </section>
@@ -179,6 +180,8 @@ export interface DeckInspectorProps {
   drawPile: readonly GameCard[];
   discardPile: readonly GameCard[];
   hand: readonly GameCard[];
+  /** Reactor parts bought this run. */
+  vouchers?: RunState["vouchers"];
   onClose: () => void;
 }
 
@@ -216,7 +219,7 @@ function PileCard({ card, state = "unused" }: { card: GameCard; state?: CardLoca
   );
 }
 
-export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInspectorProps) {
+export function DeckInspector({ drawPile, discardPile, hand, vouchers = [], onClose }: DeckInspectorProps) {
   const [filter, setFilter] = useState<DeckFilter>("all");
   const hasRoundState = hand.length > 0 || discardPile.length > 0;
   const activeFilter: DeckFilter = hasRoundState ? filter : "all";
@@ -258,6 +261,17 @@ export function DeckInspector({ drawPile, discardPile, hand, onClose }: DeckInsp
             <span>전체 <b>{deck.length}</b>장</span>
           )}
         </p>
+
+        {vouchers.length > 0 && (
+          <ul className="pile-view__gear" aria-label="설치한 노심 설비">
+            {vouchers.map((id) => (
+              <li key={id}>
+                <img src={voucherArtPath(id)} alt="" />
+                <span><b>{VOUCHER_CATALOG[id].name}</b><small>{VOUCHER_CATALOG[id].description}</small></span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {hasRoundState && (
           <div className="pile-view__filters" role="group" aria-label="덱 카드 필터">

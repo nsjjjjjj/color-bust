@@ -235,6 +235,24 @@ export function punch(element: Element | null | undefined, strength = 1, duratio
   ], duration);
 }
 
+/** A panel takes a blow: it rattles and flares, harder and longer the stronger it is (0 to 1.5). */
+export function jolt(element: Element | null | undefined, strength: number, color = "#ffb03a"): void {
+  if (!element || isCalm() || strength <= 0) return;
+  const swings = 5 + Math.round(strength * 4);
+  const reach = 3 + strength * 11;
+  const frames: Keyframe[] = Array.from({ length: swings }, (_, index) => {
+    const left = (1 - index / swings) ** 1.4;
+    const side = index % 2 ? -1 : 1;
+    return {
+      translate: `${side * reach * left}px ${(Math.random() - 0.5) * reach * left}px`,
+      rotate: `${-side * strength * 1.6 * left}deg`,
+      filter: `brightness(${1 + 0.9 * strength * left})`,
+      boxShadow: `0 0 ${10 + 34 * strength * left}px ${8 * strength * left}px ${color}`,
+    };
+  });
+  element.animate([...frames, { translate: "0 0", rotate: "0deg", filter: "brightness(1)", boxShadow: `0 0 0 0 ${color}00` }], { duration: 240 + strength * 260, easing: "linear" });
+}
+
 const DIGIT_STEP_MS = 85;
 const DIGIT_FALL_MS = 150;
 const READ_MS = 620;
@@ -253,10 +271,10 @@ export interface TallyOptions {
   readonly onArrive: (index: number, last: boolean) => void;
 }
 
-/** A hand's total falls onto the table digit by digit, then flies into the round's output. Bigger totals fall harder. */
-export function tally(total: number, on: Element, { tier, pace, to, onDigit, onArrive }: TallyOptions): void {
+/** A hand's total falls onto the table digit by digit, then flies into the round's output. Bigger totals fall harder. Returns what takes it off early. */
+export function tally(total: number, on: Element, { tier, pace, to, onDigit, onArrive }: TallyOptions): () => void {
   const host = flightLayer(true);
-  if (!host) return;
+  if (!host) return () => undefined;
   const number = document.createElement("div");
   number.className = `fx-tally is-tier-${tier}`;
   const glyphs = [...total.toLocaleString()].map((text) => {
@@ -276,10 +294,18 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
     top: `${Math.max(4, box.y + (box.height - number.offsetHeight) / 2)}px`,
   });
   const hold = tallyTime(total) * pace;
+  const timers: number[] = [];
+  const later = (run: () => void, delay: number) => timers.push(window.setTimeout(run, delay));
+  let gone = false;
+  const cancel = () => {
+    gone = true;
+    timers.forEach((timer) => window.clearTimeout(timer));
+    number.remove();
+  };
   if (isCalm()) {
     onDigit(digits.length - 1, true);
-    window.setTimeout(() => number.remove(), hold);
-    return;
+    later(() => number.remove(), hold);
+    return cancel;
   }
 
   const step = DIGIT_STEP_MS * pace;
@@ -298,7 +324,7 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
       { scale: "1", translate: "0 0" },
     ], { duration: DIGIT_FALL_MS * 1.6, delay: index * step, fill: "backwards", easing: "ease-in" });
     if (!isDigit) return;
-    window.setTimeout(() => {
+    later(() => {
       onDigit(index, last);
       if (!last) return;
       number.classList.add("is-down");
@@ -311,7 +337,7 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
     }, index * step + DIGIT_FALL_MS);
   });
 
-  window.setTimeout(() => {
+  later(() => {
     number.classList.add("is-leaving");
     const [tx, ty] = to ? centre(boxOf(to)) : [0, 0];
     glyphs.forEach((glyph, order) => {
@@ -323,12 +349,14 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
         { translate: `${tx - gx}px ${ty - gy}px`, scale: ".3", opacity: index < 0 ? 0 : 0.9 },
       ], { duration: 330 * pace, delay: order * 38 * pace, easing: "cubic-bezier(.5, 0, .85, .5)", fill: "forwards" });
       flight.onfinish = () => {
+        if (gone) return;
         glyph.style.visibility = "hidden";
         if (index >= 0) onArrive(index, index === digits.length - 1);
         if (order === glyphs.length - 1) number.remove();
       };
     });
   }, hold);
+  return cancel;
 }
 
 export type ScoreTone = "chips" | "mult" | "xmult" | "coins";

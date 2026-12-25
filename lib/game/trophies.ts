@@ -4,8 +4,6 @@ import type { AppliedEffect, BossId, BossTrophy, GameCard, HandType, RunState } 
 
 /** Trophies held at once. A new one takes the place of one the player gives up. */
 export const TROPHY_SLOTS = 2;
-/** Coins paid instead when the player leaves the trophy behind. */
-export const TROPHY_COINS = 10;
 
 const MUTE_CROWN_POWER = 8;
 const LOOP_GEAR_BOOST = 0.15;

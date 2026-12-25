@@ -378,14 +378,13 @@ html.is-compact-landscape .rp-summary-hint {
   box-shadow: inset 0 0 0 1px var(--rp-brass), 3px 3px 0 #050709;
 }
 
-.rp-trophy-option.is-sell.is-selected {
+.rp-trophy-option.is-leave.is-selected {
   border-color: var(--rp-coolant);
   background: #122126;
   box-shadow: inset 0 0 0 1px var(--rp-coolant), 3px 3px 0 #050709;
 }
 
-.rp-trophy-option__art,
-.rp-trophy-option__coin {
+.rp-trophy-option__art {
   width: 44px;
   height: 44px;
   display: grid;
@@ -404,15 +403,10 @@ html.is-compact-landscape .rp-summary-hint {
   display: block;
 }
 
-.rp-trophy-option__coin {
-  border-color: var(--rp-brass);
-  background: #241e11;
-  color: var(--rp-molten-hi);
-}
 
-.rp-trophy-option__coin b {
-  font-size: 12px;
-  font-weight: 700;
+.rp-trophy-option.is-leave .rp-trophy-option__art {
+  color: var(--rp-text-muted);
+  font-size: 1.3em;
 }
 
 .rp-trophy-option__copy {
@@ -426,10 +420,6 @@ html.is-compact-landscape .rp-summary-hint {
   font-size: 10px;
   font-weight: 700;
   color: var(--rp-brass);
-}
-
-.rp-trophy-option.is-sell .rp-trophy-option__tag {
-  color: var(--rp-coolant);
 }
 
 .rp-trophy-option__copy strong {
@@ -454,7 +444,7 @@ html.is-compact-landscape .rp-summary-hint {
   color: var(--rp-molten-hi);
 }
 
-.rp-trophy-option.is-sell.is-selected .rp-trophy-option__mark {
+.rp-trophy-option.is-leave.is-selected .rp-trophy-option__mark {
   color: var(--rp-coolant);
 }
 
@@ -708,17 +698,9 @@ html.is-forced-landscape .rp-trophy-option {
 }
 
 html.is-compact-landscape .rp-trophy-option__art,
-html.is-compact-landscape .rp-trophy-option__coin,
-html.is-forced-landscape .rp-trophy-option__art,
-html.is-forced-landscape .rp-trophy-option__coin {
+html.is-forced-landscape .rp-trophy-option__art {
   width: 36px !important;
   height: 30px !important;
-}
-
-html.is-compact-landscape .rp-trophy-option__coin b,
-html.is-forced-landscape .rp-trophy-option__coin b {
-  font-size: 9.5px !important;
-  white-space: nowrap !important;
 }
 
 html.is-compact-landscape .rp-trophy-option__portrait,
@@ -829,6 +811,17 @@ html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
   box-sizing: border-box;
   border: 1px solid rgba(199, 154, 75, 0.24);
   background: rgba(10, 14, 18, 0.65);
+}
+
+.rp-trophy-cell.is-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--rp-text-muted);
+  opacity: 0.6;
+}
+
+.rp-trophy-list li.is-empty {
+  display: block;
 }
 
 .rp-trophy-cell.is-applied {

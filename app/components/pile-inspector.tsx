@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState, type FocusEvent } from "react";
+import { useId, useMemo, useState, type CSSProperties, type FocusEvent } from "react";
 
 import { SUIT_INFO } from "../../lib/game/constants";
 import type { CardColor, CardRank, GameCard } from "../../lib/game/types";
+import { cardFramePath, SuitPixelIcon } from "./pixel-art";
 
 export interface PileInspectorProps {
   /** Cards currently remaining in the draw pile. */
@@ -244,7 +245,7 @@ function DrawPilePreview({
           <small>남은 수 / 전체 수</small>
         </header>
 
-        <div className="deck-pile-mini-groups">
+        <div className="deck-pile-mini-groups" data-no-zero={comparison.slots.every(({ rank, total }) => rank !== 0 || total === 0) || undefined}>
           {comparison.groups.map((group) => {
             const colorInfo = PILE_COLOR_ACCESSIBILITY[group.color];
             const groupLabelId = `${popoverId}-${group.color}-cards`;
@@ -254,11 +255,13 @@ function DrawPilePreview({
               <div
                 className={`deck-pile-mini-group deck-pile-mini-group-${group.color}`}
                 key={group.color}
+                style={{ "--face": `url("${cardFramePath(group.color)}")` } as CSSProperties}
                 role="group"
                 aria-labelledby={groupLabelId}
               >
                 <span className="deck-pile-mini-group-label" id={groupLabelId}>
                   <i aria-hidden="true">{colorInfo.symbol}</i>
+                  <SuitPixelIcon color={group.color} className="deck-pile-mini-group-icon" />
                   <b>{colorInfo.koreanLabel}</b>
                   <small>{colorSummary?.current ?? 0}/{colorSummary?.total ?? 0}</small>
                 </span>
