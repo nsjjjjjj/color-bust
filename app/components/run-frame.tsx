@@ -303,7 +303,6 @@ export function RunFrame({
             selectedCount={isPlaying ? selectedCount : 0}
             locked={isPlaying ? inputLocked : stageAnim === "leaving"}
             cueCatalyst={isPlaying && cueCatalyst}
-            canUseCatalysts={isPlaying}
             onUseCatalyst={onUseCatalyst}
             onCoreColor={isPlaying ? onCoreColor : undefined}
             onSellCore={onSellCore}

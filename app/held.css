@@ -241,3 +241,37 @@
   font-size: 12px;
 }
 .core-move .sx-btn { flex: 1; min-height: 34px; }
+
+/* ── Metal poured over a core: a rim of its colour and a slow gleam ──────── */
+.modifier-rail-slot[data-plating] { --metal: #ffc94a; --gleam: rgba(255, 226, 140, 0.55); }
+.modifier-rail-slot[data-plating="redhot"] { --metal: #ff5a2a; --gleam: rgba(255, 130, 70, 0.6); }
+.modifier-rail-slot[data-plating="prism"] { --metal: #d9a6ff; --gleam: rgba(190, 240, 255, 0.6); }
+.modifier-rail-slot[data-plating] .modifier-rail-slot-icon { position: relative; box-shadow: inset 0 0 0 3px var(--metal), 0 0 10px var(--metal); }
+.modifier-rail-slot[data-plating] .modifier-rail-slot-icon::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--metal);
+  mix-blend-mode: color;
+  opacity: 0.32;
+  pointer-events: none;
+}
+.modifier-rail-slot[data-plating="prism"] .modifier-rail-slot-icon::before {
+  background: linear-gradient(125deg, #ff5a7a, #ffd36b, #5fe08a, #4fb8ff, #c47aff);
+  opacity: 0.3;
+}
+.modifier-rail-slot[data-plating] .modifier-rail-slot-icon::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -20% -60%;
+  background: linear-gradient(115deg, transparent 42%, var(--gleam) 50%, transparent 58%);
+  animation: plating-gleam 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes plating-gleam {
+  0%, 55% { transform: translateX(-60%); }
+  100% { transform: translateX(60%); }
+}
+@media (prefers-reduced-motion: reduce) { .modifier-rail-slot[data-plating] .modifier-rail-slot-icon::after { animation: none; opacity: 0; } }

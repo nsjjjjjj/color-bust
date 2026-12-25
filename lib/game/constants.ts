@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 15;
+export const RULESET_VERSION = 16;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 
@@ -694,6 +694,111 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
     description: "손에 들고 있을 때의 효과를 한 번 더 계산 (코어·코팅)",
     rarity: "uncommon",
     price: 6,
+  },
+  "ash-collector": {
+    id: "ash-collector",
+    name: "재 수집가",
+    description: "덱에서 카드가 사라질 때마다 이 코어의 온도 배율이 0.25씩 계속 커짐 (최대 ×4)",
+    rarity: "rare",
+    price: 9,
+  },
+  "cell-vat": {
+    id: "cell-vat",
+    name: "배양조",
+    description: "덱에 카드가 더해질 때마다 이 코어의 온도 배율이 0.1씩 계속 커짐 (최대 ×3)",
+    rarity: "uncommon",
+    price: 7,
+  },
+  "medicine-rack": {
+    id: "medicine-rack",
+    name: "촉매 약장",
+    description: "라운드를 시작할 때 무작위 촉매 1개 획득 (빈 슬롯 필요)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "distiller": {
+    id: "distiller",
+    name: "번개 증류기",
+    description: "라운드마다 처음 5연쇄 이상을 내면 무작위 촉매 1개 획득 (빈 슬롯 필요)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "eternal-flask": {
+    id: "eternal-flask",
+    name: "영원의 플라스크",
+    description: "촉매를 써도 1/3 확률로 사라지지 않음",
+    rarity: "legendary",
+    price: 15,
+  },
+  "catalyst-scholar": {
+    id: "catalyst-scholar",
+    name: "촉매 학자",
+    description: "촉매를 쓸 때마다 이 코어의 온도 배율이 0.1씩 계속 커짐 (최대 ×3)",
+    rarity: "rare",
+    price: 9,
+  },
+  "frost-emperor": {
+    id: "frost-emperor",
+    name: "서리 황제",
+    description: "점화 후 손패에 남은 파랑 카드마다 온도 ×1.2",
+    rarity: "rare",
+    price: 9,
+  },
+  "jackpot-gauge": {
+    id: "jackpot-gauge",
+    name: "잭팟 계기",
+    description: "노랑 카드가 연소할 때마다 1/3 확률로 온도 ×1.5",
+    rarity: "uncommon",
+    price: 7,
+  },
+  "loaded-gear": {
+    id: "loaded-gear",
+    name: "기울어진 톱니",
+    description: "모든 확률이 2배",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "demolition-hammer": {
+    id: "demolition-hammer",
+    name: "해체 망치",
+    description: "라운드 첫 점화에 카드를 1장만 내면 그 카드를 덱에서 없애고 +2¢",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "cell-doubler": {
+    id: "cell-doubler",
+    name: "분열 세포",
+    description: "라운드 첫 점화에 카드를 1장만 내면 그 카드를 복제해 덱과 손패에 추가",
+    rarity: "rare",
+    price: 9,
+  },
+  "twin-mirror": {
+    id: "twin-mirror",
+    name: "쌍둥이 거울",
+    description: "맨 왼쪽 코어의 효과를 한 번 더 발동",
+    rarity: "legendary",
+    price: 15,
+  },
+  "critical-break": {
+    id: "critical-break",
+    name: "임계 돌파",
+    description: "라운드를 첫 점화로 끝낼 때마다 이 코어의 온도 배율이 0.25씩 계속 커짐 (최대 ×4)",
+    rarity: "rare",
+    price: 9,
+  },
+  "cracked-boiler": {
+    id: "cracked-boiler",
+    name: "금 간 보일러",
+    description: "온도 ×2.5 · 라운드를 끝낼 때마다 1/6 확률로 터져서 사라짐",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "pattern-professor": {
+    id: "pattern-professor",
+    name: "패턴 교수",
+    description: "점화할 때마다 1/4 확률로 그 패턴의 레벨 +1",
+    rarity: "rare",
+    price: 9,
   },
 };
 

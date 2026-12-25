@@ -1,9 +1,11 @@
 import type { MuteTest } from "./bosses";
 import { reburn } from "./coatings";
 import { JOKER_CATALOG, rankChipValue } from "./constants";
+import { NO_LUCK, ODDS, type Luck } from "./luck";
 import { isFlushType, isStraightType } from "./hands";
 import type {
   AppliedEffect,
+  CorePlating,
   EvaluatedHand,
   GameCard,
   HandType,
@@ -28,12 +30,18 @@ export interface ReactionContext {
 const NO_REACTIONS: ReactionContext = { kinds: [], chain: 0, onResidue: 0, settled: 0, seenKinds: 0, cardIds: [] };
 
 /** They change rules instead of adding to a hand, so there is nothing to mirror. */
-const PASSIVE: ReadonlySet<JokerId> = new Set(["splash-mode", "mint-press", "chromatic-lens", "shortcut-bridge", "plague-rat", "storm-eel", "mirror-cog"]);
+const PASSIVE: ReadonlySet<JokerId> = new Set(["splash-mode", "mint-press", "chromatic-lens", "shortcut-bridge", "plague-rat", "storm-eel",
+  "medicine-rack", "distiller", "eternal-flask", "loaded-gear", "demolition-hammer", "cell-doubler", "pattern-professor",
+]);
 
-/** The core whose effect the mirror cog repeats: the one to its right. */
+export const isMirror = ({ jokerId }: JokerInstance): boolean => jokerId === "mirror-cog" || jokerId === "twin-mirror";
+
+/** The core whose effect a mirror repeats: the mirror cog looks to its right, the twin mirror at the leftmost. One mirror may look into the other. */
 export function mirroredCore(jokers: readonly JokerInstance[], index: number): JokerInstance | null {
-  const next = jokers[index + 1];
-  return jokers[index]?.jokerId === "mirror-cog" && next && !PASSIVE.has(next.jokerId) ? next : null;
+  let at = index;
+  for (let looks = 0; looks < jokers.length && jokers[at] && isMirror(jokers[at]); looks += 1) at = jokers[at].jokerId === "twin-mirror" ? 0 : at + 1;
+  const seen = jokers[at];
+  return at !== index && seen && !isMirror(seen) && !PASSIVE.has(seen.jokerId) ? seen : null;
 }
 
 /** Every core as it acts in a hand: `core` is what works, `owner` the card it shows on. */
@@ -52,8 +60,27 @@ interface Burn {
 
 export const LOW_RANK = 3;
 export const PERPETUAL_CHAIN = 4;
-const PERPETUAL_STEP = 0.1;
-export const PERPETUAL_MAX = 20;
+/** Cores whose heat factor grows for the rest of the run: how much each time, and how many times at most. */
+export const GROWING: Readonly<Partial<Record<JokerId, { readonly step: number; readonly most: number }>>> = {
+  "perpetual-engine": { step: 0.1, most: 20 },
+  "ash-collector": { step: 0.25, most: 12 },
+  "cell-vat": { step: 0.1, most: 20 },
+  "catalyst-scholar": { step: 0.1, most: 20 },
+  "critical-break": { step: 0.25, most: 12 },
+};
+export const grownFactor = ({ jokerId, counter = 0 }: JokerInstance): number => Number((1 + counter * (GROWING[jokerId]?.step ?? 0)).toFixed(2));
+
+/** Lets every core of one kind grow. */
+export function grow(jokers: readonly JokerInstance[], id: JokerId, times: number): readonly JokerInstance[] {
+  if (times <= 0) return jokers;
+  return jokers.map((core) => (core.jokerId === id ? { ...core, counter: Math.min(GROWING[id]?.most ?? Infinity, (core.counter ?? 0) + times) } : core));
+}
+
+export const PLATINGS: Readonly<Record<CorePlating, { readonly name: string; readonly description: string; readonly chips?: number; readonly multiplier?: number; readonly xMultiplier?: number }>> = {
+  brass: { name: "황동 도금", description: "연료 +50", chips: 50 },
+  redhot: { name: "적열 도금", description: "온도 +10", multiplier: 10 },
+  prism: { name: "프리즘 도금", description: "온도 ×1.5", xMultiplier: 1.5 },
+};
 export const SCRAP_HEAT = 3;
 export const SCRAP_MAX = 10;
 
@@ -77,6 +104,7 @@ export interface ApplyJokersInput {
   /** Burns that reactions and coatings add to a card. */
   readonly extraBurns?: ReadonlyMap<string, number>;
   readonly poison?: number;
+  readonly luck?: Luck;
 }
 
 export interface JokerScoreResult {
@@ -116,6 +144,7 @@ function sumNumericChips(cards: readonly GameCard[], isMuted?: MuteTest): number
 
 export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
   const reactions = input.reactions ?? NO_REACTIONS;
+  const luck = input.luck ?? NO_LUCK;
   const splashActive = input.jokers.some(
     (joker) => joker.jokerId === "splash-mode",
   );
@@ -175,7 +204,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
     for (let extra = input.extraBurns?.get(card.id) ?? 0; extra > 0; extra -= 1) burns.push({ card, nth: (nth += 1) });
     for (const { owner: sender, core } of acting) {
       for (let times = sentBack(core, card); times > 0; times -= 1) {
-        const { chips = 0, multiplier = 0, xMultiplier: factor = 1, coins = 0 } = reburn(card, (nth += 1));
+        const { chips = 0, multiplier = 0, xMultiplier: factor = 1, coins = 0 } = reburn(card, (nth += 1), luck);
         burns.push({ card, nth });
         jokerChipBonus += chips;
         multiplierBonus += multiplier;
@@ -567,10 +596,32 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         heat(`쌓인 독 ${input.poison ?? 0}`, Math.min(16, Math.floor((input.poison ?? 0) / 10) * 2));
         break;
       case "perpetual-engine": {
-        const counter = Math.min(PERPETUAL_MAX, (joker.counter ?? 0) + Number(reactions.chain >= PERPETUAL_CHAIN));
-        if (counter) boost(`회전 ${counter}번`, Number((1 + counter * PERPETUAL_STEP).toFixed(1)));
-        return { ...joker, counter };
+        const counter = Math.min(GROWING["perpetual-engine"]!.most, (joker.counter ?? 0) + Number(reactions.chain >= PERPETUAL_CHAIN));
+        const turned = { ...joker, counter };
+        if (counter) boost(`회전 ${counter}번`, grownFactor(turned));
+        return turned;
       }
+      case "ash-collector":
+      case "cell-vat":
+      case "catalyst-scholar":
+      case "critical-break":
+        if (joker.counter) boost(`쌓인 힘 ${joker.counter}번`, grownFactor(joker));
+        break;
+      case "frost-emperor":
+        for (const card of held.filter(({ color }) => color === "blue")) {
+          for (let time = 0; time < times; time += 1) boost("손에 든 냉기", 1.2, card.id);
+        }
+        break;
+      case "jackpot-gauge":
+        for (const { card, nth } of burns) {
+          if (card.color !== "yellow" || !luck(`jackpot:${owner.instanceId}:${card.id}:${nth}`, ODDS.jackpot)) continue;
+          xMultiplier *= 1.5;
+          appliedEffects.push(by("잭팟", { xMultiplier: 1.5 }, card.id, nth));
+        }
+        break;
+      case "cracked-boiler":
+        boost("새는 증기", 2.5);
+        break;
       // The first ones send cards back above, the maestro counts all others below, and the rest bend a rule elsewhere.
       case "echo-bell":
       case "imp-stoker":
@@ -579,6 +630,14 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "gilt-parrot":
       case "maestro":
       case "mirror-cog":
+      case "twin-mirror":
+      case "medicine-rack":
+      case "distiller":
+      case "eternal-flask":
+      case "loaded-gear":
+      case "demolition-hammer":
+      case "cell-doubler":
+      case "pattern-professor":
       case "night-owl":
       case "plague-rat":
       case "storm-eel":
@@ -591,6 +650,12 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
   const updatedJokers = acting.map(({ owner: next, core }) => {
     owner = next;
     const after = act(core);
+    if (next.plating) {
+      const { name, chips, multiplier, xMultiplier: factor } = PLATINGS[next.plating];
+      if (chips) power(name, chips);
+      if (multiplier) heat(name, multiplier);
+      if (factor) boost(name, factor);
+    }
     return core === next ? after : next;
   });
   const cues = appliedEffects.length;

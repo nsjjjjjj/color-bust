@@ -1,5 +1,6 @@
 import { rankChipValue } from "./constants";
 import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
+import { NO_LUCK, ODDS, type Luck } from "./luck";
 import type { CardRarity, AppliedEffect, CoatingId, GameCard } from "./types";
 
 const GILT_COINS = 1;
@@ -10,6 +11,7 @@ const GROWTH_POWER = 6;
 const VOLATILE_BOOST = 1.5;
 export const VOLATILE_USES = 3;
 export const TRIGGER_FACTOR = 3;
+const LUCKY_HEAT = 15;
 
 /** When a coating acts. */
 export type CoatingMoment = "burn" | "play" | "hold" | "discard";
@@ -41,6 +43,7 @@ export const COATINGS: Readonly<Record<CoatingId, CoatingDefinition>> = {
   trigger: { id: "trigger", name: "촉발", rarity: "rare", moment: "burn", description: `이 카드가 낀 반응의 위력 ${TRIGGER_FACTOR}배` },
   settling: { id: "settling", name: "응고", rarity: "common", moment: "burn", description: "연소하면 원소가 그 자리에 굳어 라운드 끝까지 남음" },
   salvage: { id: "salvage", name: "회수", rarity: "common", moment: "discard", description: `배출하면 +${SALVAGE_COINS}¢` },
+  lucky: { id: "lucky", name: "행운", rarity: "uncommon", moment: "burn", description: `연소할 때마다 1/${ODDS.luckyCoat} 확률로 온도 +${LUCKY_HEAT}` },
 };
 
 export const COATING_IDS = Object.keys(COATINGS) as CoatingId[];
@@ -52,25 +55,27 @@ function enhancementValues({ enhancement }: GameCard): Values {
   return { ...(power ? { chips: power } : {}), ...(hype ? { multiplier: hype } : {}), ...(coins ? { coins } : {}) };
 }
 
-/** What the coating itself adds each time the card burns. */
-function coatingValues({ coating, coatingUses = 0 }: GameCard): Values {
+/** What the coating itself adds the `nth` time the card burns in a hand. */
+function coatingValues({ id, coating, coatingUses = 0 }: GameCard, luck: Luck, nth = 0): Values {
+  if (coating === "lucky" && luck(`lucky:${id}:${nth}`, ODDS.luckyCoat)) return { multiplier: LUCKY_HEAT };
   if (coating === "growth") return { chips: GROWTH_POWER * (coatingUses + 1) };
   if (coating === "volatile" && coatingUses < VOLATILE_USES) return { xMultiplier: VOLATILE_BOOST };
   return {};
 }
 
 /** What one more burn of this card is worth, after `burned` earlier ones in the same hand. */
-export function reburn(held: GameCard, burned = 0): Values {
+export function reburn(held: GameCard, burned = 0, luck: Luck = NO_LUCK): Values {
   const card = { ...held, coatingUses: (held.coatingUses ?? 0) + burned };
   const enhanced = enhancementValues(card);
-  const coated = coatingValues(card);
-  return { ...enhanced, ...coated, chips: rankChipValue(card.rank) + (enhanced.chips ?? 0) + (coated.chips ?? 0) };
+  const coated = coatingValues(card, luck, burned);
+  const multiplier = (enhanced.multiplier ?? 0) + (coated.multiplier ?? 0);
+  return { ...enhanced, ...coated, ...(multiplier ? { multiplier } : {}), chips: rankChipValue(card.rank) + (enhanced.chips ?? 0) + (coated.chips ?? 0) };
 }
 
 const hasValue = (values: Values) => Object.keys(values).length > 0;
 
 /** Effects of the enhancements and coatings on the cards that burn. */
-export function burnEffects(cards: readonly GameCard[]): readonly AppliedEffect[] {
+export function burnEffects(cards: readonly GameCard[], luck: Luck = NO_LUCK): readonly AppliedEffect[] {
   return cards.flatMap((card) => {
     const effects: AppliedEffect[] = [];
     if (card.enhancement) {
@@ -78,7 +83,7 @@ export function burnEffects(cards: readonly GameCard[]): readonly AppliedEffect[
       effects.push({ sourceId: `enhancement-${card.enhancement}`, sourceName: name, description, ...enhancementValues(card), sourceCardId: card.id, sourceKind: "card" });
     }
     if (card.coating) {
-      const values = card.coating === "rekindle" ? reburn(card) : coatingValues(card);
+      const values = card.coating === "rekindle" ? reburn(card) : coatingValues(card, luck);
       if (hasValue(values)) effects.push(coatingEffect(card, card.coating, values));
     }
     return effects;

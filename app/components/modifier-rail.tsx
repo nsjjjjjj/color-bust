@@ -7,7 +7,7 @@ import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
 import { coresLink } from "../../lib/game/core-links";
 import { catalystSellValue, sellValue } from "../../lib/game/engine";
 import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
-import { PERPETUAL_MAX, SCRAP_HEAT, mirroredCore } from "../../lib/game/jokers";
+import { GROWING, PLATINGS, SCRAP_HEAT, grownFactor, isMirror, mirroredCore } from "../../lib/game/jokers";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import { TROPHY_SLOTS, trophyInfo } from "../../lib/game/trophies";
 import { rulesOf } from "../../lib/game/vouchers";
@@ -31,7 +31,6 @@ export interface ModifierRailProps {
   selectedCount: number;
   locked: boolean;
   cueCatalyst: boolean;
-  canUseCatalysts?: boolean;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
   onMoveCore: (instanceId: string, step: -1 | 1) => void;
@@ -45,17 +44,24 @@ function safeId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "-");
 }
 
-function coreNote(cores: readonly JokerInstance[], index: number): string | undefined {
+function workNote(cores: readonly JokerInstance[], index: number): string | undefined {
   const core = cores[index];
-  if (core.jokerId === "mirror-cog") {
+  const growing = GROWING[core.jokerId];
+  if (isMirror(core)) {
     const copied = mirroredCore(cores, index);
-    return copied ? `지금 비추는 코어: ${JOKER_CATALOG[copied.jokerId].name}` : "오른쪽에 비출 수 있는 코어가 없음";
+    return copied ? `지금 비추는 코어: ${JOKER_CATALOG[copied.jokerId].name}` : "비출 수 있는 코어가 없음";
   }
   if (core.jokerId === "scrap-shark") return `지금 온도 +${(core.counter ?? 0) * SCRAP_HEAT}`;
-  if (core.jokerId === "perpetual-engine") return `지금 온도 ×${(1 + (core.counter ?? 0) / 10).toFixed(1)} (${core.counter ?? 0}/${PERPETUAL_MAX})`;
+  if (growing) return `지금 온도 ×${grownFactor(core)} (${core.counter ?? 0}/${growing.most})`;
   if (core.selectedColor) return `선택 색상: ${COLOR_LABELS[core.selectedColor]}`;
   if (core.jokerId === "reaction-glutton") return `누적 연료: +${core.counter ?? 0}`;
   return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
+}
+
+function coreNote(cores: readonly JokerInstance[], index: number): string | undefined {
+  const { plating } = cores[index];
+  const metal = plating && `${PLATINGS[plating].name}: ${PLATINGS[plating].description}`;
+  return [metal, workNote(cores, index)].filter(Boolean).join(" · ") || undefined;
 }
 
 /** Cores work from left to right, and some care about their neighbour. */
@@ -163,7 +169,6 @@ export function ModifierRail({
   selectedCount,
   locked,
   cueCatalyst,
-  canUseCatalysts = true,
   onUseCatalyst,
   onSellCore,
   onMoveCore,
@@ -354,6 +359,7 @@ export function ModifierRail({
     action?: ReactNode,
     catalystId?: CatalystId,
     coreId?: string,
+    plating?: JokerInstance["plating"],
   ) => {
     const isOpen = openTooltip === key;
     const panelId = `${reactId}-${safeId(key)}`;
@@ -364,6 +370,7 @@ export function ModifierRail({
         data-rarity={rarity}
         data-catalyst={catalystId}
         data-core-id={coreId}
+        data-plating={plating}
         onPointerEnter={(event) => hoverTooltip(event, key)}
         onPointerLeave={(event) => hoverTooltip(event, key)}
       >
@@ -426,6 +433,7 @@ export function ModifierRail({
               action,
               undefined,
               core.instanceId,
+              core.plating,
             );
           })}
           {emptySlots(coreSlots - run.jokers.length, "코어")}
@@ -439,15 +447,16 @@ export function ModifierRail({
         </header>
         <div className="modifier-rail-slots">
           {run.catalysts.map((id) => {
-            const blocked = canUseCatalysts ? catalystBlock(run, id, selectedCount) : "전투 중 사용";
+            const usable = run.phase === "playing" || (CATALYSTS[id].anywhere && (run.phase === "shop" || run.phase === "select"));
+            const blocked = catalystBlock(run, id, selectedCount);
             return slot(
               id,
               catalystInfo(id),
-              canUseCatalysts && !blocked ? " is-usable" : "",
+              blocked ? "" : " is-usable",
               CATALYSTS[id].rarity,
               null,
               <>
-                {canUseCatalysts && (
+                {usable && (
                   <button
                     type="button"
                     className="sx-btn is-go"
