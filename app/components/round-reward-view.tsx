@@ -210,7 +210,7 @@ export function RoundRewardView({
       finishNow();
       return;
     }
-    const wallet = document.querySelector(".mobile-run-rail-wallet");
+    const wallet = document.querySelector(".rg-wallet");
     const button = claimBtnRef.current;
     if (button && wallet) {
       const tokenCount = Math.min(8, Math.max(1, effectiveTotal));

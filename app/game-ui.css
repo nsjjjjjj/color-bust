@@ -64,216 +64,6 @@
   clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
 }
 
-.deck-game-view .mobile-run-rail-blind {
-  min-height: 80px;
-  grid-template-columns: 72px 1fr;
-  border: 3px solid var(--dm-info);
-  background: #0b1215;
-  box-shadow: inset 0 -5px rgba(0,0,0,.3), 4px 4px var(--dm-shadow);
-}
-
-.deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind {
-  border-color: var(--dm-danger);
-}
-
-.deck-game-view .mobile-run-rail-ante {
-  border-right: 2px solid var(--dm-line);
-}
-
-.deck-game-view .mobile-run-rail-ante span,
-.deck-game-view .mobile-run-rail-blind-copy > span {
-  color: var(--dm-muted);
-  font-size: 9px;
-}
-
-.deck-game-view .mobile-run-rail-ante strong {
-  font-size: 19px;
-}
-
-.deck-game-view .mobile-run-rail-blind-copy {
-  gap: var(--dm-space-1);
-  padding: var(--dm-space-1) 12px;
-}
-
-.deck-game-view .mobile-run-rail-blind-copy h2 {
-  color: var(--dm-info);
-  font-size: 15px;
-}
-
-.deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind-copy h2 {
-  color: #f07168;
-}
-
-.deck-game-view .mobile-run-rail-score,
-.deck-game-view .mobile-run-rail-preview,
-.deck-game-view .mobile-run-rail-resources,
-.deck-game-view .mobile-run-rail-hot-swap {
-  border: 2px solid var(--dm-line);
-  background: var(--dm-panel-soft);
-  box-shadow: 4px 4px var(--dm-shadow);
-}
-
-.deck-game-view .mobile-run-rail-score {
-  gap: 10px;
-  padding: 14px;
-}
-
-.deck-game-view .mobile-run-rail-score span {
-  color: var(--dm-muted);
-  font-size: 9px;
-}
-
-.deck-game-view .mobile-run-rail-score strong {
-  color: var(--dm-text);
-  font-size: 19px;
-  font-variant-numeric: tabular-nums;
-}
-
-.deck-game-view .mobile-run-rail-current strong {
-  color: var(--dm-score);
-  animation: dm-score-settle 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.deck-game-view .mobile-run-rail-progress {
-  height: 12px;
-  border: 2px solid #020405;
-  background: #020405;
-}
-
-.deck-game-view .mobile-run-rail-progress::-webkit-progress-value {
-  background: repeating-linear-gradient(90deg, #d7a932 0 8px, #f0cc59 8px 13px);
-}
-
-.deck-game-view .mobile-run-rail-boss-note {
-  align-items: center;
-  margin: 0;
-  padding: 10px 12px;
-  border: 3px solid var(--dm-danger);
-  color: #ffc0bb;
-  background: #321716;
-  font-size: 9px;
-  line-height: 1.45;
-}
-
-.deck-game-view .mobile-run-rail-preview {
-  position: relative;
-  padding: 14px;
-  overflow: hidden;
-}
-
-.deck-game-view .mobile-run-rail-hand-name {
-  display: block;
-  margin: 0 0 12px;
-  overflow: hidden;
-  color: var(--dm-score);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: clamp(15px, 1.2vw, 22px);
-  line-height: 1.1;
-  text-shadow: 3px 3px var(--dm-shadow);
-}
-
-.deck-game-view .mobile-run-rail-equation {
-  gap: var(--dm-space-1);
-}
-
-.deck-game-view .mobile-run-rail-chips,
-.deck-game-view .mobile-run-rail-mult {
-  gap: 6px;
-  padding: 10px 6px;
-  border: 2px solid var(--dm-line-soft);
-  background: #080d10;
-}
-
-.deck-game-view .mobile-run-rail-equation span {
-  color: var(--dm-muted);
-  font-size: 8px;
-}
-
-.deck-game-view .mobile-run-rail-equation strong {
-  font-size: 26px;
-}
-
-.deck-game-view .mobile-run-rail-chips strong { color: var(--dm-info); }
-.deck-game-view .mobile-run-rail-mult strong { color: #ed746b; }
-
-.deck-game-view .mobile-run-rail-preview-total {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 2px solid var(--dm-line-soft);
-}
-
-.deck-game-view .mobile-run-rail-preview-total span {
-  color: var(--dm-muted);
-  font-size: 9px;
-}
-
-.deck-game-view .mobile-run-rail-preview-total strong {
-  color: var(--dm-score);
-  font-size: 24px;
-  animation: dm-score-bump 210ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mobile-run-rail-score-event {
-  display: grid;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 9px;
-  border-left: 4px solid var(--dm-info);
-  color: var(--dm-muted);
-  background: #080d10;
-  animation: dm-event-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mobile-run-rail-score-event span {
-  color: var(--dm-info);
-  font-size: 9px;
-}
-
-.mobile-run-rail-score-event b {
-  font-size: 8px;
-  line-height: 1.45;
-}
-
-.mobile-run-rail-score-event.event-strong,
-.mobile-run-rail-score-event.event-final { border-left-color: var(--dm-score); }
-.mobile-run-rail-score-event.event-strong span,
-.mobile-run-rail-score-event.event-final span { color: var(--dm-score); }
-
-.deck-game-view .mobile-run-rail-resources {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.deck-game-view .mobile-run-rail-resources div {
-  padding: 11px 3px;
-}
-
-.deck-game-view .mobile-run-rail-resources dt {
-  color: var(--dm-muted);
-  font-size: 7px;
-}
-
-.deck-game-view .mobile-run-rail-resources dd {
-  margin-top: 6px;
-  font-size: 19px;
-}
-
-.deck-game-view .mobile-run-rail-tools {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--dm-space-1);
-  margin-top: auto;
-}
-
-.deck-game-view .mobile-run-rail-tools button {
-  min-height: 44px;
-  gap: 3px;
-  border: 2px solid var(--dm-line);
-  background: var(--dm-panel-raised);
-  font-size: 8px;
-}
-
-.deck-game-view .mobile-run-rail-tools button > span { font-size: 15px; }
-
 /* Center: cards own the brightest and largest surface. */
 .deck-play-table {
   position: relative;
@@ -898,22 +688,8 @@
   }
 }
 
-@keyframes dm-event-in {
-  from { opacity: 0; transform: translateX(10px); }
-  to { opacity: 1; transform: translateX(0); }
-}
 
-@keyframes dm-score-settle {
-  0% { transform: scale(.9); }
-  60% { transform: scale(1.08); }
-  100% { transform: scale(1); }
-}
 
-@keyframes dm-score-bump {
-  0% { transform: scale(.72); }
-  70% { transform: scale(1.14); }
-  100% { transform: scale(1); }
-}
 
 /* Compact landscape phone: same hierarchy, compressed rather than rearranged. */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
@@ -926,38 +702,6 @@
     padding: 4px 4px max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
     border-right-width: 2px;
   }
-
-  .deck-game-view .mobile-run-rail-blind { min-height: 41px; grid-template-columns: 34px 1fr; border-width: 2px; }
-  .deck-game-view .mobile-run-rail-ante span,
-  .deck-game-view .mobile-run-rail-blind-copy > span { font-size: 5px; }
-  .deck-game-view .mobile-run-rail-ante strong { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-blind-copy { gap: 2px; padding: 3px 4px; }
-  .deck-game-view .mobile-run-rail-blind-copy h2 { font-size: 8px; }
-  .deck-game-view .mobile-run-rail-score { gap: 3px; padding: 4px; border-width: 1px; }
-  .deck-game-view .mobile-run-rail-score span { font-size: 5px; }
-  .deck-game-view .mobile-run-rail-score strong { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-progress { height: 5px; border-width: 1px; }
-  .deck-game-view .mobile-run-rail-boss-note { padding: 3px; border-width: 1px; font-size: 5px; }
-  .deck-game-view .mobile-run-rail-preview { padding: 5px; border-width: 1px; }
-  .deck-game-view .mobile-run-rail-hand-name { margin-bottom: 4px; font-size: 9px; }
-  .deck-game-view .mobile-run-rail-chips,
-  .deck-game-view .mobile-run-rail-mult { gap: 2px; padding: 4px 2px; border-width: 1px; }
-  .deck-game-view .mobile-run-rail-equation span { font-size: 4px; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: 12px; }
-  .deck-game-view .mobile-run-rail-preview-total { margin-top: 4px; padding-top: 4px; }
-  .deck-game-view .mobile-run-rail-preview-total span { font-size: 5px; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: 10px; }
-  .mobile-run-rail-score-event { gap: 2px; margin-top: 4px; padding: 4px; border-left-width: 2px; }
-  .mobile-run-rail-score-event span { font-size: 5px; }
-  .mobile-run-rail-score-event b { max-height: 18px; overflow: hidden; font-size: 4px; }
-  .deck-game-view .mobile-run-rail-resources { border-width: 1px; }
-  .deck-game-view .mobile-run-rail-resources div { padding: 4px 1px; }
-  .deck-game-view .mobile-run-rail-resources dt { font-size: 4px; }
-  .deck-game-view .mobile-run-rail-resources dd { margin-top: 2px; font-size: 9px; }
-  .deck-game-view .mobile-run-rail-tools { gap: 2px; }
-  .deck-game-view .mobile-run-rail-tools button { min-height: 25px; border-width: 1px; font-size: 4px; }
-  .deck-game-view .mobile-run-rail-tools button > span { font-size: 8px; }
-  .deck-game-view .mobile-run-rail-hot-swap { display: none; }
 
   .deck-play-table {
     grid-template-rows: 28px minmax(60px, 1fr) 177px;
@@ -1059,16 +803,6 @@
     border-bottom: 3px solid var(--dm-line);
   }
 
-  .deck-game-view .mobile-run-rail-blind,
-  .deck-game-view .mobile-run-rail-score { grid-column: auto; }
-  .deck-game-view .mobile-run-rail-preview,
-  .deck-game-view .mobile-run-rail-boss-note,
-  .deck-game-view .mobile-run-rail-tools,
-  .deck-game-view .mobile-run-rail-hot-swap { grid-column: 1 / -1; }
-  .deck-game-view .mobile-run-rail-resources { grid-column: 2; grid-row: 2; }
-  .deck-game-view .mobile-run-rail-preview { grid-column: 1; grid-row: 2; }
-  .deck-game-view .mobile-run-rail-tools { grid-template-columns: repeat(5, 1fr); margin: 0; }
-
   .modifier-rail-root {
     order: 2;
     height: auto;
@@ -1122,10 +856,7 @@
 .high-contrast .modifier-rail-root,
 .high-contrast .deck-play-table { border-color: #d8e1dc; }
 
-.reduced-motion .deck-resolve-card,
-.reduced-motion .mobile-run-rail-score-event,
-.reduced-motion .mobile-run-rail-current strong,
-.reduced-motion .mobile-run-rail-preview-total strong {
+.reduced-motion .deck-resolve-card {
   animation: none !important;
   transition: none !important;
 }
@@ -1145,229 +876,6 @@
   gap: var(--dm-space-1);
   padding: var(--dm-space-2);
 }
-
-.deck-game-view .mobile-run-rail-round {
-  overflow: hidden;
-  border: 3px solid var(--dm-info);
-  background: #0b1215;
-  box-shadow: 4px 4px var(--dm-shadow);
-}
-
-.deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-round {
-  border-color: var(--dm-danger);
-}
-
-.deck-game-view .mobile-run-rail-blind {
-  min-height: 74px;
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  border: 0;
-  border-bottom: 2px solid var(--dm-line-soft);
-  background: transparent;
-  box-shadow: none;
-}
-
-.mobile-run-rail-blind-mark {
-  display: grid;
-  place-items: center;
-  margin: 10px 0 10px 10px;
-  border: 2px solid var(--dm-info);
-  color: var(--dm-info);
-  background: #111d21;
-  font-size: 22px;
-  text-shadow: 2px 2px var(--dm-shadow);
-}
-
-.is-boss .mobile-run-rail-blind-mark {
-  border-color: var(--dm-danger);
-  color: #f07168;
-  background: #2a1515;
-}
-
-.deck-game-view .mobile-run-rail-blind-copy {
-  align-content: center;
-  gap: 5px;
-  padding: 9px 12px;
-}
-
-.deck-game-view .mobile-run-rail-blind-copy > span {
-  font-size: 7px;
-  letter-spacing: .06em;
-}
-
-.deck-game-view .mobile-run-rail-blind-copy h2 {
-  font-size: clamp(14px, 1vw, 19px);
-}
-
-.deck-game-view .mobile-run-rail-blind-copy p {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  color: #aab5b4;
-  font-size: 8px;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.mobile-run-rail-round-goal {
-  display: grid;
-  grid-template-columns: 1.1fr .9fr;
-  background: #080e11;
-}
-
-.mobile-run-rail-round-goal > div {
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-  padding: 10px 12px;
-  border-right: 1px solid var(--dm-line-soft);
-}
-
-.mobile-run-rail-round-goal > div:last-child { border-right: 0; }
-.mobile-run-rail-round-goal span { color: var(--dm-muted); font-size: 7px; }
-.mobile-run-rail-round-goal strong { color: var(--dm-text); font-size: clamp(13px, 1.15vw, 21px); }
-.mobile-run-rail-round-goal strong i { margin-right: 5px; color: var(--dm-score); font-style: normal; }
-.mobile-run-rail-round-goal strong small { display: block; margin-top: 4px; color: var(--dm-muted); font-size: 6px; }
-
-.deck-game-view .mobile-run-rail-score {
-  gap: 8px;
-  padding: 12px 14px;
-}
-
-.deck-game-view .mobile-run-rail-current {
-  display: grid;
-  justify-items: start;
-  gap: 7px;
-}
-
-.deck-game-view .mobile-run-rail-current span {
-  color: var(--dm-muted);
-  font-size: 8px;
-  letter-spacing: .08em;
-}
-
-.deck-game-view .mobile-run-rail-current strong {
-  color: var(--dm-score);
-  font-size: clamp(28px, 2.25vw, 42px);
-  line-height: .95;
-  text-shadow: 3px 3px var(--dm-shadow);
-}
-
-.deck-game-view .mobile-run-rail-progress {
-  height: 9px;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.deck-game-view .mobile-run-rail-preview {
-  padding: 12px;
-}
-
-.deck-game-view .mobile-run-rail-hand-name {
-  display: grid;
-  gap: 5px;
-  margin-bottom: 10px;
-  font-size: clamp(14px, 1.15vw, 20px);
-}
-
-.deck-game-view .mobile-run-rail-hand-name small {
-  color: var(--dm-muted);
-  font-size: 7px;
-  letter-spacing: .08em;
-}
-
-.deck-game-view .mobile-run-rail-equation strong {
-  font-size: clamp(23px, 1.9vw, 34px);
-  animation: dm-score-bump 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.deck-game-view .mobile-run-rail-preview-total {
-  margin-top: 9px;
-  padding-top: 9px;
-}
-
-.deck-game-view .mobile-run-rail-preview-total strong {
-  font-size: clamp(18px, 1.55vw, 28px);
-}
-
-.deck-game-view .mobile-run-rail-resources {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.deck-game-view .mobile-run-rail-resources div {
-  padding: 9px 3px;
-}
-
-.deck-game-view .mobile-run-rail-resources dd {
-  font-size: clamp(18px, 1.45vw, 25px);
-}
-
-.mobile-run-rail-wallet {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--dm-space-1);
-  padding: 9px 12px;
-  border: 2px solid var(--dm-line);
-  background: var(--dm-panel-soft);
-  box-shadow: 4px 4px var(--dm-shadow);
-}
-
-.mobile-run-rail-wallet span { color: var(--dm-muted); font-size: 7px; }
-.mobile-run-rail-wallet strong { color: var(--dm-score); font-size: clamp(20px, 1.55vw, 28px); }
-
-.mobile-run-rail-run-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: 0;
-  border: 1px solid var(--dm-line-soft);
-  background: #0a1114;
-}
-
-.mobile-run-rail-run-meta > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 7px 9px;
-  border-right: 1px solid var(--dm-line-soft);
-}
-
-.mobile-run-rail-run-meta > div:last-child { border-right: 0; }
-.mobile-run-rail-run-meta dt { color: var(--dm-muted); font-size: 6px; }
-.mobile-run-rail-run-meta dd { margin: 0; color: var(--dm-text); font-size: 10px; }
-.mobile-run-rail-run-meta small { color: var(--dm-muted); font-size: 6px; }
-
-.deck-game-view .mobile-run-rail-tools {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--dm-space-0);
-  margin-top: auto;
-}
-
-.deck-game-view .mobile-run-rail-tools button {
-  min-height: 30px;
-  padding: 4px 3px;
-  border-width: 1px;
-  box-shadow: 2px 2px var(--dm-shadow);
-  font-size: 6px;
-}
-
-.deck-game-view .mobile-run-rail-tools .rail-tool-primary {
-  grid-column: span 3;
-  min-height: 34px;
-  grid-template-columns: auto 1fr;
-  justify-content: start;
-  padding-inline: 9px;
-  text-align: left;
-}
-
-.deck-game-view .mobile-run-rail-tools .rail-tool-mini {
-  grid-column: span 2;
-  opacity: .78;
-}
-
-.deck-game-view .mobile-run-rail-tools button > span { font-size: 11px; }
 
 /* The table stays open; modifiers become a thin build strip instead of a third column. */
 .deck-play-table {
@@ -1659,35 +1167,6 @@
   :root { --dm-hud-width: clamp(238px, 21vw, 288px); --dm-pile-reserve: 92px; }
 
   .deck-game-view .mobile-run-rail.pixel-panel { gap: 5px; padding: 8px; }
-  .deck-game-view .mobile-run-rail-blind { min-height: 58px; grid-template-columns: 42px 1fr; }
-  .mobile-run-rail-blind-mark { margin: 7px 0 7px 7px; font-size: 16px; }
-  .deck-game-view .mobile-run-rail-blind-copy { gap: 3px; padding: 6px 8px; }
-  .deck-game-view .mobile-run-rail-blind-copy > span { font-size: 5px; }
-  .deck-game-view .mobile-run-rail-blind-copy h2 { font-size: 12px; }
-  .deck-game-view .mobile-run-rail-blind-copy p { font-size: 6px; }
-  .mobile-run-rail-round-goal > div { gap: 3px; padding: 6px 8px; }
-  .mobile-run-rail-round-goal span { font-size: 5px; }
-  .mobile-run-rail-round-goal strong { font-size: 13px; }
-  .mobile-run-rail-round-goal strong small { font-size: 4px; }
-  .deck-game-view .mobile-run-rail-score { gap: 5px; padding: 8px 10px; }
-  .deck-game-view .mobile-run-rail-current { gap: 4px; }
-  .deck-game-view .mobile-run-rail-current span { font-size: 6px; }
-  .deck-game-view .mobile-run-rail-current strong { font-size: 27px; }
-  .deck-game-view .mobile-run-rail-preview { padding: 8px; }
-  .deck-game-view .mobile-run-rail-hand-name { gap: 3px; margin-bottom: 6px; font-size: 12px; }
-  .deck-game-view .mobile-run-rail-hand-name small { font-size: 5px; }
-  .deck-game-view .mobile-run-rail-chips,
-  .deck-game-view .mobile-run-rail-mult { gap: 3px; padding: 6px 3px; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: 21px; }
-  .deck-game-view .mobile-run-rail-preview-total { margin-top: 6px; padding-top: 6px; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: 17px; }
-  .deck-game-view .mobile-run-rail-resources div { padding: 6px 2px; }
-  .deck-game-view .mobile-run-rail-resources dd { margin-top: 3px; font-size: 16px; }
-  .mobile-run-rail-wallet { padding: 6px 9px; }
-  .mobile-run-rail-wallet strong { font-size: 18px; }
-  .mobile-run-rail-run-meta > div { padding: 5px 7px; }
-  .deck-game-view .mobile-run-rail-tools button { min-height: 25px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-primary { min-height: 29px; }
 
   .deck-play-table { grid-template-rows: 30px auto minmax(80px, 1.5fr) auto minmax(16px, 1fr); gap: 5px; padding: 8px var(--dm-pile-reserve) 8px 8px; }
   .deck-stage-header { min-height: 30px; }
@@ -1715,46 +1194,6 @@
   .deck-game-shell { grid-template-columns: var(--dm-hud-width) minmax(0, 1fr) !important; }
 
   .deck-game-view .mobile-run-rail.pixel-panel { gap: 3px; padding: 4px 4px max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); }
-  .deck-game-view .mobile-run-rail-round { border-width: 1px; box-shadow: 1px 1px var(--dm-shadow); }
-  .deck-game-view .mobile-run-rail-blind { min-height: 35px; grid-template-columns: 27px 1fr; border-bottom-width: 1px; }
-  .mobile-run-rail-blind-mark { margin: 4px 0 4px 4px; border-width: 1px; font-size: 9px; }
-  .deck-game-view .mobile-run-rail-blind-copy { gap: 1px; padding: 3px 4px; }
-  .deck-game-view .mobile-run-rail-blind-copy > span { font-size: 3px; }
-  .deck-game-view .mobile-run-rail-blind-copy h2 { font-size: 7px; }
-  .deck-game-view .mobile-run-rail-blind-copy p { font-size: 4px; -webkit-line-clamp: 1; }
-  .mobile-run-rail-round-goal > div { gap: 1px; padding: 3px 4px; }
-  .mobile-run-rail-round-goal span { font-size: 3px; }
-  .mobile-run-rail-round-goal strong { font-size: 7px; }
-  .mobile-run-rail-round-goal strong small { display: none; }
-  .deck-game-view .mobile-run-rail-score { gap: 2px; padding: 3px 5px; border-width: 1px; box-shadow: 1px 1px var(--dm-shadow); }
-  .deck-game-view .mobile-run-rail-current { gap: 2px; }
-  .deck-game-view .mobile-run-rail-current span { font-size: 3px; }
-  .deck-game-view .mobile-run-rail-current strong { font-size: 15px; }
-  .deck-game-view .mobile-run-rail-progress { height: 4px; border-width: 1px; }
-  .deck-game-view .mobile-run-rail-preview { padding: 4px; border-width: 1px; box-shadow: 1px 1px var(--dm-shadow); }
-  .deck-game-view .mobile-run-rail-hand-name { gap: 1px; margin-bottom: 3px; font-size: 8px; }
-  .deck-game-view .mobile-run-rail-hand-name small { font-size: 3px; }
-  .deck-game-view .mobile-run-rail-chips,
-  .deck-game-view .mobile-run-rail-mult { gap: 1px; padding: 2px; border-width: 1px; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: 11px; }
-  .deck-game-view .mobile-run-rail-preview-total { margin-top: 2px; padding-top: 2px; }
-  .deck-game-view .mobile-run-rail-preview-total span { font-size: 3px; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: 9px; }
-  .mobile-run-rail-score-event { display: none; }
-  .deck-game-view .mobile-run-rail-resources div { padding: 3px 1px; }
-  .deck-game-view .mobile-run-rail-resources dt { font-size: 3px; }
-  .deck-game-view .mobile-run-rail-resources dd { margin-top: 1px; font-size: 9px; }
-  .mobile-run-rail-wallet { padding: 3px 5px; border-width: 1px; box-shadow: 1px 1px var(--dm-shadow); }
-  .mobile-run-rail-wallet span { font-size: 3px; }
-  .mobile-run-rail-wallet strong { font-size: 10px; }
-  .mobile-run-rail-run-meta > div { padding: 2px 3px; }
-  .mobile-run-rail-run-meta dt,
-  .mobile-run-rail-run-meta small { font-size: 3px; }
-  .mobile-run-rail-run-meta dd { font-size: 6px; }
-  .deck-game-view .mobile-run-rail-tools { gap: 2px; }
-  .deck-game-view .mobile-run-rail-tools button,
-  .deck-game-view .mobile-run-rail-tools .rail-tool-primary { min-height: 20px; padding: 2px; font-size: 3px; }
-  .deck-game-view .mobile-run-rail-tools button > span { font-size: 7px; }
 
   .deck-play-table { grid-template-rows: 24px auto minmax(38px, 3fr) auto minmax(4px, 1fr); gap: 3px; padding: 4px var(--dm-pile-reserve) max(4px, env(safe-area-inset-bottom)) 4px; }
   .deck-stage-header { min-height: 24px; padding: 2px 4px; }
@@ -1789,15 +1228,6 @@
   .deck-game-view .mobile-run-rail.pixel-panel {
     grid-template-columns: 1.15fr .85fr;
   }
-
-  .deck-game-view .mobile-run-rail-round { grid-column: 1 / -1; }
-  .deck-game-view .mobile-run-rail-score { grid-column: 1; grid-row: 2; }
-  .deck-game-view .mobile-run-rail-preview { grid-column: 2; grid-row: 2 / span 2; }
-  .deck-game-view .mobile-run-rail-resources { grid-column: 1; grid-row: 3; }
-  .mobile-run-rail-wallet { grid-column: 1; grid-row: 4; }
-  .mobile-run-rail-run-meta { grid-column: 2; grid-row: 4; }
-  .deck-game-view .mobile-run-rail-hot-swap,
-  .deck-game-view .mobile-run-rail-tools { grid-column: 1 / -1; }
 
   .deck-play-table {
     min-height: 720px;
@@ -1894,169 +1324,6 @@
     padding: 14px;
     overflow-x: hidden;
   }
-
-  .deck-game-view .mobile-run-rail-round {
-    flex: 0 0 auto;
-    border-width: 4px;
-    box-shadow: 6px 6px var(--dm-shadow);
-  }
-
-  .deck-game-view .mobile-run-rail-blind {
-    min-height: 148px;
-    grid-template-columns: 94px minmax(0, 1fr);
-    border-bottom-width: 3px;
-  }
-
-  .mobile-run-rail-blind-mark {
-    width: 74px;
-    height: 92px;
-    align-self: center;
-    margin: 12px 0 12px 12px;
-    border-width: 3px;
-    font-size: 36px;
-  }
-
-  .deck-game-view .mobile-run-rail-blind-copy {
-    align-content: center;
-    gap: 7px;
-    padding: 14px 16px;
-  }
-
-  .deck-game-view .mobile-run-rail-blind-copy > span {
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .deck-game-view .mobile-run-rail-blind-copy h2 {
-    font-size: clamp(22px, 1.55vw, 30px);
-    line-height: 1.05;
-  }
-
-  .mobile-run-rail-round-effect {
-    display: grid;
-    gap: 4px;
-    padding-top: 8px;
-    border-top: 2px solid var(--dm-line-soft);
-  }
-
-  .mobile-run-rail-round-effect b { color: var(--dm-muted); font-size: 12px; }
-  .mobile-run-rail-round-effect strong { color: #f4a59e; font-size: 16px; }
-  .deck-game-view .mobile-run-rail-round-effect p {
-    display: block;
-    color: #d2dad8;
-    font-size: clamp(12px, .76vw, 15px);
-    font-weight: 700;
-    line-height: 1.4;
-    -webkit-line-clamp: initial;
-  }
-
-  .mobile-run-rail-round-goal > div { gap: 7px; padding: 12px 16px; }
-  .mobile-run-rail-round-goal span { font-size: 12px; font-weight: 700; }
-  .mobile-run-rail-round-goal strong { font-size: clamp(24px, 1.65vw, 32px); }
-  .mobile-run-rail-round-goal strong small { margin-top: 6px; font-size: 11px; }
-
-  .deck-game-view .mobile-run-rail-score {
-    min-height: 104px;
-    gap: 10px;
-    padding: 13px 16px;
-    border-width: 3px;
-  }
-
-  .deck-game-view .mobile-run-rail-current {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-items: end;
-    gap: 4px 12px;
-  }
-
-  .deck-game-view .mobile-run-rail-current span { font-size: 16px; font-weight: 700; }
-  .deck-game-view .mobile-run-rail-current strong {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    font-size: clamp(42px, 3.05vw, 58px);
-  }
-  .mobile-run-rail-score-target { color: var(--dm-muted); font-size: 12px; font-weight: 700; }
-  .deck-game-view .mobile-run-rail-progress { height: 13px; border-width: 2px; }
-
-  .deck-game-view .mobile-run-rail-preview {
-    min-height: 192px;
-    padding: 15px;
-    border-width: 3px;
-  }
-
-  .deck-game-view .mobile-run-rail-hand-name {
-    gap: 6px;
-    margin-bottom: 12px;
-    font-size: clamp(20px, 1.3vw, 25px);
-  }
-  .deck-game-view .mobile-run-rail-hand-name small { font-size: 12px; font-weight: 700; }
-  .deck-game-view .mobile-run-rail-chips,
-  .deck-game-view .mobile-run-rail-mult { min-height: 82px; gap: 7px; padding: 10px 6px; border-width: 3px; }
-  .deck-game-view .mobile-run-rail-equation span { font-size: 13px; font-weight: 700; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: clamp(42px, 2.75vw, 54px); }
-  .deck-game-view .mobile-run-rail-equation-sign { font-size: 30px; }
-  .deck-game-view .mobile-run-rail-preview-total { margin-top: 10px; padding-top: 10px; }
-  .deck-game-view .mobile-run-rail-preview-total span { font-size: 12px; font-weight: 700; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: clamp(28px, 1.8vw, 35px); }
-  .mobile-run-rail-score-event { max-height: 68px; margin-top: 8px; padding: 7px 9px; overflow: hidden; }
-  .mobile-run-rail-score-event span { font-size: 12px; }
-  .mobile-run-rail-score-event b { font-size: 11px; }
-
-  .mobile-run-rail-lower {
-    min-height: 238px;
-    display: grid;
-    grid-template-columns: minmax(128px, .72fr) minmax(185px, 1.28fr);
-    gap: 10px;
-    margin-top: auto;
-  }
-
-  .mobile-run-rail-lower-actions,
-  .mobile-run-rail-lower-stats { min-width: 0; display: grid; gap: 9px; }
-  .mobile-run-rail-lower-actions { grid-template-rows: minmax(94px, 1fr) minmax(118px, 1.2fr); }
-  .mobile-run-rail-lower-stats { grid-template-rows: auto auto auto; }
-
-  .deck-game-view .mobile-run-rail-tools {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-  }
-  .deck-game-view .mobile-run-rail-run-info { grid-template-columns: 1fr; }
-  .deck-game-view .mobile-run-rail-options { grid-template-columns: repeat(3, 1fr); }
-  .deck-game-view .mobile-run-rail-tools button {
-    min-height: 44px;
-    border-width: 3px;
-    font-size: 12px;
-    font-weight: 700;
-    box-shadow: 4px 4px var(--dm-shadow);
-  }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-primary {
-    min-height: 64px;
-    grid-column: 1 / -1;
-    justify-content: center;
-    padding: 8px;
-    text-align: center;
-  }
-  .deck-game-view .mobile-run-rail-run-info .rail-tool-primary {
-    min-height: 100%;
-    align-content: center;
-    font-size: 18px;
-  }
-  .deck-game-view .mobile-run-rail-options .rail-tool-primary { font-size: 17px; }
-  .deck-game-view .mobile-run-rail-tools button > span { font-size: 22px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini { grid-column: span 1; min-height: 42px; font-size: 10px; opacity: 1; }
-
-  .deck-game-view .mobile-run-rail-resources { border-width: 3px; }
-  .deck-game-view .mobile-run-rail-resources div { padding: 10px 4px; }
-  .deck-game-view .mobile-run-rail-resources dt { font-size: 13px; font-weight: 700; }
-  .deck-game-view .mobile-run-rail-resources dd { margin-top: 5px; font-size: clamp(32px, 2.05vw, 40px); }
-  .mobile-run-rail-wallet { min-height: 62px; padding: 10px 13px; border-width: 3px; }
-  .mobile-run-rail-wallet span { font-size: 12px; font-weight: 700; }
-  .mobile-run-rail-wallet strong { font-size: clamp(28px, 1.8vw, 35px); }
-  .mobile-run-rail-run-meta { border-width: 2px; }
-  .mobile-run-rail-run-meta > div { min-width: 0; display: grid; justify-items: center; gap: 5px; padding: 9px 4px; }
-  .mobile-run-rail-run-meta dt { font-size: 12px; font-weight: 700; }
-  .mobile-run-rail-run-meta dd { font-size: clamp(21px, 1.35vw, 26px); }
-  .mobile-run-rail-run-meta small { display: block; margin-top: 3px; font-size: 10px; }
 
   .deck-play-table {
     grid-template-rows: 44px auto minmax(100px, 1fr) auto minmax(18px, .45fr);
@@ -2165,58 +1432,6 @@
 @media (orientation: landscape) and (min-width: 1001px) and (max-width: 1366px) and (min-height: 650px) {
   :root { --dm-hud-width: clamp(300px, 24.2vw, 330px); --dm-pile-reserve: 142px; }
   .deck-game-view .mobile-run-rail.pixel-panel { gap: 5px; padding: 8px; }
-  .deck-game-view .mobile-run-rail-blind { min-height: 94px; grid-template-columns: 58px minmax(0,1fr); }
-  .mobile-run-rail-blind-mark { width: 44px; height: 60px; margin: 7px 0 7px 7px; font-size: 22px; }
-  .deck-game-view .mobile-run-rail-blind-copy { gap: 3px; padding: 7px 9px; }
-  .deck-game-view .mobile-run-rail-blind-copy > span,
-  .mobile-run-rail-round-effect b { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-blind-copy h2 { font-size: 18px; }
-  .mobile-run-rail-round-effect { gap: 2px; padding-top: 4px; }
-  .mobile-run-rail-round-effect strong { font-size: 11px; }
-  .deck-game-view .mobile-run-rail-round-effect p { font-size: 10px; line-height: 1.25; -webkit-line-clamp: 1; }
-  .mobile-run-rail-round-goal > div { gap: 3px; padding: 6px 8px; }
-  .mobile-run-rail-round-goal span { font-size: 9px; }
-  .mobile-run-rail-round-goal strong { font-size: 19px; }
-  .mobile-run-rail-round-goal strong small { margin-top: 2px; font-size: 8px; }
-  .deck-game-view .mobile-run-rail-score { min-height: 68px; gap: 5px; padding: 7px 9px; }
-  .deck-game-view .mobile-run-rail-current { grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 2px 6px; }
-  .deck-game-view .mobile-run-rail-current span { font-size: 11px; }
-  .deck-game-view .mobile-run-rail-current strong { grid-column: 2; grid-row: 1 / span 2; font-size: 32px; }
-  .mobile-run-rail-score-target { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-progress { height: 7px; }
-  .deck-game-view .mobile-run-rail-preview { min-height: 134px; padding: 8px; }
-  .deck-game-view .mobile-run-rail-hand-name { gap: 3px; margin-bottom: 6px; font-size: 16px; }
-  .deck-game-view .mobile-run-rail-hand-name small { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-chips,
-  .deck-game-view .mobile-run-rail-mult { min-height: 52px; gap: 3px; padding: 5px 3px; }
-  .deck-game-view .mobile-run-rail-equation span { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: 29px; }
-  .deck-game-view .mobile-run-rail-preview-total { margin-top: 5px; padding-top: 5px; }
-  .deck-game-view .mobile-run-rail-preview-total span { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: 20px; }
-  .mobile-run-rail-score-event { display: none; }
-  .mobile-run-rail-lower { min-height: 183px; display: grid; grid-template-columns: 105px minmax(0,1fr); gap: 5px; margin-top: auto; }
-  .mobile-run-rail-lower-actions,
-  .mobile-run-rail-lower-stats { min-width: 0; display: grid; gap: 5px; }
-  .mobile-run-rail-lower-actions { grid-template-rows: 70px 1fr; }
-  .deck-game-view .mobile-run-rail-tools { display: grid; gap: 3px; margin: 0; }
-  .deck-game-view .mobile-run-rail-run-info { grid-template-columns: 1fr; }
-  .deck-game-view .mobile-run-rail-options { grid-template-columns: repeat(3,1fr); }
-  .deck-game-view .mobile-run-rail-tools button { min-height: 31px; padding: 3px; font-size: 8px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-primary { grid-column: 1 / -1; min-height: 44px; justify-content: center; font-size: 11px; }
-  .deck-game-view .mobile-run-rail-run-info .rail-tool-primary { min-height: 70px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini { grid-column: span 1; min-height: 28px; font-size: 7px; opacity: 1; }
-  .deck-game-view .mobile-run-rail-tools button > span { font-size: 13px; }
-  .deck-game-view .mobile-run-rail-resources div { padding: 6px 2px; }
-  .deck-game-view .mobile-run-rail-resources dt { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-resources dd { margin-top: 2px; font-size: 24px; }
-  .mobile-run-rail-wallet { min-height: 43px; padding: 6px 8px; }
-  .mobile-run-rail-wallet span { font-size: 9px; }
-  .mobile-run-rail-wallet strong { font-size: 23px; }
-  .mobile-run-rail-run-meta > div { display: grid; justify-items: center; gap: 2px; padding: 5px 3px; }
-  .mobile-run-rail-run-meta dt { font-size: 8px; }
-  .mobile-run-rail-run-meta dd { font-size: 16px; }
-  .mobile-run-rail-run-meta small { display: none; }
 
   .deck-play-table { grid-template-rows: 34px auto minmax(76px, 1fr) auto minmax(10px, .35fr); gap: 5px; padding: 8px var(--dm-pile-reserve) 8px 9px; }
   .deck-stage-header { min-height: 34px; padding: 5px 7px; }
@@ -2258,56 +1473,6 @@
 /* 1440×810 keeps the large hierarchy without forcing the HUD to scroll. */
 @media (orientation: landscape) and (min-width: 1367px) and (max-width: 1600px) and (min-height: 760px) and (max-height: 900px) {
   .deck-game-view .mobile-run-rail.pixel-panel { gap: 6px; padding: 10px; }
-  .deck-game-view .mobile-run-rail-blind { min-height: 112px; grid-template-columns: 68px minmax(0,1fr); }
-  .mobile-run-rail-blind-mark { width: 52px; height: 72px; margin: 8px 0 8px 8px; font-size: 27px; }
-  .deck-game-view .mobile-run-rail-blind-copy { gap: 4px; padding: 8px 11px; }
-  .deck-game-view .mobile-run-rail-blind-copy > span { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-blind-copy h2 { font-size: 22px; }
-  .mobile-run-rail-round-effect { gap: 2px; padding-top: 5px; }
-  .mobile-run-rail-round-effect b { font-size: 10px; }
-  .mobile-run-rail-round-effect strong { font-size: 13px; }
-  .deck-game-view .mobile-run-rail-round-effect p { font-size: 11px; line-height: 1.3; }
-  .mobile-run-rail-round-goal > div { gap: 4px; padding: 8px 10px; }
-  .mobile-run-rail-round-goal span { font-size: 10px; }
-  .mobile-run-rail-round-goal strong { font-size: 22px; }
-  .mobile-run-rail-round-goal strong small { margin-top: 3px; font-size: 9px; }
-  .deck-game-view .mobile-run-rail-score { min-height: 78px; gap: 6px; padding: 8px 10px; }
-  .deck-game-view .mobile-run-rail-current span { font-size: 12px; }
-  .deck-game-view .mobile-run-rail-current strong { font-size: 40px; }
-  .mobile-run-rail-score-target { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-progress { height: 9px; }
-  .deck-game-view .mobile-run-rail-preview { min-height: 148px; padding: 10px; }
-  .deck-game-view .mobile-run-rail-hand-name { gap: 4px; margin-bottom: 7px; font-size: 18px; }
-  .deck-game-view .mobile-run-rail-hand-name small { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-chips,
-  .deck-game-view .mobile-run-rail-mult { min-height: 58px; gap: 4px; padding: 6px 4px; }
-  .deck-game-view .mobile-run-rail-equation span { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: 34px; }
-  .deck-game-view .mobile-run-rail-equation-sign { font-size: 22px; }
-  .deck-game-view .mobile-run-rail-preview-total { margin-top: 6px; padding-top: 6px; }
-  .deck-game-view .mobile-run-rail-preview-total span { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: 24px; }
-  .mobile-run-rail-score-event { display: none; }
-  .mobile-run-rail-lower { min-height: 190px; grid-template-columns: 112px minmax(0,1fr); gap: 6px; }
-  .mobile-run-rail-lower-actions,
-  .mobile-run-rail-lower-stats { gap: 6px; }
-  .mobile-run-rail-lower-actions { grid-template-rows: 76px 1fr; }
-  .deck-game-view .mobile-run-rail-tools { gap: 4px; }
-  .deck-game-view .mobile-run-rail-tools button { min-height: 34px; padding: 4px; font-size: 9px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-primary { min-height: 48px; font-size: 12px; }
-  .deck-game-view .mobile-run-rail-run-info .rail-tool-primary { min-height: 76px; font-size: 14px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini { min-height: 31px; font-size: 10px; }
-  .deck-game-view .mobile-run-rail-tools button > span { font-size: 15px; }
-  .deck-game-view .mobile-run-rail-resources div { padding: 7px 3px; }
-  .deck-game-view .mobile-run-rail-resources dt { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-resources dd { margin-top: 3px; font-size: 27px; }
-  .mobile-run-rail-wallet { min-height: 46px; padding: 7px 9px; }
-  .mobile-run-rail-wallet span { font-size: 10px; }
-  .mobile-run-rail-wallet strong { font-size: 25px; }
-  .mobile-run-rail-run-meta > div { gap: 3px; padding: 6px 3px; }
-  .mobile-run-rail-run-meta dt { font-size: 9px; }
-  .mobile-run-rail-run-meta dd { font-size: 18px; }
-  .mobile-run-rail-run-meta small { display: none; }
 
   .deck-play-table { grid-template-rows: 38px auto minmax(82px,1fr) auto minmax(12px,.35fr); gap: 7px; padding: 10px 160px 10px 12px; }
   .deck-stage-header { min-height: 38px; padding: 6px 9px; }
@@ -2339,46 +1504,6 @@
   .deck-pile-mini-group { grid-template-columns: 72px minmax(0,1fr); }
 }
 
-.deck-game-view .mobile-run-rail-run-info .rail-tool-primary {
-  border-color: #6e261e;
-  background: #ac382a;
-}
-
-.deck-game-view .mobile-run-rail-options .rail-tool-primary {
-  border-color: #8b5b16;
-  background: #d08a19;
-}
-
-@media (max-width: 1100px) {
-  .mobile-run-rail-lower {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(92px, .72fr) minmax(0, 1.28fr);
-    gap: 5px;
-  }
-
-  .mobile-run-rail-lower-actions,
-  .mobile-run-rail-lower-stats {
-    min-width: 0;
-    display: grid;
-    align-content: stretch;
-    gap: 4px;
-  }
-
-  .mobile-run-rail-lower-actions { grid-template-rows: 1fr 1.25fr; }
-  .mobile-run-rail-lower .mobile-run-rail-tools,
-  .mobile-run-rail-lower .mobile-run-rail-resources,
-  .mobile-run-rail-lower .mobile-run-rail-wallet,
-  .mobile-run-rail-lower .mobile-run-rail-run-meta {
-    grid-column: auto;
-    grid-row: auto;
-  }
-}
-
-@media (orientation: portrait) and (max-width: 1100px) {
-  .mobile-run-rail-lower { grid-column: 1 / -1; }
-}
-
 /* Phone landscape favors readable text and scrolling over microscopic labels. */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
   :root { --dm-hud-width: clamp(168px, 25vw, 210px); }
@@ -2392,80 +1517,6 @@
   .deck-sort-control > span,
   .deck-sort-control button { font-size: 8px; }
   .deck-sort-control button { min-height: 22px; }
-  .deck-game-view .mobile-run-rail-blind-copy > span,
-  .mobile-run-rail-round-effect b,
-  .mobile-run-rail-round-goal span,
-  .deck-game-view .mobile-run-rail-current span,
-  .mobile-run-rail-score-target,
-  .deck-game-view .mobile-run-rail-hand-name small,
-  .deck-game-view .mobile-run-rail-equation span,
-  .deck-game-view .mobile-run-rail-preview-total span,
-  .deck-game-view .mobile-run-rail-resources dt,
-  .mobile-run-rail-wallet span,
-  .mobile-run-rail-run-meta dt,
-  .deck-game-view .mobile-run-rail-tools button { font-size: 8px; }
-  .deck-game-view .mobile-run-rail-blind-copy h2 { font-size: 11px; }
-  .mobile-run-rail-round-effect strong { font-size: 9px; }
-  .deck-game-view .mobile-run-rail-round-effect p { display: none; }
-  .mobile-run-rail-round-goal strong { font-size: 11px; }
-  .deck-game-view .mobile-run-rail-current strong { font-size: 19px; }
-  .deck-game-view .mobile-run-rail-hand-name { font-size: 12px; }
-  .deck-game-view .mobile-run-rail-equation strong { font-size: 18px; }
-  .deck-game-view .mobile-run-rail-preview-total strong { font-size: 14px; }
-  .deck-game-view .mobile-run-rail-resources dd { font-size: 14px; }
-  .mobile-run-rail-wallet strong { font-size: 15px; }
-  .mobile-run-rail-run-meta dd { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-tools button > span { font-size: 10px; }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini { font-size: 8px; }
-}
-
-/* Fine-grid copy: long Korean sentences use the regular pixel face at exact
-   integer sizes so counters and headings stay chunky without muddying body text. */
-.deck-game-view .mobile-run-rail-round-effect p {
-  display: -webkit-box;
-  overflow: hidden;
-  color: #d6dfdd;
-  font-family: "Galmuri11", ui-monospace, monospace !important;
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0;
-  text-shadow: none;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-synthesis: none;
-}
-
-.mobile-run-rail-round-effect b {
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-
-.mobile-run-rail-round-effect strong {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0;
-}
-
-.mobile-run-rail-round-goal strong small,
-.mobile-run-rail-score-target {
-  font-size: 9px;
-  font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: 0;
-  font-synthesis: none;
-}
-
-.mobile-run-rail-score-event b {
-  color: #d6dfdd;
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0;
-  font-synthesis: none;
 }
 
 /* HandLayoutManager owns both axes. Legacy responsive card widths made the
@@ -2493,43 +1544,18 @@
 .deck-hand-card:focus-within { --hand-card-active-z: 110; }
 
 @media (orientation: landscape) and (min-width: 1601px) and (min-height: 760px) {
-  .deck-game-view .mobile-run-rail-round-effect p { font-size: 14px; }
-  .mobile-run-rail-round-effect b { font-size: 12px; }
-  .mobile-run-rail-round-effect strong { font-size: 16px; }
-  .mobile-run-rail-round-goal strong small,
-  .mobile-run-rail-score-target { font-size: 11px; }
-  .mobile-run-rail-score-event b { font-size: 12px; }
   .deck-hand-stage { grid-template-rows: auto minmax(260px, 26vh) 126px !important; }
 }
 
 @media (orientation: landscape) and (min-width: 1367px) and (max-width: 1600px) and (min-height: 760px) {
-  .deck-game-view .mobile-run-rail-round-effect p { font-size: 12px; }
-  .mobile-run-rail-round-effect b { font-size: 10px; }
-  .mobile-run-rail-round-effect strong { font-size: 14px; }
-  .mobile-run-rail-round-goal strong small,
-  .mobile-run-rail-score-target { font-size: 10px; }
-  .mobile-run-rail-score-event b { font-size: 11px; }
   .deck-hand-stage { grid-template-rows: auto minmax(226px, 28vh) 104px !important; }
 }
 
 @media (orientation: landscape) and (min-width: 1001px) and (max-width: 1366px) {
-  .deck-game-view .mobile-run-rail-round-effect p { font-size: 11px; line-height: 1.45; }
-  .mobile-run-rail-round-effect b { font-size: 9px; }
-  .mobile-run-rail-round-effect strong { font-size: 12px; }
-  .mobile-run-rail-round-goal strong small,
-  .mobile-run-rail-score-target { font-size: 9px; }
   .deck-hand-stage { grid-template-rows: auto minmax(206px, 29vh) 88px !important; }
 }
 
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
-  .deck-game-view .mobile-run-rail-round-effect p {
-    display: -webkit-box;
-    font-size: 10px;
-    line-height: 1.45;
-    -webkit-line-clamp: 3;
-  }
-  .mobile-run-rail-round-effect b { font-size: 9px; }
-  .mobile-run-rail-round-effect strong { font-size: 10px; }
   .deck-play-table { grid-template-rows: 24px auto minmax(34px, 3fr) auto 0; }
   .deck-hand-stage { grid-template-rows: 27px minmax(146px, 39vh) 80px !important; }
   .deck-hand-stage .table-action-dock { margin-top: 12px; }
@@ -2746,7 +1772,6 @@
 }
 
 .deck-stage-header p,
-.mobile-run-rail-round-effect p,
 .deck-pile-reference-note {
   overflow-wrap: anywhere;
   word-break: keep-all;
@@ -2834,31 +1859,7 @@
     line-height: 1.4;
   }
 
-  .mobile-run-rail-round-effect {
-    display: grid;
-    align-content: start;
-    gap: 2px;
-  }
-
-  .mobile-run-rail-round-effect b,
-  .mobile-run-rail-round-effect strong {
-    word-break: keep-all;
-    overflow-wrap: normal;
-  }
-
   .deck-game-view .mobile-run-rail.pixel-panel { overflow-x: hidden; }
-  .mobile-run-rail-lower {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3px;
-  }
-  .mobile-run-rail-lower-stats > *,
-  .mobile-run-rail-resources,
-  .mobile-run-rail-run-meta {
-    width: 100%;
-    min-width: 0;
-  }
-  .mobile-run-rail-resources,
-  .mobile-run-rail-run-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .deck-sort-control > span,
   .deck-sort-control button { font-size: 9px; }
@@ -2882,51 +1883,8 @@
   transform: translateY(2px);
 }
 
-/* The submitted score is first resolved, then visibly transferred into the
-   frozen round total. The number itself counts down while the target receives it. */
-.mobile-run-rail-score.is-receiving {
-  border-color: var(--dm-score);
-  animation: dm-round-score-receive 720ms ease-out both;
-}
 
-.mobile-run-rail-preview-total.is-transferring {
-  position: relative;
-  border-color: var(--dm-score);
-  animation: dm-hand-score-send 720ms ease-in-out both;
-}
 
-.mobile-run-rail-preview-total.is-transferring::before {
-  content: "↑";
-  position: absolute;
-  top: -13px;
-  left: 50%;
-  color: var(--dm-score);
-  font-size: 14px;
-  text-shadow: 0 0 10px rgba(246, 209, 75, .9);
-  transform: translateX(-50%);
-  animation: dm-score-arrow 420ms ease-in-out infinite alternate;
-}
-
-.mobile-run-rail[data-score-phase="selecting"] .mobile-run-rail-hand-name {
-  color: #9fe8ed;
-}
-
-@keyframes dm-round-score-receive {
-  0% { box-shadow: 0 0 0 rgba(246, 209, 75, 0); }
-  45% { box-shadow: 0 0 22px rgba(246, 209, 75, .62), inset 0 0 16px rgba(246, 209, 75, .14); }
-  100% { box-shadow: 0 0 5px rgba(246, 209, 75, .18); }
-}
-
-@keyframes dm-hand-score-send {
-  0% { filter: brightness(1); transform: translateY(0); }
-  45% { filter: brightness(1.28); transform: translateY(-3px); }
-  100% { filter: brightness(.82); transform: translateY(-1px); }
-}
-
-@keyframes dm-score-arrow {
-  from { opacity: .38; transform: translate(-50%, 4px); }
-  to { opacity: 1; transform: translate(-50%, -3px); }
-}
 
 /* Readable microcopy. Long Korean descriptions use the finer regular face;
    labels remain pixel-styled but never drop to the former 3–7px sizes. */
@@ -2947,7 +1905,6 @@
   border: 0 !important;
 }
 
-.deck-game-view .mobile-run-rail-round-effect p,
 .deck-game-view .deck-stage-header p{
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif !important;
   font-weight: 500;
@@ -2959,72 +1916,36 @@
 }
 
 @media (orientation: landscape) and (min-width: 1367px) {
-  .deck-game-view .mobile-run-rail-blind-copy > span,
-  .deck-game-view .mobile-run-rail-round-goal span,
-  .deck-game-view .mobile-run-rail-current span,
-  .deck-game-view .mobile-run-rail-hand-name small,
-  .deck-game-view .mobile-run-rail-equation span,
-  .deck-game-view .mobile-run-rail-preview-total span,
-  .deck-game-view .mobile-run-rail-resources dt,
-  .deck-game-view .mobile-run-rail-wallet span,
-  .deck-game-view .mobile-run-rail-run-meta dt,
   .deck-game-view .deck-stage-header span,
   .deck-game-view .modifier-rail-section-header span,
   .deck-game-view .deck-pile-button-label,
   .deck-game-view .deck-pile-open-hint { font-size: 11px; }
 
-  .deck-game-view .mobile-run-rail-round-effect p,
-  .deck-game-view .deck-stage-header p,
-  .deck-game-view .mobile-run-rail-tools button { font-size: 12px; }
+  .deck-game-view .deck-stage-header p { font-size: 12px; }
 
   .deck-sort-control-two-way > span { font-size: 12px; }
   .deck-sort-control-two-way button { min-height: 38px; font-size: 14px; }
 }
 
 @media (orientation: landscape) and (min-width: 1001px) and (max-width: 1366px) {
-  .deck-game-view .mobile-run-rail-blind-copy > span,
-  .deck-game-view .mobile-run-rail-round-goal span,
-  .deck-game-view .mobile-run-rail-current span,
-  .deck-game-view .mobile-run-rail-hand-name small,
-  .deck-game-view .mobile-run-rail-equation span,
-  .deck-game-view .mobile-run-rail-preview-total span,
-  .deck-game-view .mobile-run-rail-resources dt,
-  .deck-game-view .mobile-run-rail-wallet span,
-  .deck-game-view .mobile-run-rail-run-meta dt,
   .deck-game-view .deck-stage-header span,
   .deck-game-view .modifier-rail-section-header span,
   .deck-game-view .deck-pile-button-label,
   .deck-game-view .deck-pile-open-hint { font-size: 10px; }
 
-  .deck-game-view .mobile-run-rail-round-effect p,
-  .deck-game-view .deck-stage-header p,
-  .deck-game-view .mobile-run-rail-tools button { font-size: 11px; }
+  .deck-game-view .deck-stage-header p { font-size: 11px; }
 
   .deck-sort-control-two-way > span { font-size: 10px; }
   .deck-sort-control-two-way button { min-height: 30px; font-size: 12px; }
 }
 
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
-  .deck-game-view .mobile-run-rail-blind-copy > span,
-  .deck-game-view .mobile-run-rail-round-goal span,
-  .deck-game-view .mobile-run-rail-current span,
-  .deck-game-view .mobile-run-rail-hand-name small,
-  .deck-game-view .mobile-run-rail-equation span,
-  .deck-game-view .mobile-run-rail-preview-total span,
-  .deck-game-view .mobile-run-rail-resources dt,
-  .deck-game-view .mobile-run-rail-wallet span,
-  .deck-game-view .mobile-run-rail-run-meta dt,
   .deck-game-view .modifier-rail-section-header span,
   .deck-game-view .deck-pile-button-label { font-size: 9px; }
 
-  .deck-game-view .mobile-run-rail-tools button,
-  .deck-game-view .mobile-run-rail-tools button.rail-tool-primary,
-  .deck-game-view .mobile-run-rail-tools button.rail-tool-mini,
   .deck-game-view .deck-stage-header p,
   .deck-sort-control-two-way button { font-size: 10px; }
 
-  .deck-game-view .mobile-run-rail-tools button b,
-  .deck-game-view .mobile-run-rail-run-meta small,
   .deck-game-view .deck-stage-header span,
   .deck-game-view .deck-resolve-idle strong,
   .deck-game-view .deck-pile-open-hint,
@@ -3039,12 +1960,6 @@
 
   .deck-sort-control-two-way > span { font-size: 9px; }
   .deck-sort-control-two-way button { min-height: 24px; }
-}
-
-.reduced-motion .mobile-run-rail-score.is-receiving,
-.reduced-motion .mobile-run-rail-preview-total.is-transferring,
-.reduced-motion .mobile-run-rail-preview-total.is-transferring::before {
-  animation: none !important;
 }
 
 /* Original Deck Mayhem per-color pixel card shell + full visual/layout audit polish. */
@@ -3196,20 +2111,8 @@
   --dm-muted: #b8cecc;
 }
 
-.deck-game-view .mobile-run-rail-round-effect p,
 .deck-game-view .deck-stage-header p {
   color: #dbe8e6;
-}
-
-.deck-game-view .mobile-run-rail-score-target,
-.deck-game-view .mobile-run-rail-resources dt,
-.deck-game-view .mobile-run-rail-wallet span,
-.deck-game-view .mobile-run-rail-run-meta dt,
-.deck-game-view .mobile-run-rail-equation span,
-.deck-game-view .mobile-run-rail-preview-total span,
-.deck-game-view .mobile-run-rail-round-goal span {
-  color: #bed3d1;
-  font-size: 11px;
 }
 
 .deck-game-view .deck-stage-header span { font-size: 11px; color: #9fd8de; }
@@ -3230,18 +2133,6 @@
   object-fit: contain;
   image-rendering: pixelated;
   display: block;
-}
-
-/* Always stack round effect label and value cleanly */
-.mobile-run-rail-round-effect {
-  display: grid;
-  align-content: start;
-  gap: 3px;
-}
-
-.deck-game-view .mobile-run-rail-tools .rail-tool-mini,
-.deck-game-view .mobile-run-rail-tools .rail-tool-mini b {
-  white-space: nowrap;
 }
 
 /* Draw pile popover matrix: prevent mid-word Korean breaks (블레이즈 / 프로스트) */
@@ -3384,10 +2275,6 @@
     min-height: 82px;
     margin-top: 12px;
   }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
-    padding: 4px 2px;
-    font-size: 10px;
-  }
   .deck-pile-dock {
     top: auto;
     right: 16px;
@@ -3430,11 +2317,6 @@
   }
   .deck-play-table .modifier-rail-root {
     grid-template-columns: 118px minmax(250px, 1.15fr) minmax(185px, .85fr);
-  }
-
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
-    font-size: 10px;
-    padding: 3px 1px;
   }
   .deck-pile-dock {
     top: auto;
@@ -3493,52 +2375,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .deck-game-view .mobile-run-rail-round-effect p {
-    display: none;
-  }
-  .deck-game-view .mobile-run-rail-blind {
-    min-height: 44px;
-  }
-  .deck-game-view .mobile-run-rail-preview {
-    min-height: 74px;
-    padding: 4px;
-  }
-  .mobile-run-rail-lower {
-    min-height: 0;
-  }
-  .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
-    padding: 2px 1px;
-    font-size: 9px;
-  }
-  .deck-game-view .mobile-run-rail-run-info .rail-tool-primary {
-    min-height: 36px;
-    padding: 4px 5px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-  .deck-game-view .mobile-run-rail-run-meta {
-    grid-template-columns: 1fr 1fr;
-    gap: 3px;
-  }
-  .deck-game-view .mobile-run-rail-run-meta > div {
-    min-width: 0;
-    padding: 3px 4px;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1px;
-    text-align: center;
-  }
-  .deck-game-view .mobile-run-rail-run-meta dt {
-    font-size: 9px;
-    white-space: nowrap;
-  }
-  .deck-game-view .mobile-run-rail-run-meta dd {
-    font-size: 12px;
-    white-space: nowrap;
-  }
-  .deck-game-view .mobile-run-rail-run-meta dd small {
-    display: none;
-  }
   .deck-hand-card[data-selected="true"] {
     --hand-card-lift: -18px;
     --hand-card-scale: 1.04;
@@ -3583,12 +2419,6 @@
 }
 
 /* Allow full 3-line Boss Debuff descriptions without premature ellipsis on desktop/laptop */
-@media (min-width: 1001px) and (min-height: 650px) {
-  .deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-round-effect p {
-    -webkit-line-clamp: 3;
-    line-height: 1.38;
-  }
-}
 
 /* Phone portrait (e.g., 390x844): ZERO horizontal overflow, symmetric pile dock, crisp text */
 @media (orientation: portrait) and (max-width: 760px) {
@@ -3986,26 +2816,6 @@
   transition: transform 0.16s cubic-bezier(0.2, 0.92, 0.28, 1.25), box-shadow 0.16s ease;
 }
 
-.rail-combo-recipe {
-  margin-top: 5px;
-  padding: 5px 7px;
-  border-left: 3px solid #f4c64b;
-  background: rgba(10, 22, 24, 0.85);
-  display: grid;
-  gap: 2px;
-}
-.rail-combo-recipe span {
-  color: #ffd86b;
-  font-size: 10px;
-  font-weight: 800;
-}
-.rail-combo-recipe b {
-  color: #e4f3f0;
-  font-size: 11px;
-  line-height: 1.3;
-  word-break: keep-all;
-}
-
 /* 4. Community MAYHEM Post-Trigger Spotlight (in-table) */
 
 /* 5. Post-Mortem ResultView (Game Over & Victory Recap) */
@@ -4365,49 +3175,6 @@
 /* 3.  Scoring Presentation: Color-Coded Card Pop Pills + Physical Bounce + Flame Equation */
 
 /*  Left Rail POWER × HYPE Blue/Red Boxes + Hit Bounce + Flame Glow */
-.mobile-run-rail-chips {
-  border-color: #2f7ae5 !important;
-  background: linear-gradient(180deg, #133c82 0%, #0b224f 100%) !important;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-.mobile-run-rail-chips span {
-  color: #9ed0ff !important;
-}
-.mobile-run-rail-chips strong {
-  color: #ffffff !important;
-  text-shadow: 2px 2px 0 #071940;
-}
-.mobile-run-rail-chips.is-hit {
-  box-shadow: 0 0 22px rgba(59, 150, 255, 0.85), inset 0 0 0 2px #bfe0ff !important;
-}
-
-.mobile-run-rail-mult {
-  border-color: #e6414b !important;
-  background: linear-gradient(180deg, #8f1822 0%, #520c13 100%) !important;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-.mobile-run-rail-mult span {
-  color: #ffb8be !important;
-}
-.mobile-run-rail-mult strong {
-  color: #ffffff !important;
-  text-shadow: 2px 2px 0 #3a060b;
-}
-.mobile-run-rail-mult.is-hit {
-  box-shadow: 0 0 24px rgba(255, 76, 86, 0.88), inset 0 0 0 2px #ffd0d3 !important;
-}
-.mobile-run-rail-mult.is-xmult {
-  background: linear-gradient(180deg, #ff4757 0%, #b31238 60%, #ff9f1a 100%) !important;
-  box-shadow: 0 0 28px rgba(255, 162, 32, 0.92), inset 0 0 0 2px #fff0a8 !important;
-}
-
-.mobile-run-rail-equation.is-flaming {
-  position: relative;
-  filter: drop-shadow(0 0 14px rgba(255, 128, 36, 0.55));
-}
-.mobile-run-rail-preview-total.is-final-pop strong {
-  color: #ffe866 !important;
-}
 
 /* 4. Color Link Auto-Close Popover + Clear Selected Color Pill on Quickbar */
 
@@ -4543,54 +3310,8 @@
 }
 
 /* 3. Smooth Animated Round Score Progress Meter */
-.mobile-run-rail-progress-wrap {
-  position: relative;
-  width: 100%;
-  height: 10px;
-  border: 1.5px solid rgba(110, 166, 178, 0.45);
-  border-radius: 3px;
-  background: rgba(6, 14, 20, 0.9);
-  overflow: hidden;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-.mobile-run-rail-progress-fill {
-  position: relative;
-  height: 100%;
-  min-width: 0;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #2e84ff 0%, #58d8ff 65%, #ffe066 100%);
-  box-shadow: 0 0 12px rgba(96, 214, 255, 0.6);
-  transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.mobile-run-rail-progress-fill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
-  animation: dm-progress-sheen 1.8s ease-in-out infinite;
-}
-.mobile-run-rail-progress-fill.is-cleared {
-  background: linear-gradient(90deg, #32d682 0%, #98ff98 55%, #ffe866 100%);
-  box-shadow: 0 0 16px rgba(102, 255, 168, 0.78);
-}
-@keyframes dm-progress-sheen {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
 
 /* 4. 60FPS Silky-Smooth Chip Scoring Springs, Hit Rings & Trailing Float-Out Popups */
-
-.mobile-run-rail-chips,
-.mobile-run-rail-mult {
-  transition: box-shadow 220ms ease, filter 220ms ease, border-color 220ms ease !important;
-}
-.mobile-run-rail-chips strong.is-tick,
-.mobile-run-rail-mult strong.is-tick {
-  display: inline-block;
-}
-.mobile-run-rail-mult strong.is-xmult-tick {
-  display: inline-block;
-}
 
 .app-shell.reduced-motion .deck-play-table,
 .app-shell.reduced-motion .deck-game-shell {
@@ -4620,20 +3341,6 @@
 }
 
 /* 5. 3-Tier Big Score Celebration Effects (GREAT / MEGA / OVERKILL) +  Dual Flames */
-.mobile-run-rail-equation.is-tier-mega {
-  filter: drop-shadow(0 0 18px rgba(255, 118, 42, 0.75)) !important;
-}
-.mobile-run-rail-equation.is-tier-overkill {
-  filter: drop-shadow(0 0 24px rgba(255, 212, 72, 0.92)) !important;
-}
-.mobile-run-rail-equation.is-tier-mega .mobile-run-rail-chips,
-.mobile-run-rail-equation.is-tier-overkill .mobile-run-rail-chips {
-  box-shadow: 0 0 22px rgba(68, 172, 255, 0.8), inset 0 0 12px rgba(146, 224, 255, 0.45) !important;
-}
-.mobile-run-rail-equation.is-tier-mega .mobile-run-rail-mult,
-.mobile-run-rail-equation.is-tier-overkill .mobile-run-rail-mult {
-  box-shadow: 0 0 24px rgba(255, 86, 56, 0.88), inset 0 0 14px rgba(255, 214, 96, 0.5) !important;
-}
 
 /* ── Wave 7: Zero-Friction 1-Click Live MAYHEM HUD ── */
 
@@ -4670,35 +3377,6 @@
     overscroll-behavior: contain;
   }
   /* Keep HUD text legible in phone landscape instead of microscopic 3px overrides */
-  .deck-game-view .mobile-run-rail-blind-copy > span,
-  .mobile-run-rail-round-goal span,
-  .deck-game-view .mobile-run-rail-current span,
-  .deck-game-view .mobile-run-rail-hand-name small,
-  .deck-game-view .mobile-run-rail-preview-total span,
-  .deck-game-view .mobile-run-rail-resources dt,
-  .mobile-run-rail-wallet span {
-    font-size: 8px !important;
-  }
-  .deck-game-view .mobile-run-rail-blind-copy h2,
-  .mobile-run-rail-round-goal strong {
-    font-size: 10px !important;
-  }
-  .deck-game-view .mobile-run-rail-hand-name {
-    font-size: 10px !important;
-  }
-  .deck-game-view .mobile-run-rail-equation span {
-    font-size: 7px !important;
-  }
-  .deck-game-view .mobile-run-rail-equation strong {
-    font-size: 13px !important;
-  }
-  .deck-game-view .mobile-run-rail-preview-total strong {
-    font-size: 12px !important;
-  }
-  .deck-game-view .mobile-run-rail-resources dd,
-  .mobile-run-rail-wallet strong {
-    font-size: 11px !important;
-  }
 
   /* Play table: reclaim vertical room AND lift bottom action dock away from phone edge/Safari bar */
   .deck-play-table {
@@ -4813,18 +3491,6 @@
   .deck-game-shell {
     grid-template-columns: var(--dm-hud-width) minmax(0, 1fr) !important;
   }
-  .deck-game-view .mobile-run-rail-blind-copy h2 {
-    font-size: clamp(20px, 1.35vw, 28px) !important;
-  }
-  .mobile-run-rail-round-goal strong {
-    font-size: clamp(18px, 1.25vw, 26px) !important;
-  }
-  .deck-game-view .mobile-run-rail-current strong {
-    font-size: clamp(32px, 2.3vw, 46px) !important;
-  }
-  .deck-game-view .mobile-run-rail-equation strong {
-    font-size: clamp(24px, 1.8vw, 36px) !important;
-  }
   .deck-hand-stage .table-action-dock {
     width: clamp(460px, 34vw, 640px) !important;
   }
@@ -4873,25 +3539,8 @@ html.is-forced-landscape .deck-game-view .mobile-run-rail.pixel-panel {
   overflow-y: auto !important;
   overscroll-behavior: contain;
 }
-html.is-forced-landscape .deck-game-view .mobile-run-rail-round-effect p,
-html.is-forced-landscape .rail-boss-forecast small,
-html.is-forced-landscape .mobile-run-rail-score-event,
-html.is-forced-landscape .mobile-run-rail-round-goal strong small {
+html.is-forced-landscape .rail-boss-forecast small {
   display: none !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-blind {
-  min-height: 28px !important;
-  padding: 3px 4px !important;
-  gap: 4px !important;
-  grid-template-columns: 22px 1fr !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-round-effect {
-  padding: 2px 3px !important;
-  margin-top: 2px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-round-goal {
-  padding: 3px 4px !important;
-  gap: 2px !important;
 }
 html.is-forced-landscape .deck-game-view .rail-boss-forecast {
   padding: 3px 4px !important;
@@ -4901,59 +3550,6 @@ html.is-forced-landscape .deck-game-view .rail-boss-forecast > div,
 html.is-forced-landscape .deck-game-view .rail-boss-forecast strong {
   font-size: 7.5px !important;
   line-height: 1.15 !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-current {
-  padding: 3px 4px !important;
-  gap: 1px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-preview {
-  min-height: 0 !important;
-  padding: 3px 4px !important;
-  gap: 2px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-resources {
-  gap: 2px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-resources > div,
-html.is-forced-landscape .mobile-run-rail-wallet {
-  padding: 2px 3px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-blind-copy > span,
-html.is-forced-landscape .mobile-run-rail-round-goal span,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-current span,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-hand-name small,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-preview-total span,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-resources dt,
-html.is-forced-landscape .mobile-run-rail-wallet span {
-  font-size: 7px !important;
-  line-height: 1.1 !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-blind-copy h2,
-html.is-forced-landscape .mobile-run-rail-round-goal strong,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-hand-name {
-  font-size: 9.5px !important;
-  line-height: 1.15 !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-current strong {
-  font-size: 16px !important;
-  line-height: 1.05 !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-equation strong {
-  font-size: 12px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-preview-total strong,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-resources dd,
-html.is-forced-landscape .mobile-run-rail-wallet strong {
-  font-size: 10px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-tools {
-  gap: 2px !important;
-}
-html.is-forced-landscape .deck-game-view .mobile-run-rail-tools button,
-html.is-forced-landscape .deck-game-view .mobile-run-rail-tools .rail-tool-primary {
-  min-height: 22px !important;
-  padding: 2px 3px !important;
-  font-size: 7.5px !important;
 }
 
 html.is-forced-landscape .deck-play-table {

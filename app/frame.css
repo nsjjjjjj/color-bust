@@ -89,42 +89,7 @@
   visibility: hidden;
 }
 
-.deck-game-view .mobile-run-rail-wallet strong span {
-  font-size: inherit !important;
-  color: inherit !important;
-}
-
-.rf-sign-slot {
-  --rf-sign-h: clamp(148px, 21vh, 210px);
-  --rf-boss-line-h: 26px;
-  position: relative;
-  flex: 0 0 var(--rf-sign-h);
-  height: var(--rf-sign-h);
-  min-height: var(--rf-sign-h);
-  max-height: var(--rf-sign-h);
-  overflow: hidden;
-}
-
-.rf-sign-slot.is-boss-playing {
-  flex: 0 0 calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-  height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-  min-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-  max-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-}
-
-.rf-boss-trigger {
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.rf-boss-trigger:hover {
-  filter: brightness(1.08);
-}
-
-/* Boss detail popover (tapping route-track boss line or boss sign) */
+/* Boss detail popover (opened from the stage plate) */
 .rf-boss-popover {
   position: absolute;
   top: max(12px, var(--safe-top, 0px));
@@ -232,254 +197,7 @@
   word-break: keep-all;
 }
 
-.rf-sign-pane {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
 
-.rf-sign-pane > * {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.rf-sign-pane.is-entering {
-  animation: rf-sign-drop 380ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
-  z-index: 2;
-}
-
-.rf-sign-pane.is-exiting {
-  animation: rf-sign-up 240ms ease-in forwards;
-  z-index: 1;
-  pointer-events: none;
-}
-
-@keyframes rf-sign-drop {
-  0% { transform: translateY(-112%); }
-  72% { transform: translateY(4%); }
-  100% { transform: translateY(0); }
-}
-
-@keyframes rf-sign-up {
-  from { transform: translateY(0); }
-  to { transform: translateY(-112%); }
-}
-
-/* Playing round card inside fixed sign slot */
-.rf-sign-slot .mobile-run-rail-round {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.rf-sign-slot .mobile-run-rail-blind {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.rf-sign-slot .mobile-run-rail-round-goal {
-  flex: 0 0 auto;
-}
-
-/* Select sign */
-.rf-sign {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  padding: 10px 12px;
-  border: 2px solid var(--rx-seam, #465058);
-  background: linear-gradient(180deg, #1b2228 0%, #101519 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 211, 107, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.55);
-  font-family: "Galmuri11", ui-monospace, monospace;
-  overflow: hidden;
-}
-
-.rf-sign--select {
-  align-items: center;
-  text-align: center;
-  gap: 6px;
-  border-color: #c79a4b;
-  background:
-    radial-gradient(circle at 50% 25%, rgba(255, 138, 60, 0.16), transparent 70%),
-    linear-gradient(180deg, #1d2329 0%, #101418 100%);
-}
-
-.rf-sign__kicker {
-  color: #5ee6f2;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.15;
-}
-
-.rf-sign__headline {
-  margin: 0;
-  color: #fff4d0;
-  font-size: clamp(18px, 1.45vw, 24px);
-  font-weight: 700;
-  line-height: 1.25;
-  text-shadow: 2px 2px 0 #090c0f;
-}
-
-.rf-sign__sub {
-  color: #aeb6bb;
-  font-size: 13px;
-  line-height: 1.25;
-  word-break: keep-all;
-}
-
-/* Reward sign */
-.rf-sign--reward {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  border-color: #ffd36b;
-  background:
-    radial-gradient(circle at 20% 50%, rgba(255, 211, 107, 0.2), transparent 65%),
-    linear-gradient(180deg, #241d11 0%, #13110d 100%);
-}
-
-.rf-sign__badge {
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border: 2px solid #ffd36b;
-  background: #141008;
-}
-
-.rf-sign__badge .pixel-clear-trophy {
-  width: 34px;
-  height: 34px;
-}
-
-.rf-sign__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.rf-sign--reward .rf-sign__kicker {
-  color: #ffd36b;
-}
-
-/* Shop sign (banner + next goal + interest) */
-.rf-sign--shop {
-  justify-content: space-between;
-  gap: 5px;
-  padding: 6px 8px;
-  border-color: #d9541e;
-  background: linear-gradient(180deg, #1d1410 0%, #101418 100%);
-}
-
-.rf-sign--shop[data-boss] {
-  border-color: #ff5b57;
-}
-
-.rf-sign__banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 4px 8px;
-  border: 2px solid #d9541e;
-  outline: 1px dotted #ffd36b;
-  outline-offset: -4px;
-  background: #1a0f0b;
-}
-
-.rf-sign__banner h2 {
-  margin: 0;
-  color: #ffd36b;
-  font-size: clamp(16px, 1.25vw, 22px);
-  font-weight: 700;
-  line-height: 1.15;
-  text-shadow: 2px 2px 0 #5a1c06;
-  white-space: nowrap;
-}
-
-.rf-sign__interest {
-  color: #ffd36b;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.rf-sign__interest small {
-  color: #b89e7a;
-  font-size: 12px;
-}
-
-.rf-sign__next {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  padding: 5px 7px;
-  border: 1px solid #38434b;
-  background: #0b0e11;
-  overflow: hidden;
-}
-
-.rf-sign__next-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 5px;
-  min-width: 0;
-}
-
-.rf-sign__next-kicker {
-  flex: 0 0 auto;
-  color: #9ba6ad;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.rf-sign__next-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: #fff4d0;
-  font-size: 14px;
-  word-break: keep-all;
-}
-
-.rf-sign__next-target {
-  flex: 0 0 auto;
-  color: #ffd36b;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.rf-sign__next-boss {
-  margin: 0;
-  padding-top: 3px;
-  border-top: 1px solid #262f36;
-  color: #c9cfd2;
-  font-size: 12px;
-  line-height: 1.25;
-  word-break: keep-all;
-}
-
-.rf-sign__next-boss em {
-  color: #ff9a62;
-  font-style: normal;
-  font-weight: 700;
-  margin-right: 5px;
-}
 
 /* ── 3. Held Skip Tags Column Above Deck Pile ────────────────────────────── */
 
@@ -1266,39 +984,6 @@
     grid-row: 2;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign-slot {
-    --rf-sign-h: max(168px, calc(184 * var(--u)));
-    --rf-boss-line-h: max(28px, calc(28 * var(--u)));
-  }
-
-  /* Signs in the left rail */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-sign__kicker, .rf-sign__sub, .rf-sign__interest, .rf-sign__next-target) {
-    font-size: var(--pc-sub);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-sign__next-kicker, .rf-sign__next-boss, .rf-sign__interest small) {
-    font-size: max(12px, calc(13 * var(--u)));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-sign__headline, .rf-sign__banner h2) {
-    font-size: max(18px, calc(22 * var(--u)));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign__next-name {
-    font-size: var(--pc-body);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign__badge {
-    flex-basis: max(46px, calc(58 * var(--u)));
-    width: max(46px, calc(58 * var(--u)));
-    height: max(46px, calc(58 * var(--u)));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign__badge .pixel-clear-trophy {
-    width: max(34px, calc(44 * var(--u)));
-    height: max(34px, calc(44 * var(--u)));
-  }
-
   /* Route cards */
   html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-select, .rf-reward, .rf-shop) {
     padding-inline: 0;
@@ -1527,11 +1212,6 @@
       gap: 3px !important;
       padding: 4px var(--pc-pile-reserve) 4px 8px;
     }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign-slot {
-      --rf-sign-h: 138px;
-      --rf-boss-line-h: 28px;
-    }
   }
 }
 
@@ -1550,23 +1230,6 @@ html.is-compact-landscape .rf-middle {
 
 html.is-compact-landscape .rf-play-stage {
   gap: 2px;
-}
-
-/* Fixed-height sign slot on phones — fits 375–390px rail with zero overflow */
-html.is-compact-landscape .rf-sign-slot {
-  --rf-sign-h: 72px;
-  --rf-boss-line-h: 19px;
-  flex: 0 0 var(--rf-sign-h);
-  height: var(--rf-sign-h);
-  min-height: var(--rf-sign-h);
-  max-height: var(--rf-sign-h);
-}
-
-html.is-compact-landscape .rf-sign-slot.is-boss-playing {
-  flex: 0 0 calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-  height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-  min-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
-  max-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
 }
 
 html.is-compact-landscape .rf-boss-popover {
@@ -1595,81 +1258,6 @@ html.is-compact-landscape .rf-boss-popover__desc,
 html.is-compact-landscape .rf-boss-popover__tip p { font-size: 11px; line-height: 1.3; }
 html.is-compact-landscape .rf-boss-popover__desc,
 html.is-compact-landscape .rf-boss-popover__tip { padding: 5px 7px; }
-
-html.is-compact-landscape .rf-sign {
-  padding: 4px 6px;
-  gap: 2px;
-  border-width: 1px;
-}
-
-html.is-compact-landscape .rf-sign__kicker {
-  font-size: 11px;
-}
-
-html.is-compact-landscape .rf-sign__headline {
-  font-size: 13px;
-  line-height: 1.15;
-}
-
-html.is-compact-landscape .rf-sign__sub {
-  display: none;
-}
-
-html.is-compact-landscape .rf-sign--reward {
-  gap: 6px;
-}
-
-html.is-compact-landscape .rf-sign__badge {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  border-width: 1px;
-}
-
-html.is-compact-landscape .rf-sign__badge .pixel-clear-trophy {
-  width: 22px;
-  height: 22px;
-}
-
-html.is-compact-landscape .rf-sign--shop {
-  padding: 3px 4px;
-  gap: 2px;
-}
-
-html.is-compact-landscape .rf-sign__banner {
-  padding: 2px 5px;
-  border-width: 1px;
-  outline: none;
-}
-
-html.is-compact-landscape .rf-sign__banner h2 {
-  font-size: 12px;
-}
-
-html.is-compact-landscape .rf-sign__interest {
-  font-size: 11px;
-}
-
-html.is-compact-landscape .rf-sign__interest small {
-  font-size: 11px;
-}
-
-html.is-compact-landscape .rf-sign__next {
-  padding: 2px 4px;
-  gap: 1px;
-}
-
-html.is-compact-landscape .rf-sign__next-kicker,
-html.is-compact-landscape .rf-sign__next-name,
-html.is-compact-landscape .rf-sign__next-target {
-  font-size: 11px;
-}
-
-html.is-compact-landscape .rf-sign__next-boss {
-  font-size: 10px;
-  line-height: 1.15;
-  padding-top: 1px;
-}
 
 /* Held skip tags on phones */
 html.is-compact-landscape .rf-tags-col {
@@ -1951,8 +1539,6 @@ html.is-compact-landscape .rf-shop .sx-voucher-body {
 
 .app-shell.reduced-motion .rf-stage-panel.is-leaving,
 .app-shell.reduced-motion .rf-stage-panel.is-entering,
-.app-shell.reduced-motion .rf-sign-pane.is-entering,
-.app-shell.reduced-motion .rf-sign-pane.is-exiting,
 .app-shell.reduced-motion .rf-reward__line,
 .app-shell.reduced-motion .rf-reward__claim,
 .app-shell.reduced-motion .rf-reward__dots,
@@ -1967,8 +1553,6 @@ html.is-compact-landscape .rf-shop .sx-voucher-body {
 @media (prefers-reduced-motion: reduce) {
   .rf-stage-panel.is-leaving,
   .rf-stage-panel.is-entering,
-  .rf-sign-pane.is-entering,
-  .rf-sign-pane.is-exiting,
   .rf-reward__line,
   .rf-reward__claim,
   .rf-reward__dots,

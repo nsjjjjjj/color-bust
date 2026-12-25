@@ -293,7 +293,7 @@ export function ModifierRail({
   /** The sold card leaves at once and its coins fly to the wallet. */
   const flySale = (slotEl: HTMLElement | null | undefined, coins: number) => {
     setOpenTooltip(null);
-    const walletEl = document.querySelector(".mobile-run-rail-wallet");
+    const walletEl = document.querySelector(".rg-wallet");
     if (slotEl) {
       flyCopy(slotEl, offscreen(boxOf(slotEl), "top"), {
         duration: 280,

@@ -91,9 +91,6 @@ html.is-forced-landscape .app-shell > main.deck-game-view {
 .deck-hand-card .number-card:active:not(:disabled) { scale: .94; }
 
 /* ── Scoring: numbers swell with the chain ───────────────────────────────── */
-.mobile-run-rail-equation.is-tier-great strong { scale: 1.06; }
-.mobile-run-rail-equation.is-tier-mega strong { scale: 1.12; }
-.mobile-run-rail-equation.is-tier-overkill strong { scale: 1.18; }
 
 /* What just scored reads as one line under the played cards, never on them. */
 
