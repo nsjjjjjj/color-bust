@@ -4,9 +4,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from "react-dom";
 
 import { bossForStage } from "../../lib/game/bosses";
-import { CATALYST_SLOTS } from "../../lib/game/catalysts";
+import { CATALYST_SLOTS, CATALYSTS } from "../../lib/game/catalysts";
 import {
   HAND_RULES,
+  JOKER_CATALOG,
+  RARITY_INFO,
   ROUND_INFO,
   SUIT_INFO,
   roundAfter,
@@ -20,6 +22,7 @@ import {
 } from "../../lib/game/garage-config";
 import { PACK_DEFINITIONS } from "../../lib/game/packs";
 import type {
+  CardRarity,
   DeckWorkShopOffer,
   GameCard,
   HandType,
@@ -30,7 +33,9 @@ import type {
   ShopState,
 } from "../../lib/game/types";
 import { VOUCHER_CATALOG, rulesOf } from "../../lib/game/vouchers";
-import { InfoCopy, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
+import { boxOf, flyCopy, flyToken, offscreen } from "../fx/flights";
+import { fx } from "../fx/stage";
+import { InfoCopy, RarityFx, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
 import {
   ReactorCoreIcon,
   SuitPixelIcon,
@@ -61,8 +66,83 @@ export interface ShopViewProps {
   readonly onPackReveal: (index: number) => void;
 }
 
+function isReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    Boolean(document.querySelector(".app-shell.reduced-motion"))
+    || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 function runDeck(run: RunState): readonly GameCard[] {
   return run.deck ?? [...run.hand, ...run.drawPile, ...run.discardPile];
+}
+
+function offerRarity(offer: ShopOffer): CardRarity | undefined {
+  if (offer.kind === "joker") return JOKER_CATALOG[offer.jokerId].rarity;
+  if (offer.kind === "catalyst") return CATALYSTS[offer.catalystId].rarity;
+  return undefined;
+}
+
+function patternButton(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('.game-left-rail button[aria-label="패턴 보기"]');
+}
+
+function flashPatternButton(button: Element | null): void {
+  if (!(button instanceof HTMLElement) || isReducedMotion()) return;
+  button.classList.remove("is-pattern-flash");
+  void button.offsetWidth;
+  button.classList.add("is-pattern-flash");
+  window.setTimeout(() => button.classList.remove("is-pattern-flash"), 450);
+}
+
+function freeCoreSlot(): Element | null {
+  return (
+    document.querySelector(".modifier-rail-section:first-child .modifier-rail-empty-slot")
+    ?? document.querySelector(".modifier-rail-section:first-child .modifier-rail-slots")
+  );
+}
+
+function freeCatalystSlot(): Element | null {
+  return (
+    document.querySelector(".modifier-rail-section.is-catalysts .modifier-rail-empty-slot")
+    ?? document.querySelector(".modifier-rail-section.is-catalysts .modifier-rail-slots")
+  );
+}
+
+function destinationForOffer(offer: ShopOffer, root: HTMLElement | null): Element | null {
+  switch (offer.kind) {
+    case "joker":
+      return freeCoreSlot();
+    case "catalyst":
+      return freeCatalystSlot();
+    case "deck-work":
+      return document.querySelector(".deck-pile-dock");
+    case "voucher":
+      return (
+        root?.querySelector(".sx-installed-inline")
+        ?? root?.querySelector(".sx-box.is-voucher .sx-voucher-body")
+        ?? null
+      );
+    case "hand-upgrade":
+      return patternButton();
+    case "card-pack":
+      return null;
+  }
+}
+
+function destinationForPackChoice(choice: PackChoice): Element | null {
+  switch (choice.kind) {
+    case "modifier":
+      return freeCoreSlot();
+    case "catalyst":
+      return freeCatalystSlot();
+    case "pattern":
+      return patternButton();
+    case "card":
+    case "upgrade":
+      return document.querySelector(".deck-pile-dock");
+  }
 }
 
 function patternInfo(handType: HandType, level: number): CardInfo {
@@ -166,7 +246,7 @@ function DeckPicker({
   readonly cards: readonly GameCard[];
   readonly selectedId?: string | null;
   readonly blocked?: (card: GameCard) => string | null;
-  readonly onPick: (card: GameCard) => void;
+  readonly onPick: (card: GameCard, element: HTMLButtonElement) => void;
 }) {
   return (
     <div className="sx-picker">
@@ -189,7 +269,7 @@ function DeckPicker({
                   aria-pressed={selectedId === card.id}
                   title={reason ?? (detail || undefined)}
                   aria-label={`${SUIT_INFO[color].name} ${card.rank}${detail ? `, ${detail}` : ""}`}
-                  onClick={() => onPick(card)}
+                  onClick={(event) => onPick(card, event.currentTarget)}
                 >
                   <NumberFace card={card} />
                 </button>
@@ -212,6 +292,9 @@ function CardCell({
   sold = false,
   busy = false,
   active,
+  dealDelayMs,
+  dealKey,
+  flashing = false,
   onHover,
   onToggle,
 }: {
@@ -221,15 +304,42 @@ function CardCell({
   readonly sold?: boolean;
   readonly busy?: boolean;
   readonly active: boolean;
+  readonly dealDelayMs?: number;
+  readonly dealKey?: number;
+  readonly flashing?: boolean;
   readonly onHover: (id: string | null) => void;
   readonly onToggle: (id: string) => void;
 }) {
+  const rarity = sold ? undefined : info.rarity;
+  const showTag = !sold && rarity && rarity !== "common";
+  const cellStyle: CSSProperties | undefined =
+    dealDelayMs !== undefined ? ({ "--deal-delay": `${dealDelayMs}ms` } as CSSProperties) : undefined;
+
   return (
-    <div className="sx-cell" data-cell={id} data-active={active || undefined} data-sold={sold || undefined} data-busy={busy || undefined}>
-      {price && !sold && <span className="sx-price" data-short={price.short || undefined}>{price.value}¢</span>}
+    <div
+      className={`sx-cell${dealDelayMs !== undefined ? " is-dealing" : ""}${flashing ? " is-rarity-flash" : ""}`}
+      style={cellStyle}
+      data-cell={id}
+      data-deal-key={dealKey}
+      data-rarity={rarity}
+      data-active={active || undefined}
+      data-sold={sold || undefined}
+      data-busy={busy || undefined}
+    >
+      {price && !sold && (
+        <span className="sx-badges">
+          <span className="sx-price" data-short={price.short || undefined}>{price.value}¢</span>
+          {showTag && (
+            <span className="sx-rarity-tag" data-rarity={rarity}>
+              {RARITY_INFO[rarity].name}
+            </span>
+          )}
+        </span>
+      )}
       <button
         type="button"
         className="sx-card"
+        data-rarity={rarity}
         disabled={sold}
         aria-expanded={active}
         aria-label={`${info.name}, ${info.effect}${price ? `, ${price.value}코인` : ""}${sold ? ", 구매함" : ""}`}
@@ -237,6 +347,7 @@ function CardCell({
         onPointerLeave={(event) => event.pointerType === "mouse" && onHover(null)}
         onClick={() => onToggle(id)}
       >
+        <RarityFx rarity={rarity} />
         <img src={info.art} alt="" draggable={false} />
       </button>
       <span className="sx-name">{sold ? "구매함" : info.name}</span>
@@ -265,6 +376,7 @@ function PackOpeningView({
   const [revealed, setRevealed] = useState(-1);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
+  const packRef = useRef<HTMLElement>(null);
   const pickCount = opening.pickCount ?? 1;
   const needsTarget = PACK_DEFINITIONS[opening.packKind].contents === "upgrade";
   const ready = revealed >= choices.length;
@@ -315,9 +427,40 @@ function PackOpeningView({
     else setPicked([...picked, id].slice(-pickCount));
   }
 
+  function finishPack(chosenIds: readonly string[], target?: string) {
+    const host = packRef.current;
+    if (host) {
+      let dropIndex = 0;
+      for (const choice of choices) {
+        const cardEl = host.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(choice.id)}"] .sx-choice__card`);
+        if (!cardEl) continue;
+        if (chosenIds.includes(choice.id)) {
+          const dest = destinationForPackChoice(choice);
+          if (dest) {
+            flyCopy(cardEl, boxOf(dest), {
+              duration: 340,
+              arc: 28,
+              spin: choice.kind === "pattern" ? 0 : -6,
+              onLand: choice.kind === "pattern" ? () => flashPatternButton(dest) : undefined,
+            });
+          }
+        } else {
+          flyCopy(cardEl, offscreen(boxOf(cardEl), "bottom"), {
+            delay: dropIndex * 45,
+            duration: 280,
+            spin: (dropIndex % 2 === 0 ? -1 : 1) * 12,
+            fade: true,
+          });
+          dropIndex += 1;
+        }
+      }
+    }
+    onTake(chosenIds, target);
+  }
+
   return (
     <div className="sx-overlay" role="dialog" aria-modal="true" aria-labelledby="sx-pack-title">
-      <section className="sx-pack" data-target={needsTarget && filled ? "" : undefined}>
+      <section className="sx-pack" ref={packRef} data-target={needsTarget && filled ? "" : undefined}>
         <header>
           <h2 id="sx-pack-title">{CARD_PACK_CONFIG[opening.packKind].name}</h2>
           <p>{choices.length}장 중 {pickCount}장 선택 · {picked.length}/{pickCount}</p>
@@ -330,19 +473,22 @@ function PackOpeningView({
             {choices.map((choice, index) => {
               const info = describe(choice);
               const shown = index < revealed;
+              const rarity = shown ? choice.rarity : undefined;
               return (
                 <button
                   type="button"
                   key={choice.id}
                   className="sx-choice"
+                  data-choice-id={choice.id}
                   data-shown={shown || undefined}
                   disabled={!ready}
                   aria-pressed={picked.includes(choice.id)}
                   aria-label={shown ? `${info.name}, ${info.effect}` : `뒤집힌 카드 ${index + 1}`}
                   onClick={() => toggle(choice.id)}
                 >
-                  <span className="sx-choice__card">
-                    <img className="sx-choice__back" src={`/art/backs/${deckOf(run).id}.png`} alt="" />
+                  <span className="sx-choice__card" data-rarity={rarity} data-shown={shown || undefined}>
+                    <RarityFx rarity={rarity} />
+                    {!shown && <img className="sx-choice__back" src={`/art/backs/${deckOf(run).id}.png`} alt="" />}
                     {choice.kind === "card" ? <NumberFace card={choice.card} /> : <img src={info.art} alt="" />}
                   </span>
                   <span className="sx-info"><InfoCopy info={info} /></span>
@@ -360,12 +506,12 @@ function PackOpeningView({
         )}
 
         <footer>
-          <button type="button" className="sx-btn" disabled={!ready} onClick={() => onTake([])}>받지 않기</button>
+          <button type="button" className="sx-btn" disabled={!ready} onClick={() => finishPack([])}>받지 않기</button>
           <button
             type="button"
             className="sx-btn is-go"
             disabled={!ready || !filled || (needsTarget && !targetId)}
-            onClick={() => onTake(picked, targetId ?? undefined)}
+            onClick={() => finishPack(picked, targetId ?? undefined)}
           >
             받기
           </button>
@@ -377,6 +523,36 @@ function PackOpeningView({
 
 const NO_OFFERS: readonly ShopOffer[] = [];
 const PANEL_GAP = 8;
+
+/** Compute staggered drop delays, placing rare & legendary offers last with a beat of silence. */
+function buildDealSchedule(batch: readonly ShopOffer[], baseDelayMs: number): ReadonlyMap<string, number> {
+  const normal: ShopOffer[] = [];
+  const rare: ShopOffer[] = [];
+  const legendary: ShopOffer[] = [];
+  for (const item of batch) {
+    const r = offerRarity(item);
+    if (r === "legendary") legendary.push(item);
+    else if (r === "rare") rare.push(item);
+    else normal.push(item);
+  }
+  const map = new Map<string, number>();
+  let cursor = baseDelayMs;
+  for (const item of normal) {
+    map.set(item.id, cursor);
+    cursor += 60;
+  }
+  for (const item of rare) {
+    cursor += 200;
+    map.set(item.id, cursor);
+    cursor += 90;
+  }
+  for (const item of legendary) {
+    cursor += 260;
+    map.set(item.id, cursor);
+    cursor += 110;
+  }
+  return map;
+}
 
 export function ShopView({
   run,
@@ -398,16 +574,74 @@ export function ShopView({
   const packs = offers.filter(({ kind }) => kind === "card-pack");
   const voucher = offers.find(({ kind }) => kind === "voucher");
   const rerollCost = shop?.rerollCost ?? 0;
+  const shopId = shop?.id ?? "";
+  const rerolls = shop?.rerolls ?? 0;
 
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [targetOffer, setTargetOffer] = useState<DeckWorkShopOffer | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: "hidden" });
+  const [flashingIds, setFlashingIds] = useState<ReadonlySet<string>>(() => new Set());
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef(0);
   const buyTimer = useRef(0);
+
+  // Deal schedule: full counter on shop entry, rack-only on reroll.
+  const dealSchedule = useMemo(() => {
+    if (isReducedMotion() || offers.length === 0) return new Map<string, number>();
+    const batch = rerolls > 0
+      ? rack
+      : [...rack, ...(voucher ? [voucher] : []), ...packs];
+    const baseDelay = rerolls > 0 ? 40 : 160;
+    return buildDealSchedule(batch, baseDelay);
+    // Recompute only when the shop or reroll batch changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shopId, rerolls]);
+
+  // Trigger landing flash & fx.hit for rare / legendary offers in the current deal batch.
+  useEffect(() => {
+    if (isReducedMotion() || dealSchedule.size === 0) return;
+    const timers: number[] = [];
+    for (const item of offers) {
+      const delay = dealSchedule.get(item.id);
+      if (delay === undefined) continue;
+      const rarity = offerRarity(item);
+      if (rarity !== "rare" && rarity !== "legendary") continue;
+      const landAt = delay + 170;
+      const startTimer = window.setTimeout(() => {
+        setFlashingIds((prev) => {
+          const next = new Set(prev);
+          next.add(item.id);
+          return next;
+        });
+        const cardEl = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(item.id)}"] .sx-card`);
+        fx.hit({
+          shake: rarity === "legendary" ? 0.36 : 0.16,
+          surge: rarity === "legendary" ? 0.68 : 0.34,
+          theme: rarity === "legendary" ? "gold" : "void",
+          color: rarity === "legendary" ? "#ffd36b" : "#b66dff",
+          from: cardEl,
+          power: rarity === "legendary" ? 1.8 : 1.1,
+        });
+        const endTimer = window.setTimeout(() => {
+          setFlashingIds((prev) => {
+            if (!prev.has(item.id)) return prev;
+            const next = new Set(prev);
+            next.delete(item.id);
+            return next;
+          });
+        }, rarity === "legendary" ? 580 : 480);
+        timers.push(endTimer);
+      }, landAt);
+      timers.push(startTimer);
+    }
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shopId, rerolls]);
 
   const activeId = selected ?? hovered;
   const offer = offers.find(({ id }) => id === activeId && !sold.has(id));
@@ -475,6 +709,20 @@ export function ShopView({
     setHovered(null);
   }
 
+  function handleReroll() {
+    clearActive();
+    const cards = rootRef.current?.querySelectorAll<HTMLElement>(".sx-rack .sx-cell:not([data-sold]) .sx-card");
+    cards?.forEach((cardEl, index) => {
+      flyCopy(cardEl, offscreen(boxOf(cardEl), index % 2 === 0 ? "top" : "bottom"), {
+        delay: index * 35,
+        duration: 260,
+        spin: (index % 2 === 0 ? -1 : 1) * 14,
+        fade: true,
+      });
+    });
+    onReroll();
+  }
+
   function buy(wanted: ShopOffer) {
     if (busyId || disabled) return;
     clearActive();
@@ -482,22 +730,41 @@ export function ShopView({
       setTargetOffer(wanted);
       return;
     }
+    const cardEl = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(wanted.id)}"] .sx-card`);
+    const walletEl = document.querySelector(".mobile-run-rail-wallet");
+    if (cardEl && walletEl) {
+      flyToken(`−${wanted.price}¢`, "coins", walletEl, cardEl, { duration: 240, arc: 22 });
+    }
+    if (cardEl && wanted.kind !== "card-pack") {
+      const dest = destinationForOffer(wanted, rootRef.current);
+      if (dest) {
+        flyCopy(cardEl, boxOf(dest), {
+          duration: 320,
+          arc: 28,
+          spin: wanted.kind === "voucher" ? 0 : -6,
+          onLand: wanted.kind === "hand-upgrade" ? () => flashPatternButton(dest) : undefined,
+        });
+      }
+    }
     setBusyId(wanted.id);
     buyTimer.current = window.setTimeout(() => {
       setBusyId(null);
       onBuy(wanted);
-    }, 200);
+    }, 120);
   }
 
   const offerCell = (wanted: ShopOffer): ReactNode => (
     <CardCell
-      key={wanted.id}
+      key={`${wanted.id}:${rerolls}`}
       id={wanted.id}
       info={offerInfo(wanted, run)}
       price={{ value: wanted.price, short: run.coins < wanted.price }}
       sold={sold.has(wanted.id)}
       busy={busyId === wanted.id}
       active={activeId === wanted.id}
+      dealDelayMs={dealSchedule.get(wanted.id)}
+      dealKey={rerolls}
+      flashing={flashingIds.has(wanted.id)}
       onHover={hover}
       onToggle={(cellId) => setSelected((current) => (current === cellId ? null : cellId))}
     />
@@ -517,7 +784,14 @@ export function ShopView({
             <DeckPicker
               cards={runDeck(run)}
               blocked={(card) => targetBlockedReason(targetOffer, card)}
-              onPick={(card) => { setTargetOffer(null); onSelectDeckTarget(targetOffer, card); }}
+              onPick={(card, buttonEl) => {
+                const walletEl = document.querySelector(".mobile-run-rail-wallet");
+                const deckEl = document.querySelector(".deck-pile-dock");
+                if (walletEl) flyToken(`−${targetOffer.price}¢`, "coins", walletEl, buttonEl, { duration: 240 });
+                if (deckEl) flyCopy(buttonEl, boxOf(deckEl), { duration: 320, arc: 24, fade: true });
+                setTargetOffer(null);
+                onSelectDeckTarget(targetOffer, card);
+              }}
             />
             <footer><button type="button" className="sx-btn" onClick={() => setTargetOffer(null)}>돌아가기</button></footer>
           </section>
@@ -558,7 +832,7 @@ export function ShopView({
             type="button"
             className="sx-reroll-btn"
             disabled={disabled || !shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
-            onClick={() => { clearActive(); onReroll(); }}
+            onClick={handleReroll}
           >
             <span className="sx-act__head">
               <SupplyHatchIcon className="sx-act__icon" />

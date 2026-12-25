@@ -504,6 +504,7 @@
     inset 0 2px 0 rgba(255, 211, 107, 0.25),
     0 0 0 2px rgba(240, 138, 56, 0.25),
     0 -8px 24px rgba(0, 0, 0, 0.5);
+  animation: rf-card-rise-current 320ms cubic-bezier(0.2, 1.15, 0.35, 1) 240ms both;
 }
 
 .rf-select__card.is-current.is-boss {
@@ -518,11 +519,54 @@
   transform: translateY(22px);
   opacity: 0.62;
   filter: saturate(0.7);
+  animation: rf-card-rise-rest 260ms cubic-bezier(0.2, 0.9, 0.3, 1.05) calc(var(--rise-order, 0) * 65ms) both;
 }
 
 .rf-select__card.is-boss.is-upcoming {
   opacity: 0.78;
   border-color: #7a3538;
+  animation-name: rf-card-rise-boss-upcoming;
+}
+
+@keyframes rf-card-rise-rest {
+  from { opacity: 0; transform: translateY(58px); }
+  to { opacity: 0.62; transform: translateY(22px); }
+}
+
+@keyframes rf-card-rise-boss-upcoming {
+  from { opacity: 0; transform: translateY(58px); }
+  to { opacity: 0.78; transform: translateY(22px); }
+}
+
+@keyframes rf-card-rise-current {
+  0% { opacity: 0; transform: translateY(54px); }
+  74% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.rf-select__stamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  z-index: 6;
+  padding: 4px 14px;
+  border: 3px solid #6be3a4;
+  background: rgba(14, 38, 28, 0.9);
+  color: #8ef2bc;
+  font-size: clamp(16px, 1.5vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-shadow: 2px 2px 0 #071911;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-10deg);
+  animation: rf-stamp-slam 240ms cubic-bezier(0.2, 1.35, 0.35, 1) calc(var(--rise-order, 0) * 65ms + 190ms) both;
+}
+
+@keyframes rf-stamp-slam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(1.75); }
+  75% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(0.94); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
 }
 
 .rf-select__top {
@@ -873,6 +917,17 @@
   font-weight: 700;
   text-shadow: 2px 2px 0 #3f1304;
   cursor: pointer;
+  transition: opacity 180ms ease-out, transform 220ms cubic-bezier(0.2, 1.18, 0.35, 1);
+}
+
+.rf-reward__claim.is-waiting {
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+}
+
+.rf-reward__claim.is-shown {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 .rf-reward__claim:not(:disabled):hover {
@@ -904,13 +959,30 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 24px;
   font-size: clamp(14px, 1.15vw, 17px);
-  animation: rf-line-pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  transition: opacity 120ms ease-out, transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 
-@keyframes rf-line-pop {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.rf-reward__line.is-pending {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.rf-reward__line.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rf-reward__line.is-cut .rf-reward__line-icon {
+  border-color: #8f3b3b;
+  background: #2b1416;
+  color: #ff8c7a;
+}
+
+.rf-reward__line.is-cut .rf-reward__line-label,
+.rf-reward__line.is-cut .rf-reward__line-val {
+  color: #ff8c7a;
 }
 
 .rf-reward__line-icon {
@@ -936,17 +1008,80 @@
   border-bottom: 2px dotted #3a4650;
   height: 1px;
   margin-top: 4px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 140ms ease-out;
+}
+
+.rf-reward__dots.is-drawn {
+  transform: scaleX(1);
 }
 
 .rf-reward__line-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: #ffd36b;
   font-size: clamp(16px, 1.3vw, 20px);
   font-weight: 700;
   white-space: nowrap;
 }
 
+.rf-reward__coin-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.78em;
+  opacity: 0.88;
+}
+
+.rf-reward__coin-pip {
+  display: inline-block;
+  font-style: normal;
+  animation: rf-coin-pip 140ms cubic-bezier(0.2, 1.4, 0.35, 1) both;
+}
+
+@keyframes rf-coin-pip {
+  from { opacity: 0; transform: translateY(4px) scale(0.5); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.rf-reward__line-num {
+  display: inline-block;
+  min-width: 3.1em;
+  text-align: right;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 100ms ease-out, transform 150ms cubic-bezier(0.2, 1.35, 0.35, 1);
+}
+
+.rf-reward__line-num.is-shown {
+  opacity: 1;
+  transform: scale(1);
+}
+
 .rf-reward__trophy {
   margin-top: 0;
+}
+
+.rp-trophy-evict {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px solid #8c4a38;
+  background: rgba(56, 20, 14, 0.75);
+  color: #ffc5b5;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.rp-trophy-evict__portrait {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
 }
 
 /* ── 6. SHOP Phase — Bottom-Attached Counter Panel ───────────────────────── */
@@ -1240,6 +1375,28 @@ html.is-compact-landscape .rf-select__card {
 html.is-compact-landscape .rf-select__card.is-done,
 html.is-compact-landscape .rf-select__card.is-upcoming {
   transform: translateY(8px);
+  animation-name: rf-card-rise-rest-compact;
+}
+
+html.is-compact-landscape .rf-select__card.is-boss.is-upcoming {
+  animation-name: rf-card-rise-boss-compact;
+}
+
+@keyframes rf-card-rise-rest-compact {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 0.62; transform: translateY(8px); }
+}
+
+@keyframes rf-card-rise-boss-compact {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 0.78; transform: translateY(8px); }
+}
+
+html.is-compact-landscape .rf-select__stamp {
+  padding: 2px 8px;
+  border-width: 2px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
 }
 
 html.is-compact-landscape .rf-select__start-btn,
@@ -1370,33 +1527,69 @@ html.is-compact-landscape .rf-reward__panel {
   border-width: 2px;
 }
 
+html.is-compact-landscape .rf-reward__panel.has-trophy {
+  width: min(100%, 520px);
+  gap: 3px;
+  padding: 5px 8px calc(6px + var(--safe-bottom, 0px));
+}
+
 html.is-compact-landscape .rf-reward__claim {
-  min-height: 34px;
-  padding: 4px 10px;
+  min-height: 30px;
+  padding: 3px 10px;
   border-width: 2px;
-  font-size: 15px;
+  font-size: 14px;
+}
+
+html.is-compact-landscape .rf-reward__panel.has-trophy .rf-reward__claim {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 13px;
 }
 
 html.is-compact-landscape .rf-reward__ledger {
-  gap: 3px;
-  padding: 5px 8px;
+  gap: 2px;
+  padding: 4px 7px;
   border-width: 1px;
 }
 
 html.is-compact-landscape .rf-reward__line {
   gap: 5px;
-  font-size: 12px;
-}
-
-html.is-compact-landscape .rf-reward__line-icon {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  min-height: 16px;
   font-size: 11px;
 }
 
+html.is-compact-landscape .rf-reward__line-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+}
+
 html.is-compact-landscape .rf-reward__line-val {
-  font-size: 13px;
+  font-size: 12px;
+}
+
+html.is-compact-landscape .rf-reward__panel.has-trophy .rp-trophy-choice {
+  padding: 4px 6px;
+  gap: 3px;
+}
+
+html.is-compact-landscape .rf-reward__panel.has-trophy .rp-trophy-option {
+  padding: 3px 5px;
+  gap: 5px;
+}
+
+html.is-compact-landscape .rp-trophy-evict {
+  margin-top: 2px;
+  padding: 2px 5px;
+  gap: 4px;
+  font-size: 10px;
+}
+
+html.is-compact-landscape .rp-trophy-evict__portrait {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
 }
 
 /* SHOP on phones: compact counter starting right below top row */
@@ -1434,7 +1627,13 @@ html.is-compact-landscape .sx-installed-inline img {
 .app-shell.reduced-motion .rf-stage-panel.is-entering,
 .app-shell.reduced-motion .rf-sign-pane.is-entering,
 .app-shell.reduced-motion .rf-sign-pane.is-exiting,
-.app-shell.reduced-motion .rf-reward__line {
+.app-shell.reduced-motion .rf-reward__line,
+.app-shell.reduced-motion .rf-reward__claim,
+.app-shell.reduced-motion .rf-reward__dots,
+.app-shell.reduced-motion .rf-reward__coin-pip,
+.app-shell.reduced-motion .rf-reward__line-num,
+.app-shell.reduced-motion .rf-select__card,
+.app-shell.reduced-motion .rf-select__stamp {
   animation: none !important;
   transition: none !important;
 }
@@ -1444,7 +1643,13 @@ html.is-compact-landscape .sx-installed-inline img {
   .rf-stage-panel.is-entering,
   .rf-sign-pane.is-entering,
   .rf-sign-pane.is-exiting,
-  .rf-reward__line {
+  .rf-reward__line,
+  .rf-reward__claim,
+  .rf-reward__dots,
+  .rf-reward__coin-pip,
+  .rf-reward__line-num,
+  .rf-select__card,
+  .rf-select__stamp {
     animation: none !important;
     transition: none !important;
   }

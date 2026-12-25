@@ -92,8 +92,14 @@ export function RouteView({
               className={`rf-select__card is-${round} is-${state}`}
               data-round={round}
               data-state={state}
-              style={{ "--card-index": index } as React.CSSProperties}
+              style={{
+                "--card-index": index,
+                "--rise-order": state === "current" ? 3 : index < currentIndex ? index : index - 1,
+              } as React.CSSProperties}
             >
+              {state === "done" && (
+                <span className="rf-select__stamp" aria-hidden="true">통과</span>
+              )}
               {/* TOP action / status slot */}
               <div className="rf-select__top">
                 {state === "current" ? (

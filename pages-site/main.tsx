@@ -21,6 +21,7 @@ import "../app/held.css";
 import "../app/frame.css";
 import "../app/account.css";
 import "../app/motion.css";
+import "../app/rarity.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");

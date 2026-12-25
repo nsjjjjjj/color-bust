@@ -2,9 +2,11 @@
 
 import {
   JOKER_CATALOG,
+  RARITY_INFO,
   STARTER_MOD_META,
 } from "../../lib/game/constants";
 import type { JokerId, RunState } from "../../lib/game/types";
+import { RarityFx } from "./card-info";
 import { modArtPath } from "./pixel-art";
 
 export interface StarterDraftModalProps {
@@ -41,8 +43,14 @@ export function StarterDraftModal({ run, onPick, onSkip }: StarterDraftModalProp
                 data-rarity={def.rarity}
                 key={jokerId}
               >
+                <RarityFx rarity={def.rarity} />
                 <div className="dm-starter-card__top">
                   <span className="dm-starter-card__tag">{meta?.archetype ?? "빌드 코어"}</span>
+                  {def.rarity !== "common" && (
+                    <span className="sx-rarity-tag" data-rarity={def.rarity}>
+                      {RARITY_INFO[def.rarity].name}
+                    </span>
+                  )}
                   <span className="dm-starter-card__free">무료</span>
                 </div>
                 <div className="dm-starter-card__art" aria-hidden="true">
