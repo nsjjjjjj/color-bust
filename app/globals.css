@@ -41,10 +41,6 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 12% -10%, rgba(255,79,58,.13), transparent 34rem),
-    radial-gradient(circle at 92% 20%, rgba(67,136,255,.09), transparent 32rem),
-    var(--black);
   color: var(--ink);
   font-family: "Galmuri11", ui-monospace, monospace;
   font-synthesis: none;
@@ -1111,9 +1107,9 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 
 html,
 body {
-  background-color: var(--scene-bg, #4c1b0a);
   overscroll-behavior-y: none;
 }
+html { background-color: var(--scene-bg, #4c1b0a); }
 
 /* Always hide app topbar & mobile-nav on immersive screens (Lobby, Play, Shop, Reward) */
 .app-shell.is-immersive {
@@ -1166,9 +1162,9 @@ html.is-forced-landscape body {
   overflow: hidden !important;
   margin: 0 !important;
   padding: 0 !important;
-  background: var(--scene-bg, #4c1b0a) !important;
   touch-action: manipulation;
 }
+html.is-forced-landscape { background: var(--scene-bg, #4c1b0a) !important; }
 
 html.is-forced-landscape .app-shell {
   position: fixed !important;

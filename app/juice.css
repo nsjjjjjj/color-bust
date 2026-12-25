@@ -13,6 +13,26 @@
   overflow: hidden;
   background: radial-gradient(circle at 50% 45%, #12666a, #062226 75%);
 }
+/* A phone's Dynamic Island and status bar lie beyond the edge of anything fixed, so there the backdrop is part of the page and reaches past it. */
+html.is-compact-landscape:not(.is-forced-landscape):has(.app-shell.is-immersive) .fx-backdrop {
+  --over: 96px;
+  position: absolute;
+  inset: calc(-1 * var(--over)) auto auto calc(-1 * var(--over));
+  width: calc(100vw + var(--over));
+  height: calc(var(--app-vh, 100dvh) + var(--over));
+}
+html.is-forced-landscape .fx-backdrop {
+  --over: 96px;
+  position: absolute;
+  inset: calc(-1 * var(--over)) auto auto 0;
+  width: calc(var(--app-vh, 100dvh) + 2 * var(--over));
+  height: var(--app-vw, 100vw);
+  transform-origin: top left;
+  transform: translateX(var(--app-vw, 100vw)) rotate(90deg);
+}
+html.is-compact-landscape:not(.is-forced-landscape):has(.app-shell.is-immersive) .fx-backdrop .fx-field-host { inset: var(--over) 0 0 var(--over); }
+html.is-forced-landscape .fx-backdrop .fx-field-host { inset: 0 var(--over); }
+
 .fx-arena,
 .fx-particles {
   position: absolute;

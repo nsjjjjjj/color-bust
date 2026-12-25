@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef } from "react";
 import type { ReactionId } from "../../lib/game/reactions";
 import { ArenaRenderer } from "./arena";
@@ -365,12 +366,17 @@ export function FxStage({ scene, calm }: { readonly scene: ArenaScene; readonly 
     return () => query.removeEventListener("change", sync);
   }, [calm]);
 
+  const backdrop = (
+    <div className="fx-backdrop" aria-hidden="true">
+      <canvas ref={arenaRef} className="fx-arena" />
+      <div ref={backRef} className="fx-field-host" />
+    </div>
+  );
+
   return (
     <>
-      <div className="fx-backdrop" aria-hidden="true">
-        <canvas ref={arenaRef} className="fx-arena" />
-        <div ref={backRef} className="fx-field-host" />
-      </div>
+      {/* Outside the shell: phones cut a fixed shell off at their status bar, and the backdrop has to pass under it. */}
+      {typeof document === "undefined" ? backdrop : createPortal(backdrop, document.body)}
       <div ref={frontRef} className="fx-field-host is-front" aria-hidden="true" />
       <canvas ref={particleRef} className="fx-particles" aria-hidden="true" />
     </>
