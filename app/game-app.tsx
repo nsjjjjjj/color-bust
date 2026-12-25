@@ -891,6 +891,8 @@ export function GameApp() {
     cancelTallyRef.current?.();
     cancelTallyRef.current = null;
   }, []);
+  // Nobody watches a hand from the lobby: leaving the table ends its show at once. The run already holds the result.
+  if (scorePlayback && view !== "game") setScorePlayback(null);
   const scorePlaying = scorePlayback !== null;
   useEffect(() => scorePlaying ? cancelTally : undefined, [cancelTally, scorePlaying]);
 

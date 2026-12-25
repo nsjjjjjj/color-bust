@@ -46,7 +46,8 @@ export function MoneyCounter({ value, onTick }: { readonly value: number; readon
     };
     const calm = document.querySelector(".app-shell.reduced-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
-    if (gain <= 0 || calm) {
+    // Spending lands at once, even while an earlier gain is still spinning.
+    if (seen.spent > 0 || gain <= 0 || calm) {
       frame = requestAnimationFrame(() => show(value));
       return () => cancelAnimationFrame(frame);
     }
@@ -64,7 +65,7 @@ export function MoneyCounter({ value, onTick }: { readonly value: number; readon
     };
     frame = requestAnimationFrame(spin);
     return () => cancelAnimationFrame(frame);
-  }, [value]);
+  }, [seen.spent, value]);
 
   const digits = [...shown.toLocaleString()];
   return (
