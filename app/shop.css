@@ -48,9 +48,7 @@
 .sx-cell[data-active] { z-index: 5; }
 /* One filter per picture: Safari can drop an image whose parent is filtered too. */
 .sx-cell[data-active] .sx-card { transform: translateY(-4%); }
-.sx-cell[data-busy] .sx-card { transform: translateY(-14%) scale(1.06); }
 .sx-cell[data-active] .sx-card img { filter: drop-shadow(4px 5px 0 rgb(4 7 11 / 0.7)) brightness(1.12); }
-.sx-cell[data-busy] .sx-card img { filter: brightness(1.6); }
 .sx-cell[data-sold] .sx-card img { filter: grayscale(1) brightness(0.3); }
 .sx-name { width: calc(100% + var(--sx-gap)); margin-top: 0.35em; overflow: hidden; color: #dfe4e4; font-size: var(--sx-s); line-height: 1.25; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
 .sx-price {

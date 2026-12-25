@@ -178,3 +178,10 @@ test("replays need the deck and guide a run really used", () => {
   assert.throws(() => verifyFinishedRun({ ...twin, deckId: "gift" }), RunReplayError);
   assert.throws(() => verifyFinishedRun({ ...twin, guided: true }), RunReplayError);
 });
+
+test("a save from before catalysts, or with a retired one, still opens", () => {
+  const old = { ...open("core"), catalysts: undefined, vouchers: undefined, trophies: undefined } as unknown as RunState;
+  assert.doesNotThrow(() => progressAfter(NEW_PROGRESS, old));
+  const retired = { ...open("core"), catalysts: ["no-such-card"] } as unknown as RunState;
+  assert.deepEqual(progressAfter(NEW_PROGRESS, retired).collected, []);
+});

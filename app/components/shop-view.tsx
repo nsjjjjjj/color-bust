@@ -292,7 +292,6 @@ function CardCell({
   info,
   price,
   sold = false,
-  busy = false,
   active,
   dealDelayMs,
   dealKey,
@@ -304,7 +303,6 @@ function CardCell({
   readonly info: CardInfo;
   readonly price?: { readonly value: number; readonly short: boolean };
   readonly sold?: boolean;
-  readonly busy?: boolean;
   readonly active: boolean;
   readonly dealDelayMs?: number;
   readonly dealKey?: number;
@@ -326,7 +324,6 @@ function CardCell({
       data-rarity={rarity}
       data-active={active || undefined}
       data-sold={sold || undefined}
-      data-busy={busy || undefined}
     >
       {price && !sold && (
         <span className="sx-badges">
@@ -584,13 +581,11 @@ export function ShopView({
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [targetOffer, setTargetOffer] = useState<DeckWorkShopOffer | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: "hidden" });
   const [flashingIds, setFlashingIds] = useState<ReadonlySet<string>>(() => new Set());
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef(0);
-  const buyTimer = useRef(0);
 
   // Deal schedule: full counter on shop entry, rack-only on reroll.
   const dealSchedule = useMemo(() => {
@@ -663,7 +658,6 @@ export function ShopView({
 
   useEffect(() => () => {
     window.clearTimeout(hoverTimer.current);
-    window.clearTimeout(buyTimer.current);
   }, []);
 
   useEffect(() => {
@@ -729,7 +723,7 @@ export function ShopView({
   }
 
   function buy(wanted: ShopOffer) {
-    if (busyId || disabled) return;
+    if (disabled) return;
     clearActive();
     if (wanted.kind === "deck-work") {
       setTargetOffer(wanted);
@@ -751,11 +745,7 @@ export function ShopView({
         });
       }
     }
-    setBusyId(wanted.id);
-    buyTimer.current = window.setTimeout(() => {
-      setBusyId(null);
-      onBuy(wanted);
-    }, cardEl && wanted.kind !== "card-pack" && !isReducedMotion() ? 300 : 120);
+    onBuy(wanted);
   }
 
   const offerCell = (wanted: ShopOffer): ReactNode => (
@@ -765,7 +755,6 @@ export function ShopView({
       info={offerInfo(wanted, run)}
       price={{ value: wanted.price, short: run.coins < wanted.price }}
       sold={sold.has(wanted.id)}
-      busy={busyId === wanted.id}
       active={activeId === wanted.id}
       dealDelayMs={dealSchedule.get(wanted.id)}
       dealKey={rerolls}
@@ -824,7 +813,7 @@ export function ShopView({
             type="button"
             className="sx-next-btn"
             data-boss={next.round === "boss" || undefined}
-            disabled={disabled || Boolean(run.packOpening || busyId)}
+            disabled={disabled || Boolean(run.packOpening)}
             onClick={onNext}
           >
             <span className="sx-act__head">
@@ -836,7 +825,7 @@ export function ShopView({
           <button
             type="button"
             className="sx-reroll-btn"
-            disabled={disabled || !shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
+            disabled={disabled || !shop || run.coins < rerollCost || Boolean(run.packOpening)}
             onClick={handleReroll}
           >
             <span className="sx-act__head">

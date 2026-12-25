@@ -100,7 +100,6 @@ export function ModifierRail({
   const rootRef = useRef<HTMLElement>(null);
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
   const arrivalTimersRef = useRef<Map<string, number>>(new Map());
-  const packOpenRef = useRef(Boolean(run.packOpening));
   const prevRunIdRef = useRef<string>(run.runId);
   const prevCoreIdsRef = useRef<readonly string[] | null>(null);
   const prevCatalystIdsRef = useRef<readonly CatalystId[] | null>(null);
@@ -149,8 +148,8 @@ export function ModifierRail({
 
       if (newlyArrived.length > 0 && rootRef.current) {
         const root = rootRef.current;
-        // Straight from an opened pack, the card is still on its way over.
-        const wait = packOpenRef.current && !run.packOpening ? 300 : 0;
+        // Bought or picked in the shop, the card is still on its way over.
+        const wait = run.phase === "shop" ? 300 : 0;
         for (const key of newlyArrived) {
           const el = root.querySelector<HTMLElement>(
             `[data-core-id="${CSS.escape(key)}"], [data-catalyst="${CSS.escape(key)}"]`,
@@ -190,7 +189,6 @@ export function ModifierRail({
     prevRunIdRef.current = run.runId;
     prevCoreIdsRef.current = currentCoreIds;
     prevCatalystIdsRef.current = currentCatalystIds;
-    packOpenRef.current = Boolean(run.packOpening);
 
     // Cache live core snapshots for any future removal.
     const root = rootRef.current;
@@ -204,7 +202,7 @@ export function ModifierRail({
         }
       }
     }
-  }, [run.runId, run.jokers, run.catalysts, run.packOpening]);
+  }, [run.runId, run.jokers, run.catalysts, run.phase]);
 
   useEffect(() => {
     if (openTooltip === null) return;

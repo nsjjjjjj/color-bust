@@ -27,7 +27,7 @@ export interface RoundRewardViewProps {
 }
 
 /** Receipts already built once won't replay if the view remounts. */
-const playedReceipts = new Set<string>();
+let playedReceipt = "";
 
 const INITIAL_DELAY_MS = 140;
 const LINE_STAGGER_MS = 170;
@@ -55,6 +55,7 @@ export function RoundRewardView({
 }: RoundRewardViewProps) {
   const [bossChoice, setBossChoice] = useState<BossRewardChoice>("trophy");
   const claimBtnRef = useRef<HTMLButtonElement>(null);
+  const hurriedRef = useRef(false);
   const onTickRef = useRef(onTick);
   useEffect(() => {
     onTickRef.current = onTick;
@@ -140,12 +141,12 @@ export function RoundRewardView({
 
   const buttonStartMs = totalDurationMs - BUTTON_COUNT_MS;
 
-  const skipImmediately = !reward || playedReceipts.has(receiptKey) || isReducedMotion();
+  const skipImmediately = !reward || playedReceipt === receiptKey || isReducedMotion();
   const [elapsedMs, setElapsedMs] = useState<number>(() => (skipImmediately ? totalDurationMs : 0));
   const [finished, setFinished] = useState<boolean>(() => skipImmediately);
 
   const finishNow = useCallback(() => {
-    if (receiptKey) playedReceipts.add(receiptKey);
+    if (receiptKey) playedReceipt = receiptKey;
     setElapsedMs(totalDurationMs);
     setFinished(true);
   }, [receiptKey, totalDurationMs]);
@@ -177,7 +178,7 @@ export function RoundRewardView({
       }
 
       if (elapsed >= totalDurationMs) {
-        if (receiptKey) playedReceipts.add(receiptKey);
+        if (receiptKey) playedReceipt = receiptKey;
         setElapsedMs(totalDurationMs);
         setFinished(true);
         return;
@@ -201,6 +202,11 @@ export function RoundRewardView({
   }, [finishNow, finished, reward]);
 
   const handleClaim = () => {
+    // The tap that hurried the receipt along must not also take the reward.
+    if (hurriedRef.current) {
+      hurriedRef.current = false;
+      return;
+    }
     if (!finished) {
       finishNow();
       return;
@@ -253,7 +259,10 @@ export function RoundRewardView({
     <section
       className="rf-reward"
       aria-label="라운드 보상 정산"
-      onPointerDown={() => { if (!finished) finishNow(); }}
+      onPointerDown={() => {
+        hurriedRef.current = !buttonReady;
+        if (!finished) finishNow();
+      }}
     >
       <div className={`rf-reward__panel${trophy ? " has-trophy" : ""}`}>
         <button

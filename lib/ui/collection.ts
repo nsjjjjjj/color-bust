@@ -28,13 +28,13 @@ export function ownedOf<Kind extends CollectionKind>(collected: readonly string[
   return COLLECTION[kind].filter((id) => collected.includes(entry(kind, id)));
 }
 
-/** Adds what the run holds now; the same list when nothing in it is new. */
+/** Adds what the run holds now; the same list when nothing in it is new. Saves from older versions may lack lists or hold retired cards. */
 export function collect(collected: readonly string[], run: Pick<RunState, "jokers" | "catalysts" | "vouchers" | "trophies">): readonly string[] {
   const held = [
     ...run.jokers.map(({ jokerId }) => entry("core", jokerId)),
-    ...run.catalysts.map((id) => entry(CATALYSTS[id].coating ? "coating" : "catalyst", id)),
+    ...(run.catalysts ?? []).map((id) => entry(CATALYSTS[id]?.coating ? "coating" : "catalyst", id)),
     ...(run.vouchers ?? []).map((id) => entry("voucher", id)),
     ...(run.trophies ?? []).map(({ bossId }) => entry("trophy", bossId)),
-  ];
+  ].filter((item) => EVERY_ENTRY.includes(item));
   return held.every((item) => collected.includes(item)) ? collected : readCollection([...collected, ...held]);
 }
