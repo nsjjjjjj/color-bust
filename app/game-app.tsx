@@ -638,6 +638,8 @@ export function GameApp() {
       const vh = Math.round(window.visualViewport?.height ?? window.innerHeight);
       root.style.setProperty("--app-vw", `${vw}px`);
       root.style.setProperty("--app-vh", `${vh}px`);
+      // Computer screens: 1 on a 1600x800 window, and everything grows or shrinks with it.
+      root.style.setProperty("--ui-scale", Math.min(4, Math.max(0.8, Math.min(vw / 1600, vh / 800))).toFixed(3));
       const isTouchPhone =
         (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches)
         || navigator.maxTouchPoints > 0;
