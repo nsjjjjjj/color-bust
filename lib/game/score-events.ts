@@ -51,6 +51,8 @@ export interface ScoreEvent {
   readonly partnerCardId?: string;
   readonly residueSlot?: number;
   readonly chain?: number;
+  /** A core sent the card back to burn once more. */
+  readonly again?: boolean;
   readonly emphasis: ScoreEventEmphasis;
   /** The score that should be visible after this event has finished. */
   readonly currentTotal: number;
@@ -203,7 +205,7 @@ export function buildScoreEvents(
   const indexedCardEffects: readonly IndexedEffect[] = (
     breakdown.appliedCardEffects ?? []
   ).map((effect, index) => ({ effect, index }));
-  // Card by card: its core and trophies first, then the reaction it completes.
+  // Card by card: its core and trophies first, then the reaction it completes, then every further burn with all it sets off.
   // Catalysts belong to no card, so they land last.
   const indexedJokerEffects: readonly IndexedEffect[] = [
     ...breakdown.appliedJokers,
@@ -211,7 +213,7 @@ export function buildScoreEvents(
     ...(breakdown.appliedReactions ?? []),
     ...(breakdown.appliedCatalysts ?? []),
     ...(breakdown.appliedTable ?? []),
-  ].map((effect, index) => ({ effect, index }));
+  ].sort((a, b) => (a.wave ?? 0) - (b.wave ?? 0)).map((effect, index) => ({ effect, index }));
   const anchoredEffectCardIds = new Set([
     ...indexedCardEffects.map(({ effect }) => effect.sourceCardId),
     ...indexedJokerEffects.map(({ effect }) => effect.sourceCardId),
@@ -249,6 +251,7 @@ export function buildScoreEvents(
       ...(effect.partnerCardId ? { partnerCardId: effect.partnerCardId } : {}),
       ...(effect.residueSlot === undefined ? {} : { residueSlot: effect.residueSlot }),
       ...(effect.chain ? { chain: effect.chain } : {}),
+      ...(effect.again ? { again: true } : {}),
       emphasis: effectEmphasis(effect),
       currentTotal: scoreFor(running),
     });

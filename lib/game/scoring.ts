@@ -4,7 +4,7 @@ import { CATALYSTS, HAND_OVERFLOW, boostEffects } from "./catalysts";
 import { burnEffects, heldEffects } from "./coatings";
 import { rulesOf } from "./vouchers";
 import { evaluateHand } from "./hands";
-import { applyJokers } from "./jokers";
+import { applyJokers, heldTimes } from "./jokers";
 import { aftermathOf, chainLength, reactionEffects, reactionsFor, residuesAfter, type ReactionTuning } from "./reactions";
 import { trophyEffects } from "./trophies";
 import type {
@@ -84,7 +84,13 @@ export function calculateHandScore(
     const chain = reacts ? chainLength(triggered, tuning) : 0;
     const kinds = triggered.map(({ reaction }) => reaction.id);
     const seenReactions = [...new Set([...(state.seenReactions ?? []), ...kinds])];
+    const extraBurns = new Map<string, number>();
+    const burnAgain = (id: string) => extraBurns.set(id, (extraBurns.get(id) ?? 0) + 1);
+    for (const { reaction, cardId } of triggered) if (reaction.id === "overcharge") burnAgain(cardId);
+    for (const { id, coating } of scoringCards) if (coating === "rekindle") burnAgain(id);
     const jokers = applyJokers({
+      extraBurns,
+      poison: state.poison,
       jokers: state.jokers,
       selectedCards,
       scoringCards,
@@ -102,6 +108,7 @@ export function calculateHandScore(
       isMuted: muted,
       reactions: {
         kinds,
+        cardIds: triggered.map(({ cardId }) => cardId),
         chain,
         onResidue: triggered.filter(({ slot }) => slot !== undefined).length,
         settled: residues.filter(({ settled }) => settled).length,
@@ -109,7 +116,7 @@ export function calculateHandScore(
       },
     });
     const audible = (cards: readonly GameCard[]) => cards.filter((card) => !muted?.(card));
-    const cardEffects = [...burnEffects(audible(scoringCards)), ...heldEffects(audible(remainingHand))];
+    const cardEffects = [...burnEffects(audible(scoringCards)), ...Array.from({ length: heldTimes(state.jokers) }, () => heldEffects(audible(remainingHand))).flat()];
     const reactionList = reacts ? reactionEffects(triggered, selectedCards, state.ante, deck.reactionPower, tuning) : [];
     const trophies = trophyEffects(state.trophies ?? [], {
       scoringCards,

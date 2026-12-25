@@ -76,11 +76,15 @@ type AudioAsset = {
   readonly playbackRate?: number;
   /** Other recordings of the same sound, so one heard all the time never repeats itself. */
   readonly takes?: readonly string[];
+  /** The same sound going up the scale of the music, the first rung being `src`. */
+  readonly rungs?: readonly string[];
 };
 
 type AudioSetting = "musicEnabled" | "effectsEnabled" | "musicVolume" | "effectsVolume";
 
 export interface EffectPlaybackOptions {
+  /** How far up the scale, from 0, for a sound that has one. */
+  readonly rung?: number;
   /** Additional pitch in semitones. */
   readonly semitoneOffset?: number;
   /** Zero-based index used to raise repeated sounds such as score ticks. */
@@ -96,6 +100,8 @@ export interface EffectPlaybackOptions {
 }
 
 export interface ScoreTickOptions {
+  /** How far up the scale, from 0. */
+  readonly rung?: number;
   readonly semitonesPerStep?: number;
   readonly semitoneOffset?: number;
   readonly gain?: number;
@@ -145,7 +151,7 @@ export const AUDIO_EFFECTS = {
   "card-draw": { src: at("card-draw.wav"), takes: [at("card-draw-2.wav"), at("card-draw-3.wav")], gain: 0.8 },
   "card-mute": { src: at("card-mute.wav"), gain: 0.7 },
   "deck-setup": { src: at("deck-setup.wav"), gain: 0.74 },
-  score: { src: at("score-chip.wav"), gain: 0.85, duck: 0.55 },
+  score: { src: at("score-note-1.wav"), rungs: Array.from({ length: 10 }, (_, index) => at(`score-note-${index + 2}.wav`)), gain: 0.85, duck: 0.55 },
   "score-mult": { src: at("score-mult.wav"), gain: 0.6, duck: 0.5 },
   "score-xmult": { src: at("score-xmult.wav"), gain: 0.8, duck: 0.3 },
   "score-slam": { src: at("score-slam.wav"), gain: 1, duck: 0.22 },
@@ -186,12 +192,22 @@ export const AUDIO_EFFECTS = {
   lose: { src: at("lose.wav"), gain: 0.74, duck: 0.3 },
 } as const satisfies Readonly<Record<SoundEffect, AudioAsset | null>>;
 
-const takesOf = ({ src, takes = [] }: AudioAsset): readonly string[] => [src, ...takes];
+const takesOf = ({ src, takes = [], rungs = [] }: AudioAsset): readonly string[] => [src, ...takes, ...rungs];
+
+/** Notes the score can climb: an octave and a half. */
+export const SCORE_RUNGS = 1 + AUDIO_EFFECTS.score.rungs.length;
+
+/** The rung for one of `count` steps: one up each time, and a hand of more steps than rungs reaches the top with its last. */
+export function scoreRung(step: number, count: number): number {
+  const top = SCORE_RUNGS - 1;
+  return Math.max(0, Math.min(top, count > SCORE_RUNGS ? Math.round((step / (count - 1)) * top) : step));
+}
 const EFFECT_SOURCES = Object.values(AUDIO_EFFECTS).flatMap(takesOf);
 
 /** One of the recordings at random, never the same one twice in a row. */
 const lastTake = new Map<string, string>();
-function nextTake(definition: AudioAsset): string {
+function nextTake(definition: AudioAsset, rung = 0): string {
+  if (definition.rungs) return [definition.src, ...definition.rungs][rung] ?? definition.src;
   const takes = takesOf(definition);
   if (takes.length === 1) return definition.src;
   const others = takes.filter((take) => take !== lastTake.get(definition.src));
@@ -203,11 +219,6 @@ function nextTake(definition: AudioAsset): string {
 export function tuneForStage(place: keyof typeof STAGE_TUNES, stage: number): AudioScene {
   const tunes = STAGE_TUNES[place];
   return tunes[(Math.max(1, stage) - 1) % tunes.length];
-}
-
-/** Pitch of the nth hit in a scoring chain: one step up each time for ten hits, so a chain builds without the recordings sounding sped up. */
-export function scoreScaleSemitones(step: number): number {
-  return Number.isFinite(step) ? Math.max(0, Math.min(10, Math.floor(step))) : 0;
 }
 
 /** The recordings stay recognisable within about six semitones; past that they turn into chirps and pops. */
@@ -1323,7 +1334,7 @@ export function useGameAudio(scene: AudioScene) {
     if (engine) {
       engine.configure(active, effectsVolume);
       engine.unlock();
-      if (engine.play(nextTake(definition), {
+      if (engine.play(nextTake(definition, options.rung), {
         groupKey: "score",
         gain: definition.gain * callGain,
         playbackRate,

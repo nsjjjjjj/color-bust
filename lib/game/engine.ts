@@ -51,6 +51,8 @@ import {
 } from "./types";
 import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock, catalystPrice } from "./catalysts";
 import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
+import { linkWeight } from "./core-links";
+import { SCRAP_MAX } from "./jokers";
 import { coreRarity, drawByRarity } from "./packs";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
@@ -358,12 +360,13 @@ export function chooseStarterMod(
 /** Elements, poison, and round limits all end with the round. */
 const CLEAR_TABLE = { residues: [], poison: 0, acidSpent: false, seenReactions: [] } as const;
 
-/** Counting coatings grow or run out on the cards that burned; an overcharge burns its card again. */
-function wearCards(state: RunState, { scoringCardIds, mutedCardIds = [], appliedReactions = [] }: ScoreBreakdown): RunState {
+/** Counting coatings grow or run out on the cards that burned; an overcharge and some cores burn a card again. */
+function wearCards(state: RunState, { scoringCardIds, mutedCardIds = [], appliedReactions = [], appliedJokers }: ScoreBreakdown): RunState {
   let next = state;
   for (const held of state.hand) {
     if (!scoringCardIds.includes(held.id) || mutedCardIds.includes(held.id)) continue;
-    const burns = 1 + appliedReactions.filter(({ sourceId, sourceCardId }) => sourceId === "overcharge" && sourceCardId === held.id).length;
+    const burns = 1 + appliedReactions.filter(({ sourceId, sourceCardId }) => sourceId === "overcharge" && sourceCardId === held.id).length
+      + appliedJokers.filter(({ again, sourceCardId }) => again && sourceCardId === held.id).length;
     const worn = wearCoating(held, burns);
     if (worn === held) continue;
     // Each copy keeps its own colour: a catalyst recolours the held one only until the round ends.
@@ -1129,13 +1132,26 @@ export function sellJoker(state: RunState, instanceId: string): RunState {
     {
       ...state,
       coins: state.coins + refund,
-      jokers: state.jokers.filter(
-        (candidate) => candidate.instanceId !== instanceId,
-      ),
+      jokers: state.jokers
+        .filter((candidate) => candidate.instanceId !== instanceId)
+        .map((other) => (other.jokerId === "scrap-shark" ? { ...other, counter: Math.min(SCRAP_MAX, (other.counter ?? 0) + 1) } : other)),
     },
     "sell-joker",
     { instanceId, jokerId: joker.jokerId, refund },
   );
+}
+
+/** Trades places with the core beside it, to the left (-1) or right (1); the mirror cog cares who stands where. */
+export function moveCore(state: RunState, instanceId: string, step: -1 | 1): RunState {
+  assertRunGoesOn(state);
+  const from = state.jokers.findIndex((core) => core.instanceId === instanceId);
+  const to = from + step;
+  if (from < 0 || !state.jokers[to]) {
+    throw new GameRuleError("JOKER_NOT_FOUND", "코어를 그쪽으로 옮길 수 없습니다.");
+  }
+  const jokers = [...state.jokers];
+  [jokers[from], jokers[to]] = [jokers[to], jokers[from]];
+  return addAction({ ...state, jokers }, "move-core", { instanceId, step });
 }
 
 export const catalystSellValue = (catalystId: CatalystId): number => Math.floor(catalystPrice(catalystId) / 2);
@@ -1350,7 +1366,7 @@ function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
       if (state.jokers.length >= rulesOf(state).coreSlots || pool.length === 0) {
         return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
       }
-      const { drawn: [{ item: jokerId }], rngState } = drawByRarity(pool, 1, coreRarity, state.rngState);
+      const { drawn: [{ item: jokerId }], rngState } = drawByRarity(pool, 1, coreRarity, state.rngState, undefined, linkWeight([...owned]));
       return {
         ...state,
         rngState,

@@ -18,6 +18,7 @@ import {
   DECK_WORK_CONFIG,
   GARAGE_OFFER_COUNTS,
 } from "./garage-config";
+import { linkWeight } from "./core-links";
 import { GUIDED_OPENS } from "./guided";
 import { catalystRarity, coreRarity, drawByRarity } from "./packs";
 import { nextRandom, randomInt } from "./rng";
@@ -80,6 +81,8 @@ export function generateShop(
     GARAGE_OFFER_COUNTS.mods,
     coreRarity,
     rngState,
+    undefined,
+    linkWeight(state.jokers.map(({ jokerId }) => jokerId)),
   );
   rngState = cores.rngState;
   rack.push(...cores.drawn.map(({ item: jokerId }, index): ShopOffer => (

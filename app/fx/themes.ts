@@ -107,6 +107,23 @@ export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semito
   "wax-fairy": ["fire", 5],
   "catalyst-ghost": ["void", 10],
   "still-monk": ["paper", 10],
+  "echo-bell": ["gold", 5],
+  "imp-stoker": ["fire", 3],
+  "twin-piston": ["forge", 5],
+  "last-train": ["forge", -7],
+  "gilt-parrot": ["gold", 0],
+  "ember-fox": ["fire", 7],
+  "tide-drummer": ["splash", 3],
+  "moss-giant": ["venom", -3],
+  "storm-cat": ["volt", 10],
+  "lucky-seven": ["gold", 10],
+  "mirror-cog": ["prism", 3],
+  maestro: ["prism", 0],
+  ringleader: ["blade", 3],
+  "scrap-shark": ["blade", -3],
+  "perpetual-engine": ["circuit", 5],
+  "venom-brewer": ["venom", 7],
+  "night-owl": ["void", 3],
 };
 
 /** What each catalyst turns into as it is used up. */

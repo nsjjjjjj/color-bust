@@ -140,7 +140,24 @@ export type JokerId =
   | "coat-smith"
   | "wax-fairy"
   | "catalyst-ghost"
-  | "still-monk";
+  | "still-monk"
+  | "echo-bell"
+  | "imp-stoker"
+  | "twin-piston"
+  | "last-train"
+  | "gilt-parrot"
+  | "ember-fox"
+  | "tide-drummer"
+  | "moss-giant"
+  | "storm-cat"
+  | "lucky-seven"
+  | "mirror-cog"
+  | "maestro"
+  | "ringleader"
+  | "scrap-shark"
+  | "perpetual-engine"
+  | "venom-brewer"
+  | "night-owl";
 
 export interface JokerDefinition {
   readonly id: JokerId;
@@ -203,6 +220,10 @@ export interface AppliedEffect {
   readonly partnerCardId?: string;
   readonly residueSlot?: number;
   readonly chain?: number;
+  /** Which burn of its card this belongs to: none for the first, and from 1 on after the card's reactions. */
+  readonly wave?: number;
+  /** A core made the card burn once more. */
+  readonly again?: boolean;
 }
 
 /** What a hand leaves behind besides its score. */
@@ -457,6 +478,7 @@ export type RunActionType =
   | "take-pack-choices"
   | "upgrade-hand"
   | "sell-joker"
+  | "move-core"
   | "sell-catalyst"
   | "reroll-shop"
   | "claim-reward"

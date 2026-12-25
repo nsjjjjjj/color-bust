@@ -1,7 +1,8 @@
 import { CATALYSTS } from "../../lib/game/catalysts";
 import { COATINGS, VOLATILE_USES, burnEffects } from "../../lib/game/coatings";
 import { JOKER_CATALOG, RARITY_INFO } from "../../lib/game/constants";
-import type { CardRarity, CatalystId, GameCard, JokerId } from "../../lib/game/types";
+import { linkedCores } from "../../lib/game/core-links";
+import type { CardRarity, CatalystId, GameCard, JokerId, JokerInstance } from "../../lib/game/types";
 import { catalystArtPath, modArtPath } from "./pixel-art";
 
 /** Everything a detail panel shows about one card, in the shop and in play alike. */
@@ -12,11 +13,14 @@ export interface CardInfo {
   readonly rarity?: CardRarity;
   readonly effect: string;
   readonly note?: string;
+  /** Held cores this one works together with. */
+  readonly links?: readonly string[];
 }
 
-export function coreInfo(jokerId: JokerId): CardInfo {
+export function coreInfo(jokerId: JokerId, held: readonly JokerInstance[] = []): CardInfo {
   const { name, description, rarity } = JOKER_CATALOG[jokerId];
-  return { art: modArtPath(jokerId), name, kind: "코어", rarity, effect: description };
+  const links = linkedCores(jokerId, held.map((core) => core.jokerId)).map((id) => JOKER_CATALOG[id].name);
+  return { art: modArtPath(jokerId), name, kind: "코어", rarity, effect: description, links };
 }
 
 export function catalystInfo(id: CatalystId): CardInfo {
@@ -88,6 +92,7 @@ export function InfoCopy({ info }: { readonly info: CardInfo }) {
       <strong className="sx-info__name">{info.name}</strong>
       <p className="sx-info__effect"><EffectText text={info.effect} /></p>
       {info.note && <p className="sx-info__note"><EffectText text={info.note} /></p>}
+      {info.links && info.links.length > 0 && <p className="sx-info__links"><b>연계</b> {info.links.join(" · ")}</p>}
     </>
   );
 }

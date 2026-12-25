@@ -24,6 +24,7 @@ export {
   choosePackCard,
   takePackChoices,
   buyShopOffer,
+  moveCore,
   sellJoker,
   sellCatalyst,
   goEndless,
@@ -63,7 +64,8 @@ export {
   isFlushType,
 } from "./hands";
 export { calculateHandScore } from "./scoring";
-export { applyJokers } from "./jokers";
+export { applyJokers, mirroredCore } from "./jokers";
+export { coresLink, linkedCores } from "./core-links";
 export { COATINGS, COATING_IDS, COATING_MOMENTS, type CoatingDefinition, type CoatingMoment } from "./coatings";
 export { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, catalystBlock, type CatalystDefinition } from "./catalysts";
 export { upgradeRun } from "./upgrade-run";

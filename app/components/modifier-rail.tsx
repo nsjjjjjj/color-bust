@@ -4,8 +4,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent,
 
 import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
 import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
+import { coresLink } from "../../lib/game/core-links";
 import { catalystSellValue, sellValue } from "../../lib/game/engine";
 import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
+import { PERPETUAL_MAX, SCRAP_HEAT, mirroredCore } from "../../lib/game/jokers";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import { TROPHY_SLOTS, trophyInfo } from "../../lib/game/trophies";
 import { rulesOf } from "../../lib/game/vouchers";
@@ -32,6 +34,7 @@ export interface ModifierRailProps {
   canUseCatalysts?: boolean;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
+  onMoveCore: (instanceId: string, step: -1 | 1) => void;
   onSellCatalyst: (id: CatalystId) => void;
   /** Set during a round: a colour core may be tuned at any time in it. */
   onCoreColor?: (color: CardColor) => void;
@@ -42,10 +45,28 @@ function safeId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "-");
 }
 
-function coreNote(core: JokerInstance): string | undefined {
+function coreNote(cores: readonly JokerInstance[], index: number): string | undefined {
+  const core = cores[index];
+  if (core.jokerId === "mirror-cog") {
+    const copied = mirroredCore(cores, index);
+    return copied ? `지금 비추는 코어: ${JOKER_CATALOG[copied.jokerId].name}` : "오른쪽에 비출 수 있는 코어가 없음";
+  }
+  if (core.jokerId === "scrap-shark") return `지금 온도 +${(core.counter ?? 0) * SCRAP_HEAT}`;
+  if (core.jokerId === "perpetual-engine") return `지금 온도 ×${(1 + (core.counter ?? 0) / 10).toFixed(1)} (${core.counter ?? 0}/${PERPETUAL_MAX})`;
   if (core.selectedColor) return `선택 색상: ${COLOR_LABELS[core.selectedColor]}`;
   if (core.jokerId === "reaction-glutton") return `누적 연료: +${core.counter ?? 0}`;
   return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
+}
+
+/** Cores work from left to right, and some care about their neighbour. */
+function MoveButtons({ first, last, disabled, onMove }: { readonly first: boolean; readonly last: boolean; readonly disabled: boolean; readonly onMove: (step: -1 | 1) => void }) {
+  return (
+    <div className="core-move" role="group" aria-label="코어 자리 바꾸기">
+      <button type="button" className="sx-btn" disabled={disabled || first} aria-label="왼쪽으로" onClick={() => onMove(-1)}>◀</button>
+      <span>자리</span>
+      <button type="button" className="sx-btn" disabled={disabled || last} aria-label="오른쪽으로" onClick={() => onMove(1)}>▶</button>
+    </div>
+  );
 }
 
 function SellButton({ coins, disabled, onSell }: { readonly coins: number; readonly disabled: boolean; readonly onSell: () => void }) {
@@ -145,6 +166,7 @@ export function ModifierRail({
   canUseCatalysts = true,
   onUseCatalyst,
   onSellCore,
+  onMoveCore,
   onSellCatalyst,
   onCoreColor,
   className,
@@ -277,6 +299,8 @@ export function ModifierRail({
     if (panel) clampPanelToViewport(panel);
   }, [openTooltip, run.jokers, run.catalysts, trophies.length]);
 
+  const openCore = run.jokers.find(({ instanceId }) => instanceId === openTooltip);
+
   const hideTooltip = (key: string) => {
     setOpenTooltip((current) => (current === key ? null : current));
   };
@@ -375,13 +399,14 @@ export function ModifierRail({
           <span>{run.jokers.length}/{coreSlots}</span>
         </header>
         <div className="modifier-rail-slots">
-          {run.jokers.map((core) => {
+          {run.jokers.map((core, index) => {
             const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
             const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
             const tunable = core.jokerId === "hot-swap" && onCoreColor;
             const action = (
               <>
                 {tunable && <ColorPicker value={core.selectedColor ?? "red"} disabled={locked} onChange={tunable} />}
+                {run.jokers.length > 1 && <MoveButtons first={index === 0} last={index === run.jokers.length - 1} disabled={locked} onMove={(step) => onMoveCore(core.instanceId, step)} />}
                 <SellButton coins={sellValue(core)} disabled={locked} onSell={() => handleSellCore(core)} />
               </>
             );
@@ -394,8 +419,8 @@ export function ModifierRail({
             );
             return slot(
               core.instanceId,
-              { ...coreInfo(core.jokerId), note: coreNote(core) },
-              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${tunable ? " is-tunable" : ""}`,
+              { ...coreInfo(core.jokerId, run.jokers), note: coreNote(run.jokers, index) },
+              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${tunable ? " is-tunable" : ""}${openCore && coresLink(openCore.jokerId, core.jokerId) ? " is-linked" : ""}`,
               JOKER_CATALOG[core.jokerId].rarity,
               extra,
               action,
