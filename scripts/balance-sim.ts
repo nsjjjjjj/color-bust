@@ -237,7 +237,7 @@ interface Log {
 /** `watch` sees every table right before a hand is played. */
 export function playRun(seed: string, bot: Bot, log: Log, watch?: (run: RunState) => void) {
   const random = stream(`${seed}:${bot}`);
-  let run: RunState = G.startRound(G.createPlayableRun("standard", seed, { deckId: process.env.DECK as Game.DeckId, guided: Boolean(process.env.GUIDED) }));
+  let run: RunState = G.startRound(G.createPlayableRun("standard", seed, { deckId: process.env.DECK as Game.DeckId, heat: Number(process.env.HEAT ?? 0), guided: Boolean(process.env.GUIDED) }));
   while (run.phase !== "won" && run.phase !== "lost") {
     if (run.starterModChoices?.length && run.phase === "playing") {
       run = G.chooseStarterMod(run, run.starterModChoices[Math.floor(random() * 3)]);
