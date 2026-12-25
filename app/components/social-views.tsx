@@ -10,6 +10,7 @@ import type {
   ListLeaderboardResponse,
 } from "../../lib/server/contracts";
 import { enqueueSync } from "../../lib/offline";
+import { playerHeader } from "../../lib/ui/account";
 
 type Loaded<T> = { readonly state: "loading" | "failed" } | { readonly state: "ready"; readonly data: T };
 
@@ -73,7 +74,7 @@ export function LeaderboardView({ initialMode }: { initialMode: GameMode }) {
   );
 }
 
-export function GuestbookView({ signedIn, onSignIn }: { signedIn: boolean; onSignIn: () => void }) {
+export function GuestbookView({ playerId, onSignIn }: { playerId: string | null; onSignIn: () => void }) {
   const [list, setList] = useState<Loaded<ListGuestbookResponse>>({ state: "loading" });
   const [message, setMessage] = useState("");
   const [rating, setRating] = useState(5);
@@ -91,14 +92,14 @@ export function GuestbookView({ signedIn, onSignIn }: { signedIn: boolean; onSig
 
   async function submit() {
     const body = { message: message.trim(), rating };
-    if (!signedIn || body.message.length < 2) return;
+    if (!playerId || body.message.length < 2) return;
     const operationId = crypto.randomUUID();
     setBusy(true);
     try {
       const response = await fetch("/api/guestbook", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": operationId },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": operationId, ...playerHeader(playerId) },
         body: JSON.stringify(body),
       });
       const answer = (await response.json()) as CreateGuestbookResponse | ApiErrorResponse;
@@ -110,7 +111,7 @@ export function GuestbookView({ signedIn, onSignIn }: { signedIn: boolean; onSig
       setNotice("평가가 등록되었습니다. 고마워요!");
       setList(await load<ListGuestbookResponse>("/api/guestbook"));
     } catch {
-      await enqueueSync({ url: "/api/guestbook", method: "POST", body, operationId });
+      await enqueueSync({ url: "/api/guestbook", method: "POST", body, operationId, playerId });
       setMessage("");
       setNotice("연결이 끊겨 기기에 보관했습니다. 연결되면 자동으로 보냅니다.");
     } finally {
@@ -127,7 +128,7 @@ export function GuestbookView({ signedIn, onSignIn }: { signedIn: boolean; onSig
           <div className="star-input" aria-label="별점 선택">{[1,2,3,4,5].map((value) => <button type="button" key={value} aria-label={`${value}점`} className={value <= rating ? "active" : ""} onClick={() => setRating(value)}>★</button>)}</div>
           <textarea value={message} maxLength={300} onChange={(event) => setMessage(event.target.value)} placeholder="재미있었던 빌드, 불편했던 점, 다음에 보고 싶은 카드를 알려주세요." />
           {notice && <p className="form-note">{notice}</p>}
-          {signedIn
+          {playerId
             ? <button className="primary-button full" disabled={busy || message.trim().length < 2}>평가 남기기</button>
             : <button type="button" className="primary-button full" onClick={onSignIn}>로그인하고 평가 남기기</button>}
         </form>

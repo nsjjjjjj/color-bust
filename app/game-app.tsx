@@ -49,8 +49,8 @@ import type {
   ScoreBreakdown,
 } from "../lib/game/types";
 import type { SubmitLeaderboardResponse, UserProfile } from "../lib/server/contracts";
-import { loadAccount, logOut, type Account } from "../lib/ui/account";
-import { CloudConflict, CloudRuns, SignedOut, continues, isOver, reconcile } from "../lib/ui/cloud-run";
+import { loadAccount, logOut, playerHeader, type Account } from "../lib/ui/account";
+import { CloudConflict, CloudRuns, SignedOut, continues, isOver, reconcile, stateKey } from "../lib/ui/cloud-run";
 import {
   flushSyncQueue,
   getLocalSetting,
@@ -136,6 +136,11 @@ function isRunState(value: unknown): value is RunState {
   if (!value || typeof value !== "object") return false;
   const run = value as Partial<RunState>;
   return run.version === 1 && typeof run.runId === "string" && Array.isArray(run.hand) && typeof run.phase === "string";
+}
+
+/** Notes the state this device and the account last agreed on. */
+function rememberShared(playerId: string, run: RunState): void {
+  setLocalSetting("cloudRun", `${playerId}:${stateKey(run)}`).catch(() => undefined);
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -338,6 +343,7 @@ export function GameApp() {
   const [accountOpen, setAccountOpen] = useState(false);
   /** False until the runs on this device and in the account were compared. */
   const [cloudReady, setCloudReady] = useState(false);
+  const [cloudRetry, setCloudRetry] = useState(0);
   const [syncConflict, setSyncConflict] = useState<CloudConflict | null>(null);
   const [scorePlayback, setScorePlayback] = useState<ScorePlayback | null>(null);
   const [discardPlayback, setDiscardPlayback] = useState<DiscardPlayback | null>(null);
@@ -346,8 +352,8 @@ export function GameApp() {
   const [loadingSave, setLoadingSave] = useState(true);
   const [progressLoaded, setProgressLoaded] = useState(false);
   const cloudRef = useRef<CloudRuns | null>(null);
-  /** The run state last written to this device, and when. */
-  const storedRef = useRef<{ run: RunState | null; at: number }>({ run: null, at: 0 });
+  /** The run state last written to this device. */
+  const storedRef = useRef<RunState | null>(null);
   const latestRunRef = useRef<RunState | null>(null);
   const lastScoreSoundEventRef = useRef<string | null>(null);
   const lastResultSoundRef = useRef<string | null>(null);
@@ -628,7 +634,7 @@ export function GameApp() {
       const local = localRuns.find((record) => isRunState(record.data) && !isOver(record.data));
       if (local) {
         replaceRun(local.data);
-        storedRef.current = { run: local.data, at: local.updatedAt };
+        storedRef.current = local.data;
       }
       setLoadingSave(false);
     }
@@ -646,11 +652,11 @@ export function GameApp() {
 
   /** Connects a signed-in player: unlocks, the run to go on with, and reviews written offline. */
   const enterAccount = useCallback(async ({ user, progress: stored }: Account) => {
-    const cloud = new CloudRuns(isRunState);
+    const cloud = new CloudRuns(user.id, isRunState);
     cloudRef.current = cloud;
     setAccount(user);
     setProgress((current) => mergeProgress(current, readProgress(stored)));
-    flushSyncQueue().catch(() => undefined);
+    flushSyncQueue(user.id).catch(() => undefined);
     try {
       const [remote, shared] = await Promise.all([
         cloud.latest(),
@@ -658,32 +664,34 @@ export function GameApp() {
       ]);
       if (cloudRef.current !== cloud) return;
       const local = latestRunRef.current;
-      const sharedRunId = shared.startsWith(`${user.id}:`) ? shared.slice(user.id.length + 1) : null;
-      const choice = reconcile(local, remote, sharedRunId, storedRef.current.at);
+      const choice = reconcile(local, remote, shared.startsWith(`${user.id}:`) ? shared.slice(user.id.length + 1) : null);
       if (choice === "ask") {
         setSyncConflict(new CloudConflict(local!, remote!));
         return;
       }
       if (choice === "take-remote") {
         replaceRun(remote!.run);
-        cloud.settle(remote!.run);
+        cloud.adopt(remote!.run);
+        rememberShared(user.id, remote!.run);
         setNotice("이어하던 런을 불러왔습니다.");
       } else if (local && remote && isOver(local) && !continues(local, remote.run)) {
-        cloud.settle(local);
-        cloud.distrust();
+        cloud.skip(local);
       }
       setCloudReady(true);
     } catch {
-      setNotice("클라우드에서 진행을 불러오지 못해 이 기기에만 저장합니다.");
+      if (cloudRef.current !== cloud) return;
+      cloudRef.current = null;
+      setNotice("클라우드에서 진행을 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.");
+      window.setTimeout(() => setCloudRetry((count) => count + 1), 20_000);
     }
   }, [replaceRun]);
 
-  const saveToCloud = useCallback(async (state: RunState, overwrite = false) => {
+  const saveToCloud = useCallback(async (state: RunState, replacing?: string) => {
     const cloud = cloudRef.current;
     if (!cloud || !account || !navigator.onLine) return;
     try {
-      await cloud.save(state, overwrite);
-      await setLocalSetting("cloudRun", `${account.id}:${state.runId}`).catch(() => undefined);
+      await cloud.save(state, replacing);
+      rememberShared(account.id, state);
     } catch (cause) {
       if (cloudRef.current !== cloud) return;
       if (cause instanceof CloudConflict) {
@@ -695,9 +703,9 @@ export function GameApp() {
   }, [account, leaveAccount]);
 
   useEffect(() => {
-    if (!run || storedRef.current.run === run) return;
+    if (!run || storedRef.current === run) return;
     const timer = window.setTimeout(() => {
-      storedRef.current = { run, at: Date.now() };
+      storedRef.current = run;
       saveLocalRun({ id: run.runId, revision: run.actionLog.length, updatedAt: Date.now(), data: run }).catch(() => undefined);
     }, 450);
     return () => window.clearTimeout(timer);
@@ -722,7 +730,7 @@ export function GameApp() {
       fetch("/api/progress", {
         method: "PUT",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...playerHeader(account.id) },
         body: JSON.stringify({ progress }),
       }).catch(() => undefined);
     }, 1_000);
@@ -736,7 +744,7 @@ export function GameApp() {
       setOnline(connected);
       if (!connected) return;
       if (cloudRef.current) {
-        flushSyncQueue().catch(() => undefined);
+        if (account) flushSyncQueue(account.id).catch(() => undefined);
         if (latestRunRef.current && cloudReady) saveToCloud(latestRunRef.current);
         return;
       }
@@ -744,7 +752,7 @@ export function GameApp() {
         if (found && !cloudRef.current) return enterAccount(found);
       }).catch(() => undefined);
     });
-  }, [loadingSave, cloudReady, enterAccount, saveToCloud]);
+  }, [loadingSave, account, cloudReady, cloudRetry, enterAccount, saveToCloud]);
 
   const skipScorePlayback = useCallback(() => {
     setScorePlayback((current) => {
@@ -1134,7 +1142,7 @@ export function GameApp() {
 
   async function submitRank() {
     if (!run) return;
-    if (!signedIn) {
+    if (!account) {
       setAccountOpen(true);
       return;
     }
@@ -1150,7 +1158,7 @@ export function GameApp() {
       const response = await fetch("/api/leaderboard", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...playerHeader(account.id) },
         body: JSON.stringify({ snapshot: run }),
       });
       if (response.status === 401) {
@@ -1222,7 +1230,7 @@ export function GameApp() {
         />
       )}
       {view === "leaderboard" && <LeaderboardView initialMode={rankingMode} />}
-      {view === "guestbook" && <GuestbookView signedIn={signedIn} onSignIn={() => setAccountOpen(true)} />}
+      {view === "guestbook" && <GuestbookView playerId={account?.id ?? null} onSignIn={() => setAccountOpen(true)} />}
       {view === "game" && !run && <Lobby savedRun={null} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
       {view === "game" && run && (run.phase === "playing" || scorePlayback) && (
         <>
@@ -1420,14 +1428,16 @@ export function GameApp() {
           onTakeRemote={() => {
             const { run: remote } = syncConflict.remote;
             replaceRun(remote);
-            cloudRef.current?.settle(remote);
+            cloudRef.current?.adopt(remote);
+            if (account) rememberShared(account.id, remote);
             setSyncConflict(null);
             setCloudReady(true);
             setNotice("계정에 저장된 런을 불러왔습니다.");
           }}
           onKeepLocal={() => {
             setSyncConflict(null);
-            saveToCloud(run ?? syncConflict.local, true).then(() => setCloudReady(true));
+            setCloudReady(true);
+            saveToCloud(run ?? syncConflict.local, syncConflict.remote.run.runId);
           }}
           onLater={() => {
             setSyncConflict(null);

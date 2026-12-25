@@ -2,6 +2,14 @@ import type { ApiErrorResponse, MeResponse, UserProfile } from "../server/contra
 
 export type Account = { user: UserProfile; progress: unknown };
 
+/**
+ * Says whose data a request is about. The cookie alone cannot: another tab may
+ * have signed in to a different account since.
+ */
+export function playerHeader(playerId: string): Record<string, string> {
+  return { "X-Player": playerId };
+}
+
 async function ask(path: string, body?: unknown): Promise<Account | null> {
   const response = await fetch(path, body === undefined
     ? { credentials: "same-origin" }

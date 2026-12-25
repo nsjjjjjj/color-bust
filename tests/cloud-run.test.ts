@@ -3,12 +3,12 @@ import test from "node:test";
 import { nicknameKey, nicknameProblem, passwordProblem } from "../lib/account-rules";
 import { createPlayableRun, discardCards, playHand, startRound } from "../lib/game/engine";
 import type { RunState } from "../lib/game/types";
-import { CloudConflict, CloudRuns, continues, reconcile, type SavedRun } from "../lib/ui/cloud-run";
+import { CloudConflict, CloudRuns, continues, reconcile, stateKey, type SavedRun } from "../lib/ui/cloud-run";
 import { NEW_PROGRESS, mergeProgress } from "../lib/ui/progress";
 
 const begin = (seed: string) => startRound(createPlayableRun("standard", seed, { deckId: "core" }));
 const further = (run: RunState) => discardCards(run, [run.hand[0].id]);
-const saved = (run: RunState, updatedAt = "2026-01-02T00:00:00Z", revision = 1): SavedRun => ({ run, updatedAt, revision });
+const saved = (run: RunState): SavedRun => ({ run, updatedAt: "2026-01-02T00:00:00Z", revision: 1 });
 const isRun = (value: unknown): value is RunState => Boolean(value);
 const lose = (run: RunState) => {
   let state = run;
@@ -49,21 +49,27 @@ test("a run is recognised as the continuation of its earlier state only", () => 
 test("signing in picks the run to go on with, and asks when both could matter", () => {
   const mine = begin("mine");
   const other = begin("other");
-  const day = Date.parse("2026-01-01T00:00:00Z");
-  assert.equal(reconcile(mine, null, null, day), "keep-local");
-  assert.equal(reconcile(null, saved(other), null, 0), "take-remote");
-  assert.equal(reconcile(null, saved(lose(other)), null, 0), "keep-local");
-  assert.equal(reconcile(further(mine), saved(mine), null, day), "keep-local");
-  assert.equal(reconcile(mine, saved(further(mine)), null, day), "take-remote");
-  assert.equal(reconcile(mine, saved(other), null, day), "ask");
-  assert.equal(reconcile(mine, saved(other), mine.runId, day), "take-remote");
-  assert.equal(reconcile(mine, saved(other), mine.runId, day + 3 * 86_400_000), "ask");
-  assert.equal(reconcile(lose(mine), saved(other), null, day), "keep-local");
+  assert.equal(reconcile(mine, null, null), "keep-local");
+  assert.equal(reconcile(null, saved(other), null), "take-remote");
+  assert.equal(reconcile(null, saved(lose(other)), null), "keep-local");
+  assert.equal(reconcile(further(mine), saved(mine), null), "keep-local");
+  assert.equal(reconcile(mine, saved(further(mine)), null), "take-remote");
+  assert.equal(reconcile(mine, saved(other), null), "ask");
+  assert.equal(reconcile(mine, saved(other), stateKey(mine)), "take-remote");
+  assert.equal(reconcile(lose(mine), saved(other), null), "keep-local");
+});
+
+test("progress made offline is never dropped without asking", () => {
+  const start = begin("a");
+  const here = further(start);
+  const there = discardCards(start, [start.hand[1].id]);
+  assert.equal(reconcile(here, saved(there), stateKey(start)), "ask");
+  assert.equal(reconcile(here, saved(begin("other")), stateKey(start)), "ask");
 });
 
 test("quick saves go out in order and never conflict with themselves", async () => {
   const { slot, fetcher } = fakeServer();
-  const cloud = new CloudRuns(isRun, fetcher);
+  const cloud = new CloudRuns("p1", isRun, fetcher);
   const first = begin("a");
   const second = further(first);
   await Promise.all([cloud.save(first), cloud.save(second), cloud.save(second)]);
@@ -74,22 +80,34 @@ test("quick saves go out in order and never conflict with themselves", async () 
 test("an older copy of the same run is replaced without asking", async () => {
   const first = begin("a");
   const { slot, fetcher } = fakeServer(first);
-  await new CloudRuns(isRun, fetcher).save(further(first));
+  await new CloudRuns("p1", isRun, fetcher).save(further(first));
   assert.equal(slot.run?.actionLog.length, first.actionLog.length + 1);
 });
 
-test("another unfinished run is only replaced once the player agrees", async () => {
+test("another unfinished run is only replaced once the player agrees to that one", async () => {
   const other = begin("other");
   const { slot, fetcher } = fakeServer(other);
-  const cloud = new CloudRuns(isRun, fetcher);
+  const cloud = new CloudRuns("p1", isRun, fetcher);
   const mine = begin("mine");
-  await assert.rejects(cloud.save(mine), CloudConflict);
+  // The second save was already waiting when the first one ran into the conflict.
+  const waiting = [cloud.save(mine), cloud.save(further(mine))];
+  for (const save of waiting) await assert.rejects(save, CloudConflict);
+  await assert.rejects(cloud.save(mine, "some-other-run"), CloudConflict);
   assert.equal(slot.run?.runId, other.runId);
-  cloud.distrust();
-  await assert.rejects(cloud.save(mine), CloudConflict);
-  cloud.distrust();
-  await cloud.save(mine, true);
+  await cloud.save(mine, other.runId);
   assert.equal(slot.run?.runId, mine.runId);
+});
+
+test("a run seen at sign-in still needs an answer before a new game replaces it", async () => {
+  const other = begin("other");
+  const { slot, fetcher } = fakeServer(other);
+  const cloud = new CloudRuns("p1", isRun, ((url: string, init?: RequestInit) =>
+    url.endsWith("endless") ? Promise.resolve(Response.json({ run: null })) : fetcher(url, init)) as typeof fetch);
+  assert.equal((await cloud.latest())?.run.runId, other.runId);
+  await assert.rejects(cloud.save(begin("mine")), CloudConflict);
+  cloud.adopt(other);
+  await cloud.save(begin("mine"));
+  assert.notEqual(slot.run?.runId, other.runId);
 });
 
 test("unlocks from a device and an account add up", () => {

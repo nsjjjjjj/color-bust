@@ -64,6 +64,11 @@ export class Session {
     const known = access ? await this.userOf(access) : null;
     if (known) return playerOf(known);
 
+    const tokens = await this.refresh();
+    return tokens && playerOf(tokens.user);
+  }
+
+  private async refresh(): Promise<(Tokens & { user: AuthUser }) | null> {
     const refresh = readCookie(this.request, REFRESH);
     if (!refresh) return null;
     const response = await supabase("/token?grant_type=refresh_token", {
@@ -77,12 +82,15 @@ export class Session {
     }
     const tokens = (await response.json()) as Tokens & { user: AuthUser };
     this.remember(tokens);
-    return playerOf(tokens.user);
+    return tokens;
   }
 
+  /** The player the page believes to be; see playerHeader on the client. */
   async require(): Promise<Player> {
     const player = await this.player();
-    if (!player) throw new ApiProblem(401, "AUTH_REQUIRED", "로그인이 필요합니다.");
+    if (!player || this.request.headers.get("x-player") !== player.id) {
+      throw new ApiProblem(401, "AUTH_REQUIRED", "로그인이 필요합니다.");
+    }
     return player;
   }
 
@@ -123,9 +131,17 @@ export class Session {
   }
 
   async signOut(): Promise<void> {
-    const access = readCookie(this.request, ACCESS);
-    this.forget();
-    if (access) await supabase("/logout?scope=local", { method: "POST", bearer: access }).catch(() => undefined);
+    try {
+      const access = readCookie(this.request, ACCESS);
+      const end = (bearer: string) => supabase("/logout?scope=local", { method: "POST", bearer });
+      // An expired access token cannot end the session, so a fresh one does.
+      if (!access || !(await end(access)).ok) {
+        const tokens = await this.refresh();
+        if (tokens) await end(tokens.access_token);
+      }
+    } finally {
+      this.forget();
+    }
   }
 
   private async userOf(access: string): Promise<AuthUser | null> {

@@ -1,5 +1,6 @@
 import { RULESET_VERSION } from "../game/constants";
 import { RunReplayError, verifyFinishedRun, type VerifiedResult } from "../game/replay";
+import { mergeProgress, readProgress as parseProgress } from "../ui/progress";
 import { ApiProblem } from "./api";
 import type {
   CloudRun,
@@ -19,8 +20,16 @@ export async function readProgress(playerId: string): Promise<JsonValue> {
   return row?.progress ?? null;
 }
 
-export async function writeProgress(playerId: string, progress: JsonRecord): Promise<void> {
-  await sql()`update game.players set progress = ${JSON.stringify(progress)}::text::json where id = ${playerId}`;
+/** Two devices may each have opened a deck, so opened decks only ever add up. */
+export async function writeProgress(playerId: string, value: JsonRecord): Promise<void> {
+  const progress = parseProgress(value);
+  await sql().begin(async (step) => {
+    const [row] = await step<{ progress: JsonValue }[]>`
+      select progress from game.players where id = ${playerId} for update`;
+    const { cleared } = mergeProgress(progress, parseProgress(row?.progress));
+    await step`
+      update game.players set progress = ${JSON.stringify({ ...progress, cleared })}::text::json where id = ${playerId}`;
+  });
 }
 
 type RunRow = Omit<CloudRun, "updatedAt"> & { updated_at: Date; operation_id: string };
