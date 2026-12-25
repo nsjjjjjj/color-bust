@@ -49,12 +49,12 @@ const GUIDED_TARGETS: Readonly<Record<RoundType, number>> = { small: 180, surge:
 /** Decks in unlock order, each harder than the last: beating five bosses with one opens the next. */
 export const DECKS: readonly DeckDefinition[] = [
   { ...BASE, id: "core", name: "표준 노심", perk: "배출 +1", discards: 4 },
-  { ...BASE, id: "coolant", name: "냉각 노심", perk: "손패 +1장", penalty: "목표 출력 +25%", handSize: 9, targetFactor: 1.25 },
-  { ...BASE, id: "surge", name: "고압 노심", perk: "원소 반응 위력 2배", penalty: "점화 -1 · 스테이지마다 목표 +15%", reactionPower: 2, hands: 3, targetGrowth: 1.15 },
-  { ...BASE, id: "scrap", name: "고철 노심", perk: "코어 슬롯 +1", penalty: "버는 코인 절반", coreSlots: 5, incomeFactor: 0.5 },
-  { ...BASE, id: "glass", name: "유리 노심", perk: "모든 출력 ×1.5", penalty: "손패 -2장 · 스테이지마다 목표 +20%", scoreFactor: 1.5, handSize: 6, targetGrowth: 1.2 },
-  { ...BASE, id: "twin", name: "쌍극 노심", perk: "블레이즈와 프로스트만 20장씩", penalty: "배출 -1 · 목표 출력 2배", suits: ["red", "blue"], discards: 2, targetFactor: 2 },
-  { ...BASE, id: "collapse", name: "붕괴 노심", perk: "배출 +1", penalty: "모든 라운드에 보스 능력 · 스테이지마다 목표 +50%", discards: 4, targetGrowth: 1.5 },
+  { ...BASE, id: "coolant", name: "냉각 노심", perk: "손패 +1장", penalty: "목표 출력 +50%", handSize: 9, targetFactor: 1.5 },
+  { ...BASE, id: "surge", name: "고압 노심", perk: "원소 반응 위력 2배", penalty: "점화 -1", reactionPower: 2, hands: 3 },
+  { ...BASE, id: "scrap", name: "고철 노심", perk: "코어 슬롯 +1 · 목표 출력 -20%", penalty: "버는 코인 절반", coreSlots: 5, targetFactor: 0.8, incomeFactor: 0.5 },
+  { ...BASE, id: "glass", name: "유리 노심", perk: "모든 출력 ×1.7", penalty: "손패 -2장", scoreFactor: 1.7, handSize: 6 },
+  { ...BASE, id: "twin", name: "쌍극 노심", perk: "블레이즈와 프로스트만 20장씩", penalty: "배출 -1 · 목표 출력 +50%", suits: ["red", "blue"], discards: 2, targetFactor: 1.5 },
+  { ...BASE, id: "collapse", name: "붕괴 노심", perk: "배출 +1", penalty: "모든 라운드에 보스 능력 · 스테이지마다 목표 +20%", discards: 4, targetGrowth: 1.2 },
 ];
 
 export const DECK_IDS = DECKS.map(({ id }) => id);
