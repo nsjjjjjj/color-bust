@@ -16,6 +16,7 @@ import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
 import { rulesOf } from "../../lib/game/vouchers";
 import { ClearBadgePixelArt } from "./pixel-art";
+import { Counter } from "./counter";
 import { RouteTrack } from "./route-track";
 
 export type RunFramePhase = "select" | "playing" | "reward" | "shop";
@@ -80,7 +81,7 @@ export interface GameLeftRailProps {
   scorePhase?: "idle" | "selecting" | "moving" | "scoring" | "transferring" | "discarding" | "direct-discard";
   previewHandName?: string | null;
   showingLastHand?: boolean;
-  discardPop?: number | null;
+  discardsLeft: number;
   onOpenHandGuide: () => void;
   onOpenDeckInspector: () => void;
   onOpenShortcutGuide: () => void;
@@ -266,7 +267,7 @@ export function GameLeftRail({
   scorePhase = "idle",
   previewHandName = null,
   showingLastHand = false,
-  discardPop = null,
+  discardsLeft,
   onOpenHandGuide,
   onOpenDeckInspector,
   onOpenShortcutGuide,
@@ -479,18 +480,17 @@ export function GameLeftRail({
           <dl className="mobile-run-rail-resources" aria-label="남은 게임 자원">
             <div>
               <dt>점화</dt>
-              <dd>{run.handsLeft}</dd>
+              <dd><Counter value={run.handsLeft} key={run.runId} /></dd>
             </div>
             <div className="rp-resource-discard">
               <dt>배출</dt>
-              <dd>{run.discardsLeft}</dd>
-              {discardPop ? <span className="rp-counter-pop" aria-hidden="true">배출 +{discardPop}</span> : null}
+              <dd><Counter value={discardsLeft} key={run.runId} /></dd>
             </div>
           </dl>
 
           <section className="mobile-run-rail-wallet" aria-label="보유 코인">
             <span>보유 금액</span>
-            <strong>{run.coins}¢</strong>
+            <strong><Counter value={run.coins} unit="¢" key={run.runId} /></strong>
           </section>
         </div>
       </section>

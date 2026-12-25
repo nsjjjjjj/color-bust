@@ -3,15 +3,18 @@
 import type { GuideCue } from "../../lib/ui/guide-cue";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from "react";
 
 import { rankChipValue } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { GameCard, ScoreBreakdown } from "../../lib/game/types";
+import { boxOf, flipCard, flyIn, flyOut, offscreen, takePlace } from "../fx/flights";
 import { HandLayoutManager, handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
 import { ColorCard } from "./color-card";
 
@@ -175,16 +178,96 @@ function shortcutFor(index: number): number | undefined {
   return undefined;
 }
 
+const NONE: readonly string[] = [];
+const DEAL_STEP_MS = 55;
+export const SUBMIT_STEP_MS = 40;
+export const SUBMIT_FLIGHT_MS = 230;
+export const DISCARD_STEP_MS = 45;
+export const DISCARD_FLIGHT_MS = 300;
+
+const cardElements = (host: HTMLElement | null) => [...(host?.querySelectorAll<HTMLElement>("[data-card-id]") ?? [])];
+
+/** New cards fly in from the deck, discarded ones leave the table, and recoloured ones turn over. */
+function useHandMotion(
+  hostRef: RefObject<HTMLDivElement | null>,
+  cards: readonly GameCard[],
+  discardingIds: readonly string[],
+  onDeal?: (step: number) => void,
+) {
+  const shownRef = useRef<ReadonlyMap<string, GameCard>>(new Map());
+  const dealRef = useRef(onDeal);
+  const timersRef = useRef(new Set<number>());
+  useEffect(() => {
+    dealRef.current = onDeal;
+  });
+
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    const before = shownRef.current;
+    shownRef.current = new Map(cards.map((card) => [card.id, card]));
+    if (!host) return;
+    const elements = cardElements(host);
+    for (const element of elements) {
+      const old = before.get(element.dataset.cardId!);
+      const now = shownRef.current.get(element.dataset.cardId!);
+      if (old && now && (old.color !== now.color || old.coating !== now.coating)) flipCard(element);
+    }
+    const drawn = elements.filter((element) => !before.has(element.dataset.cardId!));
+    const pile = document.querySelector(".deck-pile-dock .deck-pile-card");
+    if (drawn.length === 0 || !pile) return;
+
+    const deal = () => {
+      const back = getComputedStyle(host).getPropertyValue("--deck-back");
+      drawn.forEach((element, step) => {
+        element.style.removeProperty("visibility");
+        const origin = takePlace(element.dataset.cardId!);
+        flyIn(element, origin ?? boxOf(pile), { delay: step * DEAL_STEP_MS, duration: 340, spin: origin ? 0 : 7, arc: 34, back: origin ? undefined : back });
+        const timer = window.setTimeout(() => {
+          timersRef.current.delete(timer);
+          dealRef.current?.(step);
+        }, step * DEAL_STEP_MS);
+        timersRef.current.add(timer);
+      });
+    };
+    // While the whole table still rises into place, the first deal waits for it.
+    const rising = host.closest(".rf-stage-panel")?.getAnimations() ?? [];
+    if (rising.length === 0) return deal();
+    for (const element of drawn) element.style.visibility = "hidden";
+    let live = true;
+    Promise.allSettled(rising.map(({ finished }) => finished)).then(() => live && deal());
+    return () => {
+      live = false;
+      for (const element of drawn) element.style.removeProperty("visibility");
+      // Not dealt yet, so the next pass still counts them as new.
+      shownRef.current = new Map([...shownRef.current].filter(([id]) => before.has(id)));
+    };
+  }, [cards, hostRef]);
+
+  useLayoutEffect(() => {
+    cardElements(hostRef.current)
+      .filter((element) => discardingIds.includes(element.dataset.cardId!))
+      .forEach((element, step) => {
+        const from = boxOf(element);
+        flyOut(element, { ...offscreen(from), y: from.y - 90 + step * 26 }, { delay: step * DISCARD_STEP_MS, duration: DISCARD_FLIGHT_MS, spin: 150 + step * 24, arc: 70, scale: 0.8 });
+      });
+  }, [discardingIds, hostRef]);
+
+  useEffect(() => () => {
+    for (const timer of timersRef.current) window.clearTimeout(timer);
+  }, []);
+}
+
 export function HandView({
   cards,
   selectedIds,
   reactiveIds,
-  discardingIds = [],
+  discardingIds = NONE,
   resolving,
   scoreEvent = null,
   isMuted,
   cue,
   onToggleCard,
+  onDeal,
 }: {
   cards: readonly GameCard[];
   selectedIds: readonly string[];
@@ -195,6 +278,8 @@ export function HandView({
   isMuted?: (card: GameCard) => boolean;
   cue?: GuideCue;
   onToggleCard: (id: string) => void;
+  /** Called as each new card leaves the deck. */
+  onDeal?: (step: number) => void;
 }) {
   const { elementRef, width, viewportHeight, desktopCardHeight } = useMeasuredViewport();
   const { layout, style } = useMemo(
@@ -202,6 +287,7 @@ export function HandView({
     [cards.length, width, viewportHeight, desktopCardHeight],
   );
   const heldFeedback = cardFeedback(scoreEvent);
+  useHandMotion(elementRef, cards, discardingIds, onDeal);
 
   return (
     <div
@@ -348,6 +434,22 @@ export function PlayedCardsView({
     [cards.length, width, viewportHeight, desktopCardHeight],
   );
   const feedback = cardFeedback(scoreEvent);
+
+  // Played cards come from their places in the hand and leave past the deck.
+  useLayoutEffect(() => {
+    const elements = cardElements(elementRef.current);
+    if (playbackPhase === "moving") {
+      elements.forEach((element, step) => {
+        const origin = takePlace(element.dataset.cardId!);
+        if (origin) flyIn(element, origin, { delay: step * SUBMIT_STEP_MS, duration: SUBMIT_FLIGHT_MS, arc: 30 });
+      });
+    } else if (playbackPhase === "discarding") {
+      elements.forEach((element, step) => {
+        const from = boxOf(element);
+        flyOut(element, { ...offscreen(from), y: from.y + 40 }, { delay: step * 30, duration: 330, spin: 40 + step * 12, arc: 46, scale: 0.8 });
+      });
+    }
+  }, [elementRef, playbackPhase]);
   const cardScorePositions = useMemo(() => {
     const positions = new Map<string, {
       firstEventIndex: number;

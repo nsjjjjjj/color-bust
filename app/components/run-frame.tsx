@@ -36,7 +36,8 @@ export interface RunFrameProps {
   readonly scorePhase: "idle" | "selecting" | "moving" | "scoring" | "transferring" | "discarding" | "direct-discard";
   readonly previewHandName: string | null;
   readonly showingLastHand: boolean;
-  readonly discardPop: number | null;
+  /** What the counter shows: a discard won by a reaction counts once its hand is over. */
+  readonly discardsLeft: number;
   readonly inputLocked: boolean;
   readonly cueCatalyst: boolean;
   readonly drawPile: readonly GameCard[];
@@ -152,7 +153,7 @@ export function RunFrame({
   scorePhase,
   previewHandName,
   showingLastHand,
-  discardPop,
+  discardsLeft,
   inputLocked,
   cueCatalyst,
   drawPile,
@@ -252,7 +253,7 @@ export function RunFrame({
           scorePhase={isPlaying ? scorePhase : "idle"}
           previewHandName={isPlaying ? previewHandName : null}
           showingLastHand={isPlaying && showingLastHand}
-          discardPop={isPlaying ? discardPop : null}
+          discardsLeft={discardsLeft}
           onOpenHandGuide={onOpenGuide}
           onOpenDeckInspector={onOpenDeck}
           onOpenShortcutGuide={onOpenShortcuts}

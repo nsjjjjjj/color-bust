@@ -36,7 +36,7 @@ import {
   skipTagForRound,
 } from "../lib/game/constants";
 import { REACTIONS, bestChainLength } from "../lib/game/reactions";
-import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
+import { buildScoreEvents, scoreShares, type ScoreEvent } from "../lib/game/score-events";
 import { reactionTuning } from "../lib/game/scoring";
 import { HAND_TYPES } from "../lib/game/types";
 import { upgradeRun } from "../lib/game/upgrade-run";
@@ -78,7 +78,7 @@ import { DeckSelect, deckBackPath } from "./components/deck-select";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { ShopView } from "./components/shop-view";
 import type { RunFramePhase } from "./components/game-side-panels";
-import { HandView, PlayedCardsView } from "./components/hand-view";
+import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, HandView, PlayedCardsView, SUBMIT_FLIGHT_MS, SUBMIT_STEP_MS } from "./components/hand-view";
 import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { RunFrame } from "./components/run-frame";
@@ -90,6 +90,7 @@ import { GuestbookView, LeaderboardView } from "./components/social-views";
 import { StarterDraftModal } from "./components/starter-draft-modal";
 import { BossIntro } from "./components/boss-intro";
 import { BossPortrait } from "./components/route-art";
+import { boxOf, burnAway, flyCopy, flyPicture, flyToken, leaveFrom, offscreen } from "./fx/flights";
 import { COLLIDE_MS, FxStage, fx } from "./fx/stage";
 import { FX_THEMES, MOD_FX, SUIT_FX, type ArenaScene } from "./fx/themes";
 import {
@@ -208,6 +209,10 @@ function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
 }
 
+function handCardElement(cardId: string): HTMLElement | null {
+  return document.querySelector(`.deck-game-shell .deck-hand-card[data-card-id="${CSS.escape(cardId)}"]`);
+}
+
 function playedCardElement(cardId: string): Element | null {
   return shellQuery(`.deck-played-card[data-card-id="${CSS.escape(cardId)}"]`);
 }
@@ -241,6 +246,37 @@ function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect:
     themes: [SUIT_FX[card.color], SUIT_FX[met]],
     power: 1 + link * 0.6,
   }, () => playEffect(`reaction-${reaction.id}`, { semitoneOffset: link, gain: 0.85 + link * 0.05, maxVoices: 3 }));
+}
+
+const TOKEN_MS = 190;
+
+/** Carries what a step gave from the thing that gave it to the box that counts it. */
+function sendScoreTokens(event: ScoreEvent): void {
+  const table = shellQuery(".deck-played-layout");
+  const chips = shellQuery(".mobile-run-rail-chips strong");
+  const heat = shellQuery(".mobile-run-rail-mult strong");
+  if (!table || !chips || !heat) return;
+  if (event.type === "final-score") {
+    const total = shellQuery(".mobile-run-rail-preview-total strong");
+    if (!total) return;
+    flyToken(chips.textContent ?? "", "chips", chips, total, { arc: 0, duration: 150 });
+    flyToken(heat.textContent ?? "", "mult", heat, total, { arc: 0, duration: 150 });
+    return;
+  }
+  const from = (event.sourceCardId && (playedCardElement(event.sourceCardId) ?? handCardElement(event.sourceCardId)))
+    || (event.sourceKind === "mod" && shellQuery(".modifier-rail-slot-current"))
+    || (event.sourceKind === "trophy" && shellQuery(".rp-trophy-card"))
+    || (event.sourceKind === "table" && shellQuery(".rp-table-poison"))
+    || table;
+  const sign = event.operation === "set-base" ? "" : "+";
+  if (event.value && event.operation !== "set-score") flyToken(`${sign}${event.value}`, "chips", from, chips, { duration: TOKEN_MS });
+  if (event.multiplier && event.multiplierMode === "multiplicative") {
+    flyToken(`×${Number(event.multiplier.toFixed(2))}`, "xmult", from, heat, { duration: TOKEN_MS, arc: 44 });
+  } else if (event.multiplier) {
+    flyToken(`${sign}${event.multiplier}`, "mult", from, heat, { duration: TOKEN_MS });
+  }
+  const wallet = shellQuery(".mobile-run-rail-wallet");
+  if (event.reward && wallet) flyToken(`+${event.reward}¢`, "coins", from, wallet, { duration: TOKEN_MS * 2, arc: 60 });
 }
 
 /** Plays the visual side of one scoring step: particles, backdrop, and shake. */
@@ -818,7 +854,7 @@ export function GameApp() {
             return { ...current, phase: "scoring" };
           });
         },
-        reducedMotion ? 60 : 240,
+        reducedMotion ? 60 : SUBMIT_FLIGHT_MS + scorePlayback.cards.length * SUBMIT_STEP_MS + 60,
       );
       return () => window.clearTimeout(movementTimer);
     }
@@ -842,7 +878,6 @@ export function GameApp() {
           const after = scorePlayback.breakdown.aftermath;
           const volatileBroken = scorePlayback.cards.filter(({ id, coating }) => coating === "volatile" && !runDeck?.some((card) => card.id === id)).length;
           if (run?.phase === "playing") {
-            playEffect("card-draw");
             if (after && (after.draws > 0 || after.discards > 0 || after.poison > 0 || after.settled.length > 0 || volatileBroken > 0)) {
               setAftermathFeedback({
                 key: scorePlayback.key,
@@ -911,10 +946,9 @@ export function GameApp() {
       setSelectedIds([]);
       setNotice(`${discardPlayback.discardedCount}장 배출 · 이번 라운드에는 다시 나오지 않습니다.`);
       setDiscardPlayback(null);
-      playEffect("card-draw");
-    }, reducedMotion ? 70 : 240);
+    }, reducedMotion ? 70 : DISCARD_FLIGHT_MS + (discardPlayback.cardIds.length - 1) * DISCARD_STEP_MS);
     return () => window.clearTimeout(timer);
-  }, [discardPlayback, playEffect, reducedMotion]);
+  }, [discardPlayback, reducedMotion]);
 
   useEffect(() => {
     if (!scorePlayback || !currentScoreSoundEvent) {
@@ -936,6 +970,7 @@ export function GameApp() {
       "table-effect",
       "final-score",
     ]);
+    if (currentScoreSoundEvent.type === "base-score") sendScoreTokens(currentScoreSoundEvent);
     if (!audibleTypes.has(currentScoreSoundEvent.type)) return;
 
     const audibleEvents = scorePlayback.events.filter((event) => audibleTypes.has(event.type));
@@ -943,6 +978,7 @@ export function GameApp() {
     if (eventStep < 0) return;
 
     const event = currentScoreSoundEvent;
+    sendScoreTokens(event);
     const ratio = Math.min(1.4, Math.max(0, event.currentTotal / Math.max(1, run?.target ?? 300)));
     const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId)
       ?? scorePlayback.handBefore.find((candidate) => candidate.id === event.sourceCardId);
@@ -1072,6 +1108,10 @@ export function GameApp() {
     startRun(choice);
   }
 
+  const dealSound = useCallback((step: number) => {
+    playEffect("card-draw", { semitoneOffset: Math.min(step, 9), gain: 0.8, maxVoices: 5 });
+  }, [playEffect]);
+
   function handlePlay() {
     if (!run || selectedIds.length === 0 || scorePlayback || discardPlayback) return;
     prepareScoreSequence();
@@ -1081,6 +1121,7 @@ export function GameApp() {
         .filter((card): card is GameCard => Boolean(card));
       const result = playHand(run, selectedIds);
       const scoreEvents = buildScoreEvents(result.breakdown, playedCards);
+      for (const id of selectedIds) leaveFrom(id, handCardElement(id));
       setRun(result.state);
       setLastBreakdown(result.breakdown);
       setScorePlayback({
@@ -1096,30 +1137,59 @@ export function GameApp() {
         phase: "moving",
       });
       setSelectedIds([]);
-      audio.playEffect("card-play");
+      playedCards.forEach((_, step) => window.setTimeout(
+        () => audio.playEffect("card-play", { semitoneOffset: step, gain: 0.7 + step * 0.05, maxVoices: 5 }),
+        reducedMotion ? 0 : SUBMIT_FLIGHT_MS - 40 + step * SUBMIT_STEP_MS,
+      ));
       setNotice("점화했습니다. 출력을 계산합니다.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "점화할 수 없습니다.");
     }
   }
 
+  /** The card leaves its slot, burns up over the table or the card it was meant for, and only its effect stays. */
   function handleUseCatalyst(id: CatalystId) {
     if (!run || scorePlayback || discardPlayback) return;
     const catalyst = CATALYSTS[id];
-    const source = shellQuery(`[data-catalyst="${id}"]`);
-    const targetCardId = catalyst.coating ? selectedIds[0] : undefined;
-    if (!updateRun(() => spendCatalyst(run, id, catalyst.targets ? selectedIds : []))) return;
-    if (catalyst.coating && targetCardId) {
-      const cardEl = shellQuery(`.deck-hand-card[data-card-id="${CSS.escape(targetCardId)}"]`);
-      fx.hit({ shake: 0.22, theme: "gold", from: cardEl ?? source, power: 1.5, art: catalystArtPath(id) });
-      audio.playEffect("catalyst", { maxVoices: 1 });
-      audio.playEffect("fx-gold", { gain: 0.65, maxVoices: 2 });
-    } else {
-      fx.hit({ shake: 0.2, theme: "prism", from: source, power: 1.4, art: catalystArtPath(id) });
-      audio.playEffect("catalyst", { maxVoices: 1 });
+    let next: RunState;
+    try {
+      next = spendCatalyst(run, id, catalyst.targets ? selectedIds : []);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "행동을 처리할 수 없습니다.");
+      return;
     }
-    // The storm sweeps the whole hand away; every other catalyst keeps the picked cards.
-    if (id === "prism-surge") setSelectedIds([]);
+    const source = document.querySelector<HTMLElement>(`.deck-game-shell [data-catalyst="${id}"]`);
+    const target = catalyst.targets ? handCardElement(selectedIds[0]) : null;
+    if (source) {
+      const card = boxOf(source.querySelector(".modifier-rail-slot-sprite") ?? source);
+      const goal = boxOf(target ?? shellQuery(".deck-resolve-zone") ?? source);
+      const over = {
+        ...card,
+        x: goal.x + (goal.width - card.width) / 2,
+        y: target ? goal.y - card.height * 0.8 : goal.y + (goal.height - card.height) / 2,
+      };
+      flyPicture(catalystArtPath(id), card, over, {
+        duration: 240,
+        easing: "cubic-bezier(.2, .8, .3, 1)",
+        onLand: () => {
+          burnAway(over, catalystArtPath(id));
+          fx.hit({ shake: 0.2, theme: "fire", from: target ?? shellQuery(".deck-resolve-zone"), power: 1.4 });
+          audio.playEffect("fx-fire", { gain: 0.9, maxVoices: 1 });
+        },
+      });
+    }
+    if (id === "prism-surge") {
+      // The storm sweeps the whole hand away; every other catalyst keeps the picked cards.
+      run.hand.forEach((card, step) => {
+        const element = handCardElement(card.id);
+        if (element) flyCopy(element, offscreen(boxOf(element)), { delay: step * 25, spin: 160, arc: 60 });
+      });
+      setSelectedIds([]);
+    } else if (id === "echo-chamber") {
+      for (const card of next.hand) if (!run.hand.some((held) => held.id === card.id)) leaveFrom(card.id, target);
+    }
+    audio.playEffect("catalyst", { maxVoices: 1 });
+    setRun(next);
     setNotice(`${catalyst.name}: ${catalyst.description}`);
   }
 
@@ -1141,7 +1211,10 @@ export function GameApp() {
       setNotice(cause instanceof Error ? cause.message : "카드를 버릴 수 없습니다.");
       return;
     }
-    audio.playEffect("card-play", { playbackRate: 1.12, gain: 0.86 });
+    selectedIds.forEach((_, step) => window.setTimeout(
+      () => audio.playEffect("fx-paper", { semitoneOffset: step * 1.5, gain: 0.8, maxVoices: 5 }),
+      reducedMotion ? 0 : step * DISCARD_STEP_MS,
+    ));
   }
 
   const shortcutHandlersRef = useRef({
@@ -1320,6 +1393,7 @@ export function GameApp() {
           notice={notice}
           handSort={handSort}
           onToggleCard={handleToggleCard}
+          onDealCard={dealSound}
           onUseCatalyst={handleUseCatalyst}
           onSellCore={setPendingSellId}
           onSort={changeSort}
@@ -1511,6 +1585,7 @@ function GameTable({
   notice,
   handSort,
   onToggleCard,
+  onDealCard,
   onUseCatalyst,
   onSellCore,
   onSort,
@@ -1547,6 +1622,7 @@ function GameTable({
   notice: string;
   handSort: HandSort | null;
   onToggleCard: (id: string) => void;
+  onDealCard: (step: number) => void;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
   onSort: (sort: HandSort) => void;
@@ -1620,12 +1696,8 @@ function GameTable({
     () => [...displayedDrawPile, ...displayedDiscardPile, ...referenceHand],
     [displayedDiscardPile, displayedDrawPile, referenceHand],
   );
-  const showComboSummary = Boolean(
-    scorePlayback
-    && (currentScoreEvent?.type === "final-score" || scorePlayback.phase === "transferring")
-    && scorePlayback.breakdown.comboRecipe
-    && scorePlayback.breakdown.comboRecipe.length > 1,
-  );
+  const railScoreEvent = useLate(currentScoreEvent, TOKEN_MS - 30);
+  const showShares = Boolean(scorePlayback && (currentScoreEvent?.type === "final-score" || scorePlayback.phase === "transferring"));
   const scoreTier: "normal" | "great" | "mega" | "overkill" = (() => {
     if (!scorePlayback || scorePlayback.phase === "moving" || scorePlayback.phase === "discarding") {
       return "normal";
@@ -1666,7 +1738,7 @@ function GameTable({
       notice={notice}
       selectedCount={selectedIds.length}
       breakdown={shown}
-      scoreEvent={currentScoreEvent}
+      scoreEvent={railScoreEvent}
       scoreTier={scoreTier}
       displayRoundScore={displayRoundScore}
       transferRemainingScore={transferRemainingScore}
@@ -1676,7 +1748,7 @@ function GameTable({
       scorePhase={scorePhase}
       previewHandName={selectedHandName}
       showingLastHand={!scorePlayback && !selectedHandName && Boolean(lastBreakdown)}
-      discardPop={aftermathFeedback?.discards ?? null}
+      discardsLeft={run.discardsLeft - (scorePlayback?.breakdown.aftermath?.discards ?? 0)}
       inputLocked={inputLocked}
       cueCatalyst={cue.button === "catalyst"}
       drawPile={displayedDrawPile}
@@ -1804,13 +1876,7 @@ function GameTable({
                       <i>{currentScoreEvent.currentTotal.toLocaleString()}</i>
                     </output>
                   )}
-                  {showComboSummary && scorePlayback.breakdown.comboRecipe && (
-                    <div className="deck-combo-summary" role="status">
-                      <span>폭발 원인</span>
-                      <strong>{scorePlayback.breakdown.comboRecipe.join(" × ")}</strong>
-                      <em>→ {scorePlayback.breakdown.total.toLocaleString()}</em>
-                    </div>
-                  )}
+                  {showShares && <ScoreShares events={scorePlayback.events} total={scorePlayback.breakdown.total} />}
                   <div className={`deck-score-particles deck-score-particles-${currentScoreEvent?.emphasis ?? "subtle"}`} aria-hidden="true">
                     {Array.from({ length: 8 }, (_, index) => <i key={index} />)}
                   </div>
@@ -1839,7 +1905,7 @@ function GameTable({
                   <output>{selectedIds.length}/5</output>
                 </div>
               </div>
-              <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
+              <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} onDeal={onDealCard} />
               <div className="table-action-dock">
                 <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
                 <SortControl value={handSort} disabled={inputLocked} onChange={onSort} />
@@ -1851,6 +1917,46 @@ function GameTable({
       }}
     />
   );
+}
+
+/** Reads a total back to what was done: each source with what it added. */
+function ScoreShares({ events, total }: { events: readonly ScoreEvent[]; total: number }) {
+  const shares = scoreShares(events);
+  return (
+    <div className="deck-combo-summary score-shares" role="status">
+      {shares.map(({ label, chips, multiplier, xMultiplier }, index) => {
+        const sign = index ? "+" : "";
+        return (
+          <span className="score-share" style={{ "--share-i": index } as CSSProperties} key={label}>
+            <small>{label}</small>
+            {chips !== 0 && <b className="is-chips">{chips > 0 ? sign : ""}{chips.toLocaleString()}</b>}
+            {multiplier !== 0 && <b className="is-mult">{index ? (multiplier > 0 ? "+" : "") : chips !== 0 ? "× " : ""}{multiplier}</b>}
+            {xMultiplier !== 1 && <b className="is-xmult">×{Number(xMultiplier.toFixed(2))}</b>}
+          </span>
+        );
+      })}
+      <em style={{ "--share-i": shares.length } as CSSProperties}>{total.toLocaleString()}</em>
+    </div>
+  );
+}
+
+/** The value a little later, so a box counts up when the token reaches it. */
+function useLate<Value>(value: Value, delay: number): Value {
+  const [late, setLate] = useState(value);
+  const timersRef = useRef(new Set<number>());
+  useEffect(() => {
+    // A faster step must not cancel the one before it.
+    const timer = window.setTimeout(() => {
+      timersRef.current.delete(timer);
+      setLate(value);
+    }, delay);
+    timersRef.current.add(timer);
+  }, [delay, value]);
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+  return value === null ? value : late;
 }
 
 function SortControl({ value, disabled, onChange }: { value: HandSort | null; disabled: boolean; onChange: (sort: HandSort) => void }) {

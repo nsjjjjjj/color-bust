@@ -61,7 +61,8 @@ class ScreenShake {
 
   private readonly tick = (now: number): void => {
     const target = this.target;
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    // A frame can carry a time from before the hit that woke it; running backwards would blow the punch up.
+    const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000));
     this.last = now;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     this.punch *= Math.exp(-dt * 11);

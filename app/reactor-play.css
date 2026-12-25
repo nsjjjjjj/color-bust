@@ -522,25 +522,6 @@ html.is-compact-landscape .rp-select-order {
   position: relative;
 }
 
-.rp-counter-pop {
-  position: absolute;
-  right: 2px;
-  top: -15px;
-  z-index: 20;
-  padding: 1px 5px;
-  border: 1px solid var(--rp-yellow);
-  background: #262010;
-  color: #ffe88a;
-  box-shadow: 2px 2px 0 #050709;
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.15;
-  white-space: nowrap;
-  pointer-events: none;
-  animation: rp-pop-fade 380ms steps(6, end) both;
-}
-
 .deck-hand-card.is-held-source {
   z-index: 18;
   translate: 0 -14px;
@@ -551,15 +532,13 @@ html.is-compact-landscape .rp-select-order {
 }
 
 .app-shell.reduced-motion .rp-slot.is-just-settled,
-.app-shell.reduced-motion .rp-aftermath-pops,
-.app-shell.reduced-motion .rp-counter-pop {
+.app-shell.reduced-motion .rp-aftermath-pops {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rp-slot.is-just-settled,
-  .rp-aftermath-pops,
-  .rp-counter-pop {
+  .rp-aftermath-pops {
     animation: none !important;
   }
 }

@@ -2990,16 +2990,6 @@
 /* Submission sequence: selected cards travel to the resolve zone, score one
    at a time, leave for the discard pile, then only newly mounted hand cards
    deal in. Selection itself stays limited to lift, light and border. */
-.deck-hand-card {
-  animation: dm-hand-deal-in 260ms cubic-bezier(.2,.72,.22,1) backwards;
-  animation-delay: calc(var(--hand-card-index) * 18ms);
-}
-
-.deck-played-layout[data-score-phase="moving"] .deck-played-card {
-  animation: dm-submit-to-table 200ms cubic-bezier(.16,.74,.24,1) both;
-  animation-delay: calc(var(--hand-card-index) * 12ms);
-}
-
 .deck-played-card[data-card-score-state="pending"] .number-card {
   filter: brightness(.82) saturate(.76);
 }
@@ -3014,16 +3004,9 @@
   filter: grayscale(.72) brightness(.72);
 }
 
-.deck-played-layout[data-score-phase="discarding"] .deck-played-card {
-  animation: dm-submit-to-discard 410ms cubic-bezier(.45,.06,.72,.26) both;
-  animation-delay: calc(var(--hand-card-index) * 28ms);
-}
-
 .deck-hand-card[data-discarding="true"] {
   --hand-card-active-z: 130;
   pointer-events: none;
-  animation: dm-hand-direct-discard 240ms cubic-bezier(.42,.08,.74,.28) both;
-  animation-delay: 0ms;
 }
 
 .deck-game-view[data-score-phase="moving"] .deck-hand-stage .deck-hand-layout,
@@ -3031,76 +3014,6 @@
 .deck-game-view[data-score-phase="transferring"] .deck-hand-stage .deck-hand-layout,
 .deck-game-view[data-score-phase="discarding"] .deck-hand-stage .deck-hand-layout {
   pointer-events: none;
-}
-
-@keyframes dm-submit-to-table {
-  0% {
-    opacity: 0;
-    transform:
-      translate3d(var(--hand-card-x), calc(var(--hand-card-y) + min(22vh, 180px)), 0)
-      rotate(0deg)
-      scale(.84);
-  }
-  72% { opacity: 1; }
-  100% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), var(--hand-card-y), 0)
-      rotate(var(--hand-card-rotation))
-      scale(1);
-  }
-}
-
-@keyframes dm-submit-to-discard {
-  0% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), var(--hand-card-y), 0)
-      rotate(var(--hand-card-rotation))
-      scale(1);
-  }
-  55% { opacity: .92; }
-  100% {
-    opacity: 0;
-    transform:
-      translate3d(calc(var(--hand-card-x) + min(42vw, 660px)), calc(var(--hand-card-y) + 9vh), 0)
-      rotate(17deg)
-      scale(.46);
-  }
-}
-
-@keyframes dm-hand-deal-in {
-  0% {
-    opacity: 0;
-    transform:
-      translate3d(calc(var(--hand-card-x) + min(24vw, 320px)), calc(var(--hand-card-y) + 60px), 0)
-      rotate(10deg)
-      scale(.72);
-  }
-  100% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), var(--hand-card-y), 0)
-      rotate(var(--hand-card-rotation))
-      scale(1);
-  }
-}
-
-@keyframes dm-hand-direct-discard {
-  0% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), calc(var(--hand-card-y) + var(--hand-selected-lift, -35px)), 0)
-      rotate(var(--hand-card-rotation))
-      scale(var(--hand-selected-scale, 1.025));
-  }
-  100% {
-    opacity: 0;
-    transform:
-      translate3d(calc(var(--hand-card-x) + min(55vw, 860px)), calc(var(--hand-card-y) - 54px), 0)
-      rotate(18deg)
-      scale(.42);
-  }
 }
 
 .reduced-motion .deck-hand-card,

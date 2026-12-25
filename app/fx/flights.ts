@@ -21,6 +21,8 @@ export interface FlightOptions {
   /** Size at the far end; by default the size of the place itself. */
   readonly scale?: number;
   readonly fade?: boolean;
+  /** Shows this card back until the card turns over halfway. */
+  readonly back?: string;
   readonly easing?: string;
   readonly onLand?: () => void;
 }
@@ -51,29 +53,85 @@ export function offscreen(from: Box, side: "right" | "top" | "bottom" = "right")
   return { ...from, y: side === "top" ? -from.height * 1.5 : clientHeight + from.height * 0.5 };
 }
 
-/** `translate`, `rotate`, and `scale` stay clear of the `transform` a layout sets. */
-function pathBetween(here: Box, there: Box, { spin = 0, arc = 0, scale, fade }: FlightOptions): Keyframe[] {
+/**
+ * Travels with `translate` and turns with an added `transform`, so whatever the
+ * layout sets there keeps working. The turn is taken about the element's own
+ * middle: a hand card is laid out by a transform, and its origin lies elsewhere.
+ */
+function travel(element: HTMLElement, here: Box, there: Box, { spin = 0, arc = 0, scale, fade }: FlightOptions, timing: KeyframeAnimationOptions, homeward = false): Animation {
   const [hx, hy] = centre(here);
   const [tx, ty] = centre(there);
   const [dx, dy] = [tx - hx, ty - hy];
   const size = scale ?? there.width / Math.max(1, here.width);
-  return [
-    { translate: "0 0", rotate: "0deg", scale: 1, opacity: 1 },
-    { translate: `${dx * 0.5}px ${dy * 0.5 - arc}px`, rotate: `${spin * 0.45}deg`, scale: (1 + size) / 2, opacity: 1, offset: 0.5 },
-    { translate: `${dx}px ${dy}px`, rotate: `${spin}deg`, scale: size, opacity: fade ? 0 : 1 },
+  const [ox, oy] = getComputedStyle(element).transformOrigin.split(" ").map(Number.parseFloat);
+  const [mx, my] = [element.offsetWidth / 2 - ox, element.offsetHeight / 2 - oy];
+  const turn = (angle: number, grown: number) => `translate(${mx}px, ${my}px) rotate(${angle}deg) scale(${grown}) translate(${-mx}px, ${-my}px)`;
+  const stops: Keyframe[] = [
+    { translate: "0px 0px", transform: turn(0, 1) },
+    { translate: `${dx * 0.5}px ${dy * 0.5 - arc}px`, transform: turn(spin * 0.45, (1 + size) / 2) },
+    { translate: `${dx}px ${dy}px`, transform: turn(spin, size) },
   ];
+  if (homeward) stops.reverse();
+  if (fade) element.animate(homeward ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], timing);
+  return element.animate(stops, { ...timing, composite: "add" });
+}
+
+/** The printed card inside a hand slot, without its badges. */
+const faceOf = (element: HTMLElement) => element.querySelector<HTMLElement>(".number-card") ?? element;
+
+/** Squeezes the card to an edge at half way, where its back gives way to its face. */
+function turnOver(element: HTMLElement, back: string, { duration, delay }: { readonly duration: number; readonly delay: number }): void {
+  const cover = document.createElement("i");
+  cover.className = "fx-card-back";
+  cover.style.backgroundImage = back;
+  element.append(cover);
+  const timing = { duration, delay, fill: "both" } as const;
+  cover.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 0.56 }, { opacity: 0 }], timing)
+    .finished.then(() => cover.remove(), () => cover.remove());
+  faceOf(element).animate([{ scale: "1 1" }, { scale: "1 1", offset: 0.35 }, { scale: ".08 1", offset: 0.55 }, { scale: "1 1", offset: 0.8 }, { scale: "1 1" }], timing);
+}
+
+/** Turns a card over in its place, for one that just became another. */
+export function flipCard(element: HTMLElement): void {
+  if (isCalm()) return;
+  faceOf(element).animate([{ scale: "1 1" }, { scale: ".06 1.06" }, { scale: "1.12 1.08" }, { scale: "1 1" }], { duration: 340, easing: "ease-out" });
 }
 
 /** Brings an element that is already in its place there from somewhere else. */
 export function flyIn(element: HTMLElement, from: Box, options: FlightOptions = {}): void {
   if (isCalm()) return options.onLand?.();
-  const flight = element.animate(pathBetween(boxOf(element), from, options).reverse().map((frame, index) => ({ ...frame, offset: [0, 0.5, 1][index] })), {
+  if (options.back) turnOver(element, options.back, { duration: options.duration ?? 320, delay: options.delay ?? 0 });
+  const flight = travel(element, boxOf(element), from, options, {
     duration: options.duration ?? 320,
     delay: options.delay ?? 0,
     easing: options.easing ?? DEAL_EASE,
     fill: "backwards",
-  });
+  }, true);
   flight.onfinish = () => options.onLand?.();
+}
+
+/** Sends the element itself away. It stays gone, so it must unmount afterwards. */
+export function flyOut(element: HTMLElement, to: Box, options: FlightOptions = {}): void {
+  if (isCalm()) return options.onLand?.();
+  travel(element, boxOf(element), to, options, {
+    duration: options.duration ?? 380,
+    delay: options.delay ?? 0,
+    easing: options.easing ?? LEAVE_EASE,
+    fill: "forwards",
+  }).onfinish = () => options.onLand?.();
+}
+
+/** Where a card was last seen, for the element that takes over from it. */
+const places = new Map<string, Box>();
+
+export function leaveFrom(cardId: string, element: Element | null): void {
+  if (element) places.set(cardId, boxOf(element));
+}
+
+export function takePlace(cardId: string): Box | undefined {
+  const box = places.get(cardId);
+  places.delete(cardId);
+  return box;
 }
 
 let layer: HTMLElement | null = null;
@@ -108,16 +166,31 @@ export function flyCopy(source: HTMLElement, to: Box, options: FlightOptions = {
   copy.style.pointerEvents = "none";
   copy.style.transform = "none";
   copy.style.animation = "none";
+  send(copy, from, to, options);
+}
+
+/** Sends the picture of a core or catalyst across the table, without its slot. */
+export function flyPicture(art: string, from: Box, to: Box, options: FlightOptions = {}): void {
+  if (isCalm()) return options.onLand?.();
+  const picture = new Image();
+  picture.src = art;
+  picture.alt = "";
+  picture.className = "fx-picture";
+  send(picture, from, to, options);
+}
+
+function send(copy: HTMLElement, from: Box, to: Box, options: FlightOptions): void {
   if (!place(copy, from)) return;
-  const flight = copy.animate(pathBetween(from, to, options), {
+  const flight = travel(copy, from, to, options, {
     duration: options.duration ?? 380,
     delay: options.delay ?? 0,
     easing: options.easing ?? LEAVE_EASE,
     fill: "both",
   });
   flight.onfinish = () => {
-    copy.remove();
     options.onLand?.();
+    // Whatever takes over needs a frame or two to draw itself.
+    window.setTimeout(() => copy.remove(), options.onLand ? 60 : 0);
   };
   flight.oncancel = () => copy.remove();
 }
@@ -128,12 +201,13 @@ export function flyToken(text: string, tone: "chips" | "mult" | "xmult" | "coins
   const token = document.createElement("b");
   token.className = `fx-token is-${tone}`;
   token.textContent = text;
-  const start = boxOf(from);
-  const [x, y] = centre(start);
-  const box = { x: x - 24, y: y - 14, width: 48, height: 28 };
-  if (!place(token, box)) return;
+  const [x, y] = centre(boxOf(from));
   const [tx, ty] = centre(boxOf(to));
-  const flight = token.animate(pathBetween(box, { ...box, x: tx - 24, y: ty - 14 }, { arc: 26, scale: 0.8, ...options }), {
+  if (!place(token, { x, y, width: 0, height: 0 })) return;
+  Object.assign(token.style, { width: "max-content", height: "1.7em" });
+  const box = { x: x - token.offsetWidth / 2, y: y - token.offsetHeight / 2, width: token.offsetWidth, height: token.offsetHeight };
+  Object.assign(token.style, { left: `${box.x}px`, top: `${box.y}px` });
+  const flight = travel(token, box, { ...box, x: tx - box.width / 2, y: ty - box.height / 2 }, { arc: 26, scale: 0.8, ...options }, {
     duration: options.duration ?? 260,
     delay: options.delay ?? 0,
     easing: options.easing ?? "cubic-bezier(.4, .1, .7, 1)",
@@ -149,11 +223,11 @@ export function flyToken(text: string, tone: "chips" | "mult" | "xmult" | "coins
 const EMBER = [[255, 244, 180], [255, 176, 46], [240, 82, 24], [96, 22, 12]] as const;
 
 /** Burns a card picture up from its lower edge, pixel by pixel, wherever it stands. */
-export function burnAway(source: HTMLElement, art: string, { duration = 620, onLand }: FlightOptions = {}): void {
+export function burnAway(source: HTMLElement | Box, art: string, { duration = 620, onLand }: FlightOptions = {}): void {
   if (isCalm()) return onLand?.();
   const canvas = document.createElement("canvas");
   canvas.className = "fx-burn";
-  if (!place(canvas, boxOf(source))) return;
+  if (!place(canvas, source instanceof Element ? boxOf(source) : source)) return;
   const image = new Image();
   image.onerror = () => canvas.remove();
   image.onload = () => {
