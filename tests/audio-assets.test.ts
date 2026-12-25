@@ -5,6 +5,7 @@ import {
   AUDIO_EFFECTS,
   AUDIO_TRACKS,
   BGM_CROSSFADE_MS,
+  BGM_LOOP_SECONDS,
   BGM_WIND_DOWN_MS,
   BgmManager,
   DEFAULT_SCORE_TICK_VOICE_LIMIT,
@@ -24,11 +25,11 @@ const root = new URL("../", import.meta.url);
 
 const expectedTracks = {
   menu: "/audio/bgm-menu.m4a",
-  route: "/audio/bgm-route.m4a",
-  run: "/audio/bgm-run.m4a",
-  breakpoint: "/audio/bgm-breakpoint.m4a",
+  "run": "/audio/bgm-run.m4a",
+  "run-rise": "/audio/bgm-run-rise.m4a",
+  "run-2-rise": "/audio/bgm-run-2-rise.m4a",
+  "run-3-rise": "/audio/bgm-run-3-rise.m4a",
   shop: "/audio/bgm-shop.m4a",
-  "route-2": "/audio/bgm-route-2.m4a",
   "run-2": "/audio/bgm-run-2.m4a",
   "run-3": "/audio/bgm-run-3.m4a",
   "shop-2": "/audio/bgm-shop-2.m4a",
@@ -128,7 +129,7 @@ test("ships every non-empty audio files with valid container signatures", async 
 
 test("the tunes of a place take turns from stage to stage", () => {
   assert.deepEqual([1, 2, 3, 4].map((stage) => tuneForStage("shop", stage)), ["shop", "shop-2", "shop-3", "shop"]);
-  assert.deepEqual([1, 2, 3].map((stage) => tuneForStage("route", stage)), ["route", "route-2", "route"]);
+  assert.deepEqual([1, 2, 3].map((stage) => tuneForStage("rise", stage)), ["run-rise", "run-2-rise", "run-3-rise"]);
 });
 
 test("score ticks rise in pitch and stay inside a safe playback-rate range", () => {
@@ -218,7 +219,7 @@ test("score effect pool preloads voices, deduplicates event tokens, and trims ea
 });
 
 test("BGM manager reuses a matching track and crossfades scene changes", async () => {
-  assert.ok(BGM_CROSSFADE_MS >= 300 && BGM_CROSSFADE_MS <= 800);
+  assert.ok(BGM_CROSSFADE_MS >= 300 && BGM_CROSSFADE_MS <= 2_000);
 
   const originalAudio = globalThis.Audio;
   const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
@@ -236,7 +237,8 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
     playCalls = 0;
     released = false;
     readyState = 1;
-    duration = 80;
+    duration = BGM_LOOP_SECONDS + 5;
+    readonly listeners: Record<string, () => void> = {};
     currentTime = 0;
     playbackRate = 1;
     preservesPitch = true;
@@ -254,6 +256,10 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
 
     pause(): void {
       this.paused = true;
+    }
+
+    addEventListener(name: string, listener: () => void): void {
+      this.listeners[name] = listener;
     }
 
     removeAttribute(name: string): void {
@@ -284,10 +290,12 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
     assert.equal(FakeAudio.instances[0].playCalls, 1);
 
     FakeAudio.instances[0].currentTime = 31.5;
+    await Promise.resolve();
     manager.setScene("shop");
     assert.equal(FakeAudio.instances.length, 2);
     assert.equal(FakeAudio.instances[1].currentTime, 31.5, "the next track joins at the same bar");
-    assert.equal(FakeAudio.instances[0].released, false, "outgoing track stays alive during the fade");
+    assert.equal(FakeAudio.instances[0].released, false, "outgoing track stays alive until the next one plays");
+    await Promise.resolve();
 
     const finishAt = performance.now() + BGM_CROSSFADE_MS + 1;
     for (const [id, callback] of [...frames]) {
@@ -298,14 +306,33 @@ test("BGM manager reuses a matching track and crossfades scene changes", async (
     assert.equal(FakeAudio.instances[0].released, true, "outgoing track is released after the fade");
     assert.equal(FakeAudio.instances[1].released, false);
 
+    // A change and back again before the next track has loaded goes on with the one still playing.
+    manager.setScene("run");
+    manager.setScene("shop");
+    assert.equal(FakeAudio.instances[1].released, false);
+    assert.equal(FakeAudio.instances[2].released, true);
+
+    // Past the last bar the next pass takes over from the same place.
+    FakeAudio.instances[1].currentTime = BGM_LOOP_SECONDS + 0.5;
+    FakeAudio.instances[1].listeners.timeupdate();
+    assert.equal(FakeAudio.instances.length, 4);
+    assert.ok(Math.abs(FakeAudio.instances[3].currentTime - 0.5) < 0.001);
+    assert.equal(FakeAudio.instances[1].released, false);
+    await Promise.resolve();
+    for (const [id, callback] of [...frames]) {
+      frames.delete(id);
+      callback(performance.now() + BGM_CROSSFADE_MS);
+    }
+    assert.equal(FakeAudio.instances[1].released, true);
+
     manager.setScene("defeat");
     const midway = performance.now() + BGM_WIND_DOWN_MS / 2;
     for (const [id, callback] of [...frames]) {
       frames.delete(id);
       callback(midway);
     }
-    assert.ok(FakeAudio.instances[1].playbackRate < 0.8, "defeat winds the music down");
-    assert.equal(FakeAudio.instances[1].preservesPitch, false);
+    assert.ok(FakeAudio.instances[3].playbackRate < 0.8, "defeat winds the music down");
+    assert.equal(FakeAudio.instances[3].preservesPitch, false);
   } finally {
     globalThis.Audio = originalAudio;
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;

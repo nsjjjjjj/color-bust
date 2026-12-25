@@ -161,7 +161,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
             </div>
             <div>
               <dt>오버플로우 결정</dt>
-              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 쌍으로 충돌해 쌍당 1¢로 결정화됩니다. 목표를 절반 넘길 때마다 한 쌍씩, 최대 두 쌍입니다.</dd>
+              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 충돌해 1¢로 결정화됩니다. 출력이 목표의 1.5배를 넘으면 한 쌍이 결정이 됩니다.</dd>
             </div>
             <div>
               <dt>보스 전리품</dt>

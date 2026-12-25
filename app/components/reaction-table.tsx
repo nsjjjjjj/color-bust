@@ -1,7 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import type { CardColor, GameCard, RunState } from "../../lib/game/types";
+import type { ReactionPlan } from "../../lib/game/plan";
+import { CHAIN_BONUS, REACTIONS } from "../../lib/game/reactions";
+import type { AppliedEffect, CardColor, GameCard, RunState } from "../../lib/game/types";
 import { boxOf, flipCard, flyIn, flyOut, offscreen, takePlace } from "../fx/flights";
 import { useCardDrag } from "./card-drag";
 import { ColorCard } from "./color-card";
@@ -74,8 +76,64 @@ function SettledCrystalIcon() {
   );
 }
 
+const reactionOf = ({ sourceId }: AppliedEffect) => REACTIONS.find(({ id }) => id === sourceId)!;
+const heatText = (heat: number) => `×${Number(heat.toFixed(2))}`;
+
+/** Fuel and heat in the colours the gauge on the left gives them. */
+function Gains({ fuel = 0, heat = 1, words = false }: { readonly fuel?: number; readonly heat?: number; readonly words?: boolean }) {
+  return (
+    <>
+      {fuel > 0 && <em className="is-fuel">{words && "연료 "}+{fuel}</em>}
+      {heat > 1 && <em className="is-heat">{words && "온도 "}{heatText(heat)}</em>}
+    </>
+  );
+}
+
+/** A reaction that will fire, where its two sides touch. */
+function ReactionTag({ effect }: { readonly effect: AppliedEffect }) {
+  const reaction = reactionOf(effect);
+  return (
+    <span
+      className={`rp-react${effect.residueSlot === undefined ? "" : " on-residue"}`}
+      data-a={reaction.colors[0]}
+      data-b={reaction.colors[1]}
+      title={effect.description}
+    >
+      <b>{reaction.name}</b>
+      <span><Gains fuel={effect.chips} heat={effect.xMultiplier} /></span>
+    </span>
+  );
+}
+
+/** On a hand card: what it sets off when it is laid on the next place. */
+export function ReactionHint({ effects }: { readonly effects: readonly AppliedEffect[] }) {
+  const reaction = reactionOf(effects.at(-1)!);
+  return (
+    <span className="rp-hint-tag" data-a={reaction.colors[0]} data-b={reaction.colors[1]}>
+      <b>{effects.length > 1 ? `반응 ${effects.length}개` : reaction.name}</b>
+    </span>
+  );
+}
+
+/** All reactions of the cards on the table, added up. */
+export function ReactionSum({ plan }: { readonly plan: ReactionPlan }) {
+  if (!plan.reactions.length) return null;
+  const next = CHAIN_BONUS.findLast(({ length }) => length > plan.chain);
+  const traits = [...new Set(plan.reactions.map(reactionOf).filter(({ id }) => id !== "chain-bolt").map(({ traitShort }) => traitShort))];
+  return (
+    <p className="rp-sum">
+      <b>{plan.chain}연쇄</b>
+      <Gains fuel={plan.fuel} heat={plan.heat} words />
+      {traits.map((trait) => <span key={trait}>{trait}</span>)}
+      {next && <small>{next.length}연쇄부터 {heatText(next.factor)}</small>}
+    </p>
+  );
+}
+
 export interface ReactionTableProps {
   readonly run: RunState;
+  /** What the cards laid so far will set off. */
+  readonly plan: ReactionPlan;
   /** The card on each place, or null while it is empty. */
   readonly picked: readonly (GameCard | null)[];
   readonly locked: boolean;
@@ -122,7 +180,7 @@ function usePickMotion(picked: readonly (GameCard | null)[], discardingIds: read
 }
 
 /** The waiting table: five numbered places for the cards of the next hand, and what the last hand left on them. */
-export function ReactionTable({ run, picked, locked, isMuted, discardingIds = NONE, onPlace, onReturn, hint, justSettledSlots }: ReactionTableProps) {
+export function ReactionTable({ run, plan, picked, locked, isMuted, discardingIds = NONE, onPlace, onReturn, hint, justSettledSlots }: ReactionTableProps) {
   const residues = run.residues ?? [];
   const listRef = usePickMotion(picked, discardingIds);
   const drag = useCardDrag("pickId", locked, (id, target) => {
@@ -148,6 +206,9 @@ export function ReactionTable({ run, picked, locked, isMuted, discardingIds = NO
                   <ColorCard card={{ ...card, value: card.rank }} muted={isMuted?.(card)} disabled={locked} onClick={() => onReturn(card.id)} />
                 </div>
               )}
+              {card && !locked && plan.reactions
+                .filter(({ sourceCardId }) => sourceCardId === card.id)
+                .map((effect) => <ReactionTag effect={effect} key={`${effect.sourceId}${effect.residueSlot ?? ""}`} />)}
               <span className="rp-slot-tab">
                 <b>{slot + 1}</b>
                 {/* Under a card only the sign on the tab still shows what lies there. */}

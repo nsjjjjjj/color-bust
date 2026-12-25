@@ -140,6 +140,60 @@
 /* A card carried down to the hand passes over it. */
 .deck-resolve-zone:has(.rp-pick[data-dragging]) { z-index: 60; }
 
+/* What will react, told before the cards burn: on the seam between two cards, or over the residue under one. */
+.rp-react,
+.rp-hint-tag {
+  --a: #ff7a52;
+  --b: #ffd447;
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  width: max-content;
+  justify-items: center;
+  gap: .2em;
+  padding: .35em .5em .3em;
+  border: 2px solid #050709;
+  background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%) top / 100% 3px no-repeat, var(--rp-plate-deep);
+  color: #fff4d8;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-size: max(9px, calc(var(--card-h) * .074));
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rp-react { top: 78%; left: calc(var(--card-w) * -.075 - 2px); translate: -50% -50%; }
+.rp-react.on-residue { top: 9%; left: 50%; }
+.rp-react > span { display: flex; gap: .4em; }
+:is(.rp-react, .rp-hint-tag)[data-a="red"] { --a: #ff7a52; }
+:is(.rp-react, .rp-hint-tag)[data-a="yellow"] { --a: #ffd447; }
+:is(.rp-react, .rp-hint-tag)[data-a="green"] { --a: #50dc6e; }
+:is(.rp-react, .rp-hint-tag)[data-b="yellow"] { --b: #ffd447; }
+:is(.rp-react, .rp-hint-tag)[data-b="green"] { --b: #50dc6e; }
+:is(.rp-react, .rp-hint-tag)[data-b="blue"] { --b: #5cc6ff; }
+:is(.rp-react, .rp-sum) em { font-style: normal; font-weight: 700; }
+:is(.rp-react, .rp-sum) .is-fuel { color: #6fe6f5; }
+:is(.rp-react, .rp-sum) .is-heat { color: #ff9a5c; }
+.rp-hint-tag { top: 0; left: 50%; translate: -50% -50%; }
+.rp-sum {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  margin: 0;
+  color: var(--rp-text);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rp-sum > b { color: #ffd36b; }
+.rp-sum > small { color: var(--rp-text-muted); font-size: inherit; }
+/* Too narrow for the numbers beside the names: the sum below has them. */
+html.is-compact-landscape .rp-react { top: 82%; padding: 5px 3px 2px; border-width: 1px; font-size: 10px; }
+html.is-compact-landscape .rp-react.on-residue { top: 5%; }
+html.is-compact-landscape .rp-react > span { display: none; }
+html.is-compact-landscape .rp-hint-tag { top: 9px; padding: 5px 3px 2px; border-width: 1px; font-size: 10px; }
+html.is-compact-landscape .rp-sum { gap: 5px; font-size: 10px; }
+html.is-compact-landscape .rp-sum > :is(span, small) { display: none; }
+
 .rp-residue-svg { display: block; width: calc(var(--card-h) * 0.36); height: calc(var(--card-h) * 0.36); }
 .rp-settled-svg { width: 1em; height: 1em; }
 .rp-slot-tab .rp-residue-svg { width: 1.7em; height: 1.7em; margin-block: -.35em; }

@@ -11,7 +11,7 @@
     "build:api": "esbuild lib/server/vercel.ts --bundle --platform=node --format=esm --outfile=server-dist/api.mjs",
     "build:vercel": "npm run build:api && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/rendered-html.test.mjs && tsx --test tests/game-engine.test.ts tests/score-events.test.ts tests/audio-assets.test.ts tests/hand-layout.test.ts tests/hand-order.test.ts tests/pile-inspector.test.ts tests/route.test.ts tests/reactions.test.ts tests/decks.test.ts tests/shop.test.ts tests/catalysts.test.ts tests/cloud-run.test.ts tests/traits.test.ts tests/dial.test.ts",
+    "test": "node --test tests/rendered-html.test.mjs && tsx --test tests/game-engine.test.ts tests/score-events.test.ts tests/audio-assets.test.ts tests/hand-layout.test.ts tests/hand-order.test.ts tests/pile-inspector.test.ts tests/route.test.ts tests/reactions.test.ts tests/decks.test.ts tests/shop.test.ts tests/catalysts.test.ts tests/cloud-run.test.ts tests/traits.test.ts tests/dial.test.ts tests/plan.test.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "db:migrate": "vercel env run -- node scripts/migrate.mjs"

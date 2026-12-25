@@ -233,7 +233,7 @@ export function aftermathOf(
 }
 
 /** Most crystals one cleared round can spill. */
-export const OVERFLOW_CAP = 2;
+export const OVERFLOW_CAP = 1;
 
 /**
  * Cards still in hand collide in pairs when the target is beaten by far: every

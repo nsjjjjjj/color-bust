@@ -172,9 +172,9 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         {
           const yellow = input.scoringCards.find((card) => card.color === "yellow");
           if (input.handHistory.length !== 0 || !yellow) break;
-          coinGain += 3;
+          coinGain += 2;
           appliedEffects.push(
-            applied(joker, "첫 점화 노랑 티켓", { coins: 3 }, yellow.id),
+            applied(joker, "첫 점화 노랑 티켓", { coins: 2 }, yellow.id),
           );
         }
         break;
@@ -349,20 +349,20 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "flush-dividend":
         if (isFlushType(input.evaluatedHand.type) || isStraightType(input.evaluatedHand.type)) {
-          coinGain += 3;
+          coinGain += 2;
           appliedEffects.push(
-            applied(joker, "동색/직렬 배당금", { coins: 3 }),
+            applied(joker, "동색/직렬 배당금", { coins: 2 }),
           );
         }
         break;
       case "high-roller": {
         const bank = input.coins ?? 0;
-        if (bank >= 40) {
+        if (bank >= 30) {
           xMultiplier *= 2.5;
-          appliedEffects.push(applied(joker, "악마 도박사 40¢+ 잭팟", { xMultiplier: 2.5 }));
-        } else if (bank >= 20) {
+          appliedEffects.push(applied(joker, "악마 도박사 30¢+ 잭팟", { xMultiplier: 2.5 }));
+        } else if (bank >= 15) {
           xMultiplier *= 1.8;
-          appliedEffects.push(applied(joker, "악마 도박사 20¢+ 배율", { xMultiplier: 1.8 }));
+          appliedEffects.push(applied(joker, "악마 도박사 15¢+ 배율", { xMultiplier: 1.8 }));
         }
         break;
       }

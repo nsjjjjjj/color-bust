@@ -7,15 +7,15 @@ import { getLocalSetting, setLocalSetting } from "../lib/offline";
 
 /** Places with several tunes, which take turns from stage to stage. */
 const STAGE_TUNES = {
-  route: ["route", "route-2"],
   run: ["run", "run-2", "run-3"],
+  /** The same pieces with cello and low piano under them, for the last round before the boss. */
+  rise: ["run-rise", "run-2-rise", "run-3-rise"],
   shop: ["shop", "shop-2", "shop-3"],
 } as const;
 
 export type AudioScene =
   | "menu"
   | (typeof STAGE_TUNES)[keyof typeof STAGE_TUNES][number]
-  | "breakpoint"
   | `boss-${BossId}`
   /** Fades to nothing. */
   | "silent"
@@ -102,7 +102,10 @@ export interface ScoreTickOptions {
   readonly maxVoices?: number;
 }
 
-export const BGM_CROSSFADE_MS = 700;
+export const BGM_CROSSFADE_MS = 1_400;
+/** Every track is 32 bars; the file then plays its first bars again, so the next pass fades in over the same music. */
+export const BGM_LOOP_SECONDS = 3_840_000 / 44_100;
+const BGM_LOOP_FADE_MS = 700;
 export const BGM_WIND_DOWN_MS = 1_500;
 export const DEFAULT_EFFECT_VOICE_LIMIT = 4;
 export const DEFAULT_SCORE_TICK_VOICE_LIMIT = 3;
@@ -122,12 +125,12 @@ const at = (file: string) => `/audio/${file}${VERSION}`;
 export const AUDIO_TRACKS = {
   menu: { src: at("bgm-menu.m4a"), gain: 0.85 },
   // From here the music sits under the sounds of play.
-  route: { src: at("bgm-route.m4a"), gain: 0.58 },
-  "route-2": { src: at("bgm-route-2.m4a"), gain: 0.58 },
-  run: { src: at("bgm-run.m4a"), gain: 0.48 },
-  "run-2": { src: at("bgm-run-2.m4a"), gain: 0.48 },
-  "run-3": { src: at("bgm-run-3.m4a"), gain: 0.48 },
-  breakpoint: { src: at("bgm-breakpoint.m4a"), gain: 0.48 },
+  run: { src: at("bgm-run.m4a"), gain: 0.46 },
+  "run-2": { src: at("bgm-run-2.m4a"), gain: 0.46 },
+  "run-3": { src: at("bgm-run-3.m4a"), gain: 0.46 },
+  "run-rise": { src: at("bgm-run-rise.m4a"), gain: 0.48 },
+  "run-2-rise": { src: at("bgm-run-2-rise.m4a"), gain: 0.48 },
+  "run-3-rise": { src: at("bgm-run-3-rise.m4a"), gain: 0.48 },
   shop: { src: at("bgm-shop.m4a"), gain: 0.6 },
   "shop-2": { src: at("bgm-shop-2.m4a"), gain: 0.6 },
   "shop-3": { src: at("bgm-shop-3.m4a"), gain: 0.6 },
@@ -771,7 +774,17 @@ type ManagedBgmTrack = {
   /** The track's volume inside the audio engine, or null where only `audio.volume` exists. */
   readonly gain: GainNode | null;
   level: number;
+  /** It has been heard; until then the track before it keeps playing. */
+  started: boolean;
 };
+
+/** Share of a fade done by its progress. Two different tracks keep one loudness together; two copies of the same bars add up evenly. */
+const FADE_CURVES = {
+  even: (progress: number, rising: boolean) => (rising ? Math.sin((progress * Math.PI) / 2) : 1 - Math.cos((progress * Math.PI) / 2)),
+  same: (progress: number) => progress,
+  "wind-down": (progress: number) => progress ** 2,
+} satisfies Record<string, (progress: number, rising: boolean) => number>;
+type FadeCurve = keyof typeof FADE_CURVES;
 
 /**
  * The module owns exactly one BGM manager. Scene changes briefly keep one
@@ -797,13 +810,16 @@ export class BgmManager {
     for (const listener of this.listeners) listener();
   }
 
-  private attemptPlay(track: ManagedBgmTrack, targetVolume: number, fadeMs: number): void {
+  private attemptPlay(track: ManagedBgmTrack, targetVolume: number, fadeMs: number, curve: FadeCurve = "even"): void {
     track.audio.play().then(() => {
       if (this.current !== track || !this.enabled) return;
-      if (fadeMs > 0) this.fade(track, targetVolume, fadeMs);
-      else this.setLevel(track, targetVolume);
+      track.started = true;
+      this.fade(track, targetVolume, fadeMs, { curve });
+      // The old track leaves only now, so a slow download never leaves a hole.
+      if (this.outgoing) this.fadeOut(this.outgoing, fadeMs, curve);
       this.notify();
     }).catch(() => {
+      if (this.current === track && this.outgoing) this.fadeOut(this.outgoing, fadeMs);
       this.cancelFade(track);
       this.setLevel(track, 0);
       this.notify();
@@ -818,12 +834,23 @@ export class BgmManager {
       return;
     }
 
+    let previous = this.current;
     if (this.outgoing) {
-      this.stopTrack(this.outgoing);
+      if (previous && !previous.started) {
+        // Two changes in a row: what is still heard stays until the last one is ready.
+        this.stopTrack(previous);
+        previous = this.outgoing;
+        this.cancelFade(previous);
+      } else this.stopTrack(this.outgoing);
       this.outgoing = null;
     }
+    if (definition && previous?.definition.src === definition.src) {
+      this.current = previous;
+      previous.definition = definition;
+      this.syncCurrentTrack();
+      return;
+    }
 
-    const previous = this.current;
     this.current = definition ? this.createTrack(definition) : null;
     if (this.current && previous) this.alignPosition(this.current.audio, previous.audio);
 
@@ -833,22 +860,37 @@ export class BgmManager {
       return;
     }
 
-    if (previous) {
-      this.outgoing = previous;
-      const windDown = scene === "defeat";
-      if (windDown) previous.audio.preservesPitch = false;
-      this.fade(previous, 0, windDown ? BGM_WIND_DOWN_MS : BGM_CROSSFADE_MS, () => {
-        if (this.outgoing === previous) this.outgoing = null;
-        this.stopTrack(previous);
-      }, windDown);
-    }
-
+    this.outgoing = previous;
     if (this.current) {
-      const next = this.current;
-      this.attemptPlay(next, this.trackVolume(next), BGM_CROSSFADE_MS);
+      this.attemptPlay(this.current, this.trackVolume(this.current), BGM_CROSSFADE_MS);
     } else {
+      const windDown = scene === "defeat";
+      if (previous) this.fadeOut(previous, windDown ? BGM_WIND_DOWN_MS : BGM_CROSSFADE_MS, windDown ? "wind-down" : "even");
       this.notify();
     }
+  }
+
+  private fadeOut(track: ManagedBgmTrack, durationMs: number, curve: FadeCurve = "even"): void {
+    if (curve === "wind-down") track.audio.preservesPitch = false;
+    this.fade(track, 0, durationMs, {
+      curve,
+      onDone: () => {
+        if (this.outgoing === track) this.outgoing = null;
+        this.stopTrack(track);
+      },
+    });
+  }
+
+  /** The browser's own loop leaves a short hole, so the next pass starts over the repeated bars at the end of the file. */
+  private passOn(track: ManagedBgmTrack): void {
+    const { audio, definition } = track;
+    if (this.current !== track || !this.enabled || this.outgoing || !(audio.duration > BGM_LOOP_SECONDS + 1)) return;
+    if (audio.currentTime < BGM_LOOP_SECONDS + 0.3) return;
+    const next = this.createTrack(definition);
+    this.alignPosition(next.audio, audio);
+    this.current = next;
+    this.outgoing = track;
+    this.attemptPlay(next, this.trackVolume(next), BGM_LOOP_FADE_MS, "same");
   }
 
   configure(enabled: boolean, masterVolume: number): void {
@@ -922,7 +964,9 @@ export class BgmManager {
     audio.preload = "auto";
     const gain = getWebAudioEffectEngine()?.attachMusic(audio, () => this.notify()) ?? null;
     audio.volume = gain ? 1 : 0;
-    return { audio, definition, gain, level: 0 };
+    const track: ManagedBgmTrack = { audio, definition, gain, level: 0, started: false };
+    audio.addEventListener?.("timeupdate", () => this.passOn(track));
+    return track;
   }
 
   private setLevel(track: ManagedBgmTrack, level: number): void {
@@ -957,7 +1001,7 @@ export class BgmManager {
     const seek = () => {
       const position = previous.currentTime;
       if (!position || !Number.isFinite(next.duration)) return;
-      next.currentTime = position % next.duration;
+      next.currentTime = position % BGM_LOOP_SECONDS % next.duration;
     };
     if (next.readyState >= 1) seek();
     else next.addEventListener?.("loadedmetadata", seek, { once: true });
@@ -967,8 +1011,7 @@ export class BgmManager {
     track: ManagedBgmTrack,
     targetVolume: number,
     durationMs: number,
-    onDone?: () => void,
-    windDown = false,
+    { curve = "even", onDone }: { readonly curve?: FadeCurve; readonly onDone?: () => void } = {},
   ): void {
     this.cancelFade(track);
     const initialVolume = track.level;
@@ -976,8 +1019,8 @@ export class BgmManager {
 
     const tick = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / durationMs);
-      this.setLevel(track, initialVolume + (targetVolume - initialVolume) * (windDown ? progress ** 2 : progress));
-      if (windDown) track.audio.playbackRate = 1 - 0.62 * progress;
+      this.setLevel(track, initialVolume + (targetVolume - initialVolume) * FADE_CURVES[curve](progress, targetVolume > initialVolume));
+      if (curve === "wind-down") track.audio.playbackRate = 1 - 0.62 * progress;
       if (progress < 1) {
         this.fadeFrames.set(track, requestAnimationFrame(tick));
         return;

@@ -238,6 +238,10 @@
     font-size: var(--pc-label) !important;
   }
 
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-sum {
+    font-size: var(--pc-label);
+  }
+
   /* Play / Sort / Discard Action Dock — content-fitted, centered, directly under hand */
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .table-action-dock {
     width: fit-content !important;

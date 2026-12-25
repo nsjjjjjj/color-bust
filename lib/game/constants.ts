@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 13;
+export const RULESET_VERSION = 14;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 
@@ -34,8 +34,8 @@ export const ROUND_ORDER: readonly RoundType[] = ["small", "surge", "big", "boss
 export const ROUND_REWARDS: Readonly<Record<RoundType, number>> = {
   small: 3,
   surge: 3,
-  big: 4,
-  boss: 6,
+  big: 3,
+  boss: 5,
 };
 
 export const CARD_COLORS: readonly CardColor[] = [
@@ -168,19 +168,19 @@ export interface SkipTagDefinition {
 }
 
 export const SKIP_TAG_CATALOG: Readonly<Record<SkipTagId, SkipTagDefinition>> = {
-  "cash-drop": { id: "cash-drop", name: "결정 보급", description: "코인 10¢를 바로 받습니다.", timing: "즉시" },
+  "cash-drop": { id: "cash-drop", name: "결정 보급", description: "코인 7¢를 바로 받습니다.", timing: "즉시" },
   overload: { id: "overload", name: "과부하 훈련", description: "가장 많이 낸 패턴의 레벨이 2 오릅니다.", timing: "즉시" },
-  "black-market": { id: "black-market", name: "밀수 코어", description: "무작위 코어 1개를 받습니다. 슬롯이 가득 차면 8¢.", timing: "즉시" },
+  "black-market": { id: "black-market", name: "밀수 코어", description: "무작위 코어 1개를 받습니다. 슬롯이 가득 차면 5¢.", timing: "즉시" },
   "deck-surge": { id: "deck-surge", name: "연료 농축", description: "덱의 무작위 카드 3장이 강화됩니다.", timing: "즉시" },
   "extra-hand": { id: "extra-hand", name: "예비 점화", description: "다음에 플레이하는 라운드에서 점화 +1.", timing: "다음 라운드" },
   "extra-discard": { id: "extra-discard", name: "긴급 배출", description: "다음에 플레이하는 라운드에서 배출 +2.", timing: "다음 라운드" },
   "half-price": { id: "half-price", name: "반값 보급", description: "다음 보급소의 모든 상품이 반값입니다.", timing: "다음 보급소" },
-  "boss-bounty": { id: "boss-bounty", name: "현상금", description: "다음 보스를 처치하면 15¢를 추가로 받습니다.", timing: "보스 처치" },
+  "boss-bounty": { id: "boss-bounty", name: "현상금", description: "다음 보스를 처치하면 10¢를 추가로 받습니다.", timing: "보스 처치" },
 };
 
-export const CASH_DROP_COINS = 10;
-export const BLACK_MARKET_FALLBACK_COINS = 8;
-export const BOSS_BOUNTY_COINS = 15;
+export const CASH_DROP_COINS = 7;
+export const BLACK_MARKET_FALLBACK_COINS = 5;
+export const BOSS_BOUNTY_COINS = 10;
 
 const SKIP_TAG_IDS = Object.keys(SKIP_TAG_CATALOG) as SkipTagId[];
 
@@ -236,7 +236,7 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "yellow-ticket": {
     id: "yellow-ticket",
     name: "벼락부자",
-    description: "라운드 첫 점화에 노랑이 연소하면 3코인 획득",
+    description: "라운드 첫 점화에 노랑이 연소하면 2코인 획득",
     rarity: "common",
     price: 4,
   },
@@ -383,21 +383,21 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "mint-press": {
     id: "mint-press",
     name: "금화 두꺼비",
-    description: "라운드 클리어 시 추가 4코인 획득",
+    description: "라운드 클리어 시 추가 3코인 획득",
     rarity: "common",
     price: 5,
   },
   "flush-dividend": {
     id: "flush-dividend",
     name: "보석 까마귀",
-    description: "동색 또는 직렬 계열로 점화하면 3코인 획득",
+    description: "동색 또는 직렬 계열로 점화하면 2코인 획득",
     rarity: "uncommon",
     price: 6,
   },
   "high-roller": {
     id: "high-roller",
     name: "악마 도박사",
-    description: "보유 20¢ 이상 온도 ×1.8 · 40¢ 이상 ×2.5",
+    description: "보유 15¢ 이상 온도 ×1.8 · 30¢ 이상 ×2.5",
     rarity: "legendary",
     price: 15,
   },

@@ -65,7 +65,7 @@ test("every skip reward is offered by some seed", () => {
 
 test("instant skip rewards apply once", () => {
   const cash = runOffering("cash-drop");
-  assert.equal(skipRound(cash).coins, cash.coins + 10);
+  assert.equal(skipRound(cash).coins, cash.coins + 7);
   const overload = runOffering("overload");
   assert.equal(skipRound(overload).handLevels.pair, 3);
   const market = runOffering("black-market");
@@ -99,7 +99,7 @@ test("boss bounty waits for the boss and pays once", () => {
     state = leaveShop(claimRoundReward(cleared));
   }
   const boss = clear(startRound(state));
-  assert.equal(boss.pendingReward?.tagBonus, 15);
+  assert.equal(boss.pendingReward?.tagBonus, 10);
   const paid = claimRoundReward(boss);
   assert.equal(paid.coins, boss.coins + boss.pendingReward!.total);
   assert.ok(!paid.tags?.includes("boss-bounty"));

@@ -12,11 +12,12 @@ import {
 } from "react";
 
 import type { ScoreEvent } from "../../lib/game/score-events";
-import type { GameCard, ScoreBreakdown } from "../../lib/game/types";
+import type { AppliedEffect, GameCard, ScoreBreakdown } from "../../lib/game/types";
 import { boxOf, flipCard, flyIn, flyOut, offscreen, takePlace } from "../fx/flights";
 import { HandLayoutManager, handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
 import { useCardDrag } from "./card-drag";
 import { ColorCard } from "./color-card";
+import { ReactionHint } from "./reaction-table";
 
 function useMeasuredViewport(variant: HandLayoutVariant) {
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -265,6 +266,7 @@ export function HandView({
   resolving,
   scoreEvent = null,
   isMuted,
+  hints,
   cue,
   onToggleCard,
   onPlaceCard,
@@ -275,6 +277,8 @@ export function HandView({
   resolving: boolean;
   scoreEvent?: ScoreEvent | null;
   isMuted?: (card: GameCard) => boolean;
+  /** Reactions each card would add on the next place. */
+  hints?: ReadonlyMap<string, readonly AppliedEffect[]>;
   cue?: GuideCue;
   onToggleCard: (id: string) => void;
   /** A card was dropped on one of the five places. */
@@ -326,6 +330,7 @@ export function HandView({
               disabled={resolving || selected}
               onClick={() => onToggleCard(card.id)}
             />
+            {!resolving && !selected && hints?.has(card.id) && <ReactionHint effects={hints.get(card.id)!} />}
           </div>
         );
       })}

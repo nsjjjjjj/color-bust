@@ -407,7 +407,7 @@ export function playHand(
   const isStandardFinalBoss =
     state.mode === "standard" && state.ante === BOSSES_TO_WIN && state.round === "boss";
   const mintPressBonus =
-    state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
+    state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 3;
   const bounty = roundCleared ? coated(state, selectedCards, "bounty") * BOUNTY_COINS : 0;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain + bounty;
   const pendingReward = roundCleared
