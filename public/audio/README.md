@@ -42,5 +42,5 @@
 - `reaction.wav`, `chain-burst.wav`, `critical-sign.wav` — 범용 결정 충돌음(코인 등), 원자로 폭주 대폭발, 6연쇄 이상이 가능한 손패를 뽑았을 때
 - `pattern.wav`, `hover.wav` — 패턴 완성, 카드 위에 올렸을 때
 - `boss-intro.wav`, `last-hand.wav`, `round-clear.wav`, `tag-gain.wav` — 보스 등장, 마지막 핸드, 라운드 클리어, 건너뛰기 보상
-- `deck-setup.wav`, `card-draw.wav`, `card-play.wav`, `card-select.wav` — 덱 준비(리플 셔플), 카드 보충, 제출·버리기, 선택
+- `deck-setup.wav`, `card-draw.wav`, `card-play.wav`, `card-select.wav` — 덱 준비(카드를 맞추고 걸쇠를 잠금), 카드 보충, 제출·버리기, 선택
 - `buy.wav`, `pack-open.wav`, `pack-reveal.wav`, `win.wav`, `lose.wav` — 구매, 팩 개봉·공개, 승리, 패배

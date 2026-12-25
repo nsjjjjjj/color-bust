@@ -13,49 +13,51 @@
 
 |키|자료와 저작자|원본|라이선스|사용처|
 |---|---|---|---|---|
-|soft|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-shove-3.ogg|CC0|hover, card-mute|
+|pl1|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-place-1.ogg|CC0|card-play|
+|pl2|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-place-2.ogg|CC0|deck-setup|
+|pl3|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-place-3.ogg|CC0|card-mute|
 |tap|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-slide-2.ogg|CC0|card-select|
-|pin|[small-metal-clasp-open-close-switching · sinny](https://opengameart.org/content/small-metal-clasp-open-close-switching)|small_metal_clasp.mp3|CC0|card-select, card-play, score-chip, reaction|
-|pl|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-place-4.ogg|CC0|card-play, deck-setup|
-|sw|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-shove-4.ogg|CC0|card-play, card-draw|
+|sl4|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-slide-4.ogg|CC0|card-draw|
+|edge|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-slide-6.ogg|CC0|fx-blade, fx-paper, pack-reveal|
+|sh1|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-shove-1.ogg|CC0|deck-setup|
+|soft|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-shove-3.ogg|CC0|hover|
+|rip1|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|cards-pack-open-1.ogg|CC0|pack-open|
+|wrap|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|cards-pack-take-out-1.ogg|CC0|fx-paper|
+|chip1|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chip-lay-1.ogg|CC0|fx-gold|
+|chip3|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chip-lay-3.ogg|CC0|buy, score-chip|
+|col1|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chips-collide-1.ogg|CC0|reaction|
+|col2|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chips-collide-2.ogg|CC0|fx-prism, tag-gain|
+|slap|[Versilian Community Sample Library · Versilian Studios LLC](https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Slapstick/slapstick_quiet_rr1.wav)|slapstick_quiet_rr1.wav|CC0|card-play, score-slam|
+|wood|[Versilian Community Sample Library · Versilian Studios LLC](https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Woodblock/wood_click2_mp.wav)|wood_click2_mp.wav|CC0|card-select|
+|anvil|[Versilian Community Sample Library · Versilian Studios LLC](https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Anvil/Anvil_Hit1_v1_rr1_Mid.wav)|Anvil_Hit1_v1_rr1_Mid.wav|CC0|fx-forge, win|
+|key|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|typewriter.wav|CC0|score-chip, score-roll|
+|clasp|[small-metal-clasp-open-close-switching · sinny](https://opengameart.org/content/small-metal-clasp-open-close-switching)|small_metal_clasp.mp3|CC0|pack-reveal, reaction|
+|gear|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|lightclunk1.wav|CC0|pattern, round-clear, tag-gain|
+|lock|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|lightclunk2.wav|CC0|deck-setup, last-hand, lose|
+|lever|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|mechanical1.wav|CC0|fx-forge, round-clear, score-xmult|
+|bolt|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|mechanical2.wav|CC0|pattern, score-slam, win|
+|clank|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|clank1.wav|CC0|chain-burst, fx-blade, reaction-chain-bolt, score-xmult, win|
+|on|[sfx-circuit-breaker · CleytonKauffman](https://opengameart.org/content/sfx-circuit-breaker)|switch on.wav|CC0|fx-circuit, fx-volt, reaction-overcharge|
 |off|[sfx-circuit-breaker · CleytonKauffman](https://opengameart.org/content/sfx-circuit-breaker)|switch off.wav|CC0|card-mute, fx-void, lose|
-|fan|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-fan-1.ogg|CC0|deck-setup|
-|out|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|cards-pack-take-out-2.ogg|CC0|deck-setup, pack-reveal|
-|lock|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|lightclunk2.wav|CC0|deck-setup, score-chip, score-roll, last-hand, round-clear, lose|
-|rip|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|cards-pack-open-2.ogg|CC0|pack-open|
-|wrap|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|cards-pack-take-out-1.ogg|CC0|pack-open, fx-paper|
-|vent|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|pack-open, fx-prism, fx-blade, reaction-overcharge, critical-sign, round-clear, win|
-|on|[sfx-circuit-breaker · CleytonKauffman](https://opengameart.org/content/sfx-circuit-breaker)|switch on.wav|CC0|pack-reveal, fx-volt, fx-circuit, reaction-overcharge|
-|edge|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|card-slide-6.ogg|CC0|pack-reveal, fx-blade, fx-paper|
-|jet|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|pack-reveal, score-mult, score-xmult, score-slam, chain-burst, fx-venom, reaction-steam-burst, win|
-|coin|[coin sounds · syncopika](https://opengameart.org/content/coin-sounds)|coinsounds011015.wav|CC0|buy, fx-gold|
-|chip|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chip-lay-3.ogg|CC0|buy|
-|iron|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|clank1.wav|CC0|buy, fx-gold, pattern, chain-burst, fx-blade, reaction-chain-bolt|
-|cash|[coin sounds · syncopika](https://opengameart.org/content/coin-sounds)|coinsounds011015.wav|CC0|tag-gain|
-|cl|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chips-collide-2.ogg|CC0|tag-gain, fx-prism, reaction|
-|gear|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|lightclunk1.wav|CC0|tag-gain, pattern|
-|press|[Freesound 347949 · grizzlypwn](https://freesound.org/people/grizzlypwn/sounds/347949/)|347949_6165603-hq.mp3 (미리듣기)|CC0|tag-gain, score-xmult, fx-forge, reaction-steam-burst, last-hand|
-|chip2|[54 Casino Sound Effects · Kenney](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)|chip-lay-1.ogg|CC0|fx-gold|
-|key|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|typewriter.wav|CC0|score-chip, score-roll, score-mult|
-|valve|[stove-switch · TinyWorlds](https://opengameart.org/content/stove-switch)|switch_strength_stove_01.ogg|CC0|score-mult, reaction-steam-burst, critical-sign|
-|lever|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|mechanical1.wav|CC0|score-xmult, fx-forge, round-clear|
-|a|[Versilian Community Sample Library · Versilian Studios LLC](https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Anvil/Anvil_Hit1_v1_rr1_Mid.wav)|Anvil_Hit1_v1_rr1_Mid.wav|CC0|score-xmult, fx-forge, win|
-|door|[Freesound 483191 · craigsmith](https://freesound.org/people/craigsmith/sounds/483191/)|483191_2524442-hq.mp3 (미리듣기)|CC0|score-slam, reaction-toxic-blast, reaction-chain-bolt, round-clear, win, boss-intro|
-|bolt|[mechanical-sounds · BMacZero](https://opengameart.org/content/mechanical-sounds)|mechanical2.wav|CC0|score-slam, pattern, win|
-|d|[Versilian Community Sample Library · Versilian Studios LLC](https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Bass%20Drum%201/BDrumNew_hit_v2_rr1_Sum.wav)|BDrumNew_hit_v2_rr1_Sum.wav|CC0|score-slam, chain-burst, last-hand, boss-intro|
-|hall|[Freesound 570003 · Sheyvan](https://freesound.org/people/Sheyvan/sounds/570003/)|570003_3248005-hq.mp3 (미리듣기)|CC0|chain-burst, reaction-overcharge, reaction-crystallize, win, boss-intro|
-|coal|[fire-crackling · AntumDeluge](https://opengameart.org/content/fire-crackling)|fire-1.wav|CC0|chain-burst, fx-fire, reaction-toxic-blast, reaction-chain-bolt, win|
-|fl|[Fire Crackling · AntumDeluge](https://opengameart.org/content/fire-crackling)|fire-1.wav|CC0|fx-fire|
-|z|[Electricity Sound Effects · BMacZero](https://opengameart.org/content/electricity-sound-effects-0)|spark.wav|CC0|fx-volt, reaction-overcharge, reaction-chain-bolt|
-|arc|[electricity-sound-effects-0 · BMacZero](https://opengameart.org/content/electricity-sound-effects-0)|continuousspark.wav|CC0|fx-volt, fx-circuit, reaction-acid-current, reaction-overcharge, reaction-chain-bolt|
-|pop|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-single1.wav|CC0|fx-venom, catalyst, reaction-toxic-blast|
-|bath|[bubble-sound-effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-loop1-amp.wav|CC0|fx-venom, fx-splash, reaction-toxic-blast, reaction-acid-current|
-|crack|[ice-breakingshattering · IgnasD](https://opengameart.org/content/ice-breakingshattering)|LedasLuzta.ogg|CC0|fx-frost, fx-prism, reaction, reaction-crystallize|
-|ice|[ice-breakingshattering · IgnasD](https://opengameart.org/content/ice-breakingshattering)|LedasLuzta33.ogg|CC0|fx-frost, fx-prism, catalyst, reaction-crystallize|
-|pump|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|fx-void, last-hand|
-|boil|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|fx-void, reaction-acid-current, reaction-steam-burst, critical-sign, lose|
-|cap|[glass-bottle-open-close · sinny](https://opengameart.org/content/glass-bottle-open-close)|glass_bottle_open_0.mp3|CC0|fx-prism, catalyst, reaction-crystallize|
-|wet|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-single2.wav|CC0|fx-splash, reaction-acid-current|
-|drop|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-single3.wav|CC0|fx-splash|
-|heat|[Fire Crackling · AntumDeluge](https://opengameart.org/content/fire-crackling)|fire-1.wav|CC0|fx-forge|
-|rail|[old-elevator-door · sinny](https://opengameart.org/content/old-elevator-door)|old_elevator_door.mp3|CC0|lose, boss-intro|
+|valve|[stove-switch · TinyWorlds](https://opengameart.org/content/stove-switch)|switch_strength_stove_01.ogg|CC0|critical-sign, reaction-steam-burst, score-mult|
+|cap|[glass-bottle-open-close · sinny](https://opengameart.org/content/glass-bottle-open-close)|glass_bottle_open_0.mp3|CC0|catalyst, fx-prism, reaction-crystallize|
+|crack|[ice-breakingshattering · IgnasD](https://opengameart.org/content/ice-breakingshattering)|LedasLuzta.ogg|CC0|catalyst, chain-burst, fx-frost, fx-prism, reaction, reaction-crystallize|
+|ice|[ice-breakingshattering · IgnasD](https://opengameart.org/content/ice-breakingshattering)|LedasLuzta33.ogg|CC0|fx-frost, reaction-crystallize|
+|coin1|[coin sounds · syncopika](https://opengameart.org/content/coin-sounds)|coinsounds011015.wav|CC0|buy, fx-gold|
+|coin2|[coin sounds · syncopika](https://opengameart.org/content/coin-sounds)|coinsounds011015.wav|CC0|buy, tag-gain|
+|fire1|[Fire Crackling · AntumDeluge](https://opengameart.org/content/fire-crackling)|fire.wav|CC0|fx-fire, reaction-chain-bolt, reaction-toxic-blast|
+|fire2|[Fire Crackling · AntumDeluge](https://opengameart.org/content/fire-crackling)|fire.wav|CC0|fx-fire, fx-forge|
+|spark|[Electricity Sound Effects · BMacZero](https://opengameart.org/content/electricity-sound-effects-0)|spark.wav|CC0|fx-volt, reaction-acid-current, reaction-chain-bolt, reaction-overcharge|
+|arc|[Electricity Sound Effects · BMacZero](https://opengameart.org/content/electricity-sound-effects-0)|continuousspark.wav|CC0|fx-circuit, reaction-acid-current, reaction-overcharge|
+|bub1|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-single1.wav|CC0|catalyst, fx-venom, reaction-toxic-blast|
+|bub2|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-single2.wav|CC0|fx-splash, reaction-acid-current|
+|bub3|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-single3.wav|CC0|fx-splash|
+|bath|[Bubble Sound Effects · BMacZero](https://opengameart.org/content/bubble-sound-effects)|bubbles-loop1-amp.wav|CC0|fx-splash, fx-venom, reaction-acid-current, reaction-toxic-blast|
+|jet|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|chain-burst, reaction-steam-burst, score-slam, win|
+|vent|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|boss-intro, fx-blade, pack-open, reaction-overcharge, round-clear, score-mult, win|
+|pump|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|last-hand|
+|hiss|[Freesound 411419 · imbecilinplus](https://freesound.org/people/imbecilinplus/sounds/411419/)|411419_1719057-hq.mp3 (미리듣기)|CC0|critical-sign, fx-venom, fx-void, lose|
+|press|[Freesound 347949 · grizzlypwn](https://freesound.org/people/grizzlypwn/sounds/347949/)|347949_6165603-hq.mp3 (미리듣기)|CC0|last-hand, reaction-steam-burst, score-xmult|
+|door|[Freesound 483191 · craigsmith](https://freesound.org/people/craigsmith/sounds/483191/)|483191_2524442-hq.mp3 (미리듣기)|CC0|boss-intro, reaction-chain-bolt, reaction-toxic-blast, score-slam, win|
+|hall|[Freesound 570003 · Sheyvan](https://freesound.org/people/Sheyvan/sounds/570003/)|570003_3248005-hq.mp3 (미리듣기)|CC0|boss-intro, chain-burst, reaction-overcharge|
+|rail|[old-elevator-door · sinny](https://opengameart.org/content/old-elevator-door)|old_elevator_door.mp3|CC0|boss-intro, lose|
