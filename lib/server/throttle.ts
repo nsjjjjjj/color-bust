@@ -15,12 +15,13 @@ export async function throttle(
       hits = case when t.window_start < now() - make_interval(secs => ${windowSeconds}) then 1 else t.hits + 1 end,
       window_start = case when t.window_start < now() - make_interval(secs => ${windowSeconds}) then now() else t.window_start end
     returning hits`;
-  if (Math.random() < 0.01) {
-    await sql()`delete from game.throttle where window_start < now() - interval '1 day'`;
-  }
   if (row.hits > limit) {
     throw new ApiProblem(429, "TOO_MANY_REQUESTS", "요청이 너무 많습니다. 잠시 뒤 다시 시도하세요.");
   }
+}
+
+export async function forgetOldCounters(): Promise<void> {
+  await sql()`delete from game.throttle where window_start < now() - interval '1 day'`;
 }
 
 /** Vercel sets this header itself, so a caller cannot fake it. */

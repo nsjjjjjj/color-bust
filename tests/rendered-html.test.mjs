@@ -4,48 +4,53 @@ import test from "node:test";
 
 const root = new URL("../", import.meta.url);
 
-async function render() {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-  return worker.fetch(
-    new Request("http://localhost/", { headers: { accept: "text/html" } }),
-    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
-    { waitUntil() {}, passThroughOnException() {} },
+test("ships the MELTDOWN HTML shell and social-preview metadata", async () => {
+  const html = await readFile(new URL("pages-site/index.html", root), "utf8");
+  assert.match(html, /<html lang="ko">/);
+  assert.match(html, /<title>MELTDOWN — 픽셀 카드 로그라이크<\/title>/);
+  assert.match(html, /name="application-name" content="MELTDOWN"/);
+  assert.match(html, /name="apple-mobile-web-app-title" content="MELTDOWN"/);
+  assert.match(html, /property="og:type" content="website"/);
+  assert.match(html, /property="og:url" content="https:\/\/play-meltdown\.vercel\.app\/"/);
+  assert.match(html, /property="og:title" content="MELTDOWN"/);
+  assert.match(html, /property="og:description"/);
+  assert.match(html, /property="og:image" content="https:\/\/play-meltdown\.vercel\.app\/og\.png"/);
+  assert.match(html, /property="og:image:width" content="1732"/);
+  assert.match(html, /property="og:image:height" content="908"/);
+  assert.match(html, /property="og:image:alt" content="MELTDOWN 픽셀 카드 게임"/);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.match(html, /name="twitter:image" content="https:\/\/play-meltdown\.vercel\.app\/og\.png"/);
+  assert.match(html, /manifest\.webmanifest/);
+  assert.match(html, /<div id="root"><\/div>/);
+  assert.match(html, /src="\.\/main\.tsx"/);
+  assert.doesNotMatch(
+    html,
+    /촉매 연구소|커뮤니티 카드 로그라이크|codex-preview|Your site is taking shape|react-loading-skeleton/i,
   );
-}
-
-test("server-renders the MELTDOWN application shell", async () => {
-  const response = await render();
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-  const html = await response.text();
-  assert.match(html, /MELTDOWN/);
-  assert.match(html, /픽셀 카드 로그라이크/);
-  assert.match(html, /카드를 터뜨려 다섯 보스를 쓰러뜨려라/);
-  assert.match(html, /새 게임/);
-  assert.doesNotMatch(html, /촉매 연구소|커뮤니티 카드 로그라이크|codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
 
-test("ships installable PWA assets and removes the starter preview", async () => {
-  const [manifest, serviceWorker, pwaRegister, layout, packageJson] = await Promise.all([
+test("mounts GameApp through pages-site/main.tsx and configures Vite for Vercel", async () => {
+  const [mainTsx, viteConfig, manifest, packageJson] = await Promise.all([
+    readFile(new URL("pages-site/main.tsx", root), "utf8"),
+    readFile(new URL("vite.config.ts", root), "utf8"),
     readFile(new URL("public/manifest.webmanifest", root), "utf8"),
-    readFile(new URL("public/sw.js", root), "utf8"),
-    readFile(new URL("app/pwa-register.tsx", root), "utf8"),
-    readFile(new URL("app/layout.tsx", root), "utf8"),
     readFile(new URL("package.json", root), "utf8"),
   ]);
+
+  assert.match(mainTsx, /import\s+\{\s*GameApp\s*\}\s+from\s+"\.\.\/app\/game-app"/);
+  assert.match(mainTsx, /createRoot\(/);
+  assert.match(mainTsx, /globals\.css/);
+  assert.match(mainTsx, /account\.css/);
+
+  assert.match(viteConfig, /pages-site/);
+  assert.match(viteConfig, /dist-vercel/);
+  assert.match(viteConfig, /base:\s*"\/"/);
+  assert.match(viteConfig, /lib\/server\/vercel\.ts/);
+
   assert.match(manifest, /"display": "fullscreen"/);
   assert.match(manifest, /"display_override": \["fullscreen", "standalone"\]/);
   assert.match(manifest, /MELTDOWN/);
-  assert.match(serviceWorker, /networkFirst/);
-  assert.match(serviceWorker, /networkFirstAsset/);
-  assert.match(serviceWorker, /meltdown-v\d+/);
-  assert.match(serviceWorker, /localhost/);
-  assert.match(pwaRegister, /getRegistrations/);
-  assert.match(pwaRegister, /registration\.unregister/);
-  assert.match(pwaRegister, /meltdown\|deck-mayhem/);
-  assert.match(layout, /manifest\.webmanifest/);
+
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("app/_sites-preview/SkeletonPreview.tsx", root)));
 });

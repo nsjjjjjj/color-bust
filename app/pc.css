@@ -437,6 +437,7 @@
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-section {
     width: auto;
     min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     padding: 4px 6px 6px !important;
     gap: 4px !important;
     overflow: visible;
@@ -453,36 +454,27 @@
     white-space: nowrap;
   }
 
-  /* Grid tracks default to var(--card-w); when constrained, first N-1 tracks compress
-     so cards overlap cleanly while every card stays exact var(--card-w) x var(--card-h). */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .rp-trophy-slots {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: var(--card-w);
-    align-items: start;
+  /* When a row is short of room its slots give up width while every card keeps
+     its size, so the cards fan out. The last card and the opened one show in full. */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-slots, .rp-trophy-slots) {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
     gap: clamp(2px, 0.45vw, 8px);
     overflow: visible;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(2, minmax(calc(var(--card-w) * 0.52), var(--card-w))) var(--card-w);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots:has(> :nth-child(4):last-child) {
-    grid-template-columns: repeat(3, minmax(calc(var(--card-w) * 0.52), var(--card-w))) var(--card-w);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots:has(> :nth-child(5):last-child) {
-    grid-template-columns: repeat(4, minmax(calc(var(--card-w) * 0.5), var(--card-w))) var(--card-w);
-  }
-
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table :is(.modifier-rail-slots, .rp-trophy-slots) > .modifier-rail-slot {
     position: relative;
+    flex: 0 1 var(--card-w);
     width: var(--card-w);
     height: var(--card-h);
     min-width: 0;
     overflow: visible;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slots > :is(:last-child, .modifier-rail-slot-open) {
+    flex-shrink: 0;
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-play-table .modifier-rail-slot:hover,

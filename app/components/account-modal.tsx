@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { NICKNAME_MAX, nicknameProblem, passwordProblem } from "../../lib/account-rules";
+import { useEffect, useState, type FormEvent } from "react";
+import { NICKNAME_MAX, cleanNickname, nicknameProblem, passwordProblem } from "../../lib/account-rules";
 import type { UserProfile } from "../../lib/server/contracts";
-import { logIn, signUp, type Account } from "../../lib/ui/account";
+import { isNicknameFree, logIn, signUp, type Account } from "../../lib/ui/account";
 import { Modal } from "./modal";
 
 export function AccountModal({ user, onEntered, onSignOut, onClose }: {
@@ -17,6 +17,23 @@ export function AccountModal({ user, onEntered, onSignOut, onClose }: {
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const [checked, setChecked] = useState<{ nickname: string; free: boolean } | null>(null);
+  const wanted = joining && !nicknameProblem(nickname) ? cleanNickname(nickname) : null;
+  const free = checked && checked.nickname === wanted ? checked.free : null;
+
+  useEffect(() => {
+    if (!wanted) return;
+    const stop = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const answer = await isNicknameFree(wanted, stop.signal);
+      if (answer !== null && !stop.signal.aborted) setChecked({ nickname: wanted, free: answer });
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      stop.abort();
+    };
+  }, [wanted]);
 
   async function attempt(action: () => Promise<void>) {
     setBusy(true);
@@ -68,7 +85,10 @@ export function AccountModal({ user, onEntered, onSignOut, onClose }: {
         </div>
         <label>
           닉네임
-          <input value={nickname} maxLength={NICKNAME_MAX} required autoComplete="username" autoCapitalize="none" spellCheck={false} onChange={(event) => setNickname(event.target.value)} />
+          <input value={nickname} maxLength={NICKNAME_MAX} required autoComplete="username" autoCapitalize="none" spellCheck={false} aria-describedby="nickname-state" onChange={(event) => setNickname(event.target.value)} />
+          <small id="nickname-state" role="status" data-free={free ?? undefined}>
+            {free === null ? "" : free ? "쓸 수 있는 닉네임입니다." : "이미 쓰고 있는 닉네임입니다."}
+          </small>
         </label>
         <label>
           비밀번호
@@ -76,7 +96,7 @@ export function AccountModal({ user, onEntered, onSignOut, onClose }: {
         </label>
         {joining && <p>닉네임은 랭킹에 보입니다. 이메일을 받지 않아 비밀번호를 잊으면 되찾을 수 없습니다.</p>}
         {problem && <p className="account-form__problem" role="alert">{problem}</p>}
-        <button type="submit" className="primary-button" disabled={busy}>{busy ? "확인 중…" : joining ? "계정 만들기" : "로그인"}</button>
+        <button type="submit" className="primary-button" disabled={busy || free === false}>{busy ? "확인 중…" : joining ? "계정 만들기" : "로그인"}</button>
       </form>
     </Modal>
   );

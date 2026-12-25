@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, MeResponse, UserProfile } from "../server/contracts";
+import type { ApiErrorResponse, MeResponse, NicknameResponse, UserProfile } from "../server/contracts";
 
 export type Account = { user: UserProfile; progress: unknown };
 
@@ -32,3 +32,10 @@ export const loadAccount = () => ask("/api/me");
 export const logIn = (nickname: string, password: string) => ask("/api/auth/login", { nickname, password });
 export const signUp = (nickname: string, password: string) => ask("/api/auth/signup", { nickname, password });
 export const logOut = () => ask("/api/auth/logout", {});
+
+/** Null when the server could not say; signing up settles it then. */
+export async function isNicknameFree(nickname: string, signal: AbortSignal): Promise<boolean | null> {
+  const response = await fetch(`/api/nickname?name=${encodeURIComponent(nickname)}`, { signal }).catch(() => null);
+  if (!response?.ok) return null;
+  return ((await response.json().catch(() => null)) as NicknameResponse | null)?.free ?? null;
+}
