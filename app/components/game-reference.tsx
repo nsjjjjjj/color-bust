@@ -14,7 +14,7 @@ import {
 import { VOUCHER_CATALOG } from "../../lib/game/vouchers";
 import { coatingSummary } from "./card-info";
 import { Modal } from "./modal";
-import { cardFramePath, coatingArtPath, SuitPixelIcon, voucherArtPath } from "./pixel-art";
+import { cardFaceImage, coatingArtPath, SuitPixelIcon, voucherArtPath } from "./pixel-art";
 
 const bodyStyle: CSSProperties = {
   display: "grid",
@@ -201,11 +201,10 @@ function PileCard({ card, state = "unused" }: { card: GameCard; state?: CardLoca
   return (
     <li
       className={`pile-view__card is-${card.color}${stateClass}${card.coating ? " has-coating" : ""}`}
-      style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
+      style={{ backgroundImage: cardFaceImage(card) }}
       title={label}
       aria-label={label}
     >
-      <b>{card.rank}</b>
       {card.coating && (
         <img
           src={coatingArtPath(card.coating)}

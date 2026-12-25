@@ -1,4 +1,4 @@
-/* Number card faces — chunky pixel-art redesign matching MOD cards. */
+/* Number cards are fuel capsules (scripts/capsule-art); the picture brings its own outline and shadow. */
 
 .number-card {
   position: relative;
@@ -10,16 +10,17 @@
   image-rendering: pixelated;
   font-family: "Galmuri11", ui-monospace, monospace;
   font-synthesis: none;
-  box-shadow: 5px 6px 0 rgba(4, 7, 11, 0.78);
+  box-shadow: none !important;
 }
 
 .number-card::after {
   display: none;
 }
 
-.number-card .card-pixel-frame {
+/* The capsule leaves room at its sides for clamps and shadow, so its picture is laid a little wider than the card. */
+.number-card.number-card :is(.card-pixel-frame, .card-digit, .card-enhancement-frame, .card-coating-film) {
   position: absolute;
-  inset: 0;
+  inset: -1.5% -5%;
   z-index: 1;
   pointer-events: none;
   background-position: center;
@@ -28,8 +29,6 @@
   image-rendering: pixelated;
 }
 
-.number-card .card-corner,
-.number-card .card-number,
 .number-card .card-muted-badge {
   z-index: 4;
   pointer-events: none;
@@ -41,89 +40,7 @@
 
 /* ── Corner rank + mini suit icon (top-left & mirrored bottom-right) ───── */
 
-.number-card .card-corner,
-.deck-game-view .number-card .card-corner {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  line-height: 1;
-  color: #fff6dc;
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-weight: 700;
-  font-size: clamp(11px, 1.05vw, 17px);
-  text-shadow:
-    1px 0 0 #0b0e14,
-    -1px 0 0 #0b0e14,
-    0 1px 0 #0b0e14,
-    0 -1px 0 #0b0e14,
-    2px 2px 0 #0b0e14;
-}
-
-.number-card .card-corner.top,
-.deck-game-view .number-card .card-corner.top,
-.deck-hand-stage .deck-hand-card .card-corner.top {
-  display: inline-flex;
-  top: 9%;
-  left: 12%;
-  font-size: clamp(11px, 1.05vw, 17px);
-}
-
-.number-card .card-corner.bottom,
-.deck-game-view .number-card .card-corner.bottom {
-  display: inline-flex;
-  right: 12%;
-  bottom: 9%;
-  top: auto;
-  left: auto;
-  gap: 2px;
-  transform: rotate(180deg);
-  font-size: clamp(9px, 0.85vw, 13px);
-  opacity: 0.92;
-}
-
-.number-card .card-corner-rank {
-  display: block;
-  line-height: 1;
-}
-
-.number-card .card-corner-suit {
-  width: clamp(10px, 0.95vw, 15px);
-  height: clamp(10px, 0.95vw, 15px);
-  flex: 0 0 auto;
-  display: block;
-  image-rendering: pixelated;
-  filter: drop-shadow(1px 1px 0 #0b0e14);
-}
-
-.number-card .card-corner.bottom .card-corner-suit {
-  width: clamp(9px, 0.8vw, 13px);
-  height: clamp(9px, 0.8vw, 13px);
-}
-
 /* ── Huge centred pixel number standing on the element art ──────────────── */
-
-.number-card .card-number,
-.deck-game-view .number-card .card-number,
-.deck-hand-stage .deck-hand-card .card-number {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  color: #fff3cc;
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-weight: 700;
-  font-size: clamp(32px, 3.5vw, 54px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-shadow:
-    2px 0 0 #0b0e14,
-    -2px 0 0 #0b0e14,
-    0 2px 0 #0b0e14,
-    0 -2px 0 #0b0e14,
-    3px 4px 0 #0b0e14;
-}
 
 /* ── Boss-muted ("무력화") badge & state ─────────────────────────────────── */
 
@@ -180,65 +97,6 @@
 
 /* ── Played / Resolve area cards ───────────────────────────────────────── */
 
-.deck-played-card .number-card .card-number,
-.deck-resolve-card .number-card .card-number {
-  font-size: clamp(34px, 3.8vw, 58px);
-}
-
 /* ── Mobile landscape & compact widths ─────────────────────────────────── */
 
-@media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
-  .number-card .card-corner.top,
-  .deck-game-view .number-card .card-corner.top,
-  .deck-hand-stage .deck-hand-card .card-corner.top {
-    top: 8%;
-    left: 10.5%;
-    gap: 2px;
-    font-size: 10px;
-  }
-
-  .number-card .card-corner.bottom,
-  .deck-game-view .number-card .card-corner.bottom {
-    display: none;
-  }
-
-  .number-card .card-corner-suit {
-    width: 9px;
-    height: 9px;
-  }
-
-  .number-card .card-number,
-  .deck-game-view .number-card .card-number,
-  .deck-hand-stage .deck-hand-card .card-number {
-    font-size: clamp(24px, 4.6vh, 36px);
-  }
-}
-
 /* ── Mobile portrait ───────────────────────────────────────────────────── */
-
-@media (orientation: portrait) and (max-width: 760px) {
-  .number-card .card-corner.top,
-  .deck-game-view .number-card .card-corner.top,
-  .deck-hand-stage .deck-hand-card .card-corner.top {
-    top: 8%;
-    left: 10.5%;
-    gap: 2px;
-    font-size: 10px;
-  }
-
-  .number-card .card-corner.bottom,
-  .deck-game-view .number-card .card-corner.bottom {
-    display: none;
-  }
-
-  .number-card .card-corner-suit {
-    width: 9px;
-    height: 9px;
-  }
-
-  .number-card .card-number,
-  .deck-game-view .number-card .card-number,
-  .deck-hand-stage .deck-hand-card .card-number {
-    font-size: clamp(26px, 7vw, 34px);
-  }
-}

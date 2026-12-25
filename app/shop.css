@@ -207,17 +207,12 @@
 
 /* ── Number faces and the deck picker ────────────────────────────────────── */
 .sx-face { --face: var(--card-h); position: relative; display: grid; place-items: center; width: calc(var(--face) * 2 / 3); height: var(--face); background-size: 100% 100%; image-rendering: pixelated; }
-.sx-face b { color: #fff3cc; font-size: calc(var(--face) * 0.38); line-height: 1; text-shadow: 2px 0 0 #0b0e14, -2px 0 0 #0b0e14, 0 2px 0 #0b0e14, 0 -2px 0 #0b0e14, 3px 4px 0 #0b0e14; }
-.sx-face__suit { position: absolute; top: 9%; left: 12%; width: calc(var(--face) * 0.1); height: calc(var(--face) * 0.1); }
 .sx-face__coating { position: absolute; left: 9%; bottom: 17%; z-index: 3; width: 22%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(1px 1px 0 #0b0e14); }
-.sx-face small { position: absolute; bottom: 8.5%; color: #ffe9a8; font-size: max(10px, calc(var(--face) * 0.075)); line-height: 1.2; text-shadow: 1px 0 0 #0b0e14, -1px 0 0 #0b0e14, 0 1px 0 #0b0e14, 0 -1px 0 #0b0e14, 1px 2px 0 #0b0e14; }
-.sx-face[data-enhancement]::before { content: ""; position: absolute; inset: 2%; border: 2px solid #ffd36b; }
 .sx-picker { display: grid; gap: 6px; max-height: calc(var(--card-h) * 2.6); overflow: auto; overscroll-behavior: contain; padding: 8px; }
 .sx-picker__row { display: flex; flex-wrap: wrap; gap: 6px; }
 .sx-picker button { padding: 0; border: 0; background: none; box-shadow: none !important; }
 .sx-picker .sx-face { --face: max(58px, calc(var(--card-h) * 0.5)); }
 .sx-picker .sx-face__coating { bottom: 11%; }
-.sx-picker .sx-face small { display: none; }
 .sx-picker button:disabled { opacity: 0.28; }
 .sx-picker button:not(:disabled):hover { transform: translateY(-3px); }
 /* The pick stands up in full colour with a tick; everything else steps back. */

@@ -29,7 +29,7 @@ SCALE = 4
 TRANSPARENT = (0, 0, 0, 0)
 OUTLINE = "#0b0e14"
 
-# Core 4 elements (matching make-card-frames.py)
+# Core 4 elements 
 ELEM = {
     "red":    ("#520d16", "#9c1923", "#e6392e", "#ff8436", "#ffde66"),
     "blue":   ("#0c244a", "#1754a8", "#2d98eb", "#78d6ff", "#e0faff"),

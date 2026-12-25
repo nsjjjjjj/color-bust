@@ -197,15 +197,12 @@ select {
 }
 
 .dm-lobby__fan-card.is-back {
-  border-radius: 0;
-  border: 2px solid var(--rx-brass-dim);
-  background: var(--rx-void);
-  box-shadow: 4px 5px 0 var(--rx-shadow);
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
-
-.dm-lobby__fan-card .number-card {
-  box-shadow: 4px 5px 0 var(--rx-shadow);
-}
+.dm-lobby__fan-card.is-back .dm-lobby__card-back-img { width: 100%; height: 100%; scale: 1.1 1.03; image-rendering: pixelated; }
 
 /* Pixel-art SVG MELTDOWN wordmark */
 .dm-lobby__wordmark {

@@ -1,6 +1,6 @@
 /*
  * Treated number-card finishes:
- *  - 4 enhancements: pixel-art special frames wrapped over the card border (z-index: 3)
+ *  - 4 enhancements: caps of another metal over the brass ones (z-index: 3)
  *  - 10 coatings: translucent pixel films over the card face + stepped shine (z-index: 2)
  *  - Upgraded .card-hover-info tooltip (viewport-safe, wrapped, colour-coded)
  *
@@ -30,25 +30,15 @@
 
 /* ── Coating translucent film over the card face (z-index: 2) ──────────── */
 
-.number-card .card-coating-film {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: hidden;
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-}
+.number-card.number-card .card-coating-film { z-index: 2; }
 
 /* A lit rim in the coating's own colour tells a treated card from a plain one at a glance. */
 .number-card .card-coating-film::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 17.5% 16.5% 15%;
   border: calc(var(--card-w, 80px) * .045) solid var(--coat-shine-b);
-  box-shadow: inset 0 0 calc(var(--card-w, 80px) * .2) calc(var(--card-w, 80px) * .03) var(--coat-rim);
+  box-shadow: inset 0 0 calc(var(--card-w, 80px) * .07) var(--coat-rim);
   mix-blend-mode: screen;
 }
 
@@ -56,7 +46,7 @@
 .number-card .card-coating-film::after {
   content: "";
   position: absolute;
-  inset: 5% 6%;
+  inset: 17.5% 16.5% 15%;
   pointer-events: none;
   opacity: var(--coat-shine-opacity, 0.36);
   background-repeat: no-repeat;
@@ -190,18 +180,10 @@
   100% { background-position: -55% 0; }
 }
 
-/* ── Enhancement special frames wrapped over card border (z-index: 3) ──── */
+/* ── Enhancement: caps of another metal, with the sign of the work (z-index: 3) ──── */
 
-.number-card .card-enhancement-frame {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-}
+.number-card.number-card .card-enhancement-frame { z-index: 3; }
+.number-card.number-card .card-digit { z-index: 4; }
 
 .number-card.enhancement-charged .card-enhancement-frame {
   background-image: url("/art/finish/enh-charged.png");
@@ -219,46 +201,21 @@
   background-image: url("/art/finish/enh-overclocked.png");
 }
 
-/* Subtle stepped live accent on the frame border for charged & overclocked */
-.number-card.enhancement-charged .card-enhancement-frame::after,
-.number-card.enhancement-overclocked .card-enhancement-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border: 2px solid transparent;
-  box-sizing: border-box;
-  animation: card-enh-pulse 1.6s steps(2, end) infinite;
-}
-
-.number-card.enhancement-charged .card-enhancement-frame::after {
-  border-color: rgba(140, 246, 255, 0.55);
-}
-
-.number-card.enhancement-overclocked .card-enhancement-frame::after {
-  border-color: rgba(220, 152, 255, 0.58);
-}
+/* The two live ones flicker. */
+:is(.enhancement-charged, .enhancement-overclocked) .card-enhancement-frame { animation: card-enh-pulse 1.6s steps(2, end) infinite; }
 
 @keyframes card-enh-pulse {
-  0% { opacity: 0.2; }
-  50% { opacity: 0.85; }
-  100% { opacity: 0.2; }
+  50% { filter: brightness(1.35); }
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────────── */
 
-.app-shell.reduced-motion .number-card .card-coating-film::after,
-.app-shell.reduced-motion .number-card .card-enhancement-frame::after {
-  animation: none !important;
-  opacity: 0;
-}
+.app-shell.reduced-motion .number-card .card-coating-film::after { animation: none !important; opacity: 0; }
+.app-shell.reduced-motion .number-card .card-enhancement-frame { animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .number-card .card-coating-film::after,
-  .number-card .card-enhancement-frame::after {
-    animation: none !important;
-    opacity: 0;
-  }
+  .number-card .card-coating-film::after { animation: none !important; opacity: 0; }
+  .number-card .card-enhancement-frame { animation: none !important; }
 }
 
 /* ── Card info tooltip (.card-hover-info) ──────────────────────────────── */

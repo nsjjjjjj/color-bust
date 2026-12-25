@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { COATINGS } from "../../lib/game/coatings";
 import { SUIT_INFO, rankChipValue } from "../../lib/game/constants";
 import { CARD_ENHANCEMENT_CONFIG } from "../../lib/game/garage-config";
 import type { CoatingId } from "../../lib/game/types";
 import { EffectText, coatingProgress, coatingSummary } from "./card-info";
-import { cardFramePath, SuitPixelIcon } from "./pixel-art";
+import { capsulePath, digitPath } from "./pixel-art";
 
 export type DisplayNumberCard = {
   id: string;
@@ -91,9 +91,6 @@ export function ColorCard({
   const coatingLabel = coatingSummary(card);
   // A plain card already shows all there is to know.
   const hasInfo = scoreDetailsVisible || Boolean(enhancement || coating || muted);
-  const frameStyle = {
-    backgroundImage: `url("${cardFramePath(card.color)}")`,
-  } as CSSProperties;
 
   function clearLongPress() {
     if (longPressTimer.current !== null) {
@@ -221,7 +218,7 @@ export function ColorCard({
         onClick?.();
       }}
     >
-      <span className="card-pixel-frame" style={frameStyle} aria-hidden="true" />
+      <span className="card-pixel-frame" style={{ backgroundImage: `url("${capsulePath(card.color, card.value)}")` }} aria-hidden="true" />
       {coating && (
         <span
           className="card-coating-film"
@@ -230,15 +227,7 @@ export function ColorCard({
         />
       )}
       {card.enhancement && <span className="card-enhancement-frame" aria-hidden="true" />}
-      <span className="card-corner top" aria-hidden="true">
-        <span className="card-corner-rank">{card.value}</span>
-        <SuitPixelIcon color={card.color} className="card-corner-suit" />
-      </span>
-      <span className="card-number" aria-hidden="true">{card.value}</span>
-      <span className="card-corner bottom" aria-hidden="true">
-        <span className="card-corner-rank">{card.value}</span>
-        <SuitPixelIcon color={card.color} className="card-corner-suit" />
-      </span>
+      <span className="card-digit" style={{ backgroundImage: `url("${digitPath(card.value)}")` }} aria-hidden="true" />
       {muted && <span className="card-muted-badge" aria-hidden="true">무력화</span>}
       {hasInfo && (
         <span ref={tooltipRef} id={tooltipId} className="card-hover-info" role="tooltip">
