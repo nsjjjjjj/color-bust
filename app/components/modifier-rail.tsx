@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
-import { JOKER_CATALOG } from "../../lib/game/constants";
+import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
 import { sellValue } from "../../lib/game/engine";
 import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
@@ -32,6 +32,8 @@ export interface ModifierRailProps {
   canUseCatalysts?: boolean;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore?: (instanceId: string) => void;
+  /** Set while a colour core may still be tuned this round. */
+  onCoreColor?: (color: CardColor) => void;
   className?: string;
 }
 
@@ -43,6 +45,26 @@ function coreNote(core: JokerInstance): string | undefined {
   if (core.selectedColor) return `선택 색상: ${COLOR_LABELS[core.selectedColor]}`;
   if (core.jokerId === "reaction-glutton") return `누적 연료: +${core.counter ?? 0}`;
   return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
+}
+
+/** Tunes a colour core from inside its own description. */
+function ColorPicker({ value, disabled, onChange }: { readonly value: CardColor; readonly disabled: boolean; readonly onChange: (color: CardColor) => void }) {
+  return (
+    <div className="color-call" role="group" aria-label="호출할 색">
+      {CARD_COLORS.map((color) => (
+        <button
+          type="button"
+          key={color}
+          disabled={disabled}
+          className={`${color}${value === color ? " active" : ""}`}
+          aria-pressed={value === color}
+          onClick={() => onChange(color)}
+        >
+          {COLOR_LABELS[color]}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function firedValue({ multiplierMode, multiplier, value, reward }: ScoreEvent): string {
@@ -94,6 +116,7 @@ export function ModifierRail({
   canUseCatalysts = true,
   onUseCatalyst,
   onSellCore,
+  onCoreColor,
   className,
 }: ModifierRailProps) {
   const reactId = safeId(useId());
@@ -307,7 +330,10 @@ export function ModifierRail({
           {run.jokers.map((core) => {
             const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
             const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
-            const sellAction = onSellCore ? (
+            const tunable = core.jokerId === "hot-swap" && onCoreColor;
+            const action = tunable ? (
+              <ColorPicker value={core.selectedColor ?? "red"} disabled={locked} onChange={tunable} />
+            ) : onSellCore ? (
               <button
                 type="button"
                 className="sx-btn is-sell"
@@ -320,10 +346,10 @@ export function ModifierRail({
             return slot(
               core.instanceId,
               { ...coreInfo(core.jokerId), note: coreNote(core) },
-              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}`,
+              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${tunable ? " is-tunable" : ""}`,
               JOKER_CATALOG[core.jokerId].rarity,
               isCurrent && scoreEvent && <span className="modifier-rail-fire-pop" aria-hidden="true">{firedValue(scoreEvent)}</span>,
-              sellAction,
+              action,
               undefined,
               core.instanceId,
             );

@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { SKIP_TAG_CATALOG } from "../../lib/game/constants";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type {
+  CardColor,
   CatalystId,
   GameCard,
   RunState,
@@ -42,13 +43,12 @@ export interface RunFrameProps {
   readonly cueCatalyst: boolean;
   readonly drawPile: readonly GameCard[];
   readonly deckReferenceCards: readonly GameCard[];
-  readonly hotSwapControl?: ReactNode;
+  /** Set while a colour core may still be tuned this round. */
+  readonly onCoreColor?: (color: CardColor) => void;
   readonly onUseCatalyst: (id: CatalystId) => void;
   readonly onSellCore: (instanceId: string) => void;
   readonly onOpenGuide: () => void;
   readonly onOpenDeck: () => void;
-  readonly onOpenShortcuts: () => void;
-  readonly onOpenLobby: () => void;
   readonly onOpenSettings: () => void;
   readonly renderStage: (args: {
     readonly phase: RunFramePhase;
@@ -158,13 +158,11 @@ export function RunFrame({
   cueCatalyst,
   drawPile,
   deckReferenceCards,
-  hotSwapControl,
+  onCoreColor,
   onUseCatalyst,
   onSellCore,
   onOpenGuide,
   onOpenDeck,
-  onOpenShortcuts,
-  onOpenLobby,
   onOpenSettings,
   renderStage,
 }: RunFrameProps) {
@@ -256,12 +254,8 @@ export function RunFrame({
           discardsLeft={discardsLeft}
           onOpenHandGuide={onOpenGuide}
           onOpenDeckInspector={onOpenDeck}
-          onOpenShortcutGuide={onOpenShortcuts}
-          onOpenLobby={onOpenLobby}
           onOpenSettings={onOpenSettings}
-        >
-          {isPlaying ? hotSwapControl : null}
-        </GameLeftRail>
+        />
 
         <section
           className={`felt-table play-felt deck-play-table rf-play-table${isPlaying && scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
@@ -302,6 +296,7 @@ export function RunFrame({
             cueCatalyst={isPlaying && cueCatalyst}
             canUseCatalysts={isPlaying}
             onUseCatalyst={onUseCatalyst}
+            onCoreColor={isPlaying ? onCoreColor : undefined}
             onSellCore={phase === "shop" ? onSellCore : undefined}
             className="deck-modifier-rail"
           />

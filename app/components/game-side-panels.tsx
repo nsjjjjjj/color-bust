@@ -84,11 +84,7 @@ export interface GameLeftRailProps {
   discardsLeft: number;
   onOpenHandGuide: () => void;
   onOpenDeckInspector: () => void;
-  onOpenShortcutGuide: () => void;
-  onOpenLobby: () => void;
   onOpenSettings: () => void;
-  /** Optional in-run control, such as the Hot Swap color picker. */
-  children?: ReactNode;
 }
 
 function isReducedMotion(): boolean {
@@ -270,10 +266,7 @@ export function GameLeftRail({
   discardsLeft,
   onOpenHandGuide,
   onOpenDeckInspector,
-  onOpenShortcutGuide,
-  onOpenLobby,
   onOpenSettings,
-  children,
 }: GameLeftRailProps) {
   const isPlaying = phase === "playing";
   const visibleRoundScore = isPlaying ? (displayRoundScore ?? run.score) : 0;
@@ -446,13 +439,6 @@ export function GameLeftRail({
         )}
       </section>
 
-      {children && (
-        <section className="mobile-run-rail-hot-swap" aria-labelledby="mobile-run-rail-hot-swap-title">
-          <h3 id="mobile-run-rail-hot-swap-title">색상 변경</h3>
-          {children}
-        </section>
-      )}
-
       <section className="mobile-run-rail-lower" aria-label="런 자원과 메뉴">
         <div className="mobile-run-rail-lower-actions">
           <nav className="mobile-run-rail-tools mobile-run-rail-run-info" aria-label="런 정보">
@@ -464,14 +450,8 @@ export function GameLeftRail({
             <button type="button" className="rail-tool-primary" onClick={onOpenSettings}>
               <span aria-hidden="true">⚙</span><b>옵션</b>
             </button>
-            <button type="button" className="rail-tool-mini" onClick={onOpenLobby} aria-label="로비로 이동">
-              <span aria-hidden="true">⌂</span><b>로비</b>
-            </button>
             <button type="button" className="rail-tool-mini" onClick={onOpenHandGuide} aria-label="패턴 보기">
               <span aria-hidden="true">♠</span><b>패턴</b><kbd>H</kbd>
-            </button>
-            <button type="button" className="rail-tool-mini" onClick={onOpenShortcutGuide} aria-label="단축키 도움말">
-              <span aria-hidden="true">?</span><b>도움말</b><kbd>?</kbd>
             </button>
           </nav>
         </div>
