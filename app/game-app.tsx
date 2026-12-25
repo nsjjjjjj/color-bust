@@ -219,7 +219,7 @@ function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
 }
 
-/** A picked card lies on the table, any other in the hand. */
+/** A picked card lies on the table; the hand only keeps its empty place. */
 function handCardElement(cardId: string): HTMLElement | null {
   const id = CSS.escape(cardId);
   return document.querySelector<HTMLElement>(`.deck-game-shell .rp-pick[data-pick-id="${id}"]`)
@@ -1424,7 +1424,7 @@ export function GameApp() {
       }
       if (run.phase !== "playing" || scorePlayback || discardPlayback) return;
       if ((run.starterModChoices?.length ?? 0) > 0) return;
-      const displayHand = sortHand(run.hand, handSort).filter(({ id }) => !selectedIds.includes(id));
+      const displayHand = sortHand(run.hand, handSort);
       if (/^[0-9]$/.test(event.key)) {
         const shortcutIndex = event.key === "0" ? 9 : Number(event.key) - 1;
         const card = displayHand[shortcutIndex];
@@ -1450,7 +1450,7 @@ export function GameApp() {
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handSort, pendingStart, run, scorePlayback, selectedIds, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handSort, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run) return;

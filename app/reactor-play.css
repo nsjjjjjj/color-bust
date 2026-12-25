@@ -24,13 +24,16 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. The hand: cards are dragged up, and the rest close the gap
+   1. The hand: cards are dragged up, and nothing else moves meanwhile
    -------------------------------------------------------------------------- */
 
 .deck-hand-card[data-dragging] { z-index: 140 !important; scale: 1.06; cursor: grabbing; filter: drop-shadow(8px 14px 0 rgb(4 7 11 / 0.55)); }
 .deck-hand-card[data-dragging] * { pointer-events: none; }
 .deck-hand-card[data-drop-target] > .number-card { outline: 5px solid var(--rp-molten-hi) !important; outline-offset: 2px; }
 .deck-hand-card[data-drop-target]:not([data-dragging]) { z-index: 130 !important; translate: 0 -14px; }
+/* A picked card keeps its place, so the others stay where the eye and the finger expect them. */
+.deck-hand-card.deck-hand-card[data-selected="true"] { pointer-events: none; outline: 2px dashed rgb(150 170 176 / .3); outline-offset: -4px; border-radius: 6px; }
+.deck-hand-card.deck-hand-card[data-selected="true"] > .number-card { visibility: hidden; }
 /* Five are chosen: the rest wait until a place is free again. */
 .deck-hand-stage [data-full] .deck-hand-card .number-card,
 .deck-hand-stage[data-full] .deck-hand-card .number-card { filter: brightness(.62) saturate(.7); }

@@ -337,7 +337,7 @@ export interface ShortcutDefinition {
 }
 
 export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
-  { keys: ["1–8"], description: "해당 위치의 손패를 칸에 올리기" },
+  { keys: ["1–8"], description: "해당 위치의 손패를 올리거나 되돌리기" },
   { keys: ["Enter"], description: "선택한 카드로 점화" },
   { keys: ["D"], description: "선택한 카드 배출" },
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },
