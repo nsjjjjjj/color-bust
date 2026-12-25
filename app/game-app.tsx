@@ -414,10 +414,6 @@ export function GameApp() {
     setLastBreakdown(null);
     setScorePlayback(null);
     setDiscardPlayback(null);
-    setHandOrder({
-      scope: `${state.runId}:${state.roundNumber}`,
-      ids: state.hand.map((card) => card.id),
-    });
     displayRoundScoreRef.current = state.score;
     setDisplayRoundScore(state.score);
   }, []);
@@ -1031,6 +1027,9 @@ export function GameApp() {
     }
   }
 
+  /** One key steps through number, colour, and deal order. */
+  const cycleSort = () => changeSort(handSort === "rank" ? "color" : handSort ?? "rank");
+
   /** Choosing the sort in force again goes back to deal order. */
   function changeSort(chosen: HandSort) {
     if (!run || run.phase !== "playing" || scorePlayback || discardPlayback) return;
@@ -1147,12 +1146,14 @@ export function GameApp() {
     toggleCard: handleToggleCard,
     play: handlePlay,
     discard: handleDiscard,
+    sort: cycleSort,
   });
   useLayoutEffect(() => {
     shortcutHandlersRef.current = {
       toggleCard: handleToggleCard,
       play: handlePlay,
       discard: handleDiscard,
+      sort: cycleSort,
     };
   });
 
@@ -1585,10 +1586,12 @@ function GameTable({
   const resolvingScore = Boolean(scorePlayback);
   const inputLocked = resolvingScore || Boolean(discardPlayback);
   const hotSwap = run.jokers.find((joker) => joker.jokerId === "hot-swap");
-  const cardsLeftInHand = scorePlayback
-    ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
-    : run.hand;
-  const displayHand = useMemo(() => sortHand(cardsLeftInHand, handSort), [cardsLeftInHand, handSort]);
+  const displayHand = useMemo(() => sortHand(
+    scorePlayback
+      ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
+      : run.hand,
+    handSort,
+  ), [handSort, run.hand, scorePlayback]);
   const cue = inputLocked ? {} : guideCue(run, selectedIds);
   const reactiveCardIds = useMemo(
     () => reactiveCardIdsForNextSlot(run, displayHand, selectedIds, inputLocked),
