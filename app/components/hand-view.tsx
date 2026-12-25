@@ -283,9 +283,11 @@ export function HandView({
   onDeal?: (step: number) => void;
 }) {
   const { elementRef, width, viewportHeight, cardHeight } = useMeasuredViewport("hand");
+  // Picked cards lie on the table. The rest close up, and open again where one comes back.
+  const held = cards.filter((card) => !selectedIds.includes(card.id));
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "hand", viewportHeight, cardHeight),
-    [cards.length, width, viewportHeight, cardHeight],
+    () => layoutStyle(held.length, width, "hand", viewportHeight, cardHeight),
+    [held.length, width, viewportHeight, cardHeight],
   );
   useHandMotion(elementRef, cards, selectedIds, onDeal);
   const drag = useCardDrag("cardId", resolving, (id, target) => {
@@ -298,13 +300,11 @@ export function HandView({
       className="hand-zone mobile-table-hand deck-hand-layout"
       ref={elementRef}
       style={style}
-      data-card-count={cards.length}
+      data-card-count={held.length}
       data-selection-state={selectedIds.length > 0 ? "selecting" : "idle"}
       data-full={selectedIds.length >= 5 || undefined}
     >
-      {cards.map((card, index) => {
-        // A picked card lies on the table; here only its empty place stays.
-        const selected = selectedIds.includes(card.id);
+      {held.map((card, index) => {
         const isHeldSource = Boolean(scoreEvent?.sourceCardId === card.id);
         const slot = layout.cards[index];
         if (!slot) return null;
@@ -313,7 +313,6 @@ export function HandView({
         return (
           <div
             className={`deck-hand-card${isHeldSource ? " is-held-source" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
-            data-selected={selected || undefined}
             data-held-source={isHeldSource || undefined}
             data-card-id={card.id}
             key={card.id}
@@ -323,7 +322,7 @@ export function HandView({
               card={{ ...card, value: card.rank }}
               resolving={isHeldSource}
               muted={isMuted?.(card)}
-              disabled={resolving || selected}
+              disabled={resolving}
               onClick={() => onToggleCard(card.id)}
             />
           </div>

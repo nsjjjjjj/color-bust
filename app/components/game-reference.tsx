@@ -161,7 +161,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
             </div>
             <div>
               <dt>오버플로우 결정</dt>
-              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 쌍으로 충돌해 쌍당 1¢로 결정화됩니다. 기본 한 쌍이고, 목표를 절반 넘길 때마다 한 쌍씩 늘어 최대 세 쌍입니다.</dd>
+              <dd>라운드를 클리어할 때 손패에 남은 서로 다른 원소 카드들이 쌍으로 충돌해 쌍당 1¢로 결정화됩니다. 목표를 절반 넘길 때마다 한 쌍씩, 최대 두 쌍입니다.</dd>
             </div>
             <div>
               <dt>보스 전리품</dt>
@@ -337,7 +337,7 @@ export interface ShortcutDefinition {
 }
 
 export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
-  { keys: ["1–8"], description: "해당 위치의 손패를 선택하거나 해제" },
+  { keys: ["1–8"], description: "해당 위치의 손패를 칸에 올리기" },
   { keys: ["Enter"], description: "선택한 카드로 점화" },
   { keys: ["D"], description: "선택한 카드 배출" },
   { keys: ["S"], description: "현재 손패를 숫자순·색상순으로 한 번 정렬" },

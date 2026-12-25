@@ -323,6 +323,8 @@ export function GameLeftRail({
       aria-label="현재 라운드 정보와 게임 도구"
     >
       <div className={`rg${isPlaying ? "" : " is-idle"}`}>
+        <StagePlate phase={phase} run={run} bossExpanded={bossDetailOpen} onBossClick={toggleBossDetail} />
+
         <section className={`rg-plate rg-output${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 출력">
           <div className="rg-head">
             <span>라운드 출력</span>
@@ -376,8 +378,6 @@ export function GameLeftRail({
             <strong data-long={run.coins >= 1000 || undefined}><MoneyCounter value={run.coins} onTick={onCoinTick} key={run.runId} /></strong>
           </section>
         </div>
-
-        <StagePlate phase={phase} run={run} bossExpanded={bossDetailOpen} onBossClick={toggleBossDetail} />
 
         <nav className="rg-switches" aria-label="게임 도구">
           <button type="button" onClick={onOpenDeckInspector}>런 정보</button>

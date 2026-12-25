@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { COATINGS } from "../../lib/game/coatings";
-import { SUIT_INFO } from "../../lib/game/constants";
+import { SUIT_INFO, rankChipValue } from "../../lib/game/constants";
 import { CARD_ENHANCEMENT_CONFIG } from "../../lib/game/garage-config";
 import type { CoatingId } from "../../lib/game/types";
 import { EffectText, coatingProgress, coatingSummary } from "./card-info";
@@ -84,13 +84,15 @@ export function ColorCard({
   const tooltipRef = useRef<HTMLSpanElement | null>(null);
   const tooltipId = useId();
   const suit = SUIT_INFO[card.color];
-  const resolvedChipValue = chipValue ?? (card.value === 0 ? 10 : card.value + 1);
+  const resolvedChipValue = chipValue ?? rankChipValue(card.value);
   const scoreDetailsVisible = revealScoreDetails ?? displayOnly;
   const enhancement = card.enhancement ? CARD_ENHANCEMENT_CONFIG[card.enhancement] : null;
   const coating = card.coating ? COATINGS[card.coating] : null;
   const progress = card.coating ? coatingProgress(card) : null;
   const enhancementLabel = enhancement ? `${enhancement.name} · ${enhancement.description}` : null;
   const coatingLabel = coatingSummary(card);
+  // A plain card already shows all there is to know.
+  const hasInfo = scoreDetailsVisible || Boolean(enhancement || coating || muted);
   const frameStyle = {
     backgroundImage: `url("${cardFramePath(card.color)}")`,
   } as CSSProperties;
@@ -180,7 +182,7 @@ export function ColorCard({
       aria-pressed={selected}
       aria-disabled={disabled || undefined}
       aria-label={`${suit.name} ${suit.colorName} ${card.value} 카드${enhancementLabel ? `, ${enhancementLabel}` : ""}${coatingLabel ? `, ${coatingLabel}` : ""}${muted ? ", 보스 디버프로 무력화됨" : ""}${scoreDetailsVisible ? `, 연료 ${resolvedChipValue}` : ""}${selected ? ", 선택됨" : ""}${scoreDetailsVisible && scoring === false ? ", 패턴 비기여 카드" : ""}`}
-      aria-describedby={tooltipId}
+      aria-describedby={hasInfo ? tooltipId : undefined}
       tabIndex={displayOnly ? -1 : undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -241,38 +243,37 @@ export function ColorCard({
       </span>
       {muted && <span className="card-muted-badge" aria-hidden="true">무력화</span>}
       {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">+{resolvedChipValue}</span>}
-      <span ref={tooltipRef} id={tooltipId} className="card-hover-info" role="tooltip">
-        <span className="card-info-head">
-          <span>{card.value} · {suit.name}</span>
-          <span className="card-info-suit">{suit.colorName}</span>
+      {hasInfo && (
+        <span ref={tooltipRef} id={tooltipId} className="card-hover-info" role="tooltip">
+          <span className="card-info-head">
+            <span>{card.value} · {suit.name}</span>
+            <span className="card-info-suit">{suit.colorName}</span>
+          </span>
+          <span className="card-info-list">
+            {scoreDetailsVisible && (
+              <span className="card-info-line is-fuel">
+                <span className="card-info-tag">기본 연료</span> — <EffectText text={`연료 +${resolvedChipValue}`} />
+              </span>
+            )}
+            {enhancement && card.enhancement && (
+              <span className={`card-info-line is-enh-${card.enhancement}`}>
+                <span className="card-info-tag">{enhancement.name}</span> — <EffectText text={enhancement.description} />
+              </span>
+            )}
+            {coating && card.coating && (
+              <span className={`card-info-line is-coat-${card.coating}`}>
+                <span className="card-info-tag">{coating.name} 코팅</span> — <EffectText text={coating.description} />
+                {progress && <span className="card-info-uses">{progress}</span>}
+              </span>
+            )}
+            {muted && (
+              <span className="card-info-line is-muted">
+                <span className="card-info-tag">무력화</span> — 연료·강화 무효
+              </span>
+            )}
+          </span>
         </span>
-        <span className="card-info-list">
-          {scoreDetailsVisible && (
-            <span className="card-info-line is-fuel">
-              <span className="card-info-tag">기본 연료</span> — <EffectText text={`연료 +${resolvedChipValue}`} />
-            </span>
-          )}
-          {enhancement && card.enhancement && (
-            <span className={`card-info-line is-enh-${card.enhancement}`}>
-              <span className="card-info-tag">{enhancement.name}</span> — <EffectText text={enhancement.description} />
-            </span>
-          )}
-          {coating && card.coating && (
-            <span className={`card-info-line is-coat-${card.coating}`}>
-              <span className="card-info-tag">{coating.name} 코팅</span> — <EffectText text={coating.description} />
-              {progress && <span className="card-info-uses">{progress}</span>}
-            </span>
-          )}
-          {muted && (
-            <span className="card-info-line is-muted">
-              <span className="card-info-tag">무력화</span> — 연료·강화 무효
-            </span>
-          )}
-          {!scoreDetailsVisible && !enhancement && !coating && !muted && (
-            <span className="card-info-line">기본 {suit.colorName} 원소 카드</span>
-          )}
-        </span>
-      </span>
+      )}
     </button>
   );
 }

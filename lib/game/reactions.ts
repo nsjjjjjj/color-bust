@@ -233,18 +233,18 @@ export function aftermathOf(
 }
 
 /** Most crystals one cleared round can spill. */
-export const OVERFLOW_CAP = 3;
+export const OVERFLOW_CAP = 2;
 
 /**
- * Cards still in hand collide in pairs once the target is passed. Every half
- * target scored beyond the goal lets one more pair crystallize into a coin.
+ * Cards still in hand collide in pairs when the target is beaten by far: every
+ * half target scored beyond the goal crystallizes one pair into a coin.
  */
 export function overflowPairs(
   cardsLeft: readonly GameCard[],
   score: number,
   target: number,
 ): readonly (readonly [string, string])[] {
-  const allowed = Math.min(OVERFLOW_CAP, 1 + Math.floor((score - target) / (target / 2)));
+  const allowed = Math.min(OVERFLOW_CAP, Math.floor((score - target) / (target / 2)));
   const byColor = new Map<CardColor, GameCard[]>();
   for (const card of cardsLeft) byColor.set(card.color, [...(byColor.get(card.color) ?? []), card]);
   const pairs: (readonly [string, string])[] = [];
