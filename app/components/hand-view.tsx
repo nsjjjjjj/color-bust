@@ -18,9 +18,9 @@ import { boxOf, flipCard, flyIn, flyOut, offscreen, takePlace } from "../fx/flig
 import { HandLayoutManager, handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
 import { ColorCard } from "./color-card";
 
-function useMeasuredViewport() {
+function useMeasuredViewport(variant: HandLayoutVariant) {
   const elementRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 0, viewportHeight: 0, desktopCardHeight: 0 });
+  const [size, setSize] = useState({ width: 0, viewportHeight: 0, cardHeight: 0 });
 
   useEffect(() => {
     const element = elementRef.current;
@@ -35,23 +35,24 @@ function useMeasuredViewport() {
       const vvH = window.visualViewport?.height ?? window.innerHeight ?? 0;
       const nextVh = Math.round(forcedLandscape ? Math.min(vvW, vvH) : vvH);
       let nextCardH = 0;
-      if (
+      // Phones pack the hand tighter than the card size would allow.
+      if (variant === "played" || (
         !forcedLandscape
         && !compactLandscape
         && window.matchMedia("(min-width: 1100px) and (min-height: 600px) and (pointer: fine)").matches
-      ) {
+      )) {
         const probe = document.createElement("div");
         probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;height:var(--card-h);";
         document.documentElement.appendChild(probe);
-        nextCardH = probe.getBoundingClientRect().height;
+        nextCardH = probe.offsetHeight;
         probe.remove();
       }
       setSize((prev) =>
         prev.width === nextWidth
         && prev.viewportHeight === nextVh
-        && Math.abs(prev.desktopCardHeight - nextCardH) < 0.5
+        && Math.abs(prev.cardHeight - nextCardH) < 0.5
           ? prev
-          : { width: nextWidth, viewportHeight: nextVh, desktopCardHeight: nextCardH },
+          : { width: nextWidth, viewportHeight: nextVh, cardHeight: nextCardH },
       );
     };
     measure();
@@ -80,13 +81,13 @@ function useMeasuredViewport() {
       window.removeEventListener("orientationchange", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [variant]);
 
   return {
     elementRef,
     width: size.width,
     viewportHeight: size.viewportHeight,
-    desktopCardHeight: size.desktopCardHeight,
+    cardHeight: size.cardHeight,
   };
 }
 
@@ -95,10 +96,10 @@ function layoutStyle(
   availableWidth: number,
   variant: HandLayoutVariant,
   viewportHeight = 0,
-  desktopCardHeight = 0,
+  cardHeight = 0,
 ) {
-  if (desktopCardHeight > 0) {
-    const cardW = desktopCardHeight * (2 / 3);
+  if (cardHeight > 0) {
+    const cardW = cardHeight * (2 / 3);
     const rotMargin = variant === "hand" ? 16 : 8;
     const rawWidth = availableWidth || Math.max(320, Math.min(1280, cardCount * cardW));
     const usableWidth = Math.max(cardW, rawWidth - rotMargin * 2);
@@ -233,10 +234,15 @@ function useHandMotion(
     const rising = host.closest(".rf-stage-panel")?.getAnimations() ?? [];
     if (rising.length === 0) return deal();
     for (const element of drawn) element.style.visibility = "hidden";
-    let live = true;
-    Promise.allSettled(rising.map(({ finished }) => finished)).then(() => live && deal());
+    let waiting = true;
+    Promise.allSettled(rising.map(({ finished }) => finished)).then(() => {
+      if (!waiting) return;
+      waiting = false;
+      deal();
+    });
     return () => {
-      live = false;
+      if (!waiting) return;
+      waiting = false;
       for (const element of drawn) element.style.removeProperty("visibility");
       // Not dealt yet, so the next pass still counts them as new.
       shownRef.current = new Map([...shownRef.current].filter(([id]) => before.has(id)));
@@ -260,7 +266,6 @@ function useHandMotion(
 export function HandView({
   cards,
   selectedIds,
-  reactiveIds,
   discardingIds = NONE,
   resolving,
   scoreEvent = null,
@@ -271,7 +276,6 @@ export function HandView({
 }: {
   cards: readonly GameCard[];
   selectedIds: readonly string[];
-  reactiveIds?: ReadonlySet<string>;
   discardingIds?: readonly string[];
   resolving: boolean;
   scoreEvent?: ScoreEvent | null;
@@ -281,12 +285,11 @@ export function HandView({
   /** Called as each new card leaves the deck. */
   onDeal?: (step: number) => void;
 }) {
-  const { elementRef, width, viewportHeight, desktopCardHeight } = useMeasuredViewport();
+  const { elementRef, width, viewportHeight, cardHeight } = useMeasuredViewport("hand");
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "hand", viewportHeight, desktopCardHeight),
-    [cards.length, width, viewportHeight, desktopCardHeight],
+    () => layoutStyle(cards.length, width, "hand", viewportHeight, cardHeight),
+    [cards.length, width, viewportHeight, cardHeight],
   );
-  const heldFeedback = cardFeedback(scoreEvent);
   useHandMotion(elementRef, cards, discardingIds, onDeal);
 
   return (
@@ -300,7 +303,6 @@ export function HandView({
       {cards.map((card, index) => {
         const orderIndex = selectedIds.indexOf(card.id);
         const selected = orderIndex >= 0;
-        const reactive = !selected && !resolving && Boolean(reactiveIds?.has(card.id));
         const discarding = discardingIds.includes(card.id);
         const isHeldSource = Boolean(scoreEvent?.sourceCardId === card.id);
         const slot = layout.cards[index];
@@ -309,10 +311,9 @@ export function HandView({
 
         return (
           <div
-            className={`deck-hand-card${reactive ? " is-reactive" : ""}${isHeldSource ? " is-held-source" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
+            className={`deck-hand-card${isHeldSource ? " is-held-source" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
             data-selected={selected || undefined}
             data-select-order={selected ? orderIndex + 1 : undefined}
-            data-reactive={reactive || undefined}
             data-discarding={discarding || undefined}
             data-held-source={isHeldSource || undefined}
             data-card-id={card.id}
@@ -333,84 +334,11 @@ export function HandView({
               disabled={resolving || (!selected && selectedIds.length >= 5)}
               onClick={() => onToggleCard(card.id)}
             />
-            {isHeldSource && (
-              <span
-                className={`dm-card-hit-ring is-${heldFeedback?.tone ?? "coins"}`}
-                key={`held-ring-${scoreEvent?.id ?? card.id}`}
-                aria-hidden="true"
-              />
-            )}
-            {isHeldSource && scoreEvent && heldFeedback && (
-              <output
-                className={`deck-card-score-popup deck-card-score-popup-${heldFeedback.kind} score-pop-${heldFeedback.tone} is-fresh`}
-                data-feedback-kind={heldFeedback.kind}
-                data-score-tone={heldFeedback.tone}
-                key={scoreEvent.id}
-              >
-                <b>{heldFeedback.value}</b>
-                <small>{heldFeedback.unit}</small>
-              </output>
-            )}
           </div>
         );
       })}
     </div>
   );
-}
-
-type CardFeedback = {
-  readonly value: string;
-  readonly unit: string;
-  readonly kind: "card" | "enhancement" | "mod";
-  readonly tone: "chips" | "mult" | "xmult" | "coins";
-};
-
-function signed(value: number): string {
-  return `${value >= 0 ? "+" : ""}${value.toLocaleString()}`;
-}
-
-function compactMultiplier(value: number): string {
-  return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-}
-
-function cardFeedback(event: ScoreEvent | null): CardFeedback | null {
-  if (!event?.sourceCardId) return null;
-
-  const values: string[] = [];
-  const units: string[] = [];
-  let tone: CardFeedback["tone"] = "chips";
-  if (event.value !== undefined && event.operation !== "set-score") {
-    values.push(signed(event.value));
-    units.push("연료");
-    tone = "chips";
-  }
-  if (event.multiplierMode === "additive" && event.multiplier !== undefined) {
-    values.push(signed(event.multiplier));
-    units.push("온도");
-    tone = "mult";
-  } else if (
-    event.multiplierMode === "multiplicative"
-    && event.multiplier !== undefined
-  ) {
-    values.push(`×${compactMultiplier(event.multiplier)}`);
-    units.push("온도 배율");
-    tone = "xmult";
-  }
-  if (event.reward !== undefined) {
-    values.push(`${signed(event.reward)}¢`);
-    units.push("MONEY");
-    if (values.length === 1) tone = "coins";
-  }
-  if (values.length === 0) return null;
-
-  return {
-    value: values.join(" / "),
-    unit: [...new Set(units)].join(" · "),
-    kind: event.sourceKind === "mod"
-      ? "mod"
-      : event.type === "card-effect" ? "enhancement" : "card",
-    tone,
-  };
 }
 
 export function PlayedCardsView({
@@ -428,12 +356,11 @@ export function PlayedCardsView({
   scoreEventIndex: number;
   playbackPhase: "moving" | "scoring" | "transferring" | "discarding";
 }) {
-  const { elementRef, width, viewportHeight, desktopCardHeight } = useMeasuredViewport();
+  const { elementRef, width, viewportHeight, cardHeight } = useMeasuredViewport("played");
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "played", viewportHeight, desktopCardHeight),
-    [cards.length, width, viewportHeight, desktopCardHeight],
+    () => layoutStyle(cards.length, width, "played", viewportHeight, cardHeight),
+    [cards.length, width, viewportHeight, cardHeight],
   );
-  const feedback = cardFeedback(scoreEvent);
 
   // Played cards come from their places in the hand and leave past the deck.
   useLayoutEffect(() => {
@@ -477,14 +404,6 @@ export function PlayedCardsView({
     return positions;
   }, [scoreEvents]);
 
-  const isReactionEvent = playbackPhase === "scoring" && scoreEvent?.type === "reaction-effect";
-  const reactionSourceIndex = isReactionEvent && scoreEvent?.sourceCardId
-    ? cards.findIndex((card) => card.id === scoreEvent.sourceCardId)
-    : -1;
-  const reactionPartnerIndex = isReactionEvent && scoreEvent?.partnerCardId
-    ? cards.findIndex((card) => card.id === scoreEvent.partnerCardId)
-    : -1;
-
   return (
     <div
       className="deck-resolve-cards deck-played-layout"
@@ -511,32 +430,6 @@ export function PlayedCardsView({
                   ? "scored"
                   : "pending";
         const isSource = cardScoreState === "active";
-        const isReactingSource = isReactionEvent && scoreEvent?.sourceCardId === card.id;
-        const isReactingPartner = isReactionEvent
-          && Boolean(scoreEvent?.partnerCardId)
-          && scoreEvent?.partnerCardId === card.id;
-        const isReacting = isReactingSource || isReactingPartner;
-        const reactDir = isReactingSource
-          ? reactionPartnerIndex >= 0
-            ? (reactionPartnerIndex < index ? "left" : "right")
-            : "up"
-          : isReactingPartner && reactionSourceIndex >= 0
-            ? (reactionSourceIndex < index ? "left" : "right")
-            : undefined;
-        // Find the most recent scoring event for this card within the last 2 steps so popups smoothly float & fade!
-        let trailingEvent: ScoreEvent | null = null;
-        if (!isSource && playbackPhase === "scoring") {
-          for (let lookback = 1; lookback <= 2; lookback += 1) {
-            const candidate = scoreEvents[scoreEventIndex - lookback];
-            if (candidate?.sourceCardId === card.id) {
-              trailingEvent = candidate;
-              break;
-            }
-          }
-        }
-        const activePopupEvent = isSource ? scoreEvent : trailingEvent;
-        const activePopupFeedback = isSource ? feedback : cardFeedback(trailingEvent);
-        const hitKind = isSource ? feedback?.kind : undefined;
         const slot = layout.cards[index];
         if (!slot) return null;
         const presentation = handLayoutManager.presentation(slot, { scoring: isSource });
@@ -547,14 +440,11 @@ export function PlayedCardsView({
 
         return (
           <div
-            className={`deck-resolve-card deck-played-card${isSource ? " is-source" : ""}${isReacting ? " is-reacting" : ""}`}
+            className={`deck-resolve-card deck-played-card${isSource ? " is-source" : ""}`}
             data-scoring={isSource || undefined}
             data-card-id={card.id}
             data-card-score-state={cardScoreState}
-            data-hit-kind={hitKind}
-            data-score-tone={isSource ? feedback?.tone : undefined}
             data-source-kind={isSource ? scoreEvent?.sourceKind : undefined}
-            data-react-dir={reactDir}
             data-score-order={scorePosition ? scorePosition.order + 1 : undefined}
             style={cardStyle}
             key={card.id}
@@ -566,24 +456,6 @@ export function PlayedCardsView({
               resolving={isSource}
               displayOnly
             />
-            {isSource && (
-              <span
-                className={`dm-card-hit-ring is-${feedback?.tone ?? "chips"}`}
-                key={`ring-${scoreEvent?.id ?? card.id}`}
-                aria-hidden="true"
-              />
-            )}
-            {activePopupEvent && activePopupFeedback && (
-              <output
-                className={`deck-card-score-popup deck-card-score-popup-${activePopupFeedback.kind} score-pop-${activePopupFeedback.tone}${isSource ? " is-fresh" : " is-trailing"}`}
-                data-feedback-kind={activePopupFeedback.kind}
-                data-score-tone={activePopupFeedback.tone}
-                key={activePopupEvent.id}
-              >
-                <b>{activePopupFeedback.value}</b>
-                <small>{activePopupFeedback.unit}</small>
-              </output>
-            )}
           </div>
         );
       })}

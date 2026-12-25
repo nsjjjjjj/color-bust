@@ -34,7 +34,7 @@ export const COATINGS: Readonly<Record<CoatingId, CoatingDefinition>> = {
   gilt: { id: "gilt", name: "금박", rarity: "uncommon", moment: "hold", description: `점화할 때 손에 들고 있으면 +${GILT_COINS}¢` },
   heatsink: { id: "heatsink", name: "축열", rarity: "uncommon", moment: "hold", description: `점화할 때 손에 들고 있으면 온도 ×${HEATSINK_BOOST}` },
   bounty: { id: "bounty", name: "현상금", rarity: "common", moment: "play", description: `이 카드를 내서 라운드를 끝내면 +${BOUNTY_COINS}¢` },
-  conductive: { id: "conductive", name: "전도", rarity: "uncommon", moment: "play", description: "연소하지 않아도 옆 카드와 반응" },
+  conductive: { id: "conductive", name: "전도", rarity: "uncommon", moment: "burn", description: "이 카드가 낀 반응은 연쇄를 1번 더 셈" },
   rekindle: { id: "rekindle", name: "재점화", rarity: "rare", moment: "burn", description: "연소하면 숫자와 강화를 한 번 더 계산" },
   growth: { id: "growth", name: "성장", rarity: "uncommon", moment: "burn", description: `연소할 때마다 이 카드의 연료가 ${GROWTH_POWER}씩 계속 커짐` },
   volatile: { id: "volatile", name: "휘발", rarity: "legendary", moment: "burn", description: `연소하면 온도 ×${VOLATILE_BOOST}, ${VOLATILE_USES}번 연소하면 카드가 사라짐` },

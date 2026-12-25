@@ -67,17 +67,47 @@ function ColorPicker({ value, disabled, onChange }: { readonly value: CardColor;
   );
 }
 
-function firedValue({ multiplierMode, multiplier, value, reward }: ScoreEvent): string {
-  if (multiplierMode === "multiplicative" && multiplier) return `×${Number(multiplier.toFixed(2))}`;
-  if (multiplierMode === "additive" && multiplier) return `온도 +${multiplier}`;
-  if (value) return `연료 +${value}`;
-  return reward ? `+${reward}¢` : "발동!";
+function isForcedLandscape(): boolean {
+  return typeof document !== "undefined" && document.documentElement.classList.contains("is-forced-landscape");
 }
 
 function isFineHoverPointer(): boolean {
   return typeof window !== "undefined"
     && window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    && !document.documentElement.classList.contains("is-forced-landscape");
+    && !isForcedLandscape();
+}
+
+function clampPanelToViewport(panel: HTMLElement, margin = 8): void {
+  panel.style.setProperty("--panel-shift-x", "0px");
+  panel.style.setProperty("--panel-shift-y", "0px");
+  const rect = panel.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  let shiftX = 0;
+  let shiftY = 0;
+  if (isForcedLandscape()) {
+    // 90deg clockwise rotation:
+    // local +X -> physical +Y (top -> bottom)
+    // local +Y -> physical -X (right -> left)
+    const maxY = window.innerHeight - margin;
+    if (rect.top < margin) shiftX = margin - rect.top;
+    else if (rect.bottom > maxY) shiftX = maxY - rect.bottom;
+
+    const maxX = window.innerWidth - margin;
+    if (rect.left < margin) shiftY = -(margin - rect.left);
+    else if (rect.right > maxX) shiftY = -(maxX - rect.right);
+  } else {
+    const maxX = window.innerWidth - margin;
+    if (rect.left < margin) shiftX = margin - rect.left;
+    else if (rect.right > maxX) shiftX = maxX - rect.right;
+
+    const maxY = window.innerHeight - margin;
+    if (rect.top < margin) shiftY = margin - rect.top;
+    else if (rect.bottom > maxY) shiftY = maxY - rect.bottom;
+  }
+
+  if (Math.abs(shiftX) > 0.5) panel.style.setProperty("--panel-shift-x", `${Math.round(shiftX)}px`);
+  if (Math.abs(shiftY) > 0.5) panel.style.setProperty("--panel-shift-y", `${Math.round(shiftY)}px`);
 }
 
 function emptySlots(count: number, label: string): ReactNode {
@@ -240,6 +270,12 @@ export function ModifierRail({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [openTooltip]);
 
+  useLayoutEffect(() => {
+    if (openTooltip === null || !rootRef.current) return;
+    const panel = rootRef.current.querySelector<HTMLElement>(".modifier-rail-slot-open .modifier-rail-panel");
+    if (panel) clampPanelToViewport(panel);
+  }, [openTooltip, run.jokers, run.catalysts, trophies.length]);
+
   const showTooltip = (key: string) => setOpenTooltip(key);
   const hideTooltip = (key: string) => {
     setOpenTooltip((current) => (current === key ? null : current));
@@ -262,10 +298,10 @@ export function ModifierRail({
       });
       if (walletEl) {
         const coins = sellValue(core);
-        flyToken(`+${coins}¢`, "coins", slotEl, walletEl, { duration: 280, arc: 24 });
+        flyToken(`+${coins}¢`, slotEl, walletEl, { duration: 280, arc: 24 });
         const pips = Math.min(3, Math.max(1, Math.floor(coins / 2)));
         for (let i = 0; i < pips; i += 1) {
-          flyToken("¢", "coins", slotEl, walletEl, { delay: 50 + i * 45, duration: 260, arc: 18 + i * 8 });
+          flyToken("¢", slotEl, walletEl, { delay: 50 + i * 45, duration: 260, arc: 18 + i * 8 });
         }
       }
     }
@@ -292,8 +328,8 @@ export function ModifierRail({
         data-rarity={rarity}
         data-catalyst={catalystId}
         data-core-id={coreId}
-        onMouseEnter={() => isFineHoverPointer() && showTooltip(key)}
-        onMouseLeave={() => isFineHoverPointer() && hideTooltip(key)}
+        onPointerEnter={(event) => event.pointerType === "mouse" && !isForcedLandscape() && showTooltip(key)}
+        onPointerLeave={(event) => event.pointerType === "mouse" && !isForcedLandscape() && hideTooltip(key)}
       >
         <button
           type="button"
@@ -343,12 +379,19 @@ export function ModifierRail({
                 판매 +{sellValue(core)}¢
               </button>
             ) : null;
+            const selectedColor = core.selectedColor ?? "red";
+            const extra = tunable && (
+              <span className={`modifier-rail-tune-chip is-${selectedColor}`} aria-hidden="true">
+                <i className="modifier-rail-tune-dot" />
+                <span>{COLOR_LABELS[selectedColor]}</span>
+              </span>
+            );
             return slot(
               core.instanceId,
               { ...coreInfo(core.jokerId), note: coreNote(core) },
               `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${tunable ? " is-tunable" : ""}`,
               JOKER_CATALOG[core.jokerId].rarity,
-              isCurrent && scoreEvent && <span className="modifier-rail-fire-pop" aria-hidden="true">{firedValue(scoreEvent)}</span>,
+              extra,
               action,
               undefined,
               core.instanceId,
@@ -399,8 +442,8 @@ export function ModifierRail({
           <div className="modifier-rail-slots rp-trophy-slots">
             <article
               className={`modifier-rail-slot rp-trophy-card${anyTrophyApplied ? " modifier-rail-slot-applied" : ""}${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophies" ? " modifier-rail-slot-open" : ""}`}
-              onMouseEnter={() => isFineHoverPointer() && showTooltip("trophies")}
-              onMouseLeave={() => isFineHoverPointer() && hideTooltip("trophies")}
+              onPointerEnter={(event) => event.pointerType === "mouse" && !isForcedLandscape() && showTooltip("trophies")}
+              onPointerLeave={(event) => event.pointerType === "mouse" && !isForcedLandscape() && hideTooltip("trophies")}
             >
               <button
                 type="button"

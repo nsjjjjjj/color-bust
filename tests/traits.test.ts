@@ -107,9 +107,11 @@ test("each coating pays at its own moment", () => {
   assert.equal(play(bounty).state.pendingReward!.modIncome, play({ ...plain, target: 1 }).state.pendingReward!.modIncome + BOUNTY_COINS);
   assert.equal(discardCards(coat("a", "salvage"), ["a"]).roundIncome, SALVAGE_COINS);
 
-  // A conductive kicker reacts with the card beside it.
+  // Only scoring cards react; a conductive one makes its reactions count for one more link.
   const kicker = table([card("a", 9, "red"), card("k", 1, "blue", "conductive")]);
-  assert.deepEqual(previewHand(kicker, ["a", "k"]).appliedReactions?.map(({ sourceId }) => sourceId), ["steam-burst"]);
+  assert.equal(previewHand(kicker, ["a", "k"]).appliedReactions?.length ?? 0, 0);
+  const wired = previewHand(table(pair("red", "green", "conductive")), ["a", "b"]);
+  assert.equal(wired.appliedReactions?.[0].chain, 2);
 
   const triggered = previewHand(table(pair("red", "green", "trigger")), ["a", "b"]);
   assert.equal(triggered.appliedReactions?.[0].chips, 9);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { activeBoss, bossForStage } from "../../lib/game/bosses";
 import {
@@ -17,6 +18,7 @@ import type { RunState, ScoreBreakdown } from "../../lib/game/types";
 import { rulesOf } from "../../lib/game/vouchers";
 import { ClearBadgePixelArt } from "./pixel-art";
 import { Counter } from "./counter";
+import { BossPortrait } from "./route-art";
 import { RouteTrack } from "./route-track";
 
 export type RunFramePhase = "select" | "playing" | "reward" | "shop";
@@ -82,6 +84,7 @@ export interface GameLeftRailProps {
   previewHandName?: string | null;
   showingLastHand?: boolean;
   discardsLeft: number;
+  overlayHost?: HTMLDivElement | null;
   onOpenHandGuide: () => void;
   onOpenDeckInspector: () => void;
   onOpenSettings: () => void;
@@ -95,7 +98,12 @@ function isReducedMotion(): boolean {
   );
 }
 
-function renderSignContent(phase: RunFramePhase, run: RunState): ReactNode {
+function renderSignContent(
+  phase: RunFramePhase,
+  run: RunState,
+  onBossClick: () => void,
+  bossExpanded: boolean,
+): ReactNode {
   const bossDebuff = activeBoss(run);
   const roundTitle = bossDebuff ? bossDebuff.bossName : ROUND_INFO[run.round].name;
 
@@ -159,27 +167,40 @@ function renderSignContent(phase: RunFramePhase, run: RunState): ReactNode {
 
   // phase === "playing"
   return (
-    <div className="mobile-run-rail-round">
-      <header className="mobile-run-rail-blind">
-        <span className="mobile-run-rail-blind-mark" aria-hidden="true">
-          {run.round !== "boss" ? ROUND_ORDER.indexOf(run.round) + 1 : (
+    <div className={`mobile-run-rail-round${bossDebuff ? " is-boss-round" : ""}`}>
+      {bossDebuff ? (
+        <button
+          type="button"
+          className="mobile-run-rail-blind rf-boss-trigger"
+          aria-expanded={bossExpanded}
+          aria-label={`보스 ${bossDebuff.bossName} 상세 보기`}
+          onClick={onBossClick}
+        >
+          <span className="mobile-run-rail-blind-mark" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
               <path fill="currentColor" d="M2 0h5v1h1v1h1v4H8v1H7v2H6V7H5v2H4V7H3v2H2V7H1V6H0V2h1V1h1V0zm0 3v2h2V3H2zm3 0v2h2V3H5z" />
             </svg>
-          )}
-        </span>
-        <div className="mobile-run-rail-blind-copy">
-          <span>{ROUND_LABELS[run.round]}</span>
-          <h2 id="mobile-run-rail-title">{roundTitle}</h2>
-          {bossDebuff && (
+          </span>
+          <div className="mobile-run-rail-blind-copy">
+            <span>{ROUND_LABELS[run.round]}</span>
+            <h2 id="mobile-run-rail-title">{roundTitle}</h2>
             <div className="mobile-run-rail-round-effect">
-              <b>보스 능력</b>
               <strong>{bossDebuff.title}</strong>
               <p>{bossDebuff.description}</p>
             </div>
-          )}
-        </div>
-      </header>
+          </div>
+        </button>
+      ) : (
+        <header className="mobile-run-rail-blind">
+          <span className="mobile-run-rail-blind-mark" aria-hidden="true">
+            {ROUND_ORDER.indexOf(run.round) + 1}
+          </span>
+          <div className="mobile-run-rail-blind-copy">
+            <span>{ROUND_LABELS[run.round]}</span>
+            <h2 id="mobile-run-rail-title">{roundTitle}</h2>
+          </div>
+        </header>
+      )}
       <div className="mobile-run-rail-round-goal">
         <div>
           <span>목표 출력</span>
@@ -194,9 +215,22 @@ function renderSignContent(phase: RunFramePhase, run: RunState): ReactNode {
   );
 }
 
-function RailSignSlot({ phase, run }: { readonly phase: RunFramePhase; readonly run: RunState }) {
+function RailSignSlot({
+  phase,
+  run,
+  onBossClick,
+  bossExpanded,
+}: {
+  readonly phase: RunFramePhase;
+  readonly run: RunState;
+  readonly onBossClick: () => void;
+  readonly bossExpanded: boolean;
+}) {
   const signKey = `${phase}:${run.ante}:${run.round}`;
-  const currentContent = useMemo(() => renderSignContent(phase, run), [phase, run]);
+  const currentContent = useMemo(
+    () => renderSignContent(phase, run, onBossClick, bossExpanded),
+    [bossExpanded, onBossClick, phase, run],
+  );
   const [slot, setSlot] = useState<{
     readonly key: string;
     readonly content: ReactNode;
@@ -228,10 +262,11 @@ function RailSignSlot({ phase, run }: { readonly phase: RunFramePhase; readonly 
   }, [signKey, slot.prevKey]);
 
   const isAnimating = Boolean(slot.prevKey);
+  const isBossPlaying = phase === "playing" && run.round === "boss";
 
   return (
     <section
-      className={`rf-sign-slot is-phase-${phase}`}
+      className={`rf-sign-slot is-phase-${phase}${isBossPlaying ? " is-boss-playing" : ""}`}
       data-sign-phase={phase}
       aria-labelledby="mobile-run-rail-title"
     >
@@ -264,11 +299,36 @@ export function GameLeftRail({
   previewHandName = null,
   showingLastHand = false,
   discardsLeft,
+  overlayHost = null,
   onOpenHandGuide,
   onOpenDeckInspector,
   onOpenSettings,
 }: GameLeftRailProps) {
+  const [bossDetailOpen, setBossDetailOpen] = useState(false);
+  const stageBoss = bossForStage(run, run.ante);
   const isPlaying = phase === "playing";
+  const isBossPlaying = isPlaying && run.round === "boss";
+
+  useEffect(() => {
+    if (!bossDetailOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(".rf-boss-popover, .route-track__boss-line, .rf-boss-trigger")) {
+        setBossDetailOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setBossDetailOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [bossDetailOpen]);
+
+  const toggleBossDetail = useMemo(() => () => setBossDetailOpen((v) => !v), []);
   const visibleRoundScore = isPlaying ? (displayRoundScore ?? run.score) : 0;
   const progress = isPlaying && run.target > 0 ? Math.min(100, (visibleRoundScore / run.target) * 100) : 0;
   const isSelecting = isPlaying && Boolean(previewHandName) && !isResolving;
@@ -301,23 +361,23 @@ export function GameLeftRail({
       ? 0
       : visibleBreakdown?.total ?? 0;
   const handNameLabel = !isPlaying
-    ? "점화 결과"
+    ? null
     : isSelecting
       ? "선택한 패턴"
       : isResolving
         ? "현재 계산"
         : showingLastHand
           ? "지난 점화"
-          : "점화 결과";
+          : null;
   const handName = !isPlaying
-    ? "—"
+    ? "\u00a0"
     : isSelecting
       ? previewHandName
       : visibleBreakdown
         ? `${visibleBreakdown.handName} · 레벨 ${visibleBreakdown.handLevel}`
         : "카드를 선택하세요";
   const totalLabel = !isPlaying
-    ? "대기 중"
+    ? "\u00a0"
     : isSelecting
       ? "출력은 점화 후 공개"
       : isTransferring
@@ -339,6 +399,36 @@ export function GameLeftRail({
             ? `출력 ${visibleBreakdown?.total.toLocaleString() ?? 0} 확정.`
             : "";
 
+  const bossPopover = bossDetailOpen && stageBoss ? (
+    <div
+      className="rf-boss-popover"
+      role="dialog"
+      aria-label={`보스 ${stageBoss.bossName} 정보`}
+    >
+      <div className="rf-boss-popover__head">
+        <BossPortrait bossId={stageBoss.bossId} className="rf-boss-popover__portrait" />
+        <div className="rf-boss-popover__titles">
+          <small>STAGE {run.ante} BOSS</small>
+          <strong>{stageBoss.bossName}</strong>
+          <em>{stageBoss.title}</em>
+        </div>
+        <button
+          type="button"
+          className="rf-boss-popover__close"
+          aria-label="보스 정보 닫기"
+          onClick={() => setBossDetailOpen(false)}
+        >
+          ×
+        </button>
+      </div>
+      <p className="rf-boss-popover__desc">{stageBoss.description}</p>
+      <div className="rf-boss-popover__tip">
+        <span>대응 팁</span>
+        <p>{stageBoss.counterTip}</p>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <aside
       className={`mobile-run-rail game-left-rail pixel-panel${run.round === "boss" && isPlaying ? " is-boss" : ""}${isResolving ? " is-resolving" : ""}${isTransferring ? " is-transferring" : ""}`}
@@ -346,16 +436,26 @@ export function GameLeftRail({
       data-frame-phase={phase}
       aria-label="현재 라운드 정보와 게임 도구"
     >
-      <RouteTrack run={run} />
+      <RouteTrack
+        run={run}
+        hideBossLine={isBossPlaying}
+        bossExpanded={bossDetailOpen}
+        onBossClick={toggleBossDetail}
+      />
 
-      <RailSignSlot phase={phase} run={run} />
+      <RailSignSlot
+        phase={phase}
+        run={run}
+        onBossClick={toggleBossDetail}
+        bossExpanded={bossDetailOpen}
+      />
 
       <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 출력" data-score-receiving={isTransferring || undefined}>
         <div className="mobile-run-rail-current">
           <span>라운드 출력</span>
           <strong>{visibleRoundScore.toLocaleString()}</strong>
-          <small className="mobile-run-rail-score-target">
-            {isPlaying ? `목표 ${run.target.toLocaleString()}` : "목표 —"}
+          <small className={`mobile-run-rail-score-target${!isPlaying ? " is-idle-hidden" : ""}`}>
+            {isPlaying ? `목표 ${run.target.toLocaleString()}` : "\u00a0"}
           </small>
         </div>
         <div className="mobile-run-rail-progress-wrap" aria-hidden="true">
@@ -375,8 +475,8 @@ export function GameLeftRail({
       </section>
 
       <section className="mobile-run-rail-preview" aria-label="선택 또는 제출한 점화 결과" data-score-visibility={isSelecting ? "hand-only" : isTransferring ? "transferring" : finalScoreRevealed ? "settled" : "calculation"}>
-        <strong className="mobile-run-rail-hand-name">
-          <small>{handNameLabel}</small>
+        <strong className={`mobile-run-rail-hand-name${!isPlaying ? " is-idle-hidden" : ""}`}>
+          {handNameLabel && <small>{handNameLabel}</small>}
           {handName}
         </strong>
         {(() => {
@@ -420,9 +520,9 @@ export function GameLeftRail({
             </div>
           );
         })()}
-        <output className={`mobile-run-rail-preview-total${isTransferring ? " is-transferring" : ""}${finalScoreRevealed && isResolving ? " is-final-pop" : ""}`}>
+        <output className={`mobile-run-rail-preview-total${!isPlaying ? " is-idle-hidden" : ""}${isTransferring ? " is-transferring" : ""}${finalScoreRevealed && isResolving ? " is-final-pop" : ""}`}>
           <span>{totalLabel}</span>
-          <strong>{finalScoreRevealed ? visibleHandScore.toLocaleString() : "—"}</strong>
+          <strong>{finalScoreRevealed ? visibleHandScore.toLocaleString() : isPlaying ? "—" : "\u00a0"}</strong>
         </output>
         {finalScoreRevealed && visibleBreakdown?.comboRecipe && visibleBreakdown.comboRecipe.length > 1 && (
           <div className="rail-combo-recipe" aria-label="출력 핵심 조합">
@@ -440,22 +540,6 @@ export function GameLeftRail({
       </section>
 
       <section className="mobile-run-rail-lower" aria-label="런 자원과 메뉴">
-        <div className="mobile-run-rail-lower-actions">
-          <nav className="mobile-run-rail-tools mobile-run-rail-run-info" aria-label="런 정보">
-            <button type="button" className="rail-tool-primary" onClick={onOpenDeckInspector}>
-              <span aria-hidden="true">▤</span><b>런 정보</b><kbd>K</kbd>
-            </button>
-          </nav>
-          <nav className="mobile-run-rail-tools mobile-run-rail-options" aria-label="옵션과 도움말">
-            <button type="button" className="rail-tool-primary" onClick={onOpenSettings}>
-              <span aria-hidden="true">⚙</span><b>옵션</b>
-            </button>
-            <button type="button" className="rail-tool-mini" onClick={onOpenHandGuide} aria-label="패턴 보기">
-              <span aria-hidden="true">♠</span><b>패턴</b><kbd>H</kbd>
-            </button>
-          </nav>
-        </div>
-
         <div className="mobile-run-rail-lower-stats">
           <dl className="mobile-run-rail-resources" aria-label="남은 게임 자원">
             <div>
@@ -473,7 +557,23 @@ export function GameLeftRail({
             <strong><Counter value={run.coins} unit="¢" key={run.runId} /></strong>
           </section>
         </div>
+
+        <div className="mobile-run-rail-lower-actions">
+          <nav className="mobile-run-rail-tools rail-tools-trio" aria-label="게임 도구">
+            <button type="button" className="rail-tool-primary" onClick={onOpenDeckInspector}>
+              <span aria-hidden="true">▤</span><b>런 정보</b><kbd>K</kbd>
+            </button>
+            <button type="button" className="rail-tool-mini" onClick={onOpenHandGuide} aria-label="패턴 보기">
+              <span aria-hidden="true">♠</span><b>패턴</b><kbd>H</kbd>
+            </button>
+            <button type="button" className="rail-tool-primary rail-tool-settings" onClick={onOpenSettings}>
+              <span aria-hidden="true">⚙</span><b>옵션</b>
+            </button>
+          </nav>
+        </div>
       </section>
+
+      {bossPopover && (overlayHost ? createPortal(bossPopover, overlayHost) : bossPopover)}
     </aside>
   );
 }

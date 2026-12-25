@@ -196,10 +196,10 @@ function send(copy: HTMLElement, from: Box, to: Box, options: FlightOptions): vo
 }
 
 /** A small glowing token, such as a coin or a scrap of heat, from one place to another. */
-export function flyToken(text: string, tone: "chips" | "mult" | "xmult" | "coins", from: Element, to: Element, options: FlightOptions = {}): void {
+export function flyToken(text: string, from: Element, to: Element, options: FlightOptions = {}): void {
   if (isCalm()) return options.onLand?.();
   const token = document.createElement("b");
-  token.className = `fx-token is-${tone}`;
+  token.className = "fx-token";
   token.textContent = text;
   const [x, y] = centre(boxOf(from));
   const [tx, ty] = centre(boxOf(to));
@@ -217,6 +217,54 @@ export function flyToken(text: string, tone: "chips" | "mult" | "xmult" | "coins
     token.remove();
     options.onLand?.();
   };
+}
+
+/** A blow without a journey: the element swells, twists, and settles where it stands. */
+export function punch(element: Element | null | undefined, strength = 1, duration = 320): void {
+  if (!element || isCalm()) return;
+  const turn = (Math.random() < 0.5 ? -1 : 1) * 7 * strength;
+  element.animate([
+    { scale: "1", rotate: "0deg" },
+    { scale: String(1 + 0.3 * strength), rotate: `${turn}deg`, offset: 0.16, easing: "ease-out" },
+    { scale: String(1 - 0.07 * strength), rotate: `${-turn * 0.5}deg`, offset: 0.46, easing: "ease-in-out" },
+    { scale: String(1 + 0.05 * strength), rotate: `${turn * 0.2}deg`, offset: 0.72, easing: "ease-in-out" },
+    { scale: "1", rotate: "0deg" },
+  ], duration);
+}
+
+export type ScoreTone = "chips" | "mult" | "xmult" | "coins" | "total";
+
+/** What a step gave, stamped on the thing that gave it. It never travels: it hits, stays to be read, and is gone. */
+export function stamp(on: Element, values: readonly (readonly [text: string, tone: ScoreTone])[], { duration = 640, big = false, size = 1 }: { readonly duration?: number; readonly big?: boolean; readonly size?: number } = {}): void {
+  const host = flightLayer();
+  if (!host || values.length === 0) return;
+  const box = boxOf(on);
+  const label = document.createElement("div");
+  label.className = `fx-stamp${big ? " is-big" : ""}`;
+  for (const [text, tone] of values) {
+    const value = document.createElement("b");
+    value.className = `is-${tone}`;
+    value.textContent = text;
+    label.append(value);
+  }
+  label.style.setProperty("--stamp-size", String(size));
+  host.append(label);
+  // Cards in the top row have no room above them.
+  const below = box.y < label.offsetHeight * 1.5;
+  const x = box.x + box.width / 2 - label.offsetWidth / 2;
+  const y = big ? box.y + (box.height - label.offsetHeight) / 2 : below ? box.y + box.height - label.offsetHeight * 0.7 : box.y - label.offsetHeight * 0.55;
+  Object.assign(label.style, { left: `${Math.max(4, Math.min(host.clientWidth - label.offsetWidth - 4, x))}px`, top: `${y}px` });
+  const tilt = Math.random() < 0.5 ? -1 : 1;
+  const frames: Keyframe[] = isCalm() ? [{ opacity: 1 }, { opacity: 1 }] : [
+    { scale: "0", rotate: `${tilt * -16}deg`, easing: "cubic-bezier(.2, .8, .3, 1)" },
+    { scale: "1.45", rotate: `${tilt * 7}deg`, offset: 0.13, easing: "ease-in-out" },
+    { scale: ".92", rotate: `${tilt * -3}deg`, offset: 0.26, easing: "ease-in-out" },
+    { scale: "1", rotate: `${tilt * 2}deg`, offset: 0.36 },
+    { scale: "1", rotate: `${tilt * 2}deg`, offset: 0.84, easing: "ease-in" },
+    { scale: "0", rotate: `${tilt * -8}deg` },
+  ];
+  const done = () => label.remove();
+  label.animate(frames, { duration, fill: "forwards" }).finished.then(done, done);
 }
 
 /** From the burning edge, already almost gone, back into the card. */

@@ -387,17 +387,6 @@
   pointer-events: none;
 }
 
-.deck-resolve-card.is-source {
-  z-index: 5;
-  transform: translateY(-18px) scale(1.08);
-  filter: brightness(1.24) drop-shadow(0 0 14px rgba(230,189,69,.48));
-}
-
-.deck-resolve-card.is-source .number-card {
-  box-shadow: 0 0 0 4px var(--dm-score), 8px 12px var(--dm-shadow);
-  animation: dm-card-hit 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 .deck-score-event {
   position: absolute;
   z-index: 8;
@@ -443,38 +432,6 @@
   border-color: var(--dm-score);
   animation: dm-score-major 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.deck-score-particles {
-  position: absolute;
-  z-index: 7;
-  left: 50%;
-  top: 50%;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-}
-
-.deck-score-particles i {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: var(--dm-info);
-  opacity: 0;
-}
-
-.deck-score-particles-strong i,
-.deck-score-particles-final i {
-  animation: dm-particle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.deck-score-particles i:nth-child(1) { --px: -90px; --py: -54px; }
-.deck-score-particles i:nth-child(2) { --px: -54px; --py: -90px; }
-.deck-score-particles i:nth-child(3) { --px: 5px; --py: -104px; }
-.deck-score-particles i:nth-child(4) { --px: 72px; --py: -76px; }
-.deck-score-particles i:nth-child(5) { --px: 94px; --py: -8px; }
-.deck-score-particles i:nth-child(6) { --px: 64px; --py: 72px; }
-.deck-score-particles i:nth-child(7) { --px: -8px; --py: 94px; }
-.deck-score-particles i:nth-child(8) { --px: -78px; --py: 54px; }
 
 /* Cards: bespoke square frame + accessible suit glyph, no oval motif. */
 .deck-game-view .number-card {
@@ -597,35 +554,6 @@
   font-size: clamp(6px, .5vw, 8px);
 }
 
-.card-hover-info {
-  position: absolute;
-  z-index: 40;
-  left: 50%;
-  bottom: calc(100% + 10px);
-  width: 150px;
-  display: none;
-  gap: 4px;
-  padding: 9px;
-  border: 2px solid var(--dm-info);
-  transform: translateX(-50%);
-  color: var(--dm-text);
-  background: #080e11;
-  box-shadow: 4px 4px var(--dm-shadow);
-  pointer-events: none;
-  text-align: left;
-}
-
-.card-hover-info b { font-size: 9px; }
-.card-hover-info small { color: var(--dm-muted); font-size: 7px; line-height: 1.4; }
-
-.deck-game-view .number-card.is-info-open .card-hover-info {
-  display: grid;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .deck-game-view .number-card:hover .card-hover-info,
-  .deck-game-view .number-card:focus-visible .card-hover-info { display: grid; }
-}
 
 .deck-game-view .number-card.is-kicker::before {
   content: "비득점";
@@ -1034,13 +962,6 @@
   100% { transform: scale(1); }
 }
 
-@keyframes dm-card-hit {
-  0% { transform: translateY(0) rotate(0); }
-  35% { transform: translateY(-8px) rotate(-2deg); }
-  70% { transform: translateY(2px) rotate(1deg); }
-  100% { transform: translateY(0) rotate(0); }
-}
-
 @keyframes dm-score-fly-left {
   from { opacity: 0; transform: translate(45px, -50%) scale(.78); }
   to { opacity: 1; transform: translate(0, -50%) scale(1); }
@@ -1050,11 +971,6 @@
   0% { opacity: 0; transform: translate(60px, -50%) scale(.7); }
   55% { opacity: 1; transform: translate(-4px, -50%) scale(1.08); }
   100% { opacity: 1; transform: translate(0, -50%) scale(1); }
-}
-
-@keyframes dm-particle {
-  0% { opacity: 1; transform: translate(0, 0) scale(1); }
-  100% { opacity: 0; transform: translate(var(--px), var(--py)) scale(.4); }
 }
 
 /* Compact landscape phone: same hierarchy, compressed rather than rearranged. */
@@ -1117,7 +1033,6 @@
   .deck-resolve-idle small { display: none; }
   .deck-resolve-cards { gap: 3px; padding: 4px; }
   .deck-resolve-card .number-card { width: 43px; }
-  .deck-resolve-card.is-source { transform: translateY(-7px) scale(1.05); }
   .deck-score-event { left: 2%; width: 94px; gap: 2px; padding: 4px; border-width: 1px; box-shadow: 2px 2px var(--dm-shadow); }
   .deck-score-event span { font-size: 4px; }
   .deck-score-event strong { font-size: 11px; }
@@ -1151,7 +1066,6 @@
   .deck-hand-stage .mobile-table-hand.hand-zone { gap: 2px; padding: 12px 2px 1px; overflow-x: auto; overflow-y: hidden; }
   .deck-hand-stage .mobile-table-hand .number-card { width: clamp(42px, 6.3vw, 51px); border-width: 3px; box-shadow: 3px 3px var(--dm-shadow); }
   .deck-hand-stage .mobile-table-hand .number-card.is-selected { transform: translateY(-10px); }
-  .deck-hand-stage .card-hover-info { top: 5px; bottom: auto; width: 108px; transform: translateX(-50%); }
   .deck-game-view .card-corner.top { left: 5px; top: 5px; font-size: 8px; }
   .deck-game-view .card-number { font-size: 23px; }
   .card-mini-suit { width: 5px; height: 5px; }
@@ -1267,7 +1181,6 @@
     overflow-y: hidden;
   }
   .deck-hand-stage .mobile-table-hand .number-card { width: 72px; }
-  .deck-hand-stage .card-hover-info { top: 8px; bottom: auto; transform: translateX(-50%); }
   .deck-hand-stage .table-action-dock { width: 100%; min-width: 0; grid-template-columns: 1fr .75fr 1.25fr; }
   .deck-color-link { right: 70px !important; bottom: 236px !important; }
 }
@@ -1278,7 +1191,6 @@
 
 .reduced-motion .deck-resolve-card,
 .reduced-motion .deck-score-event,
-.reduced-motion .deck-score-particles i,
 .reduced-motion .mobile-run-rail-score-event,
 .reduced-motion .mobile-run-rail-current strong,
 .reduced-motion .mobile-run-rail-preview-total strong {
@@ -1640,26 +1552,6 @@
   transform: none;
 }
 
-.deck-card-score-popup {
-  position: absolute;
-  z-index: 20;
-  left: 50%;
-  top: var(--hand-feedback-offset);
-  display: grid;
-  place-items: center;
-  gap: 2px;
-  padding: 6px 9px;
-  border: 2px solid var(--dm-score);
-  transform: translateX(-50%);
-  color: var(--dm-score);
-  background: #091114;
-  box-shadow: 3px 3px var(--dm-shadow);
-  font-size: 17px;
-  animation: dm-card-feedback 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.deck-card-score-popup small { color: var(--dm-muted); font-size: 5px; }
-
 .deck-score-event {
   left: 2%;
   width: min(180px, 24%);
@@ -1827,12 +1719,6 @@
 .deck-pile-button { min-height: 112px; }
 .deck-pile-count { min-width: 34px; white-space: nowrap; }
 .deck-pile-popover { top: auto; bottom: 0; transform: none; }
-
-@keyframes dm-card-feedback {
-  0% { opacity: 0; transform: translate(-50%, 10px) scale(.65); }
-  45% { opacity: 1; transform: translate(-50%, -5px) scale(1.12); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
 
 /* Mid-size 16:9 screens move the hand up instead of shrinking it. */
 @media (orientation: landscape) and (max-width: 1600px) and (max-height: 900px) {
@@ -2014,8 +1900,7 @@
 }
 
 .reduced-motion .deck-hand-card,
-.reduced-motion .deck-played-card,
-.reduced-motion .deck-card-score-popup {
+.reduced-motion .deck-played-card {
   animation: none !important;
   transition: none !important;
 }
@@ -2679,15 +2564,6 @@
 }
 
 .deck-hand-card:focus-within { --hand-card-active-z: 110; }
-.deck-hand-card:first-child .card-hover-info { left: 0; transform: none; }
-.deck-hand-card:last-child .card-hover-info { left: auto; right: 0; transform: none; }
-.deck-hand-card .card-hover-info b { font-size: 12px; }
-.deck-hand-card .card-hover-info small {
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.45;
-  font-synthesis: none;
-}
 
 @media (orientation: landscape) and (min-width: 1601px) and (min-height: 760px) {
   .deck-game-view .mobile-run-rail-round-effect p { font-size: 14px; }
@@ -2756,50 +2632,8 @@
 }
 
 /* ── Garage card patches ─────────────────────────────────────────────── */
-.number-card[class*="enhancement-"]::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  z-index: 1;
-  border: 2px solid rgba(255,255,255,.52);
-  pointer-events: none;
-  clip-path: polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
-}
-.number-card.enhancement-charged::after { border-color: #72e8ff; box-shadow: inset 0 0 9px rgba(55,205,255,.48); }
-.number-card.enhancement-amplified::after { border-color: #ff73df; box-shadow: inset 0 0 9px rgba(255,82,205,.48); }
-.number-card.enhancement-minted::after { border-color: #ffe05d; box-shadow: inset 0 0 9px rgba(255,210,48,.45); }
-.card-enhancement-badge {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  z-index: 5;
-  min-width: 20px;
-  padding: 3px 4px;
-  border: 2px solid #071014;
-  color: #071014;
-  background: #eef5ea;
-  box-shadow: 2px 2px 0 rgba(0,0,0,.62);
-  font: 700 9px/1 "Galmuri11", monospace;
-  text-align: center;
-}
-.enhancement-charged .card-enhancement-badge { background:#72e8ff; }
-.enhancement-amplified .card-enhancement-badge { background:#ff73df; }
-.enhancement-minted .card-enhancement-badge { background:#ffe05d; }
 
 /* Card-by-card POWER → patch → MOD hit chain. */
-.deck-played-card[data-hit-kind="enhancement"] .number-card {
-  filter: brightness(1.16) drop-shadow(0 0 8px rgba(88,226,255,.62));
-}
-.deck-played-card[data-hit-kind="mod"] .number-card {
-  filter: brightness(1.14) drop-shadow(0 0 10px rgba(185,112,255,.72));
-}
-.deck-played-card[data-hit-kind="mayhem"] .number-card {
-  filter: brightness(1.2) drop-shadow(0 0 12px rgba(255,79,201,.8));
-}
-.deck-card-score-popup-enhancement { color:#7cecff; border-color:#44cbe2; }
-.deck-card-score-popup-mod { color:#d49aff; border-color:#a665e8; }
-
-.deck-card-score-popup small { font-size:9px; line-height:1.2; letter-spacing:.03em; }
 .deck-resolve-zone[data-score-event="card-score"] > .deck-score-event {
   visibility: hidden;
 }
@@ -3321,9 +3155,7 @@
 .number-card .card-number,
 .number-card .card-corner,
 .number-card .card-shortcut,
-.number-card .card-chip-value,
-.number-card .card-enhancement-badge,
-.number-card .card-hover-info {
+.number-card .card-chip-value {
   z-index: 4;
 }
 
@@ -3366,30 +3198,7 @@
   display: block;
 }
 
-/* Card enhancements & Boss-muted card visuals */
-.number-card.enhancement-charged {
-  box-shadow: 0 0 0 2px #58e3ff, 5px 7px 0 #050708;
-}
-.number-card.enhancement-amplified {
-  box-shadow: 0 0 0 2px #ff6e9c, 5px 7px 0 #050708;
-}
-.number-card.enhancement-minted {
-  box-shadow: 0 0 0 2px #ffd854, 5px 7px 0 #050708;
-}
-.number-card.enhancement-overclocked {
-  box-shadow: 0 0 0 2px #df84ff, 0 0 14px rgba(212, 114, 255, .45), 5px 7px 0 #050708;
-}
-.number-card .card-enhancement-badge {
-  position: absolute;
-  right: 11px;
-  top: 29px;
-  padding: 2px 5px;
-  border: 1px solid rgba(255, 255, 255, .5);
-  background: rgba(8, 14, 20, .9);
-  color: #ffe880;
-  font-size: 11px;
-  line-height: 1;
-}
+/* Boss-muted card visuals */
 .number-card.is-boss-muted {
   filter: saturate(.32) brightness(.72);
 }
@@ -3469,11 +3278,6 @@
   transition: transform 170ms cubic-bezier(.2, .92, .28, 1.18), filter 130ms ease;
 }
 
-.deck-resolve-card.deck-played-card.is-source {
-  z-index: 12;
-  filter: brightness(1.22) drop-shadow(0 0 18px rgba(255, 212, 74, .58));
-}
-
 .modifier-rail-slot-current .modifier-rail-slot-trigger {
   transform: translateY(-4px) scale(1.05);
   border-color: #ffd854;
@@ -3507,8 +3311,6 @@
 
 .deck-game-view .table-hand-tools button { font-size: 12px; }
 .deck-game-view .table-hand-tools output { font-size: 13px; }
-.deck-hand-card .card-hover-info b { font-size: 13px; }
-.deck-hand-card .card-hover-info small { color: #d5e4e2; font-size: 11px; line-height: 1.45; }
 
 /* Modifier rail & quickbar pixel art sprites */
 .modifier-rail-slot-icon{
@@ -3981,13 +3783,6 @@
     height: 10px;
     flex: 0 0 10px;
   }
-  .deck-game-view .number-card:hover .card-hover-info,
-  .deck-game-view .number-card:focus-visible .card-hover-info {
-    display: none;
-  }
-  .deck-game-view .number-card.is-info-open .card-hover-info {
-    display: grid;
-  }
 }
 
 /* ── Wave 3:  5-Pillar Upgrades (Starter Draft, Boss Forecast, Combo Explosion, MAYHEM Spotlight, Post-Mortem) ── */
@@ -4284,27 +4079,6 @@
   box-shadow: 0 0 18px rgba(255, 215, 94, 0.55), 3px 6px 0 #020708 !important;
   transition: transform 0.16s cubic-bezier(0.2, 0.92, 0.28, 1.25), box-shadow 0.16s ease;
 }
-.modifier-rail-fire-pop {
-  position: absolute;
-  left: 50%;
-  bottom: -14px;
-  z-index: 25;
-  transform: translateX(-50%);
-  padding: 3px 8px;
-  border: 2px solid #fff0a8;
-  background: linear-gradient(180deg, #ffbe3b 0%, #e07b16 100%);
-  color: #1c0f00;
-  font-size: 11px;
-  font-weight: 900;
-  white-space: nowrap;
-  box-shadow: 2px 3px 0 #020708;
-  pointer-events: none;
-  animation: dm-mod-pop 260ms cubic-bezier(0.2, 0.92, 0.3, 1.28) both;
-}
-@keyframes dm-mod-pop {
-  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.72); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
 
 .deck-skip-playback {
   position: absolute;
@@ -4334,20 +4108,6 @@
 .deck-skip-playback:hover {
   filter: brightness(1.18);
   transform: translateY(-1px);
-}
-
-.deck-resolve-zone.is-multiplier-spike {
-  box-shadow: inset 0 0 38px rgba(255, 196, 61, 0.22);
-}
-.deck-score-event.is-spike {
-  border-color: #ffd859 !important;
-  box-shadow: 0 0 24px rgba(255, 200, 64, 0.45), 4px 4px 0 #020708 !important;
-  animation: dm-spike-impact 240ms cubic-bezier(0.18, 0.95, 0.25, 1.3) both;
-}
-@keyframes dm-spike-impact {
-  0% { transform: scale(0.86); }
-  60% { transform: scale(1.08); }
-  100% { transform: scale(1); }
 }
 
 @keyframes dm-combo-summary-in {
@@ -4769,83 +4529,6 @@
 }
 
 /* 3.  Scoring Presentation: Color-Coded Card Pop Pills + Physical Bounce + Flame Equation */
-.deck-resolve-card.deck-played-card.is-source {
-  z-index: 16;
-  animation: dm-score-card-bounce 320ms cubic-bezier(0.18, 0.96, 0.26, 1.32) both;
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="chips"] {
-  filter: brightness(1.18) drop-shadow(0 0 18px rgba(52, 148, 255, 0.72));
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="mult"] {
-  filter: brightness(1.2) drop-shadow(0 0 20px rgba(255, 76, 86, 0.78));
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="xmult"] {
-  filter: brightness(1.25) drop-shadow(0 0 24px rgba(255, 168, 42, 0.88));
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="coins"] {
-  filter: brightness(1.2) drop-shadow(0 0 20px rgba(255, 212, 64, 0.82));
-}
-@keyframes dm-score-card-bounce {
-  0% { transform: translate3d(var(--hand-card-x, 0px), var(--hand-card-y, 0px), 0) rotate(0deg) scale(1); }
-  45% { transform: translate3d(var(--hand-card-x, 0px), calc(var(--hand-card-y, 0px) - 22px), 0) rotate(-4.5deg) scale(1.13); }
-  100% { transform: translate3d(var(--hand-card-x, 0px), calc(var(--hand-card-y, 0px) - 14px), 0) rotate(-1.5deg) scale(1.08); }
-}
-
-.deck-card-score-popup {
-  position: absolute;
-  top: -36px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 5px 10px;
-  border: 2px solid #ffffff;
-  border-radius: 3px;
-  color: #ffffff;
-  font-family: "Galmuri11", monospace;
-  white-space: nowrap;
-  box-shadow: 3px 4px 0 #04070b, 0 0 16px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  animation: dm-score-pill-pop 280ms cubic-bezier(0.18, 0.98, 0.25, 1.35) both;
-}
-.deck-card-score-popup b {
-  font-size: 16px;
-  font-weight: 900;
-  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.55);
-}
-.deck-card-score-popup small {
-  font-size: 9px;
-  font-weight: 800;
-  opacity: 0.92;
-}
-.deck-card-score-popup.score-pop-chips {
-  background: linear-gradient(180deg, #3b96ff 0%, #1659d6 100%) !important;
-  border-color: #bfe0ff !important;
-  box-shadow: 3px 4px 0 #071940, 0 0 18px rgba(59, 150, 255, 0.72) !important;
-}
-.deck-card-score-popup.score-pop-mult {
-  background: linear-gradient(180deg, #ff545e 0%, #c81e2b 100%) !important;
-  border-color: #ffd0d3 !important;
-  box-shadow: 3px 4px 0 #3f070c, 0 0 20px rgba(255, 76, 86, 0.78) !important;
-}
-.deck-card-score-popup.score-pop-xmult {
-  background: linear-gradient(180deg, #ff4757 0%, #b31238 55%, #ff9f1a 100%) !important;
-  border-color: #ffe885 !important;
-  box-shadow: 3px 4px 0 #380710, 0 0 24px rgba(255, 159, 26, 0.88) !important;
-}
-.deck-card-score-popup.score-pop-coins {
-  background: linear-gradient(180deg, #ffd447 0%, #d48806 100%) !important;
-  border-color: #fff6c2 !important;
-  color: #1f1200 !important;
-  box-shadow: 3px 4px 0 #3b2200, 0 0 18px rgba(255, 212, 71, 0.78) !important;
-}
-@keyframes dm-score-pill-pop {
-  0% { opacity: 0; transform: translate(-50%, 14px) rotate(-6deg) scale(0.6); }
-  65% { opacity: 1; transform: translate(-50%, -6px) rotate(2.5deg) scale(1.16); }
-  100% { opacity: 1; transform: translate(-50%, 0) rotate(0deg) scale(1); }
-}
 
 /*  Left Rail POWER × HYPE Blue/Red Boxes + Hit Bounce + Flame Glow */
 .mobile-run-rail-chips {
@@ -4861,13 +4544,7 @@
   text-shadow: 2px 2px 0 #071940;
 }
 .mobile-run-rail-chips.is-hit {
-  animation: dm-score-chip-hit 240ms cubic-bezier(0.18, 0.95, 0.26, 1.32) both;
   box-shadow: 0 0 22px rgba(59, 150, 255, 0.85), inset 0 0 0 2px #bfe0ff !important;
-}
-@keyframes dm-score-chip-hit {
-  0% { transform: scale(1) rotate(0deg); }
-  40% { transform: scale(1.14) rotate(-3deg); }
-  100% { transform: scale(1) rotate(0deg); }
 }
 
 .mobile-run-rail-mult {
@@ -4883,18 +4560,11 @@
   text-shadow: 2px 2px 0 #3a060b;
 }
 .mobile-run-rail-mult.is-hit {
-  animation: dm-score-mult-hit 260ms cubic-bezier(0.18, 0.95, 0.26, 1.32) both;
   box-shadow: 0 0 24px rgba(255, 76, 86, 0.88), inset 0 0 0 2px #ffd0d3 !important;
 }
 .mobile-run-rail-mult.is-xmult {
   background: linear-gradient(180deg, #ff4757 0%, #b31238 60%, #ff9f1a 100%) !important;
   box-shadow: 0 0 28px rgba(255, 162, 32, 0.92), inset 0 0 0 2px #fff0a8 !important;
-}
-@keyframes dm-score-mult-hit {
-  0% { transform: scale(1) rotate(0deg); }
-  35% { transform: scale(1.18) rotate(3.5deg); }
-  70% { transform: scale(1.06) rotate(-2deg); }
-  100% { transform: scale(1) rotate(0deg); }
 }
 
 .mobile-run-rail-equation.is-flaming {
@@ -4903,44 +4573,11 @@
 }
 .mobile-run-rail-preview-total.is-final-pop strong {
   color: #ffe866 !important;
-  animation: dm-score-chip-hit 280ms cubic-bezier(0.18, 0.95, 0.26, 1.32) both;
 }
 
 /* 4. Color Link Auto-Close Popover + Clear Selected Color Pill on Quickbar */
 
 /* Centered sleek horizontal Color Link popover (never covers hand cards!) */
-
-.color-call button {
-  min-width: 72px;
-  min-height: 36px;
-  padding: 6px 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 12px !important;
-  font-weight: 900;
-  border-radius: 4px;
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-.color-call button:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.14);
-}
-.color-call button.active {
-  box-shadow: 0 0 0 2px #ffffff, 0 6px 14px rgba(0, 0, 0, 0.45);
-}
-.color-call__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  flex-shrink: 0;
-}
-.color-call button.red .color-call__dot { background: #ff5964; }
-.color-call button.blue .color-call__dot { background: #4da3ff; }
-.color-call button.green .color-call__dot { background: #48db84; }
-.color-call button.yellow .color-call__dot { background: #ffd84d; }
 
 /* ── Wave 8: Yu-Gi-Oh! ×  Tactical Duel Playmat + 60fps Chip Juice + Big Score Fireworks ── */
 
@@ -5108,56 +4745,17 @@
 }
 
 /* 4. 60FPS Silky-Smooth Chip Scoring Springs, Hit Rings & Trailing Float-Out Popups */
-@keyframes dm-smooth-num-tick {
-  0% { transform: scale(1); filter: brightness(1); }
-  30% { transform: scale(1.22) translateY(-2px); filter: brightness(1.3); }
-  100% { transform: scale(1); filter: brightness(1); }
-}
-@keyframes dm-smooth-xmult-tick {
-  0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-  26% { transform: scale(1.36) rotate(-3deg); filter: brightness(1.45); }
-  60% { transform: scale(1.1) rotate(1.5deg); }
-  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-}
-@keyframes dm-score-chip-hop {
-  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-  28% { transform: translate3d(0, -14px, 0) scale(1.075) rotate(-2.4deg); }
-  62% { transform: translate3d(0, -4px, 0) scale(1.02) rotate(0.9deg); }
-  100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-}
-@keyframes dm-card-hit-ring-expand {
-  0% { opacity: 0.92; transform: translate(-50%, -50%) scale(0.76); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.42); }
-}
-@keyframes dm-smooth-pill-fresh {
-  0% { opacity: 0; transform: translate3d(-50%, 10px, 0) scale(0.72); }
-  28% { opacity: 1; transform: translate3d(-50%, -10px, 0) scale(1.1); }
-  65% { opacity: 1; transform: translate3d(-50%, -15px, 0) scale(1); }
-  100% { opacity: 1; transform: translate3d(-50%, -17px, 0) scale(1); }
-}
-@keyframes dm-smooth-pill-trail {
-  0% { opacity: 0.94; transform: translate3d(-50%, -17px, 0) scale(0.98); }
-  100% { opacity: 0; transform: translate3d(-50%, -38px, 0) scale(0.9); }
-}
 
 .mobile-run-rail-chips,
 .mobile-run-rail-mult {
   transition: box-shadow 220ms ease, filter 220ms ease, border-color 220ms ease !important;
 }
-.mobile-run-rail-chips.is-hit {
-  animation: dm-score-chip-hit 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-}
-.mobile-run-rail-mult.is-hit {
-  animation: dm-score-mult-hit 270ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-}
 .mobile-run-rail-chips strong.is-tick,
 .mobile-run-rail-mult strong.is-tick {
   display: inline-block;
-  animation: dm-smooth-num-tick 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .mobile-run-rail-mult strong.is-xmult-tick {
   display: inline-block;
-  animation: dm-smooth-xmult-tick 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .app-shell.reduced-motion .deck-play-table,
@@ -5186,50 +4784,6 @@
     filter 220ms ease,
     opacity 240ms ease !important;
 }
-.deck-resolve-card.deck-played-card.is-source {
-  animation: none !important;
-}
-.deck-resolve-card.deck-played-card.is-source .number-card {
-  transform: none;
-  animation: dm-score-chip-hop 320ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(102, 198, 255, 0.45) !important;
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="mult"] .number-card {
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 92, 108, 0.55) !important;
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="xmult"] .number-card {
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7), 0 0 26px rgba(255, 192, 66, 0.72) !important;
-}
-.deck-resolve-card.deck-played-card.is-source[data-score-tone="coins"] .number-card {
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 224, 96, 0.6) !important;
-}
-
-.dm-card-hit-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 112%;
-  height: 108%;
-  border-radius: 10px;
-  border: 2.5px solid #66b8ff;
-  pointer-events: none;
-  z-index: 2;
-  animation: dm-card-hit-ring-expand 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-.dm-card-hit-ring.is-mult { border-color: #ff6674; }
-.dm-card-hit-ring.is-xmult { border-color: #ffd859; border-width: 3px; }
-.dm-card-hit-ring.is-coins { border-color: #ffe474; }
-
-.deck-card-score-popup {
-  will-change: transform, opacity;
-  pointer-events: none;
-}
-.deck-card-score-popup.is-fresh {
-  animation: dm-smooth-pill-fresh 360ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-}
-.deck-card-score-popup.is-trailing {
-  animation: dm-smooth-pill-trail 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-}
 .deck-score-event {
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
 }
@@ -5250,149 +4804,7 @@
   box-shadow: 0 0 24px rgba(255, 86, 56, 0.88), inset 0 0 14px rgba(255, 214, 96, 0.5) !important;
 }
 
-.dm-bigscore-celebration {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 26;
-  display: grid;
-  place-items: center;
-  overflow: visible;
-}
-.dm-bigscore-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 224, 102, 0.88);
-  box-shadow: 0 0 28px rgba(255, 206, 72, 0.65);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.38);
-  animation: dm-bigscore-shockwave 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.dm-bigscore-ring.is-secondary {
-  border-width: 2px;
-  border-color: rgba(96, 224, 255, 0.72);
-  animation-delay: 110ms;
-}
-.dm-bigscore-celebration.is-mega .dm-bigscore-ring {
-  border-color: rgba(255, 114, 68, 0.92);
-  box-shadow: 0 0 38px rgba(255, 92, 56, 0.75);
-}
-.dm-bigscore-celebration.is-overkill .dm-bigscore-ring {
-  border-width: 4px;
-  border-color: rgba(255, 236, 118, 0.98);
-  box-shadow: 0 0 52px rgba(255, 198, 62, 0.9), 0 0 80px rgba(196, 98, 255, 0.55);
-}
-@keyframes dm-bigscore-shockwave {
-  0% { opacity: 0.96; transform: translate(-50%, -50%) scale(0.38); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.85); }
-}
-
-.dm-bigscore-banner {
-  position: absolute;
-  top: -4px;
-  left: 50%;
-  z-index: 32;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 16px;
-  border-radius: 99px;
-  border: 2px solid #ffe47a;
-  background: linear-gradient(135deg, rgba(64, 42, 8, 0.95), rgba(26, 18, 8, 0.97));
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), 0 0 22px rgba(255, 212, 72, 0.5);
-  white-space: nowrap;
-  animation: dm-bigscore-banner-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.dm-bigscore-banner span {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: #fff2a6;
-}
-.dm-bigscore-banner b {
-  font-size: 17px;
-  font-weight: 900;
-  color: #ffffff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-}
-.dm-bigscore-celebration.is-mega .dm-bigscore-banner {
-  border-color: #ff9c5c;
-  background: linear-gradient(135deg, rgba(132, 22, 34, 0.96), rgba(62, 16, 14, 0.98));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 30px rgba(255, 96, 56, 0.68);
-}
-.dm-bigscore-celebration.is-overkill .dm-bigscore-banner {
-  border-color: #fff08c;
-  background: linear-gradient(135deg, rgba(162, 22, 68, 0.96) 0%, rgba(116, 36, 186, 0.96) 55%, rgba(186, 108, 12, 0.96) 100%);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78), 0 0 38px rgba(255, 214, 72, 0.82);
-}
-@keyframes dm-bigscore-banner-in {
-  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.74); }
-  55% { opacity: 1; transform: translate(-50%, -3px) scale(1.06); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
-.dm-bigscore-sparks {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 1px;
-  height: 1px;
-}
-.dm-bigscore-sparks i {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: #ffe878;
-  box-shadow: 0 0 10px rgba(255, 226, 98, 0.9);
-  --ang: calc(var(--spark-i) * 20deg);
-  --dist: 135px;
-  animation: dm-bigscore-spark-fly 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.dm-bigscore-sparks i:nth-child(3n) {
-  background: #66d8ff;
-  box-shadow: 0 0 10px rgba(96, 214, 255, 0.9);
-  --dist: 165px;
-}
-.dm-bigscore-sparks i:nth-child(3n + 1) {
-  background: #ff6e7e;
-  box-shadow: 0 0 10px rgba(255, 104, 122, 0.9);
-  --dist: 150px;
-}
-.dm-bigscore-celebration.is-overkill .dm-bigscore-sparks i {
-  width: 10px;
-  height: 10px;
-  --dist: 195px;
-}
-@keyframes dm-bigscore-spark-fly {
-  0% {
-    opacity: 1;
-    transform: rotate(var(--ang)) translateY(0) scale(1.1) rotate(45deg);
-  }
-  70% {
-    opacity: 0.92;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--ang)) translateY(calc(var(--dist) * -1)) scale(0.25) rotate(225deg);
-  }
-}
-
 /* ── Wave 7: Zero-Friction 1-Click Live MAYHEM HUD ── */
-
-@keyframes dm-mayhem-hud-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.97); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-}
-@keyframes dm-mayhem-hud-in-mobile {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 /* ── Wave 10: iPhone Dynamic Island Safe-Area & Mobile Browser-Bar Proportions ── */
 
@@ -5553,9 +4965,6 @@
   z-index: 42 !important;
   overflow: visible !important;
 }
-.deck-resolve-zone.has-played-cards .deck-card-score-popup {
-  z-index: 50 !important;
-}
 .deck-play-table .modifier-rail-root {
   z-index: 20;
 }
@@ -5595,15 +5004,6 @@
   .deck-sort-control button {
     min-height: clamp(30px, 3vh, 42px) !important;
     font-size: clamp(12px, 0.85vw, 16px) !important;
-  }
-  .deck-card-score-popup {
-    padding: clamp(6px, 0.55vw, 10px) clamp(11px, 0.9vw, 16px) !important;
-  }
-  .deck-card-score-popup b {
-    font-size: clamp(18px, 1.3vw, 25px) !important;
-  }
-  .deck-card-score-popup small {
-    font-size: clamp(10px, 0.72vw, 13px) !important;
   }
 }
 

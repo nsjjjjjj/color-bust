@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 8;
+export const RULESET_VERSION = 9;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 

@@ -33,8 +33,6 @@
 .number-card .card-suit-strip,
 .number-card .card-shortcut,
 .number-card .card-chip-value,
-.number-card .card-enhancement-badge,
-.number-card .card-coating-stamp,
 .number-card .card-muted-badge {
   z-index: 4;
   pointer-events: none;
@@ -220,124 +218,6 @@
   line-height: 1;
 }
 
-/* ── 4 Enhancements: distinct pixel border, tint & badge at a glance ───── */
-
-.number-card[class*="enhancement-"]::after {
-  content: "";
-  display: block;
-  position: absolute;
-  inset: 4px;
-  z-index: 2;
-  pointer-events: none;
-  border-radius: 0;
-  clip-path: none;
-}
-
-.number-card.enhancement-charged {
-  box-shadow: 0 0 0 2px #0b0e14, 0 0 0 4px #4ae8ff, 5px 7px 0 #050708;
-}
-.number-card.enhancement-charged::after {
-  border: 2px dashed #76f2ff;
-  background: rgba(48, 224, 255, 0.14);
-  box-shadow: inset 0 0 10px rgba(72, 232, 255, 0.45);
-}
-
-.number-card.enhancement-amplified {
-  box-shadow: 0 0 0 2px #0b0e14, 0 0 0 4px #ff56d0, 5px 7px 0 #050708;
-}
-.number-card.enhancement-amplified::after {
-  border: 2px solid #ff82e0;
-  background: rgba(255, 70, 200, 0.16);
-  box-shadow: inset 0 0 10px rgba(255, 86, 208, 0.48);
-}
-
-.number-card.enhancement-minted {
-  box-shadow: 0 0 0 2px #0b0e14, 0 0 0 4px #ffd84a, 5px 7px 0 #050708;
-}
-.number-card.enhancement-minted::after {
-  border: 2px dotted #ffe875;
-  background: rgba(255, 214, 52, 0.15);
-  box-shadow: inset 0 0 10px rgba(255, 216, 74, 0.45);
-}
-
-.number-card.enhancement-overclocked {
-  box-shadow:
-    0 0 0 2px #0b0e14,
-    0 0 0 4px #cb6bff,
-    0 0 14px rgba(203, 107, 255, 0.55),
-    5px 7px 0 #050708;
-}
-.number-card.enhancement-overclocked::after {
-  border: 2px double #e5a3ff;
-  background: linear-gradient(135deg, rgba(196, 76, 255, 0.22), rgba(74, 232, 255, 0.14));
-  box-shadow: inset 0 0 12px rgba(212, 114, 255, 0.58);
-}
-
-.number-card .card-enhancement-badge {
-  position: absolute;
-  top: 23%;
-  right: 9.5%;
-  z-index: 5;
-  min-width: 18px;
-  padding: 2px 3px;
-  border: 2px solid #0b0e14;
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-weight: 700;
-  font-size: 10px;
-  line-height: 1;
-  text-align: center;
-}
-
-.number-card.enhancement-charged .card-enhancement-badge {
-  background: #58ebff;
-  color: #06131a;
-}
-.number-card.enhancement-amplified .card-enhancement-badge {
-  background: #ff73df;
-  color: #1c0517;
-}
-.number-card.enhancement-minted .card-enhancement-badge {
-  background: #ffe059;
-  color: #1c1303;
-}
-.number-card.enhancement-overclocked .card-enhancement-badge {
-  background: #b84eff;
-  color: #fff7ff;
-}
-
-/* ── Permanent Coating Stamp (bottom-left corner, crisp pixel seal) ────── */
-
-@keyframes card-coating-stamp-in {
-  0% { transform: scale(1.65) rotate(-10deg); opacity: 0.2; }
-  65% { transform: scale(0.92) rotate(2deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-
-.number-card .card-coating-stamp {
-  position: absolute;
-  left: 10%;
-  bottom: 20.5%;
-  z-index: 5;
-  width: 22%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  image-rendering: pixelated;
-  pointer-events: none;
-  filter: drop-shadow(1px 1px 0 #0b0e14);
-  animation: card-coating-stamp-in 260ms steps(4, end) both;
-}
-
-.app-shell.reduced-motion .number-card .card-coating-stamp {
-  animation: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .number-card .card-coating-stamp {
-    animation: none !important;
-  }
-}
-
 /* ── Boss-muted ("간섭") badge & state ─────────────────────────────────── */
 
 .number-card.is-boss-muted {
@@ -413,15 +293,6 @@
     width: 8px;
     height: 8px;
   }
-
-  .number-card .card-enhancement-badge {
-    top: 22%;
-    right: 9%;
-    min-width: 14px;
-    padding: 1px 2px;
-    font-size: 8px;
-  }
-
 }
 
 /* ── Mobile portrait ───────────────────────────────────────────────────── */

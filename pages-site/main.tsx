@@ -5,6 +5,7 @@ import "../app/sizes.css";
 import "../app/game-ui.css";
 import "../app/reward.css";
 import "../app/cards.css";
+import "../app/card-finish.css";
 import "../app/route.css";
 import "../app/lobby.css";
 import "../app/result.css";

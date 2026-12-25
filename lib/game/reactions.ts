@@ -54,6 +54,8 @@ export interface TriggeredReaction {
   readonly partnerId: string | null;
   /** The table slot of a residue that reacted. */
   readonly slot?: number;
+  /** A conductive card took part, so the chain grows by one more link. */
+  readonly conducted?: boolean;
 }
 
 export interface ReactionInput {
@@ -64,11 +66,10 @@ export interface ReactionInput {
   readonly isMuted?: MuteTest;
 }
 
-/** Scoring cards react, and so does a conductive card that only rides along. */
-const canReact = (card: GameCard, scoringIds: ReadonlySet<string>) => scoringIds.has(card.id) || card.coating === "conductive";
+const conducts = (...cards: readonly GameCard[]) => (cards.some(({ coating }) => coating === "conductive") ? { conducted: true } : {});
 
 /**
- * Resolves cards left to right. A card first meets the residue in its slot,
+ * Resolves the scoring cards left to right; a card that scores nothing never reacts. A card first meets the residue in its slot,
  * then the previous reacting card. Neighbour reactions fire once per kind, and
  * a muted card neither reacts nor bridges.
  */
@@ -77,18 +78,18 @@ export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }
   const triggered: TriggeredReaction[] = [];
   let previous: GameCard | null = null;
   playedCards.forEach((card, slot) => {
-    if (!canReact(card, scoringIds)) return;
+    if (!scoringIds.has(card.id)) return;
     if (isMuted?.(card)) {
       previous = null;
       return;
     }
     const residue = residues.find((candidate) => candidate.slot === slot);
     const onResidue = residue ? reactionBetween(residue.color, card.color) : null;
-    if (onResidue) triggered.push({ reaction: onResidue, cardId: card.id, partnerId: null, slot });
+    if (onResidue) triggered.push({ reaction: onResidue, cardId: card.id, partnerId: null, slot, ...conducts(card) });
     const withNeighbour = previous ? reactionBetween(previous.color, card.color) : null;
     if (withNeighbour && previous && !seen.has(withNeighbour.id)) {
       seen.add(withNeighbour.id);
-      triggered.push({ reaction: withNeighbour, cardId: card.id, partnerId: previous.id });
+      triggered.push({ reaction: withNeighbour, cardId: card.id, partnerId: previous.id, ...conducts(card, previous) });
     }
     previous = card;
   });
@@ -130,7 +131,8 @@ export interface ReactionTuning {
   readonly extraLinks?: number;
 }
 
-const linksOf = ({ reaction }: TriggeredReaction, { boltLinks = BOLT_LINKS }: ReactionTuning) => (reaction.id === "chain-bolt" ? boltLinks : 1);
+const linksOf = ({ reaction, conducted }: TriggeredReaction, { boltLinks = BOLT_LINKS }: ReactionTuning) =>
+  (reaction.id === "chain-bolt" ? boltLinks : 1) + Number(conducted ?? false);
 
 export function chainLength(triggered: readonly TriggeredReaction[], tuning: ReactionTuning = {}): number {
   return triggered.reduce((links, item) => links + linksOf(item, tuning), tuning.extraLinks ?? 0);
@@ -266,9 +268,9 @@ export function bestChainLength(
 ): number {
   let best = 0;
   const seen = new Set<string>();
-  /** Only what a reaction can see: the reacting colours, muted cards, or a kicker. */
+  /** Only what a reaction can see: a kicker, a muted card, or the colour and whether it conducts. */
   const kindIn = (scoringIds: ReadonlySet<string>) => (card: GameCard) =>
-    !canReact(card, scoringIds) ? "kicker" : isMuted?.(card) ? "muted" : card.color;
+    !scoringIds.has(card.id) ? "kicker" : isMuted?.(card) ? "muted" : `${card.color}${card.coating === "conductive" ? "+" : ""}`;
   const arrange = (order: readonly GameCard[], left: readonly GameCard[], scoringIds: ReadonlySet<string>): void => {
     if (left.length === 0) {
       best = Math.max(best, chainLength(reactionsFor({ playedCards: order, scoringIds, residues, isMuted }), tuning));

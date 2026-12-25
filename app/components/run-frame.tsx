@@ -252,6 +252,7 @@ export function RunFrame({
           previewHandName={isPlaying ? previewHandName : null}
           showingLastHand={isPlaying && showingLastHand}
           discardsLeft={discardsLeft}
+          overlayHost={overlayHost}
           onOpenHandGuide={onOpenGuide}
           onOpenDeckInspector={onOpenDeck}
           onOpenSettings={onOpenSettings}

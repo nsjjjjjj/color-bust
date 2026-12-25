@@ -61,7 +61,6 @@ export function guideCue(
 
   if (run.roundNumber === 1) {
     if (opening) return lead(reactingPair(run.hand), selectedIds, "play", "같은 숫자 두 장");
-    // The glowing cards already show what reacts, so only the goal is named.
     return run.residues?.length && selectedIds.length === 0 ? { line: "남은 원소 위에 다른 원소를" } : NONE;
   }
   if (run.roundNumber === 2 && opening) {
