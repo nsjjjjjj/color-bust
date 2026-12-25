@@ -102,7 +102,7 @@ import { COLLIDE_MS, FxStage, fx } from "./fx/stage";
 import { FINISH_FX, CATALYST_FX, FX_THEMES, MOD_FX, SUIT_FX, leadingTheme, type ArenaScene } from "./fx/themes";
 import {
   tuneForStage,
-  scoreRung,
+  climbRate,
   useGameAudio,
   type AudioScene,
   type EffectPlaybackOptions,
@@ -1097,7 +1097,7 @@ export function GameApp() {
     const event = currentScoreSoundEvent;
     const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId)
       ?? scorePlayback.handBefore.find((candidate) => candidate.id === event.sourceCardId);
-    // Every step of a hand sounds a note higher and a little louder than the one before.
+    // Every step of a hand sounds a little higher and louder than the one before.
     const climb = Math.min(1, eventStep / CHAIN_PEAK);
     const swell = 0.8 + climb * 0.38;
     fx.setRun(Math.max(0, climb - 0.25) / 0.75);
@@ -1130,13 +1130,14 @@ export function GameApp() {
       return;
     }
     showScoreImpact(event, card, eventStep, pace);
-    // The same note for every step, always the next one up, is what makes a hand climb. Under it, more quietly, what the step gave:
-    // steam for heat, a lock for a multiple, a coin for money. What a card's own finish adds has a sound of its own.
-    playScoreEvent(soundEventKey, 0, { semitoneOffset: 0, gain: swell, rung: scoreRung(eventStep, audibleEvents.length - 1), maxVoices: 4 });
+    // The same sound for every step, only pitched higher, is what makes a hand climb. Under it, more quietly, what the step gave:
+    // steam for heat, a lock for a multiple, a coin for money. What a card's own finish adds has a sound of its own. All of them rise together.
+    const playbackRate = climbRate(eventStep, audibleEvents.length - 1);
+    playScoreEvent(soundEventKey, 0, { playbackRate, gain: swell, maxVoices: 4 });
     const finish = event.sourceKind === "card" ? FINISH_FX[event.sourceEffectId ?? ""] : undefined;
-    if (finish) playEffect(finish[1], { gain: 0.9, maxVoices: 2 });
-    else if (event.operation === "multiply-score") playEffect("score-xmult", { semitoneOffset: climb * 6, gain: 0.55 + climb * 0.35, maxVoices: 2 });
-    else if (event.operation === "add-multiplier") playEffect("score-mult", { semitoneOffset: climb * 6, gain: 0.5, maxVoices: 2 });
+    if (finish) playEffect(finish[1], { playbackRate: Math.sqrt(playbackRate), gain: 0.9, maxVoices: 2 });
+    else if (event.operation === "multiply-score") playEffect("score-xmult", { playbackRate, gain: 0.55 + climb * 0.35, maxVoices: 2 });
+    else if (event.operation === "add-multiplier") playEffect("score-mult", { playbackRate, gain: 0.5, maxVoices: 2 });
     else if (event.reward && !event.value) playEffect("fx-gold", { maxVoices: 2 });
   }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, reducedMotion, roundTarget, scorePlayback]);
 
@@ -1629,7 +1630,7 @@ export function GameApp() {
           }}
           onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
-          onReceiptTick={(step) => audio.playEffect("score", { progressionStep: 0, rung: Math.min(step, 10), gain: 0.5, maxVoices: 4 })}
+          onReceiptTick={(step) => audio.playEffect("score", { playbackRate: climbRate(step, 0), gain: 0.5, maxVoices: 4 })}
           onRareLanding={(rarity) => {
             audio.playEffect(rarity === "legendary" ? "fx-gold" : "fx-prism", { gain: 0.8, maxVoices: 2 });
           }}

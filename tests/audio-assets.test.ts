@@ -14,8 +14,7 @@ import {
   SCORE_EFFECT_START_OFFSET_SECONDS,
   ScoreEffectPool,
   WebAudioEffectEngine,
-  SCORE_RUNGS,
-  scoreRung,
+  climbRate,
   scoreTickPlaybackRate,
   tuneForStage,
 } from "../app/use-game-audio";
@@ -46,7 +45,7 @@ const expectedEffects = {
   "card-draw": "/audio/card-draw.wav",
   "card-mute": "/audio/card-mute.wav",
   "deck-setup": "/audio/deck-setup.wav",
-  score: "/audio/score-note-1.wav",
+  score: "/audio/score-tick.wav",
   "score-mult": "/audio/score-mult.wav",
   "score-xmult": "/audio/score-xmult.wav",
   "score-slam": "/audio/score-slam.wav",
@@ -91,7 +90,6 @@ const expectedAudioPaths: string[] = [
   ...Object.values(expectedTracks),
   ...Object.values(expectedEffects),
   ...Object.values(AUDIO_EFFECTS).flatMap((effect) => "takes" in effect ? effect.takes : []),
-  ...AUDIO_EFFECTS.score.rungs,
 ].filter((path): path is NonNullable<typeof path> => path !== null).sort();
 
 function sources(definitions: Record<string, { readonly src: string } | null>) {
@@ -144,11 +142,13 @@ test("score ticks rise in pitch and stay inside a safe playback-rate range", () 
   assert.equal(DEFAULT_SCORE_TICK_VOICE_LIMIT, 3);
 });
 
-test("a hand climbs a note with every step, and a long one reaches the top with its last", () => {
-  assert.deepEqual([0, 1, 2, 3].map((step) => scoreRung(step, 4)), [0, 1, 2, 3]);
-  const long = Array.from({ length: 30 }, (_, step) => scoreRung(step, 30));
-  assert.deepEqual(long, [...long].sort((a, b) => a - b));
-  assert.deepEqual([long[0], long[28] < SCORE_RUNGS, long[29]], [0, true, SCORE_RUNGS - 1]);
+test("a hand climbs evenly with every step, and a long one reaches the top with its last", () => {
+  for (const count of [5, 14, 30, 60]) {
+    const rates = Array.from({ length: count }, (_, step) => climbRate(step, count));
+    assert.ok(rates.every((rate, step) => step === 0 || rate > rates[step - 1]), `${count} steps never repeat a pitch`);
+    assert.ok(rates.at(-1)! <= 1.701);
+  }
+  assert.ok(Math.abs(climbRate(29, 30) - climbRate(59, 60)) < 1e-9);
 });
 
 test("score effect pool preloads voices, deduplicates event tokens, and trims each hit", () => {
@@ -196,7 +196,7 @@ test("score effect pool preloads voices, deduplicates event tokens, and trims ea
 
   globalThis.Audio = FakeScoreAudio as unknown as typeof Audio;
   const pool = new ScoreEffectPool({
-    src: "/audio/score-note-1.wav",
+    src: "/audio/score-tick.wav",
     gain: 0.58,
     voiceLimit: 3,
   });
