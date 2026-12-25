@@ -6,6 +6,8 @@ import type { ReactionId } from "../../lib/game/reactions";
 import { ArenaRenderer } from "./arena";
 import { BLAST_LOOKS, CHARGE_S } from "./blast";
 import { castField } from "./field";
+import { playFinale, type Finale } from "./finale";
+import { boxOf } from "./flights";
 import { ParticleField } from "./particles";
 import { FX_THEMES, sceneEdgeColor, type ArenaScene, type FxThemeId } from "./themes";
 
@@ -40,10 +42,10 @@ export interface FxDetonation {
 export const COLLIDE_MS = 210;
 /** Only a big moment moves the whole screen; everything else answers where it happens. */
 const BIG_SHAKE = 0.5;
-const SMALL_SURGE = 0.4;
-const SMALL_POWER = 0.5;
-/** Hands cooler than this leave the table alone. */
-const CALM_RAGE = 2;
+const SMALL_SURGE = 0.5;
+const SMALL_POWER = 0.7;
+/** How far the view leans in on a hand per level of heat; the last blow throws it back out. */
+const LEAN = 0.011;
 /** From the third reaction of a chain on, the screen feels it. */
 const BIG_CHAIN_POWER = 2.2;
 const MAX_OFFSET_PX = 15;
@@ -53,6 +55,8 @@ const MAX_TILT_DEG = 1.1;
 class ScreenShake {
   private trauma = 0;
   private punch = 0;
+  private lean = 0;
+  private leanTo = 0;
   private frame = 0;
   private last = 0;
   private target: HTMLElement | null = null;
@@ -60,6 +64,16 @@ class ScreenShake {
   add(amount: number): void {
     this.trauma = Math.min(1, this.trauma + amount);
     this.punch = Math.min(1, this.punch + amount * 0.8);
+    this.wake();
+  }
+
+  /** Slowly pushes the view in, and holds it there until told otherwise. */
+  leanIn(amount: number): void {
+    this.leanTo = amount;
+    if (amount || this.lean) this.wake();
+  }
+
+  private wake(): void {
     if (this.frame) return;
     this.target = document.querySelector<HTMLElement>(".app-shell > main");
     this.last = performance.now();
@@ -73,7 +87,8 @@ class ScreenShake {
     this.last = now;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     this.punch *= Math.exp(-dt * 11);
-    if (!target?.isConnected || (this.trauma === 0 && this.punch < 0.01)) {
+    this.lean += (this.leanTo - this.lean) * (1 - Math.exp(-dt * (this.leanTo ? 3 : 14)));
+    if (!target?.isConnected || (this.trauma === 0 && this.punch < 0.01 && !this.leanTo && this.lean < 0.0005)) {
       this.stop();
       return;
     }
@@ -83,7 +98,7 @@ class ScreenShake {
     const y = Math.sin(t * 83 + 2.1) * 0.6 + Math.sin(t * 127 + 0.4) * 0.4;
     target.style.translate = `${(x * strength * MAX_OFFSET_PX).toFixed(2)}px ${(y * strength * MAX_OFFSET_PX).toFixed(2)}px`;
     target.style.rotate = `${(Math.sin(t * 59 + 0.7) * strength * MAX_TILT_DEG).toFixed(3)}deg`;
-    target.style.scale = (1 + this.punch * 0.014).toFixed(4);
+    target.style.scale = (1 + this.lean + this.punch * 0.02).toFixed(4);
     this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -92,6 +107,8 @@ class ScreenShake {
     this.frame = 0;
     this.trauma = 0;
     this.punch = 0;
+    this.lean = 0;
+    this.leanTo = 0;
     for (const property of ["translate", "rotate", "scale"]) this.target?.style.removeProperty(property);
     this.target = null;
   }
@@ -105,7 +122,8 @@ class FxDirector {
   private readonly screen = new ScreenShake();
   private calm = false;
   private hitStopTimer = 0;
-  /** How hot the hand on the table runs, 0 to 3; big blows are as much larger. */
+  private finale: Finale | null = null;
+  /** How hot the hand on the table runs, 0 to 5; big blows are as much larger. */
   private rage = 0;
   private readonly blastTimers = new Set<number>();
   private scene: ArenaScene = "menu";
@@ -120,6 +138,8 @@ class FxDirector {
     return () => {
       this.arena?.dispose();
       this.field?.dispose();
+      this.finale?.stop();
+      this.finale = null;
       this.screen.stop();
       this.setChain(0);
       this.setRage(0);
@@ -155,28 +175,89 @@ class FxDirector {
     if (big) this.screen.add(shake);
     if (style && from) {
       const [x, y] = this.locate(from);
-      this.field?.burst(style.motion, style.colors, x, y, big ? power * (1 + this.rage * 0.2) : power * SMALL_POWER, this.wallet());
+      this.field?.burst(style.motion, style.colors, x, y, big ? power * (1 + this.rage * 0.15) : power * SMALL_POWER, this.wallet());
     }
     if (big) navigator.vibrate?.(Math.round(shake * 40));
+  }
+
+  private edges(panel: Element): readonly [number, number, number, number] {
+    const [x, y] = this.locate(panel);
+    const { offsetWidth: w, offsetHeight: h } = panel as HTMLElement;
+    return [x - w / 2, y - h / 2, w, h];
+  }
+
+  /** The dark before the last digit of a great hand; `level` as in `blowUp`. */
+  inhale(from: Element | null, theme: FxThemeId, level: number): void {
+    if (this.calm || !this.hosts || !from) return;
+    this.finale?.stop();
+    const { x, y, width, height } = boxOf(from);
+    this.finale = playFinale(this.hosts[1], [x + width / 2, y + height / 2], FX_THEMES[theme].colors, level);
+  }
+
+  /**
+   * The last digit of a hand that covers the whole goal alone (3), several goals
+   * (4), or many (5). Everything on the table jumps away from it, and `aftershock`
+   * runs with every blast that follows.
+   */
+  blowUp(from: Element | null, themes: readonly FxThemeId[], level: number, aftershock: (index: number) => void): void {
+    if (this.calm || !from) return;
+    const [x, y] = this.locate(from);
+    const palettes = [...themes, "forge" as const].map((theme) => FX_THEMES[theme].colors);
+    this.screen.leanIn(0);
+    this.screen.add(1);
+    this.arena?.hit(1.2, palettes[0][1]);
+    if (!this.finale) this.inhale(from, themes[0], level);
+    this.finale?.blow();
+    this.finale = null;
+    this.field?.erupt(x, y, palettes, level);
+    navigator.vibrate?.(level >= 4 ? [70, 50, 90] : 60);
+
+    for (const piece of document.querySelectorAll<HTMLElement>(".deck-game-shell :is(.deck-played-card .number-card, .deck-hand-card, .modifier-rail-slot, .deck-pile-draw)")) {
+      const [px, py] = this.locate(piece);
+      const away = Math.hypot(px - x, py - y) || 1;
+      const push = (4 + level * 3) * Math.max(0.5, Math.min(1.4, piece.offsetHeight / 130));
+      piece.animate(
+        [
+          { transform: "none", composite: "add" },
+          { transform: `translate(${((px - x) / away) * push}px, ${((py - y) / away) * push - push}px) rotate(${(Math.random() - 0.5) * level * 5}deg)`, offset: 0.2, easing: "ease-out", composite: "add" },
+          { transform: "translate(0, 3px)", offset: 0.72, easing: "ease-in", composite: "add" },
+          { transform: "none", composite: "add" },
+        ],
+        { duration: 420 + level * 40, delay: Math.min(220, away * 0.32) },
+      );
+    }
+
+    const { clientWidth: w, clientHeight: h } = this.canvas!;
+    for (let index = 0; index < (level - 3) * 3; index += 1) {
+      this.blastTimers.add(window.setTimeout(() => {
+        const side = index % 2 ? 0.68 + Math.random() * 0.25 : 0.12 + Math.random() * 0.25;
+        this.field?.erupt(w * side, h * (0.2 + Math.random() * 0.6), [palettes[index % palettes.length]], 1);
+        this.arena?.hit(0.6, palettes[index % palettes.length][1]);
+        this.screen.add(0.55);
+        aftershock(index);
+      }, 260 + index * 170));
+    }
   }
 
   /** A panel spits sparks from its edges. */
   flare(panel: Element | null, theme: FxThemeId, power: number): void {
     if (this.calm || !panel) return;
-    const [x, y] = this.locate(panel);
-    const { offsetWidth: w, offsetHeight: h } = panel as HTMLElement;
-    this.field?.flare([x - w / 2, y - h / 2, w, h], FX_THEMES[theme].colors, power >= 1 ? power : power * SMALL_POWER);
+    this.field?.flare(this.edges(panel), FX_THEMES[theme].colors, power >= 1 ? power : power * SMALL_POWER);
   }
 
   /**
-   * How hot the hand runs: every level throws more kinds of things about, more
-   * often and faster. 0 ends it.
+   * How hot the hand runs, 0 to 5: every level throws more kinds of things about,
+   * more often and faster, and the view leans further in. 0 ends it.
    */
   setRage(level: number, themes: readonly FxThemeId[] = [], cards: ArrayLike<Element> = [], board?: Element | null): void {
     const root = document.documentElement;
-    const next = this.calm || !cards.length || !board || !themes.length ? 0 : Math.max(0, level - CALM_RAGE);
+    const next = this.calm || !cards.length || !board || !themes.length ? 0 : level;
     this.rage = next;
+    this.screen.leanIn(next * LEAN);
     if (!next) {
+      // Still set only when the hand was broken off before its last digit fell.
+      this.finale?.stop();
+      this.finale = null;
       delete root.dataset.rage;
       this.field?.setStorm(null);
       return;
@@ -191,6 +272,7 @@ class FxDirector {
       centre: [(ax + bx) / 2, (ay + by) / 2],
       reach: [Math.abs(bx - ax) / 2 + first.offsetWidth * 0.75, first.offsetHeight * 0.62],
       goal: this.locate(board!),
+      board: this.edges(board!),
     });
   }
 

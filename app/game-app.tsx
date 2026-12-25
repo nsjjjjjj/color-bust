@@ -291,7 +291,8 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   }
   if (weight > 0.45) {
     jolt(shellQuery(".rg-mix"), weight * 0.7);
-    fx.hit({ shake: weight * 0.18, surge: weight * 0.3, color: "#ffb03a" });
+    // A single step worth a third of the goal is felt by the whole screen.
+    fx.hit({ shake: growth >= 0.33 ? 0.5 + weight * 0.15 : 0.1, surge: weight * 0.6, color: "#ffb03a" });
     fx.flare(shellQuery(".rg-mix"), "fire", weight);
   }
   if (event.reward) values.push([`+${event.reward}¢`, "coins"]);
@@ -308,14 +309,20 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   if (event.reward && wallet) flyToken(`+${event.reward}¢`, from, wallet, { duration: 420, arc: 60 });
 }
 
+/** What a hand is worth against the goal: 0 a small one, 3 the whole goal at once, 5 many times over. */
+const BLOW_STEPS = [0.25, 0.6, 1, 2.5, 6];
+const blowTier = (total: number, target: number) => BLOW_STEPS.filter((step) => total >= step * Math.max(1, target)).length;
+
 /** The hand's total comes down digit by digit; how hard depends on how much of the goal it covers. */
-function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: number, pace: number, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): () => void {
+function showTotal(event: ScoreEvent, scoring: readonly GameCard[], tier: number, pace: number, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): () => void {
   const table = shellQuery(".deck-played-layout");
   const total = event.value ?? 0;
   if (!table || total <= 0) return () => undefined;
   let live = true;
-  const tier = ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.2 ? 1 : 0;
+  const great = tier >= 3;
+  const digits = String(total).length;
   const theme = leadingTheme(scoring);
+  const themes = [...new Set([theme, ...scoring.map(({ color }) => SUIT_FX[color])])];
   const goal = shellQuery(".rg-readout strong");
   const cancel = tally(total, table, {
     tier,
@@ -324,17 +331,23 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
     onDigit: (index, last) => {
       if (!last) {
         fx.hit({ shake: 0.12 + tier * 0.05 + index * 0.03, surge: 0.2, color: "#ffe9a8" });
+        // The lights go out while the last digit is still on its way.
+        if (great && index === digits - 2) fx.inhale(table, theme, tier);
         return;
       }
       const blow = () => {
         if (!live) return;
-        fx.hit({ shake: 0.2 + tier * 0.2, surge: 0.4 + tier * 0.2, color: "#ffe9a8", theme, from: table, power: 1 + tier * 0.6 });
         // The stamp grows with the number; one that covers the whole goal gets the big one.
-        if (tier === 3) playEffect("chain-burst", { gain: 0.9, maxVoices: 1 });
-        else playEffect("score-slam", { gain: 0.6 + tier * 0.2, playbackRate: 1.1 - tier * 0.08, maxVoices: 1 });
-        // A hand worth the whole goal floods the screen with its own element.
-        if (tier === 3) fx.cast(theme, 1300 * pace, 0.8);
-        document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card) => punch(card, 0.3 + tier * 0.25));
+        if (!great) {
+          if (tier > 0) fx.hit({ shake: tier === 2 ? 0.62 : 0.3, surge: 0.3 + tier * 0.25, color: "#ffe9a8", theme, from: table, power: tier === 2 ? 2 : 1.3 });
+          playEffect("score-slam", { gain: 0.6 + tier * 0.2, playbackRate: 1.1 - tier * 0.08, maxVoices: 1 });
+        } else {
+          fx.blowUp(table, themes, tier, (index) => live && playEffect("score-slam", { gain: 0.75, playbackRate: 0.96 - index * 0.04, maxVoices: 3 }));
+          playEffect("chain-burst", { gain: 0.95, playbackRate: 1.06 - (tier - 3) * 0.08, maxVoices: 1 });
+          playEffect("score-slam", { gain: 0.9, playbackRate: 0.86, maxVoices: 2 });
+          if (tier >= 4) fx.cast(theme, 1500 * pace, 0.8);
+        }
+        document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card) => punch(card, 0.3 + Math.min(3, tier) * 0.25));
       };
       if (tier >= 2) fx.hitStop(HIT_STOP_MS * (tier - 1), blow);
       else blow();
@@ -356,15 +369,18 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
   };
 }
 
-/**
- * How hot a hand runs, 0 to 5. Half of it is how much of the goal is covered, the
- * other half the bare size of the number, so a grown build rages more than a first one.
- */
-function rageOf(total: number, target: number): number {
-  if (total <= 0) return 0;
-  const covered = Math.min(1, (total / Math.max(1, target)) ** 0.7);
-  const size = Math.min(1, Math.max(0, (Math.log10(total) - 2) / 3));
-  return Math.min(5, Math.floor((covered * 0.55 + size * 0.45) * 5.6));
+/** How hot a hand runs while it still adds up, 0 to 5. An ordinary one never heats up at all. */
+const rageOf = (total: number, target: number) => Math.max(0, blowTier(total, target) - 1) + (total >= target * 15 ? 1 : 0);
+
+/** The step that carries the round over its goal: a beat of silence, then the board catches fire. */
+function showIgnition(playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
+  fx.hitStop(HIT_STOP_MS, () => {
+    const board = shellQuery(".rg-mix");
+    playEffect("critical-sign", { maxVoices: 1 });
+    fx.hit({ shake: 0.6, surge: 1, theme: "forge", from: board, power: 1.8 });
+    fx.flare(board, "fire", 1.6);
+    jolt(board, 1.1, "#ff6a1f");
+  });
 }
 
 /** Strong cards act on the whole field instead of on themselves; 0 leaves the field alone. */
@@ -424,14 +440,14 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
 const isMutedStep = (event: ScoreEvent) => event.type === "card-score" && event.value === 0;
 
 /** How long a scoring step stays before the next one, at normal speed. */
-function scoreEventHold(event: ScoreEvent | undefined, step: number): number {
+function scoreEventHold(event: ScoreEvent | undefined, step: number, target: number): number {
   if (!event) return 200;
   if (isMutedStep(event)) return 560;
   const chain = event.chain ?? 0;
   if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 800;
   // An explosion needs room to go off; a long chain still speeds up.
   if (chain > 0) return Math.max(480, 760 - chain * 45);
-  if (event.type === "final-score") return tallyTime(event.value ?? 0);
+  if (event.type === "final-score") return tallyTime(event.value ?? 0, blowTier(event.value ?? 0, target));
   const field = fieldStrength(event);
   if (field) return FIELD_MS * (0.55 + field * 0.3);
   const hold = event.type === "hand-detected" || event.type === "base-score"
@@ -989,7 +1005,7 @@ export function GameApp() {
     }
 
     const event = scorePlayback.events[scorePlayback.eventIndex];
-    const delay = reducedMotion ? 60 * pace : scoreEventHold(event, scorePlayback.eventIndex) * pace;
+    const delay = reducedMotion ? 60 * pace : scoreEventHold(event, scorePlayback.eventIndex, roundTarget) * pace;
     const timer = window.setTimeout(() => {
       setScorePlayback((current) => {
         if (!current || current.key !== scorePlayback.key) return current;
@@ -1000,7 +1016,7 @@ export function GameApp() {
       });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [burstTime, overflowPairCount, pace, playEffect, reducedMotion, run?.phase, runDeck, scorePlayback, shareAfter]);
+  }, [burstTime, overflowPairCount, pace, playEffect, reducedMotion, run?.phase, runDeck, scorePlayback, shareAfter, roundTarget]);
 
   useEffect(() => {
     if (!aftermathFeedback) return;
@@ -1055,7 +1071,6 @@ export function GameApp() {
     if (eventStep < 0) return;
 
     const event = currentScoreSoundEvent;
-    const ratio = Math.min(1.4, Math.max(0, event.currentTotal / Math.max(1, run?.target ?? 300)));
     const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId)
       ?? scorePlayback.handBefore.find((candidate) => candidate.id === event.sourceCardId);
     const semitoneOffset = scoreScaleSemitones(eventStep);
@@ -1063,11 +1078,11 @@ export function GameApp() {
     const swell = 0.8 + Math.min(1, eventStep / CHAIN_PEAK) * 0.7;
     fx.setChain(event.chain ?? 0);
     const scoring = scorePlayback.cards.filter(({ id }) => scorePlayback.breakdown.scoringCardIds.includes(id));
-    const rage = rageOf(event.currentTotal, run?.target ?? 300);
+    const rage = rageOf(event.currentTotal, roundTarget);
     const themes = [...new Set((scoring.length ? scoring : scorePlayback.cards).map(({ color }) => SUIT_FX[color]))];
     fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix"));
     if (event.type === "final-score") {
-      cancelTallyRef.current = showTotal(event, scoring, ratio, pace, playEffect);
+      cancelTallyRef.current = showTotal(event, scoring, blowTier(event.value ?? 0, roundTarget), pace, playEffect);
       return;
     }
     if (isMutedStep(event)) {
@@ -1078,7 +1093,9 @@ export function GameApp() {
       return;
     }
     const before = scorePlayback.events[scorePlayback.events.indexOf(event) - 1]?.currentTotal ?? 0;
-    punchScore(event, eventStep, pace, (event.currentTotal - before) / Math.max(1, run?.target ?? 300));
+    punchScore(event, eventStep, pace, (event.currentTotal - before) / Math.max(1, roundTarget));
+    const already = scorePlayback.roundScoreBefore;
+    if (already < roundTarget && already + before < roundTarget && already + event.currentTotal >= roundTarget) showIgnition(playEffect);
     if (event.sourceEffectId === "chain-burst") {
       showChainBurst(event, playEffect);
       return;
@@ -1093,7 +1110,7 @@ export function GameApp() {
     else if (event.operation === "add-multiplier") playEffect("score-mult", { semitoneOffset, gain: swell, maxVoices: 3 });
     else if (event.reward && !event.value) playEffect("fx-gold", { maxVoices: 2 });
     else playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: swell });
-  }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, reducedMotion, run?.target, scorePlayback]);
+  }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, reducedMotion, roundTarget, scorePlayback]);
 
   function updateRun(action: () => RunState): boolean {
     try {

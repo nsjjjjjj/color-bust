@@ -53,6 +53,8 @@ export interface Storm {
   readonly reach: readonly [number, number];
   /** The score board that the shots home in on. */
   readonly goal: readonly [number, number];
+  /** Left, top, width, and height of that board. */
+  readonly board: readonly [number, number, number, number];
 }
 
 const PIXEL = 3;
@@ -73,7 +75,7 @@ export class ParticleField {
   private storm: Storm | null = null;
   private stormTime = 0;
   /** Seconds until each kind of storm shot fires again. */
-  private readonly due = { ember: 0, shot: 0, pop: 0, bolt: 0, rain: 0 };
+  private readonly due = { ember: 0, vent: 0, shot: 0, pop: 0, bolt: 0, rain: 0 };
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext("2d");
@@ -207,6 +209,24 @@ export class ParticleField {
     this.wake();
   }
 
+  /** Sparks, splinters, and glowing scrap thrown over the whole screen from one point. */
+  erupt(cssX: number, cssY: number, palettes: readonly (readonly string[])[], level: number): void {
+    if (!this.ctx) return;
+    this.wake();
+    const [x, y] = [cssX / PIXEL, cssY / PIXEL];
+    // The throw has to cross the screen whatever its size.
+    const reach = Math.max(0.55, Math.min(1.7, this.canvas.width / 480));
+    for (let i = 0; i < 50 + level * 45; i += 1) {
+      const angle = rand(0, Math.PI * 2);
+      const v = rand(60, 210 + level * 45) * reach;
+      const kind = i % 4 === 0 ? "shard" : i % 9 === 0 ? "coin" : "block";
+      this.spawn({
+        x, y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v * 0.8 - 70 * reach, gravity: 260 * reach, drag: 0.7, angle, spin: rand(-10, 10),
+        size: rand(2, kind === "coin" ? 6 : 5), stretch: rand(2, 4), span: rand(0.7, 1.2 + level * 0.12), delay: rand(0, 0.05), kind, colors: pick(palettes),
+      });
+    }
+  }
+
   /** Holds every particle in place until the given performance.now() time. */
   holdUntil(time: number): void {
     this.held = time;
@@ -285,6 +305,15 @@ export class ParticleField {
       x: rand(0, w), y: h + 2, vx: rand(-12, 12), vy: rand(-70, -40) * (1 + level * 0.28), gravity: -26, drag: 0.2,
       size: rand(1.5, 2.5 + level * 0.8), span: rand(0.8, 1.6), colors: palette(),
     }));
+    // The board that adds it all up blows off sparks for as long as the hand runs hot.
+    every("vent", 0.05 / (level * room), () => {
+      const [bx, by, bw, bh] = storm.board.map((value) => value / PIXEL);
+      const top = Math.random() < 0.7;
+      this.spawn({
+        x: top ? rand(bx, bx + bw) : bx + bw, y: top ? by : rand(by, by + bh), vx: top ? rand(-14, 14) : rand(20, 60), vy: rand(-80, -30) * (1 + level * 0.15), gravity: -20,
+        size: rand(2, 3.5 + level * 0.7), span: rand(0.3, 0.65), colors: palette(),
+      });
+    });
     if (level >= 2) {
       for (const [x, y, colors] of this.orbiters(storm)) {
         // A spinning cross of light with a tail burning out behind it.

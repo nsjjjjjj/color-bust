@@ -70,6 +70,8 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 .fx-tally.is-tier-1 { --size: calc(var(--card-h) * .64); --face: #ffe08a; --side: #d8641a; }
 .fx-tally.is-tier-2 { --size: calc(var(--card-h) * .8); --face: #ffd04a; --side: #d13a16; }
 .fx-tally.is-tier-3 { --size: calc(var(--card-h) * .98); --face: #fff6d8; --side: #ff3d1f; }
+.fx-tally.is-tier-4 { --size: calc(var(--card-h) * 1.12); --face: #ffffff; --side: #ff2d55; }
+.fx-tally.is-tier-5 { --size: calc(var(--card-h) * 1.28); --face: #ffffff; --side: #ff2d55; }
 .fx-tally b {
   position: relative;
   display: block;
@@ -93,8 +95,15 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
   from { opacity: 1; scale: .5; }
   to { opacity: 0; scale: 3.2; border-width: .01em; }
 }
-.fx-tally.is-tier-3.is-down:not(.is-leaving) b { animation: tally-tremble 90ms steps(2) infinite; }
-.fx-tally.is-tier-3 b:nth-of-type(even) { animation-direction: reverse; }
+.fx-tally:is(.is-tier-3, .is-tier-4, .is-tier-5).is-down:not(.is-leaving) b { animation: tally-tremble 90ms steps(2) infinite; }
+/* Several goals at once: the digits glow through every heat of molten metal. */
+.fx-tally:is(.is-tier-4, .is-tier-5).is-down:not(.is-leaving) b { animation: tally-tremble 70ms steps(2) infinite, tally-molten 420ms steps(4) infinite alternate; }
+.fx-tally:is(.is-tier-3, .is-tier-4, .is-tier-5) b:nth-of-type(even) { animation-direction: reverse; }
+@keyframes tally-molten {
+  from { color: #fff; }
+  50% { color: #ffe45c; }
+  to { color: #ff9a3d; }
+}
 @keyframes tally-tremble {
   from { transform: translate(-.02em, .015em); }
   to { transform: translate(.02em, -.015em); }

@@ -259,11 +259,15 @@ const DIGIT_STEP_MS = 85;
 const DIGIT_FALL_MS = 150;
 const READ_MS = 620;
 
+/** How long the last digit keeps a great hand waiting, and how much longer its number stays, by tier. */
+const SUSPENSE_MS = [0, 0, 70, 260, 380, 520];
+const AWE_MS = [0, 0, 60, 320, 620, 1050];
+
 /** How long a hand's total takes to land and be read, at normal speed. */
-export const tallyTime = (total: number) => String(total).length * DIGIT_STEP_MS + DIGIT_FALL_MS + READ_MS;
+export const tallyTime = (total: number, tier: number) => String(total).length * DIGIT_STEP_MS + DIGIT_FALL_MS + READ_MS + SUSPENSE_MS[tier] + AWE_MS[tier];
 
 export interface TallyOptions {
-  /** 0 for a small hand up to 3 for one that beats the whole goal by itself. */
+  /** 0 for a small hand, 3 for one that covers the whole goal by itself, up to 5 for many times the goal. */
   readonly tier: number;
   readonly pace: number;
   /** Where the digits end up. */
@@ -295,7 +299,7 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
     left: `${Math.max(4, Math.min(host.clientWidth - number.offsetWidth - 4, x))}px`,
     top: `${Math.max(4, box.y + (box.height - number.offsetHeight) / 2)}px`,
   });
-  const hold = tallyTime(total) * pace;
+  const hold = tallyTime(total, tier) * pace;
   const timers: number[] = [];
   const later = (run: () => void, delay: number) => timers.push(window.setTimeout(run, delay));
   let gone = false;
@@ -310,13 +314,13 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
     return cancel;
   }
 
-  const step = DIGIT_STEP_MS * pace;
   let landed = -1;
   glyphs.forEach((glyph) => {
     const isDigit = digits.includes(glyph);
     if (isDigit) landed += 1;
     const index = Math.max(0, landed);
     const last = isDigit && index === digits.length - 1;
+    const wait = (index * DIGIT_STEP_MS + (last ? SUSPENSE_MS[tier] : 0)) * pace;
     const grown = last ? 4 + tier : 2.6 + tier * 0.4;
     glyph.animate([
       { opacity: 0, scale: String(grown), translate: `0 ${-40 - tier * 16}px`, rotate: `${(Math.random() - 0.5) * 30}deg` },
@@ -324,19 +328,20 @@ export function tally(total: number, on: Element, { tier, pace, to, onDigit, onA
       { opacity: 1, scale: "1.28 .7", translate: "0 6px", rotate: "0deg", offset: 0.62 },
       { scale: ".94 1.1", translate: "0 -4px", offset: 0.8 },
       { scale: "1", translate: "0 0" },
-    ], { duration: DIGIT_FALL_MS * 1.6, delay: index * step, fill: "backwards", easing: "ease-in" });
+    ], { duration: DIGIT_FALL_MS * 1.6, delay: wait, fill: "backwards", easing: "ease-in" });
     if (!isDigit) return;
     later(() => {
       onDigit(index, last);
       if (!last) return;
       number.classList.add("is-down");
-      for (let wave = 0; wave <= tier; wave += 1) {
+      // Great hands bring shock waves of their own.
+      for (let wave = 0; wave <= tier && tier < 3; wave += 1) {
         const ring = document.createElement("i");
         ring.style.animationDelay = `${wave * 90}ms`;
         number.prepend(ring);
       }
       number.animate([{ scale: "1" }, { scale: String(1.12 + tier * 0.1), offset: 0.2 }, { scale: "1" }], { duration: 300 + tier * 60, easing: "ease-out" });
-    }, index * step + DIGIT_FALL_MS);
+    }, wait + DIGIT_FALL_MS);
   });
 
   later(() => {
