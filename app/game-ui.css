@@ -3473,58 +3473,6 @@ html.is-forced-landscape .deck-sort-control button {
   min-height: 22px !important;
   font-size: 8.5px !important;
 }
-html.is-forced-landscape .deck-pile-dock {
-  position: absolute !important;
-  top: auto !important;
-  right: 6px !important;
-  bottom: 47px !important;
-  width: 60px !important;
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 0 !important;
-}
-html.is-forced-landscape .deck-pile-draw {
-  grid-row: auto !important;
-}
-html.is-forced-landscape .deck-pile-draw .deck-pile-button {
-  min-height: 0 !important;
-  padding: 4px 3px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 2px !important;
-}
-html.is-forced-landscape .deck-pile-draw .deck-pile-card {
-  order: 1 !important;
-  grid-column: 1 !important;
-  grid-row: auto !important;
-  position: static !important;
-  justify-self: center !important;
-  width: 30px !important;
-}
-html.is-forced-landscape .deck-pile-draw .deck-pile-button-label {
-  order: 2 !important;
-  grid-column: 1 !important;
-  grid-row: auto !important;
-  position: static !important;
-  justify-self: center !important;
-  font-size: 8px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-html.is-forced-landscape .deck-pile-draw .deck-pile-count {
-  order: 3 !important;
-  grid-column: 1 !important;
-  grid-row: auto !important;
-  position: static !important;
-  transform: none !important;
-  justify-self: center !important;
-  font-size: 9px !important;
-  line-height: 1 !important;
-  padding: 1px 5px !important;
-}
-
 /* Forced-landscape Starter Draft Modal: large 2:3 Tarot art side-by-side, zero scroll */
 html.is-forced-landscape .dm-starter-overlay {
   position: fixed !important;

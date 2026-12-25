@@ -427,6 +427,8 @@ html.is-compact-landscape .deck-pile-dock {
   right: calc(4px + var(--safe-right, 0px)) !important;
   bottom: calc(4px + var(--safe-bottom, 0px)) !important;
   top: auto !important;
+  left: auto !important;
+  position: absolute !important;
   width: calc(var(--card-w) + 6px) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -434,49 +436,48 @@ html.is-compact-landscape .deck-pile-dock {
   gap: 0 !important;
 }
 
+/* The whole capsule between its name and its count; laid over it, the two hid its head and feet and it looked squashed. */
+html.is-compact-landscape .deck-pile-dock .deck-pile-draw { grid-area: auto !important; }
 html.is-compact-landscape .deck-pile-draw .deck-pile-button {
   position: relative !important;
-  width: var(--card-w) !important;
-  height: var(--card-h) !important;
-  min-width: var(--card-w) !important;
-  min-height: var(--card-h) !important;
-  padding: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 3px 2px !important;
   display: grid !important;
-  place-items: center !important;
+  grid-template: auto auto auto / auto !important;
+  justify-items: center !important;
+  gap: 3px !important;
   overflow: visible !important;
+}
+html.is-compact-landscape .deck-pile-draw .deck-pile-button::before,
+html.is-compact-landscape .deck-pile-draw .deck-pile-button::after { display: none !important; }
+
+html.is-compact-landscape .deck-pile-draw .deck-pile-button > * {
+  order: 0 !important;
+  grid-area: auto !important;
+  justify-self: center !important;
 }
 
 html.is-compact-landscape .deck-pile-draw .deck-pile-card {
-  width: var(--card-w) !important;
-  height: var(--card-h) !important;
+  width: calc(var(--card-w) * .7) !important;
+  height: auto !important;
   aspect-ratio: 2 / 3 !important;
+  transform: none !important;
+  margin: 0 !important;
 }
 
-html.is-compact-landscape .deck-pile-button-label {
-  position: absolute !important;
-  top: 2px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  z-index: 4 !important;
-  padding: 0 4px !important;
-  background: rgba(6, 12, 16, 0.86) !important;
-  font-size: 10px !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-}
-
+html.is-compact-landscape .deck-pile-button-label,
 html.is-compact-landscape .deck-pile-draw .deck-pile-count {
-  position: absolute !important;
-  bottom: 2px !important;
-  left: 50% !important;
-  right: auto !important;
-  top: auto !important;
-  transform: translateX(-50%) !important;
-  z-index: 4 !important;
-  padding: 0 4px !important;
-  background: rgba(6, 12, 16, 0.9) !important;
-  font-size: 10px !important;
-  line-height: 1.2 !important;
+  position: static !important;
+  transform: none !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
   white-space: nowrap !important;
 }
 
@@ -562,7 +563,7 @@ html.is-compact-landscape main.dm-reward :is(
   .dm-reward__line-icon,
   .dm-reward__wallet-arrow
 ) { font-size: 10px !important; }
-html.is-compact-landscape :is(.deck-pile-button-label, .deck-hand-meta span) { font-size: 10px !important; }
+html.is-compact-landscape .deck-hand-meta span { font-size: 10px !important; }
 
 html.is-compact-landscape main.dm-reward :is(.dm-reward__wallets, .dm-reward__total) :is(span, small) { font-size: 10px !important; }
 /* "클리어 보상" is too long for a phone rail, so it reads "보상". */
@@ -828,4 +829,11 @@ html.is-compact-landscape {
     rgba(6, 9, 12, 0.34) calc(var(--safe-left, 0px) + 12px),
     rgba(6, 9, 12, 0.4) 92%,
     transparent 100%);
+}
+
+/* A phone held sideways is too wide for the bottom menu and too narrow for the computer's, and had neither. */
+@media (min-width: 761px) {
+  html.is-compact-landscape:not(.is-forced-landscape) .app-shell:not(.is-immersive) > .topbar { grid-template-columns: auto 1fr auto; gap: 10px; }
+  html.is-compact-landscape:not(.is-forced-landscape) .topbar .topnav { display: flex; justify-content: center; }
+  html.is-compact-landscape:not(.is-forced-landscape) .topbar .topnav .nav-button { min-height: 38px; padding: 0 12px; }
 }

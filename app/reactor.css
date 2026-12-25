@@ -74,11 +74,11 @@
 
 /* ── Global Base, Backdrop & Pixel Hard-Edge Enforcement ────────────────── */
 
+html { background: var(--scene-bg, #4c1b0a) !important; }
+/* The moving backdrop lies between the page's ground and its content. */
+body { background: none !important; }
 html,
-body {
-  background: var(--scene-bg, #4c1b0a) !important;
-  color: var(--rx-text);
-}
+body { color: var(--rx-text); }
 
 ::selection {
   color: var(--rx-void);
