@@ -71,6 +71,7 @@ import {
   sortHand,
   type HandSort,
 } from "../lib/ui/hand-order";
+import { DIAL_BURST, dialHeat, overrunTime } from "../lib/ui/dial";
 import { guideCue } from "../lib/ui/guide-cue";
 import { NEW_PROGRESS, mergeProgress, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
 import { useFullscreen } from "../lib/ui/use-fullscreen";
@@ -212,7 +213,7 @@ const CRITICAL_CHAIN = 6;
 
 /** Highest chain step used for pitch and tempo; later hits hold the peak. */
 const CHAIN_PEAK = 12;
-const ROLL_TICKS = 10;
+const ROLL_TICKS = 5;
 
 function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
@@ -445,12 +446,11 @@ function scoreEventHold(event: ScoreEvent | undefined, step: number): number {
   return hold * (1 - 0.032 * Math.min(CHAIN_PEAK, step));
 }
 
-function scoreTransferDuration(total: number): number {
+/** `share` is what the round's output comes to against the goal. */
+function scoreTransferDuration(total: number, share: number): number {
   const magnitude = Math.abs(total);
-  if (magnitude <= 250) return 440;
-  if (magnitude <= 1_500) return 560;
-  if (magnitude <= 8_000) return 680;
-  return 780;
+  const base = magnitude <= 250 ? 440 : magnitude <= 1_500 ? 560 : magnitude <= 8_000 ? 680 : 780;
+  return base + overrunTime(share);
 }
 
 export function GameApp() {
@@ -585,6 +585,8 @@ export function GameApp() {
     )
     : run?.score ?? 0;
   const scoreAnimationActive = scorePlayback?.phase === "transferring";
+  const roundTarget = run?.target ?? 0;
+  const shareAfter = scorePlayback && roundTarget > 0 ? (scorePlayback.roundScoreBefore + scorePlayback.breakdown.total) / roundTarget : 0;
   const transferRemainingScore = scorePlayback?.phase === "transferring"
     ? Math.max(0, scorePlayback.roundScoreBefore + scorePlayback.breakdown.total - displayRoundScore)
     : undefined;
@@ -610,7 +612,7 @@ export function GameApp() {
       return;
     }
 
-    const duration = scoreTransferDuration(scorePlayback?.breakdown.total ?? 0) * pace;
+    const duration = scoreTransferDuration(scorePlayback?.breakdown.total ?? 0, shareAfter) * pace;
     let startedAt: number | null = null;
     const animate = (now: number) => {
       startedAt ??= now;
@@ -637,7 +639,28 @@ export function GameApp() {
         scoreCountUpFrameRef.current = null;
       }
     };
-  }, [pace, reducedMotion, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total]);
+  }, [pace, reducedMotion, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total, shareAfter]);
+
+  // Past the goal the dial overheats step by step, and in the end it bursts.
+  const heat = scoreAnimationActive && roundTarget > 0 ? dialHeat(displayRoundScore / roundTarget) : 0;
+  useEffect(() => {
+    if (heat < 2) return;
+    const dial = shellQuery(".rg-dial");
+    const board = shellQuery(".rg-output");
+    if (heat < DIAL_BURST) {
+      playEffect(heat === 2 ? "fx-fire" : "fx-volt", { gain: 0.6, semitoneOffset: heat * 2, maxVoices: 1 });
+      jolt(board, 0.2 * heat, "#ff7a2c");
+      fx.flare(board, "fire", 0.4 * heat);
+      return;
+    }
+    const again = heat - DIAL_BURST;
+    playEffect("reaction-steam-burst", { gain: 0.9, playbackRate: 1 - again * 0.08, maxVoices: 1 });
+    playEffect("reaction-crystallize", { gain: 0.8, playbackRate: 1.1 - again * 0.08, maxVoices: 1 });
+    jolt(board, 1 + again * 0.25, "#ff5a2a");
+    fx.hit({ shake: 0.5 + again * 0.2, surge: 0.8, theme: "fire", from: dial, power: 2 + again * 0.8 });
+    fx.hit({ shake: 0, surge: 0, theme: "forge", from: dial, power: 1.6 + again * 0.6 });
+    fx.flare(board, "fire", 1.2 + again * 0.4);
+  }, [heat, playEffect]);
 
   // The rolling total climbs one scale step per tick, so every payout ends on a peak.
   const rollTotal = scorePlayback?.breakdown.total ?? 0;
@@ -937,6 +960,8 @@ export function GameApp() {
 
   const runDeck = run?.deck;
   const overflowPairCount = run?.pendingReward?.overflow?.length ?? 0;
+  // A burst dial stays on screen long enough to be seen.
+  const burstTime = dialHeat(shareAfter) >= DIAL_BURST ? 420 : 0;
   useEffect(() => {
     if (!scorePlayback) return;
     if (scorePlayback.phase === "moving") {
@@ -963,7 +988,7 @@ export function GameApp() {
             return { ...current, phase: "discarding" };
           });
         },
-        reducedMotion ? 80 : scoreTransferDuration(scorePlayback.breakdown.total) * pace + 80,
+        reducedMotion ? 80 : scoreTransferDuration(scorePlayback.breakdown.total, shareAfter) * pace + 80,
       );
       return () => window.clearTimeout(transferTimer);
     }
@@ -999,7 +1024,7 @@ export function GameApp() {
             : `${scorePlayback.breakdown.handName} · 출력 ${scorePlayback.breakdown.total.toLocaleString()}`);
           setScorePlayback(null);
         },
-        reducedMotion ? 80 : overflowPairCount > 0 ? COLLIDE_MS + overflowPairCount * OVERFLOW_STEP_MS + 480 : 380,
+        reducedMotion ? 80 : overflowPairCount > 0 ? COLLIDE_MS + overflowPairCount * OVERFLOW_STEP_MS + 480 + burstTime : 380 + burstTime,
       );
       return () => window.clearTimeout(discardTimer);
     }
@@ -1016,7 +1041,7 @@ export function GameApp() {
       });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [overflowPairCount, pace, playEffect, reducedMotion, run?.phase, runDeck, scorePlayback]);
+  }, [burstTime, overflowPairCount, pace, playEffect, reducedMotion, run?.phase, runDeck, scorePlayback, shareAfter]);
 
   useEffect(() => {
     if (!aftermathFeedback) return;

@@ -45,10 +45,30 @@
 .rg-dial { display: block; flex: 0 1 auto; width: 100%; min-height: 0; margin: calc(4 * var(--g)) auto; aspect-ratio: 254 / 134; }
 .rg-dial-face { fill: #13191f; stroke: #4d3d22; stroke-width: 2; }
 .rg-dial.is-full .rg-dial-face { fill: #4a1510; }
+.rg-dial.is-full { position: relative; z-index: 1; overflow: visible; pointer-events: none; }
+.rg-output:has(.rg-dial.is-full) { z-index: 3; }
+.rg-dial.is-full ~ .rg-readout > * { position: relative; z-index: 2; }
+.rg-dial[data-heat="2"] .rg-dial-face { fill: #6b1c10; }
+.rg-dial[data-heat="3"] .rg-dial-face { fill: #96300f; }
+.rg-dial:is([data-heat="4"], [data-heat="5"], [data-heat="6"]) .rg-dial-face { fill: #2a0f0b; }
+.rg-output:has(.rg-dial:is([data-heat="3"], [data-heat="4"], [data-heat="5"], [data-heat="6"])) { border-color: #ff7a2c; box-shadow: 0 0 calc(14 * var(--g)) rgb(255 106 31 / .7), 0 3px 0 #07090b; }
 .rg-dial-needle { transform-origin: 127px 120px; transition: rotate 260ms cubic-bezier(.3, 1.5, .5, 1); }
+/* While the output pours in, the needle follows it closely; afterwards it winds back at leisure. */
+.rg-output.is-receiving .rg-dial-needle { transition: none; }
+[data-frame-phase]:not([data-frame-phase="playing"]) .rg-dial-needle { transition: rotate 700ms cubic-bezier(.4, 0, .2, 1); }
 .rg-dial-scale text { font: 700 12px "Galmuri11", monospace; }
-.app-shell:not(.reduced-motion) .rg-dial.is-full .rg-dial-needle { animation: rg-tremble 90ms steps(2) infinite alternate; }
+.app-shell:not(.reduced-motion) .rg-dial.is-full .rg-dial-tremble { transform-origin: 127px 120px; animation: rg-tremble 90ms steps(2) infinite alternate; }
 @keyframes rg-tremble { to { transform: rotate(-3deg); } }
+.rg-dial-smoke rect { fill: #d8cfc0; opacity: 0; }
+.rg-dial:not([data-heat="2"]) .rg-dial-smoke rect { fill: #6d6459; }
+.app-shell:not(.reduced-motion) .rg-dial-smoke rect { animation: rg-smoke 760ms calc(var(--n) * -170ms) steps(8) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes rg-smoke { from { opacity: .75; transform: scale(.6); } to { opacity: 0; transform: translateY(-58px) scale(2.1); } }
+.rg-dial-shards { opacity: 0; }
+.app-shell:not(.reduced-motion) .rg-dial-shards { opacity: 1; }
+.rg-dial-shards polygon { fill: #cfe9ef; stroke: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; animation: rg-shard 720ms cubic-bezier(.15, .7, .5, 1) both; }
+.rg-dial-shards circle { fill: #fff2b2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: rg-flash 300ms steps(5) both; }
+@keyframes rg-shard { from { opacity: 1; } 60% { opacity: .95; } to { opacity: 0; transform: translate(var(--x), calc(var(--y) + 40px)) rotate(var(--turn)) scale(.7); } }
+@keyframes rg-flash { from { opacity: 1; transform: scale(.5); } to { opacity: 0; transform: scale(3); } }
 
 .rg-readout {
   display: flex;
