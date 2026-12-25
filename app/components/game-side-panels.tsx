@@ -196,7 +196,7 @@ export function GameLeftRail({
 
   const toggleBossDetail = useMemo(() => () => setBossDetailOpen((v) => !v), []);
   const visibleRoundScore = isPlaying ? (displayRoundScore ?? run.score) : 0;
-  const share = isPlaying && run.target > 0 ? Math.min(1, visibleRoundScore / run.target) : 0;
+  const share = isPlaying && run.target > 0 ? visibleRoundScore / run.target : 0;
   const isSelecting = isPlaying && Boolean(previewHandName) && !isResolving;
   const canShowResult = isPlaying && !isSelecting && (isResolving || showingLastHand);
   const visibleBreakdown = canShowResult ? breakdown : null;
@@ -333,9 +333,9 @@ export function GameLeftRail({
           <OutputDial share={share} goal={isPlaying ? run.target : 0} />
           <div className="rg-readout">
             <strong data-long={visibleRoundScore >= 1e6 ? 2 : visibleRoundScore >= 1e4 ? 1 : undefined}>{visibleRoundScore.toLocaleString()}</strong>
-            <small>{isPlaying ? `${Math.floor(share * 100)}%` : "대기"}</small>
+            <small>{isPlaying ? `${Math.floor(share * 100).toLocaleString()}%` : "대기"}</small>
           </div>
-          <progress className="dm-sr-only" max={100} value={share * 100} aria-label={`목표 출력 진행률 ${Math.floor(share * 100)}%`} />
+          <progress className="dm-sr-only" max={100} value={Math.min(100, share * 100)} aria-label={`목표 출력 진행률 ${Math.floor(share * 100)}%`} />
         </section>
 
         <section className={`rg-plate rg-mix is-tier-${scoreTier}${flaming ? " is-flaming" : ""}`} aria-label="선택 또는 제출한 점화 결과">
