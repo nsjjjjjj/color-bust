@@ -1223,8 +1223,14 @@ html.is-forced-landscape .app-shell {
   --safe-left: var(--phys-safe-top);
 }
 
+/* The rotated shell holds the fixed bars, so only the page between them scrolls. */
+html.is-forced-landscape .app-shell:not(.is-immersive) > .content-view {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden auto !important;
+  overscroll-behavior: contain;
+}
 html.is-forced-landscape .app-shell:not(.is-immersive) {
-  overflow-y: auto !important;
   padding-top: calc(48px + var(--safe-top)) !important;
   padding-bottom: calc(52px + var(--safe-bottom)) !important;
   padding-left: var(--safe-left) !important;

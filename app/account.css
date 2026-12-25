@@ -4,6 +4,10 @@
 .account-form .account-form__name { color: #ffd36b; font-size: 20px; }
 .account-form .account-form__problem { color: #ff8a7a; }
 .account-form label { display: grid; gap: 6px; color: #dfe4e4; font-size: 13px; }
+#nickname-state { min-height: 1.4em; font-size: 12px; line-height: 1.4; }
+#nickname-state:empty { display: none; }
+#nickname-state[data-free="true"] { color: #7fe0a4; }
+#nickname-state[data-free="false"] { color: #ff8a7a; }
 /* 16px keeps iPhones from zooming into the field. */
 .account-form input {
   width: 100%;

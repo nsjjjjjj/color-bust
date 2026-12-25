@@ -20,6 +20,11 @@ export async function readProgress(playerId: string): Promise<JsonValue> {
   return row?.progress ?? null;
 }
 
+export async function isNicknameFree(key: string): Promise<boolean> {
+  const rows = await sql()`select 1 from game.players where lower(nickname) = ${key}`;
+  return rows.length === 0;
+}
+
 /** Two devices may each have opened a deck, so opened decks only ever add up. */
 export async function writeProgress(playerId: string, value: JsonRecord): Promise<void> {
   const progress = parseProgress(value);

@@ -12,6 +12,9 @@
       "maxDuration": 15
     }
   },
+  "crons": [
+    { "path": "/api/upkeep", "schedule": "20 18 * * *" }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -59,6 +62,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/(art|fonts|icons)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=604800"
         }
       ]
     },
