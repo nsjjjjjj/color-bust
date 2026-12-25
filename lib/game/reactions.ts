@@ -1,7 +1,12 @@
 import type { MuteTest } from "./bosses";
-import type { AppliedEffect, CardColor, GameCard, Residue } from "./types";
+import { TRIGGER_FACTOR, reburn } from "./coatings";
+import type { Aftermath, AppliedEffect, CardColor, GameCard, ReactionId, Residue } from "./types";
 
-export type ReactionId = "toxic-blast" | "overcharge" | "steam-burst" | "chain-bolt" | "acid-current" | "crystallize";
+export type { ReactionId } from "./types";
+
+/** POWER per stage that every later hand of the round gains from one toxic blast. */
+export const POISON_PER_STAGE = 4;
+const BOLT_LINKS = 2;
 
 export interface ReactionDefinition {
   readonly id: ReactionId;
@@ -11,19 +16,22 @@ export interface ReactionDefinition {
   readonly powerPerStage: number;
   /** Share added to the MELT multiplier; 0.06 means ×1.06. */
   readonly boost: number;
+  /** What only this reaction does, in full and as a few words for the table. */
+  readonly trait: string;
+  readonly traitShort: string;
 }
 
 /**
- * One reaction per pair of suits. POWER, MELT, and mixed reactions are worth
- * about the same, so the choice is which ones an arrangement can reach.
+ * One reaction per pair of suits. Their score is worth about the same; the
+ * trait is what makes one of them the right call for a given table.
  */
 export const REACTIONS: readonly ReactionDefinition[] = [
-  { id: "toxic-blast", name: "맹독 폭발", colors: ["red", "green"], powerPerStage: 3, boost: 0 },
-  { id: "acid-current", name: "산성 전류", colors: ["yellow", "green"], powerPerStage: 3, boost: 0 },
-  { id: "overcharge", name: "과부하", colors: ["red", "yellow"], powerPerStage: 0, boost: 0.06 },
-  { id: "chain-bolt", name: "연쇄 번개", colors: ["yellow", "blue"], powerPerStage: 0, boost: 0.06 },
-  { id: "steam-burst", name: "증기 폭풍", colors: ["red", "blue"], powerPerStage: 2, boost: 0.03 },
-  { id: "crystallize", name: "맹독 결정", colors: ["green", "blue"], powerPerStage: 2, boost: 0.03 },
+  { id: "overcharge", name: "과부하", colors: ["red", "yellow"], powerPerStage: 0, boost: 0.06, trait: "뒤 카드가 한 번 더 연소 (숫자·강화·코팅)", traitShort: "한 번 더 연소" },
+  { id: "toxic-blast", name: "맹독 폭발", colors: ["red", "green"], powerPerStage: 3, boost: 0, trait: "독이 쌓여 이번 라운드의 다음 점화마다 연료 추가", traitShort: "독 쌓기" },
+  { id: "steam-burst", name: "증기 폭풍", colors: ["red", "blue"], powerPerStage: 2, boost: 0.03, trait: "점화 후 카드를 1장 더 뽑음", traitShort: "카드 +1" },
+  { id: "chain-bolt", name: "연쇄 번개", colors: ["yellow", "blue"], powerPerStage: 0, boost: 0.06, trait: `연쇄를 ${BOLT_LINKS}번으로 계산`, traitShort: `연쇄 +${BOLT_LINKS}` },
+  { id: "acid-current", name: "산성 전류", colors: ["yellow", "green"], powerPerStage: 3, boost: 0, trait: "배출 1회 회복 (라운드마다 1번)", traitShort: "배출 +1" },
+  { id: "crystallize", name: "맹독 결정", colors: ["green", "blue"], powerPerStage: 2, boost: 0.03, trait: "뒤 카드의 원소가 그 자리에 굳어 라운드 끝까지 남음", traitShort: "원소 굳히기" },
 ];
 
 export function reactionBetween(left: CardColor, right: CardColor): ReactionDefinition | null {
@@ -32,6 +40,7 @@ export function reactionBetween(left: CardColor, right: CardColor): ReactionDefi
 
 /** Chains this long earn a bonus on top of their reactions. */
 export const CHAIN_BONUS: readonly { readonly length: number; readonly factor: number }[] = [
+  { length: 7, factor: 1.35 },
   { length: 5, factor: 1.2 },
   { length: 3, factor: 1.1 },
 ];
@@ -55,9 +64,12 @@ export interface ReactionInput {
   readonly isMuted?: MuteTest;
 }
 
+/** Scoring cards react, and so does a conductive card that only rides along. */
+const canReact = (card: GameCard, scoringIds: ReadonlySet<string>) => scoringIds.has(card.id) || card.coating === "conductive";
+
 /**
  * Resolves cards left to right. A card first meets the residue in its slot,
- * then the previous scoring card. Neighbour reactions fire once per kind, and
+ * then the previous reacting card. Neighbour reactions fire once per kind, and
  * a muted card neither reacts nor bridges.
  */
 export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }: ReactionInput): readonly TriggeredReaction[] {
@@ -65,7 +77,7 @@ export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }
   const triggered: TriggeredReaction[] = [];
   let previous: GameCard | null = null;
   playedCards.forEach((card, slot) => {
-    if (!scoringIds.has(card.id)) return;
+    if (!canReact(card, scoringIds)) return;
     if (isMuted?.(card)) {
       previous = null;
       return;
@@ -83,52 +95,127 @@ export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }
   return triggered;
 }
 
-/** The last scoring cards leave their element in the slots they occupied. */
-export function residuesAfter({ playedCards, scoringIds, isMuted }: Omit<ReactionInput, "residues">): readonly Residue[] {
-  return playedCards
+/**
+ * The table after a hand: hardened elements stay, a crystallized or settling
+ * card hardens its own, and the last scoring cards leave theirs for one hand.
+ */
+export function residuesAfter(
+  { playedCards, scoringIds, residues = [], isMuted }: ReactionInput,
+  triggered: readonly TriggeredReaction[] = [],
+): readonly Residue[] {
+  const crystallized = new Set(triggered.filter(({ reaction }) => reaction.id === "crystallize").map(({ cardId }) => cardId));
+  const burned = playedCards
     .map((card, slot) => ({ card, slot }))
-    .filter(({ card }) => scoringIds.has(card.id) && !isMuted?.(card))
-    .slice(-RESIDUE_SLOTS)
-    .map(({ card, slot }) => ({ slot, color: card.color }));
+    .filter(({ card }) => scoringIds.has(card.id) && !isMuted?.(card));
+  const table = new Map<number, Residue>();
+  for (const { card, slot } of burned.slice(-RESIDUE_SLOTS)) table.set(slot, { slot, color: card.color });
+  for (const residue of residues) if (residue.settled) table.set(residue.slot, residue);
+  playedCards.forEach((card, slot) => {
+    const settles = card.coating === "settling" && burned.some((item) => item.slot === slot);
+    if (settles || crystallized.has(card.id)) table.set(slot, { slot, color: card.color, settled: true });
+  });
+  return [...table.values()].sort((a, b) => a.slot - b.slot);
 }
 
 export function chainFactor(length: number): number {
   return CHAIN_BONUS.find((bonus) => length >= bonus.length)?.factor ?? 1;
 }
 
+/** How this run's cores and catalysts bend the reactions of one hand. */
+export interface ReactionTuning {
+  /** Links a chain bolt counts for. */
+  readonly boltLinks?: number;
+  /** Links added before the first reaction. */
+  readonly extraLinks?: number;
+}
+
+const linksOf = ({ reaction }: TriggeredReaction, { boltLinks = BOLT_LINKS }: ReactionTuning) => (reaction.id === "chain-bolt" ? boltLinks : 1);
+
+export function chainLength(triggered: readonly TriggeredReaction[], tuning: ReactionTuning = {}): number {
+  return triggered.reduce((links, item) => links + linksOf(item, tuning), tuning.extraLinks ?? 0);
+}
+
 /** `power` is the deck's reaction strength. */
 export function reactionEffectText(reaction: ReactionDefinition, stage: number, power = 1): string {
   return [
     reaction.powerPerStage ? `연료 +${reaction.powerPerStage * stage * power}` : "",
-    reaction.boost ? `온도 ×${1 + reaction.boost * power}` : "",
+    reaction.boost ? `온도 ×${Number((1 + reaction.boost * power).toFixed(2))}` : "",
   ].filter(Boolean).join(" · ");
 }
 
-export function reactionEffects(triggered: readonly TriggeredReaction[], stage: number, power = 1): readonly AppliedEffect[] {
-  const effects: AppliedEffect[] = triggered.map(({ reaction, cardId, partnerId, slot }, index) => ({
-    sourceId: reaction.id,
-    sourceName: reaction.name,
-    description: `${slot === undefined ? "원소 반응" : "잔류 반응"} · ${reactionEffectText(reaction, stage, power)}`,
-    ...(reaction.powerPerStage ? { chips: reaction.powerPerStage * stage * power } : {}),
-    ...(reaction.boost ? { xMultiplier: 1 + reaction.boost * power } : {}),
-    sourceCardId: cardId,
-    ...(partnerId ? { partnerCardId: partnerId } : {}),
-    ...(slot === undefined ? {} : { residueSlot: slot }),
-    chain: index + 1,
-    sourceKind: "reaction",
-  }));
-  const factor = chainFactor(triggered.length);
+export function reactionEffects(
+  triggered: readonly TriggeredReaction[],
+  cards: readonly GameCard[],
+  stage: number,
+  deckPower = 1,
+  tuning: ReactionTuning = {},
+): readonly AppliedEffect[] {
+  let chain = tuning.extraLinks ?? 0;
+  const cardOf = (id: string | null) => cards.find((card) => card.id === id);
+  const effects: AppliedEffect[] = triggered.map((item) => {
+    const { reaction, cardId, partnerId, slot } = item;
+    const card = cardOf(cardId);
+    const triggers = card?.coating === "trigger" || cardOf(partnerId)?.coating === "trigger";
+    const power = deckPower * (triggers ? TRIGGER_FACTOR : 1);
+    const again = reaction.id === "overcharge" && card ? reburn(card) : {};
+    const chips = reaction.powerPerStage * stage * power + (again.chips ?? 0);
+    const boost = (1 + reaction.boost * power) * (again.xMultiplier ?? 1);
+    chain += linksOf(item, tuning);
+    return {
+      sourceId: reaction.id,
+      sourceName: reaction.name,
+      description: `${slot === undefined ? "원소 반응" : "잔류 반응"} · ${reactionEffectText(reaction, stage, power)} · ${reaction.traitShort}`,
+      ...(chips ? { chips } : {}),
+      ...(again.multiplier ? { multiplier: again.multiplier } : {}),
+      ...(boost === 1 ? {} : { xMultiplier: boost }),
+      ...(again.coins ? { coins: again.coins } : {}),
+      sourceCardId: cardId,
+      ...(partnerId ? { partnerCardId: partnerId } : {}),
+      ...(slot === undefined ? {} : { residueSlot: slot }),
+      chain,
+      sourceKind: "reaction",
+    };
+  });
+  const factor = chainFactor(chain);
   if (factor > 1) {
     effects.push({
       sourceId: "chain-burst",
-      sourceName: `${triggered.length}연쇄 폭주`,
+      sourceName: `${chain}연쇄 폭주`,
       description: `연쇄 보너스 · 온도 ×${factor}`,
       xMultiplier: factor,
-      chain: triggered.length,
+      chain,
       sourceKind: "reaction",
     });
   }
   return effects;
+}
+
+/** What the traits leave for the rest of the round. */
+export function aftermathOf(
+  triggered: readonly TriggeredReaction[],
+  after: readonly Residue[],
+  before: readonly Residue[],
+  { stage, power, acidSpent, freeAcid, poisonFactor, extraDraws }: {
+    readonly stage: number;
+    readonly power: number;
+    readonly acidSpent: boolean;
+    /** The acid snail lifts the once-a-round limit. */
+    readonly freeAcid: boolean;
+    readonly poisonFactor: number;
+    /** Added to each steam burst. */
+    readonly extraDraws: number;
+  },
+): Aftermath {
+  const count = (id: ReactionId) => triggered.filter(({ reaction }) => reaction.id === id).length;
+  const acid = count("acid-current");
+  return {
+    draws: count("steam-burst") * (1 + extraDraws),
+    discards: freeAcid ? acid : Math.min(acid, acidSpent ? 0 : 1),
+    poison: count("toxic-blast") * POISON_PER_STAGE * stage * power * poisonFactor,
+    settled: after
+      .filter(({ slot, settled }) => settled && !before.some((residue) => residue.slot === slot && residue.settled))
+      .map(({ slot }) => slot),
+  };
 }
 
 /** Most crystals one cleared round can spill. */
@@ -166,15 +253,16 @@ export function bestChainLength(
   scoringIdsOf: (cards: readonly GameCard[]) => ReadonlySet<string>,
   residues: readonly Residue[] = [],
   isMuted?: MuteTest,
+  tuning: ReactionTuning = {},
 ): number {
   let best = 0;
   const seen = new Set<string>();
-  /** Only what a reaction can see: the scoring colours, muted cards, or a kicker. */
+  /** Only what a reaction can see: the reacting colours, muted cards, or a kicker. */
   const kindIn = (scoringIds: ReadonlySet<string>) => (card: GameCard) =>
-    !scoringIds.has(card.id) ? "kicker" : isMuted?.(card) ? "muted" : card.color;
+    !canReact(card, scoringIds) ? "kicker" : isMuted?.(card) ? "muted" : card.color;
   const arrange = (order: readonly GameCard[], left: readonly GameCard[], scoringIds: ReadonlySet<string>): void => {
     if (left.length === 0) {
-      best = Math.max(best, reactionsFor({ playedCards: order, scoringIds, residues, isMuted }).length);
+      best = Math.max(best, chainLength(reactionsFor({ playedCards: order, scoringIds, residues, isMuted }), tuning));
       return;
     }
     const kindOf = kindIn(scoringIds);

@@ -1,0 +1,104 @@
+import { rankChipValue } from "./constants";
+import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
+import type { AppliedEffect, CoatingId, GameCard } from "./types";
+
+const GILT_COINS = 1;
+export const BOUNTY_COINS = 4;
+export const SALVAGE_COINS = 2;
+const HEATSINK_BOOST = 1.2;
+const GROWTH_POWER = 6;
+const VOLATILE_BOOST = 1.5;
+export const VOLATILE_USES = 3;
+export const TRIGGER_FACTOR = 3;
+
+/** When a coating acts. */
+export type CoatingMoment = "burn" | "play" | "hold" | "discard";
+
+export interface CoatingDefinition {
+  readonly id: CoatingId;
+  readonly name: string;
+  readonly description: string;
+  readonly moment: CoatingMoment;
+}
+
+export const COATING_MOMENTS: Readonly<Record<CoatingMoment, string>> = {
+  burn: "연소할 때",
+  play: "낼 때",
+  hold: "들고 있을 때",
+  discard: "배출할 때",
+};
+
+/** Painted onto one card by a catalyst. The card keeps it for the rest of the run. */
+export const COATINGS: Readonly<Record<CoatingId, CoatingDefinition>> = {
+  gilt: { id: "gilt", name: "금박", moment: "hold", description: `점화할 때 손에 들고 있으면 +${GILT_COINS}¢` },
+  heatsink: { id: "heatsink", name: "축열", moment: "hold", description: `점화할 때 손에 들고 있으면 온도 ×${HEATSINK_BOOST}` },
+  bounty: { id: "bounty", name: "현상금", moment: "play", description: `이 카드를 내서 라운드를 끝내면 +${BOUNTY_COINS}¢` },
+  conductive: { id: "conductive", name: "전도", moment: "play", description: "연소하지 않아도 옆 카드와 반응" },
+  rekindle: { id: "rekindle", name: "재점화", moment: "burn", description: "연소하면 숫자와 강화를 한 번 더 계산" },
+  growth: { id: "growth", name: "성장", moment: "burn", description: `연소할 때마다 이 카드의 연료가 ${GROWTH_POWER}씩 계속 커짐` },
+  volatile: { id: "volatile", name: "휘발", moment: "burn", description: `연소하면 온도 ×${VOLATILE_BOOST}, ${VOLATILE_USES}번 연소하면 카드가 사라짐` },
+  trigger: { id: "trigger", name: "촉발", moment: "burn", description: `이 카드가 낀 반응의 위력 ${TRIGGER_FACTOR}배` },
+  settling: { id: "settling", name: "응고", moment: "burn", description: "연소하면 원소가 그 자리에 굳어 라운드 끝까지 남음" },
+  salvage: { id: "salvage", name: "회수", moment: "discard", description: `배출하면 +${SALVAGE_COINS}¢` },
+};
+
+export const COATING_IDS = Object.keys(COATINGS) as CoatingId[];
+
+type Values = Pick<AppliedEffect, "chips" | "multiplier" | "xMultiplier" | "coins">;
+
+function enhancementValues({ enhancement }: GameCard): Values {
+  const { power, hype, coins } = enhancement ? CARD_ENHANCEMENT_CONFIG[enhancement] : {};
+  return { ...(power ? { chips: power } : {}), ...(hype ? { multiplier: hype } : {}), ...(coins ? { coins } : {}) };
+}
+
+/** What the coating itself adds each time the card burns. */
+function coatingValues({ coating, coatingUses = 0 }: GameCard): Values {
+  if (coating === "growth") return { chips: GROWTH_POWER * (coatingUses + 1) };
+  if (coating === "volatile") return { xMultiplier: VOLATILE_BOOST };
+  return {};
+}
+
+/** Everything one more burn of this card is worth: its number, enhancement, and coating. */
+export function reburn(card: GameCard): Values {
+  const enhanced = enhancementValues(card);
+  const coated = coatingValues(card);
+  return { ...enhanced, ...coated, chips: rankChipValue(card.rank) + (enhanced.chips ?? 0) + (coated.chips ?? 0) };
+}
+
+const hasValue = (values: Values) => Object.keys(values).length > 0;
+
+/** Effects of the enhancements and coatings on the cards that burn. */
+export function burnEffects(cards: readonly GameCard[]): readonly AppliedEffect[] {
+  return cards.flatMap((card) => {
+    const effects: AppliedEffect[] = [];
+    if (card.enhancement) {
+      const { name, description } = CARD_ENHANCEMENT_CONFIG[card.enhancement];
+      effects.push({ sourceId: `enhancement-${card.enhancement}`, sourceName: name, description, ...enhancementValues(card), sourceCardId: card.id, sourceKind: "card" });
+    }
+    if (card.coating) {
+      const values = card.coating === "rekindle" ? reburn(card) : coatingValues(card);
+      if (hasValue(values)) effects.push(coatingEffect(card, card.coating, values));
+    }
+    return effects;
+  });
+}
+
+/** Effects of coated cards that stay in the hand while others are played. */
+export function heldEffects(cards: readonly GameCard[]): readonly AppliedEffect[] {
+  return cards.flatMap((card) => {
+    if (card.coating === "gilt") return [coatingEffect(card, "gilt", { coins: GILT_COINS })];
+    if (card.coating === "heatsink") return [coatingEffect(card, "heatsink", { xMultiplier: HEATSINK_BOOST })];
+    return [];
+  });
+}
+
+function coatingEffect(card: GameCard, id: CoatingId, values: Values): AppliedEffect {
+  return { sourceId: `coating-${id}`, sourceName: `${COATINGS[id].name} 코팅`, description: COATINGS[id].description, ...values, sourceCardId: card.id, sourceKind: "card" };
+}
+
+/** The card after burning in a hand, or null once its coating has used it up. */
+export function wearCoating(card: GameCard): GameCard | null {
+  if (card.coating !== "growth" && card.coating !== "volatile") return card;
+  const coatingUses = (card.coatingUses ?? 0) + 1;
+  return card.coating === "volatile" && coatingUses >= VOLATILE_USES ? null : { ...card, coatingUses };
+}

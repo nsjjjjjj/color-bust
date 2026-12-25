@@ -77,6 +77,23 @@ export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semito
   "shortcut-bridge": ["splash", 5],
   "pocket-baron": ["void", 5],
   "ace-of-zeros": ["void", -9],
+  "spark-hound": ["volt", 3],
+  "chain-spider": ["circuit", 7],
+  "thunder-bull": ["volt", -9],
+  "plague-rat": ["venom", 5],
+  "kettle-genie": ["splash", -5],
+  "storm-eel": ["volt", 7],
+  "acid-snail": ["venom", -5],
+  "crystal-hedgehog": ["frost", 5],
+  "ash-golem": ["fire", -9],
+  "chain-dragon": ["fire", 10],
+  "prism-moth": ["prism", 10],
+  "reaction-glutton": ["forge", 10],
+  "coin-chemist": ["gold", -9],
+  "coat-smith": ["forge", -9],
+  "wax-fairy": ["splash", 10],
+  "catalyst-ghost": ["void", 10],
+  "still-monk": ["paper", 10],
 };
 
 /** Backdrop colours: deep, main, accent. */

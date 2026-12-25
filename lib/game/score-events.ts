@@ -11,6 +11,7 @@ export type ScoreEventType =
   | "trophy-effect"
   | "aggregate-adjustment"
   | "catalyst-effect"
+  | "table-effect"
   | "final-score";
 
 export type ScoreEventEmphasis = "subtle" | "normal" | "strong" | "final";
@@ -43,7 +44,7 @@ export interface ScoreEvent {
   readonly sourceCardId?: string;
   readonly sourceEffectId?: string;
   /** Presentation ownership. Anchored card/core events stay on the same card beat. */
-  readonly sourceKind?: "pattern" | "card" | "mod" | "catalyst" | "reaction" | "trophy";
+  readonly sourceKind?: "pattern" | "card" | "mod" | "catalyst" | "reaction" | "trophy" | "table";
   /** Non-score rewards such as coins are exposed without changing currentTotal. */
   readonly reward?: number;
   /** Reactions only; see AppliedEffect. */
@@ -209,6 +210,7 @@ export function buildScoreEvents(
     ...(breakdown.appliedTrophies ?? []),
     ...(breakdown.appliedReactions ?? []),
     ...(breakdown.appliedCatalysts ?? []),
+    ...(breakdown.appliedTable ?? []),
   ].map((effect, index) => ({ effect, index }));
   const anchoredEffectCardIds = new Set([
     ...indexedCardEffects.map(({ effect }) => effect.sourceCardId),

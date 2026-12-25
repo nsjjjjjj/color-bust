@@ -9,12 +9,29 @@ export interface GameCard {
   readonly rank: CardRank;
   /** Optional in-run tuning applied by Garage work or card packs. */
   readonly enhancement?: CardEnhancement;
+  /** Painted on by a catalyst for the rest of the run; sits beside the enhancement. */
+  readonly coating?: CoatingId;
+  /** Hands a counting coating has burned in. */
+  readonly coatingUses?: number;
   /** Pack provenance only; normal deck cards may omit it. */
   readonly rarity?: CardRarity;
 }
 
 export type CardEnhancement = "charged" | "amplified" | "minted" | "overclocked";
+export type CoatingId =
+  | "gilt"
+  | "bounty"
+  | "rekindle"
+  | "heatsink"
+  | "growth"
+  | "volatile"
+  | "trigger"
+  | "conductive"
+  | "salvage"
+  | "settling";
 export type CardRarity = "common" | "uncommon" | "rare" | "legendary";
+
+export type ReactionId = "toxic-blast" | "overcharge" | "steam-burst" | "chain-bolt" | "acid-current" | "crystallize";
 
 export const HAND_TYPES = [
   "high-card",
@@ -107,7 +124,24 @@ export type JokerId =
   | "chromatic-lens"
   | "shortcut-bridge"
   | "pocket-baron"
-  | "ace-of-zeros";
+  | "ace-of-zeros"
+  | "spark-hound"
+  | "chain-spider"
+  | "thunder-bull"
+  | "plague-rat"
+  | "kettle-genie"
+  | "storm-eel"
+  | "acid-snail"
+  | "crystal-hedgehog"
+  | "ash-golem"
+  | "chain-dragon"
+  | "prism-moth"
+  | "reaction-glutton"
+  | "coin-chemist"
+  | "coat-smith"
+  | "wax-fairy"
+  | "catalyst-ghost"
+  | "still-monk";
 
 export interface JokerDefinition {
   readonly id: JokerId;
@@ -135,7 +169,10 @@ export type CatalystId =
   | "prism-surge"
   | "color-overdrive"
   | "echo-chamber"
-  | "final-spark";
+  | "final-spark"
+  | "chain-fuse"
+  | "venom-vial"
+  | `coat-${CoatingId}`;
 
 export type BossId =
   | "mute-queen"
@@ -162,11 +199,23 @@ export interface AppliedEffect {
   readonly coins?: number;
   /** Lets the presentation resolve a card and its core triggers as one beat. */
   readonly sourceCardId?: string;
-  readonly sourceKind?: "card" | "mod" | "catalyst" | "reaction" | "trophy";
+  readonly sourceKind?: "card" | "mod" | "catalyst" | "reaction" | "trophy" | "table";
   /** Reactions only: the other card, the residue slot, and the place in the chain. */
   readonly partnerCardId?: string;
   readonly residueSlot?: number;
   readonly chain?: number;
+}
+
+/** What a hand leaves behind besides its score. */
+export interface Aftermath {
+  /** Cards drawn beyond the refill. */
+  readonly draws: number;
+  /** Discards won back. */
+  readonly discards: number;
+  /** POWER every later hand of the round gains. */
+  readonly poison: number;
+  /** Table slots whose residue now stays until the round ends. */
+  readonly settled: readonly number[];
 }
 
 export interface ScoreBreakdown {
@@ -194,6 +243,9 @@ export interface ScoreBreakdown {
   readonly appliedReactions?: readonly AppliedEffect[];
   readonly appliedTrophies?: readonly AppliedEffect[];
   readonly appliedCatalysts?: readonly AppliedEffect[];
+  /** Poison earlier hands of the round left on the table. */
+  readonly appliedTable?: readonly AppliedEffect[];
+  readonly aftermath?: Aftermath;
   /** Exact score reduced by the active Boss Blind debuff on this hand, if any. */
   readonly bossScoreLost?: number;
   /** Short ordered combo causes for presentation (e.g., ["빨강 카드", "화염 심장", "사원소 왕관"]). */
@@ -341,6 +393,8 @@ export interface Residue {
   /** Table slot, counted from the first submitted card. */
   readonly slot: number;
   readonly color: CardColor;
+  /** Hardened: it stays in its slot until the round ends. */
+  readonly settled?: true;
 }
 
 /** A beaten boss's power, held for the rest of the run. */
@@ -449,6 +503,12 @@ export interface RunState {
   readonly vouchers?: readonly VoucherId[];
   /** Elements the previous hand left on the table this round. */
   readonly residues?: readonly Residue[];
+  /** POWER every hand gains from poison laid earlier this round. */
+  readonly poison?: number;
+  /** This round's acid current has already paid its discard back. */
+  readonly acidSpent?: boolean;
+  /** Kinds of reaction seen this round. */
+  readonly seenReactions?: readonly ReactionId[];
   /** Rules this run started under. Missing on runs that predate verification. */
   readonly rules?: number;
   /** Missing on runs from before decks existed, which play as "core". */

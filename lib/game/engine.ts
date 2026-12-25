@@ -48,7 +48,8 @@ import {
   type ScoreBreakdown,
   type SkipTagId,
 } from "./types";
-import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, catalystBlock } from "./catalysts";
+import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock } from "./catalysts";
+import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
 export type BossRewardChoice = "trophy" | "coins";
@@ -187,14 +188,17 @@ function selectedCardsFromHand(
 function replaceSelectedCards(
   state: RunState,
   selectedCards: readonly GameCard[],
+  { extraDraws = 0, usedUp = [] }: { readonly extraDraws?: number; readonly usedUp?: readonly string[] } = {},
 ): Pick<RunState, "hand" | "drawPile" | "discardPile" | "rngState"> {
   const selectedIds = new Set(selectedCards.map((card) => card.id));
   const remainingHand = state.hand.filter((card) => !selectedIds.has(card.id));
+  const { handSize } = rulesOf(state);
+  const refill = Math.max(0, Math.min(selectedCards.length, handSize - remainingHand.length));
   const draw = drawCards(
     state.drawPile,
-    [...state.discardPile, ...selectedCards],
-    // Extra cards from a catalyst are not replaced once played.
-    Math.max(0, Math.min(selectedCards.length, rulesOf(state).handSize - remainingHand.length)),
+    [...state.discardPile, ...selectedCards.filter(({ id }) => !usedUp.includes(id))],
+    // Cards held beyond the hand size are not replaced once played.
+    Math.min(refill + extraDraws, handSize + HAND_OVERFLOW - remainingHand.length),
     state.rngState,
   );
 
@@ -343,6 +347,20 @@ export function chooseStarterMod(
   );
 }
 
+/** Elements, poison, and round limits all end with the round. */
+const CLEAR_TABLE = { residues: [], poison: 0, acidSpent: false, seenReactions: [] } as const;
+
+/** Counting coatings grow or run out on the cards that burned. */
+function wearCards(state: RunState, burned: readonly string[]): RunState {
+  let next = state;
+  for (const { id, coating } of state.hand) {
+    if (!burned.includes(id) || (coating !== "growth" && coating !== "volatile")) continue;
+    const card = wearCoating(next.hand.find((item) => item.id === id)!);
+    next = { ...next, ...(card ? updateCardEverywhere(next, id, () => card) : removeCardEverywhere(next, id)) };
+  }
+  return next;
+}
+
 export function playHand(
   state: RunState,
   cardIds: readonly string[],
@@ -354,7 +372,14 @@ export function playHand(
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
   const calculated = calculateHandScore(state, selectedCards);
-  const replacement = replaceSelectedCards(state, selectedCards);
+  const { aftermath, scoringCardIds, mutedCardIds = [] } = calculated.breakdown;
+  const burned = scoringCardIds.filter((id) => !mutedCardIds.includes(id));
+  const worn = wearCards(state, burned);
+  const kept = new Map(worn.hand.map((card) => [card.id, card]));
+  const replacement = replaceSelectedCards(worn, selectedCards.map((card) => kept.get(card.id) ?? card), {
+    extraDraws: aftermath?.draws,
+    usedUp: cardIds.filter((id) => !kept.has(id)),
+  });
   const newScore = state.score + calculated.breakdown.total;
   const handsLeft = state.handsLeft - 1;
   const roundCleared = newScore >= state.target;
@@ -362,7 +387,8 @@ export function playHand(
     state.mode === "standard" && state.ante === BOSSES_TO_WIN && state.round === "boss";
   const mintPressBonus =
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
-  const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain;
+  const bounty = roundCleared ? selectedCards.filter(({ coating }) => coating === "bounty").length * BOUNTY_COINS : 0;
+  const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain + bounty;
   const pendingReward = roundCleared
     ? roundRewardFor(
         state,
@@ -398,6 +424,7 @@ export function playHand(
 
   let nextState: RunState = {
     ...state,
+    deck: worn.deck,
     ...replacement,
     phase: roundCleared
       ? "reward"
@@ -409,7 +436,13 @@ export function playHand(
     coins: state.coins,
     roundIncome: roundCleared ? 0 : roundIncome,
     jokers: calculated.updatedJokers,
-    residues: roundCleared ? [] : calculated.residues,
+    discardsLeft: state.discardsLeft + (roundCleared ? 0 : aftermath?.discards ?? 0),
+    ...(roundCleared ? CLEAR_TABLE : {
+      residues: calculated.residues,
+      poison: (state.poison ?? 0) + (aftermath?.poison ?? 0),
+      acidSpent: calculated.acidSpent,
+      seenReactions: calculated.seenReactions,
+    }),
     starterModChoices: [],
     charged: [],
     handHistory: [...state.handHistory, calculated.breakdown.handType],
@@ -522,12 +555,14 @@ export function discardCards(
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
   const replacement = replaceSelectedCards(state, selectedCards);
+  const salvaged = selectedCards.filter(({ coating }) => coating === "salvage").length * SALVAGE_COINS;
   return addAction(
     {
       ...state,
       ...replacement,
       starterModChoices: [],
       discardsLeft: state.discardsLeft - 1,
+      ...(salvaged ? { roundIncome: (state.roundIncome ?? 0) + salvaged } : {}),
       stats: {
         ...state.stats,
         cardsDiscarded: state.stats.cardsDiscarded + selectedCards.length,
@@ -633,7 +668,7 @@ export function spendCatalyst(state: RunState, catalystId: CatalystId, cardIds: 
   if (!state.catalysts.includes(catalystId)) {
     throw new GameRuleError("CATALYST_NOT_OWNED", "가지고 있지 않은 촉매입니다.");
   }
-  const { targets, boost, adds = 0 } = CATALYSTS[catalystId];
+  const { targets, boost, coating, adds = 0 } = CATALYSTS[catalystId];
   const blocked = catalystBlock(state, catalystId, cardIds.length);
   if (blocked) throw new GameRuleError("CATALYST_BLOCKED", blocked);
   const cards = targets ? selectedCardsFromHand(state, cardIds) : [];
@@ -644,9 +679,12 @@ export function spendCatalyst(state: RunState, catalystId: CatalystId, cardIds: 
   };
   const effect = (): Partial<RunState> => {
     if (boost) return { charged: [...(state.charged ?? []), catalystId] };
+    if (coating) return updateCardEverywhere(state, cards[0].id, (card) => ({ ...card, coating, coatingUses: 0 }));
     switch (catalystId) {
       case "first-signal":
         return { handsLeft: state.handsLeft + 1 };
+      case "venom-vial":
+        return { poison: (state.poison ?? 0) + VIAL_POISON * state.ante };
       case "low-pulse":
         return draw(state.hand, state.discardPile, adds);
       case "prism-surge":
@@ -1159,7 +1197,7 @@ function advanceRoute(state: RunState): RunState {
     discardsLeft: discards,
     roundIncome: 0,
     handHistory: [],
-    residues: [],
+    ...CLEAR_TABLE,
     shop: null,
     packOpening: null,
     pendingReward: null,

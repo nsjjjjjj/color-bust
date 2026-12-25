@@ -62,7 +62,7 @@ test("scores zero as 10 chips and does not mutate previews", () => {
 });
 
 test("ships 36 cores", () => {
-  assert.equal(JOKER_IDS.length, 36);
+  assert.equal(JOKER_IDS.length, 53);
 });
 
 test("finishes standard after 20 cleared rounds and continues endless to ante 6", () => {

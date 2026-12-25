@@ -204,7 +204,8 @@ function shop(state: RunState, bot: Bot, random: () => number): RunState {
 /** Uses the first held catalyst that works right now, picking obvious targets. */
 function spendOne(run: RunState, play: Play): RunState | null {
   for (const id of run.catalysts) {
-    const { boost, targets } = G.CATALYSTS[id];
+    const { boost, targets, coating } = G.CATALYSTS[id];
+    if (coating) continue;
     let cards: readonly GameCard[] = [];
     if (id === "echo-chamber") cards = play.cards.slice(0, 1);
     else if (targets) {
@@ -212,6 +213,18 @@ function spendOne(run: RunState, play: Play): RunState | null {
       cards = [suits[0][0], ...suits.slice(1).flat().slice(0, Math.max(1, 5 - suits[0].length))].slice(0, targets.max);
     } else if (boost && run.handsLeft > 2) continue;
     if (!G.catalystBlock(run, id, cards.length)) return G.spendCatalyst(run, id, cards.map((card) => card.id));
+  }
+  return null;
+}
+
+/** Paints a held coating onto a sensible hand card as soon as the round allows. */
+function coatOne(run: RunState): RunState | null {
+  const order = [...run.hand].filter((card) => !card.coating).sort((a, b) => b.rank - a.rank);
+  for (const id of run.catalysts) {
+    const { coating } = G.CATALYSTS[id];
+    if (!coating) continue;
+    const target = G.COATINGS[coating].moment === "burn" || G.COATINGS[coating].moment === "play" ? order[0] : order.at(-1);
+    if (target) return G.spendCatalyst(run, id, [target.id]);
   }
   return null;
 }
@@ -235,6 +248,11 @@ export function playRun(seed: string, bot: Bot, log: Log) {
     }
     if (run.phase === "shop") {
       run = G.nextRound(shop(run, bot, random));
+      continue;
+    }
+    const coated = "COATINGS" in G ? coatOne(run) : null;
+    if (coated) {
+      run = coated;
       continue;
     }
     const play = bestPlay(run, bot);
