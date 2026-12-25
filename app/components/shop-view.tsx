@@ -345,7 +345,8 @@ function CardCell({
         disabled={sold}
         aria-expanded={active}
         aria-label={`${info.name}, ${info.effect}${price ? `, ${price.value}코인` : ""}${sold ? ", 구매함" : ""}`}
-        onPointerEnter={(event) => event.pointerType === "mouse" && onHover(id)}
+        // A card dealt under a resting pointer keeps quiet until the pointer really moves.
+        onPointerMove={(event) => event.pointerType === "mouse" && (event.movementX || event.movementY) && onHover(id)}
         onPointerLeave={(event) => event.pointerType === "mouse" && onHover(null)}
         onClick={() => onToggle(id)}
       >
