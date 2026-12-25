@@ -111,7 +111,8 @@ export function ModifierRail({
   const { coreSlots } = rulesOf(run);
   const anyTrophyCurrent = scoreEvent?.sourceKind === "trophy";
   const anyTrophyApplied = scoreEvent ? anyTrophyCurrent : appliedTrophyEffects.length > 0;
-  const trophyCols = trophies.length <= 1 ? 1 : trophies.length <= 4 ? 2 : 3;
+  // Runs from before the two-trophy limit may still hold more.
+  const trophyCols = trophies.length <= 2 ? 1 : trophies.length <= 4 ? 2 : 3;
   const outerClassName = [
     "modifier-rail-root",
     trophies.length > 0 ? "has-trophies" : "",
