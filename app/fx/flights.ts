@@ -225,29 +225,31 @@ export function flyToken(text: string, from: Element, to: Element, options: Flig
 /** A blow without a journey: the element swells, twists, and settles where it stands. */
 export function punch(element: Element | null | undefined, strength = 1, duration = 320): void {
   if (!element || isCalm()) return;
-  const turn = (Math.random() < 0.5 ? -1 : 1) * 7 * strength;
+  const turn = (Math.random() < 0.5 ? -1 : 1) * 3 * strength;
   element.animate([
     { scale: "1", rotate: "0deg" },
-    { scale: String(1 + 0.3 * strength), rotate: `${turn}deg`, offset: 0.16, easing: "ease-out" },
-    { scale: String(1 - 0.07 * strength), rotate: `${-turn * 0.5}deg`, offset: 0.46, easing: "ease-in-out" },
-    { scale: String(1 + 0.05 * strength), rotate: `${turn * 0.2}deg`, offset: 0.72, easing: "ease-in-out" },
+    { scale: String(1 + 0.16 * strength), rotate: `${turn}deg`, offset: 0.16, easing: "ease-out" },
+    { scale: String(1 - 0.04 * strength), rotate: `${-turn * 0.5}deg`, offset: 0.46, easing: "ease-in-out" },
+    { scale: String(1 + 0.02 * strength), rotate: `${turn * 0.2}deg`, offset: 0.72, easing: "ease-in-out" },
     { scale: "1", rotate: "0deg" },
   ], duration);
 }
 
-/** A panel takes a blow: it rattles and flares, harder and longer the stronger it is (0 to 1.5). */
+const JOLT_FROM = 0.5;
+
+/** A panel takes a heavy blow (0.5 to 1.5): it rattles and flares. Lighter ones leave it standing. */
 export function jolt(element: Element | null | undefined, strength: number, color = "#ffb03a"): void {
-  if (!element || isCalm() || strength <= 0) return;
-  const swings = 5 + Math.round(strength * 4);
-  const reach = 3 + strength * 11;
+  if (!element || isCalm() || strength < JOLT_FROM) return;
+  const swings = 3 + Math.round(strength * 3);
+  const reach = 2 + strength * 6;
   const frames: Keyframe[] = Array.from({ length: swings }, (_, index) => {
     const left = (1 - index / swings) ** 1.4;
     const side = index % 2 ? -1 : 1;
     return {
       translate: `${side * reach * left}px ${(Math.random() - 0.5) * reach * left}px`,
-      rotate: `${-side * strength * 1.6 * left}deg`,
-      filter: `brightness(${1 + 0.9 * strength * left})`,
-      boxShadow: `0 0 ${10 + 34 * strength * left}px ${8 * strength * left}px ${color}`,
+      rotate: `${-side * strength * 0.8 * left}deg`,
+      filter: `brightness(${1 + 0.35 * strength * left})`,
+      boxShadow: `0 0 ${8 + 18 * strength * left}px ${3 * strength * left}px ${color}`,
     };
   });
   element.animate([...frames, { translate: "0 0", rotate: "0deg", filter: "brightness(1)", boxShadow: `0 0 0 0 ${color}00` }], { duration: 240 + strength * 260, easing: "linear" });

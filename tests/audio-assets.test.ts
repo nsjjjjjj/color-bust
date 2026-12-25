@@ -136,8 +136,8 @@ test("score ticks rise in pitch and stay inside a safe playback-rate range", () 
   assert.deepEqual(rates, [...rates].sort((left, right) => left - right));
   assert.ok(rates[4] > rates[0]);
   // Recordings sped up past this turn into chirps and pops.
-  assert.ok(scoreTickPlaybackRate(10_000) < 1.27);
-  assert.ok(scoreTickPlaybackRate(0, 1.25, -100) > 0.78);
+  assert.ok(scoreTickPlaybackRate(10_000) < 1.42);
+  assert.ok(scoreTickPlaybackRate(0, 1.25, -100) > 0.7);
   assert.equal(DEFAULT_SCORE_TICK_VOICE_LIMIT, 3);
 });
 

@@ -287,10 +287,10 @@ html[data-hitstop] .app-shell > main *::after {
 }
 html[data-hitstop] .deck-resolve-zone { filter: brightness(1.7) contrast(1.15); }
 
-html[data-chain] { --fx-chain-lift: 6px; --fx-chain-scale: 1.14; }
-html[data-chain="2"] { --fx-chain-lift: 11px; --fx-chain-scale: 1.24; }
-html[data-chain="3"] { --fx-chain-lift: 16px; --fx-chain-scale: 1.34; }
-html:is([data-chain="4"], [data-chain="5"], [data-chain="6"], [data-chain="7"], [data-chain="8"], [data-chain="9"]) { --fx-chain-lift: 22px; --fx-chain-scale: 1.46; }
+html[data-chain] { --fx-chain-lift: 4px; --fx-chain-scale: 1.08; }
+html[data-chain="2"] { --fx-chain-lift: 6px; --fx-chain-scale: 1.12; }
+html[data-chain="3"] { --fx-chain-lift: 9px; --fx-chain-scale: 1.17; }
+html:is([data-chain="4"], [data-chain="5"], [data-chain="6"], [data-chain="7"], [data-chain="8"], [data-chain="9"]) { --fx-chain-lift: 12px; --fx-chain-scale: 1.22; }
 
 /* The chain bonus stamps its multiplier over the table. */
 .fx-slam {
