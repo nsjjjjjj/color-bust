@@ -35,13 +35,46 @@
   );
 }
 
-/* ── Top-right cloud status pill ───────────────────────────────────────── */
+/* ── Top-right cloud status pill & fullscreen button ──────────────────── */
 
-.dm-lobby__status {
+.dm-lobby__topbar {
   position: absolute;
   top: max(14px, var(--safe-top, 0px));
   right: max(18px, var(--safe-right, 0px));
   z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dm-lobby__fullscreen {
+  appearance: none;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  cursor: pointer;
+  margin: 0;
+  padding: 6px 11px;
+  border: 2px solid var(--rx-brass, #c79a4b);
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--rx-plate-hi, #242a2f) 0%, var(--rx-plate, #171b1f) 100%);
+  box-shadow: 3px 3px 0 var(--rx-shadow, rgba(0, 0, 0, 0.55));
+  color: var(--rx-text, #f1ead9);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 90ms ease, filter 90ms ease, border-color 90ms ease;
+}
+
+.dm-lobby__fullscreen:hover {
+  border-color: var(--rx-molten-hot, #ffd36b);
+  filter: brightness(1.12);
+}
+
+.dm-lobby__fullscreen:active {
+  transform: translateY(2px);
+}
+
+.dm-lobby__status {
   margin: 0;
   display: inline-flex;
   align-items: center;
@@ -476,9 +509,19 @@ html.is-compact-landscape .dm-lobby {
     max(14px, var(--safe-left, 0px));
 }
 
-html.is-compact-landscape .dm-lobby__status {
+html.is-compact-landscape .dm-lobby__topbar {
   top: max(6px, var(--safe-top, 0px));
   right: max(12px, var(--safe-right, 0px));
+  gap: 6px;
+}
+
+html.is-compact-landscape .dm-lobby__fullscreen {
+  padding: 4px 8px;
+  border-width: 2px;
+  font-size: 10px;
+}
+
+html.is-compact-landscape .dm-lobby__status {
   padding: 4px 8px;
   border-width: 2px;
   font-size: 10px;

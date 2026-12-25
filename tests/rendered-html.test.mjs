@@ -35,7 +35,8 @@ test("ships installable PWA assets and removes the starter preview", async () =>
     readFile(new URL("app/layout.tsx", root), "utf8"),
     readFile(new URL("package.json", root), "utf8"),
   ]);
-  assert.match(manifest, /"display": "standalone"/);
+  assert.match(manifest, /"display": "fullscreen"/);
+  assert.match(manifest, /"display_override": \["fullscreen", "standalone"\]/);
   assert.match(manifest, /MELTDOWN/);
   assert.match(serviceWorker, /networkFirst/);
   assert.match(serviceWorker, /networkFirstAsset/);

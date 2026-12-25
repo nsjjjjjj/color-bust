@@ -249,7 +249,7 @@ html.is-compact-landscape .deck-game-view {
   min-height: 0 !important;
   max-height: 100% !important;
   display: block !important;
-  padding: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px) !important;
+  padding: 0 !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -260,7 +260,7 @@ html.is-compact-landscape .deck-game-shell {
   min-height: 0 !important;
   max-height: 100% !important;
   display: grid !important;
-  grid-template-columns: clamp(168px, 25%, 212px) minmax(0, 1fr) !important;
+  grid-template-columns: calc(clamp(168px, 22%, 212px) + var(--safe-left, 0px)) minmax(0, 1fr) !important;
   grid-template-rows: minmax(0, 1fr) !important;
   gap: 0 !important;
   padding: 0 !important;
@@ -278,7 +278,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.pixel-panel {
   flex-direction: column !important;
   justify-content: space-between !important;
   gap: 3px !important;
-  padding: 4px 5px !important;
+  padding: calc(4px + var(--safe-top, 0px)) 5px calc(4px + var(--safe-bottom, 0px)) calc(5px + var(--safe-left, 0px)) !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -664,7 +664,7 @@ html.is-compact-landscape .deck-play-table {
   display: grid !important;
   grid-template-rows: auto minmax(0, 1fr) auto !important;
   gap: 3px !important;
-  padding: 3px calc(var(--card-w) + 12px) 3px 6px !important;
+  padding: calc(3px + var(--safe-top, 0px)) calc(var(--card-w) + 12px + var(--safe-right, 0px)) calc(3px + var(--safe-bottom, 0px)) 6px !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
@@ -1003,8 +1003,8 @@ html.is-compact-landscape .deck-sort-control button {
 
 /* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) aligned with hand row */
 html.is-compact-landscape .deck-pile-dock {
-  right: 4px !important;
-  bottom: 70px !important;
+  right: calc(4px + var(--safe-right, 0px)) !important;
+  bottom: calc(70px + var(--safe-bottom, 0px)) !important;
   top: auto !important;
   width: calc(var(--card-w) + 6px) !important;
   display: flex !important;

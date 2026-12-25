@@ -3,9 +3,10 @@
   "short_name": "MELTDOWN",
   "description": "네 가지 색으로 패턴을 만들고 촉매 카드로 한 수를 뒤집는 로그라이크 카드 게임",
   "start_url": "/",
-  "display": "standalone",
-  "background_color": "#0b0d10",
-  "theme_color": "#0b0d10",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#4c1b0a",
+  "theme_color": "#4c1b0a",
   "orientation": "landscape",
   "icons": [
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

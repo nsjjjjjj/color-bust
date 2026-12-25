@@ -232,6 +232,9 @@ export type RunSummary = {
 export interface LobbyProps {
   savedRun: RunSummary | null;
   signedIn: boolean;
+  showFullscreen?: boolean;
+  fullscreenActive?: boolean;
+  onToggleFullscreen?: () => void;
   onContinue: () => void;
   onStart: (mode: "standard" | "endless") => void;
   onOpenGuide: () => void;
@@ -243,6 +246,9 @@ export interface LobbyProps {
 export function Lobby({
   savedRun,
   signedIn,
+  showFullscreen = false,
+  fullscreenActive = false,
+  onToggleFullscreen,
   onContinue,
   onStart,
   onOpenGuide,
@@ -252,10 +258,21 @@ export function Lobby({
 }: LobbyProps) {
   return (
     <main className="lobby-view dm-lobby">
-      <p className="dm-lobby__status" role="status">
-        <span className={signedIn ? "is-on" : "is-off"} aria-hidden="true" />
-        {signedIn ? "클라우드 저장 연결됨" : "게스트 · 기기 저장"}
-      </p>
+      <div className="dm-lobby__topbar">
+        {showFullscreen && onToggleFullscreen && (
+          <button
+            type="button"
+            className="dm-lobby__fullscreen"
+            onClick={onToggleFullscreen}
+          >
+            {fullscreenActive ? "전체화면 끄기" : "전체화면"}
+          </button>
+        )}
+        <p className="dm-lobby__status" role="status">
+          <span className={signedIn ? "is-on" : "is-off"} aria-hidden="true" />
+          {signedIn ? "클라우드 저장 연결됨" : "게스트 · 기기 저장"}
+        </p>
+      </div>
 
       <div className="dm-lobby__stage">
         <section className="dm-lobby__hero" aria-labelledby="dm-lobby-title">
