@@ -243,21 +243,7 @@ html.is-compact-landscape .sx-rarity-tag {
   100% { opacity: 0; transform: scale(1.28); }
 }
 
-/* ── Modifier rail slots: quieter edge-only look + arrival squash/ring ───── */
-
-.modifier-rail-slot[data-rarity="uncommon"] .modifier-rail-slot-trigger {
-  border-color: #4fb8ff;
-}
-
-.modifier-rail-slot[data-rarity="rare"] .modifier-rail-slot-trigger {
-  border-color: #b66dff;
-}
-
-.modifier-rail-slot[data-rarity="legendary"] .modifier-rail-slot-trigger {
-  border-color: #ffd36b;
-  outline: 1px solid #ff9e2c;
-  outline-offset: -3px;
-}
+/* ── Modifier rail slots: the art's metal frame shows the rarity; arrival squash/ring ───── */
 
 .modifier-rail-slot.is-arriving {
   z-index: 12;
