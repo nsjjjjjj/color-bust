@@ -8,6 +8,7 @@ import {
   JOKER_SLOT_LIMIT,
   REACTIONS,
   RunReplayError,
+  VOUCHER_PRICE,
   buyShopOffer,
   chooseStarterMod,
   claimRoundReward,
@@ -109,15 +110,15 @@ test("overflow pairs only reacting cards and is capped", () => {
   const left = [card("a", 1, "red"), card("b", 1, "red"), card("c", 1, "blue"), card("d", 1, "green"), card("e", 1, "yellow"), card("f", 1, "blue"), card("g", 1, "red"), card("h", 1, "blue")];
   assert.equal(overflowPairs(left, 149, 100).length, 0);
   assert.equal(overflowPairs(left, 150, 100).length, 1);
-  assert.equal(overflowPairs(left, 10_000, 100).length, 2);
+  assert.equal(overflowPairs(left, 10_000, 100).length, 1);
   assert.equal(overflowPairs(left.slice(0, 2), 10_000, 100).length, 0);
   const used = overflowPairs(left, 10_000, 100).flat();
   assert.equal(new Set(used).size, used.length);
 });
 
-test("overflow makes every pair it can, whatever order the hand is in", () => {
-  const colors: readonly CardColor[] = ["blue", "blue", "green", "green", "yellow", "yellow"];
-  assert.equal(overflowPairs(colors.map((color, index) => card(`c${index}`, 1, color)), 1000, 100).length, 2);
+test("overflow finds its pair whatever order the hand is in", () => {
+  const colors: readonly CardColor[] = ["blue", "blue", "blue", "blue", "green"];
+  assert.equal(overflowPairs(colors.map((color, index) => card(`c${index}`, 1, color)), 1000, 100).length, 1);
 });
 
 test("five cards of one rank score as four of a kind, all five of them", () => {
@@ -165,6 +166,8 @@ test("a beaten boss leaves a trophy that may stay behind", () => {
 
 /** Clicks through a run using every kind of action the screens offer. */
 function playThrough(seed: string, packs = new Set<string>()): RunState {
+  // With little money each run buys one kind of thing first, or the cheap ones would always crowd out the rest.
+  const favourite = ["modifier", "voucher", "catalyst", "upgrade", "pattern"][Number(seed.match(/\d+$/)?.[0] ?? 0) % 5];
   let run = createPlayableRun("standard", seed);
   run = chooseStarterMod(run, run.starterModChoices![0]);
   let turn = 0;
@@ -174,10 +177,12 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
       run = run.round !== "boss" && turn % 5 === 0 ? skipRound(run) : startRound(run);
     } else if (run.phase === "reward") {
       run = claimRoundReward(run, turn % 2 ? "none" : "trophy");
+    } else if (run.phase === "shop" && favourite === "voucher" && !run.vouchers?.length && run.coins < VOUCHER_PRICE) {
+      // Some runs save up, or no one could ever pay for an installation.
+      run = leaveShop(run);
     } else if (run.phase === "shop") {
-      // Core packs first: with little money the cheaper things would always crowd them out.
-      const corePack = (offer: ShopOffer) => Number(offer.kind === "card-pack" && offer.packKind === "modifier");
-      for (const offer of [...run.shop!.offers].sort((a, b) => corePack(b) - corePack(a))) {
+      const wanted = (offer: ShopOffer) => Number((offer.kind === "card-pack" ? offer.packKind : offer.kind) === favourite);
+      for (const offer of [...run.shop!.offers].sort((a, b) => wanted(b) - wanted(a))) {
         if (offer.price > run.coins) continue;
         if ((offer.kind === "joker" || (offer.kind === "card-pack" && offer.packKind === "modifier")) && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
         if (offer.kind === "catalyst" && run.catalysts.length >= CATALYST_SLOTS) continue;

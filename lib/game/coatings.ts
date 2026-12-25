@@ -3,8 +3,8 @@ import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
 import type { CardRarity, AppliedEffect, CoatingId, GameCard } from "./types";
 
 const GILT_COINS = 1;
-export const BOUNTY_COINS = 4;
-export const SALVAGE_COINS = 2;
+export const BOUNTY_COINS = 3;
+export const SALVAGE_COINS = 1;
 const HEATSINK_BOOST = 1.2;
 const GROWTH_POWER = 6;
 const VOLATILE_BOOST = 1.5;

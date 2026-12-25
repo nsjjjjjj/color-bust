@@ -131,7 +131,7 @@ function StagePlate({ phase, run, bossExpanded, onBossClick }: {
         <h2 id="rail-stage-title" className={phase === "playing" ? "dm-sr-only" : undefined}>
           {phase === "select" ? "다음 라운드를 고르세요" : phase === "reward" ? "목표 달성!" : inShop ? "연료 보급소" : ROUND_INFO[round].name}
         </h2>
-        {phase === "playing" && <p><span>클리어 보상</span><b>{ROUND_REWARDS[round]}¢ + 남은 점화</b></p>}
+        {phase === "playing" && <p><span>클리어 보상</span><b>{ROUND_REWARDS[round]}¢ · 점화 남기면 +1¢</b></p>}
         {inShop && <p><span>이자 <small>최대 {rules.reserveCap}¢</small></span><b>+{Math.min(rules.reserveCap, Math.floor(run.coins / RESERVE_BONUS_STEP))}¢</b></p>}
         {inShop && <p><span>다음 목표</span><b>{targetFor(run, ante, round).toLocaleString()}</b></p>}
       </div>

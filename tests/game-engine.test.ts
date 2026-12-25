@@ -396,7 +396,7 @@ test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics",
   const rbPreview = previewHand(ruleBreakerRun, ["rb-1", "rb-2", "rb-3", "rb-4", "rb-5"]);
   assert.equal(rbPreview.handType, "straight-flush");
 
-  // pocket-baron (remaining 7-9) + ace-of-zeros (remaining 0) + gold-bullion (coins*4) + mint-press (+4c on clear)
+  // pocket-baron (remaining 7-9) + ace-of-zeros (remaining 0) + gold-bullion (coins*4) + mint-press (+3c on clear)
   const scalingRun: RunState = {
     ...base,
     coins: 25,
@@ -418,7 +418,7 @@ test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics",
   assert.ok(res.breakdown.jokerMultiplierBonus >= 3); // pocket-baron (+3)
   assert.equal(res.breakdown.jokerXMultiplier, 1.5); // ace-of-zeros (1 held zero)
   assert.equal(res.roundCleared, true);
-  assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
+  assert.equal(res.state.pendingReward?.modIncome, 3); // mint-press +3c
 });
 
 test("the chameleon core takes a new colour at any time of the round", () => {

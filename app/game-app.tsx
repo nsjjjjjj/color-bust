@@ -26,6 +26,7 @@ import { HEAT_LEVELS, MAX_HEAT, deckAfter, deckOf } from "../lib/game/decks";
 import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
 import { COATING_IDS, COATINGS } from "../lib/game/coatings";
 import { evaluateHand } from "../lib/game/hands";
+import { bestTable, planReactions, reactionHints } from "../lib/game/plan";
 import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
   CARD_COLORS,
@@ -87,7 +88,7 @@ import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { RunFrame } from "./components/run-frame";
 import { capsulePath, catalystArtPath, coatingArtPath, digitPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
-import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, ReactionTable } from "./components/reaction-table";
+import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, ReactionSum, ReactionTable } from "./components/reaction-table";
 import { NO_PICKS, type Picks } from "./components/card-drag";
 import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
@@ -544,7 +545,7 @@ export function GameApp() {
     ? "menu"
     : run.round === "boss"
       ? `boss-${stageBossId!}`
-      : run.round === "big" ? "breakpoint" : tuneForStage("run", run.ante);
+      : tuneForStage(run.round === "big" ? "rise" : "run", run.ante);
   const audioScene: AudioScene = view !== "game" || !run
     ? "menu"
     : scorePlayback
@@ -552,7 +553,7 @@ export function GameApp() {
       : run.phase === "shop"
         ? tuneForStage("shop", run.ante)
         : run.phase === "select"
-          ? tuneForStage("route", run.ante)
+          ? tuneForStage("run", run.ante)
           : run.phase === "lost"
             ? "defeat"
             : run.phase === "won" ? "menu" : battleScene;
@@ -1166,6 +1167,16 @@ export function GameApp() {
     audio.playEffect("card-select", { gain: 0.7 });
   }
 
+  /** Lays the picked cards where they score the most. */
+  function handleArrange() {
+    if (!run) return;
+    const table = picks.map((id) => run.hand.find((card) => card.id === id) ?? null);
+    const best = bestTable(run, table);
+    if (best === table) return setNotice("이미 가장 좋은 배치입니다.");
+    movePicks(best.map((card) => card?.id ?? null));
+    audio.playEffect("card-select");
+  }
+
   function handleToggleCard(id: string) {
     if (picks.includes(id)) return handleReturnCard(id);
     if (selectedIds.length >= 5) {
@@ -1526,6 +1537,7 @@ export function GameApp() {
           onToggleCard={handleToggleCard}
           onPlaceCard={handlePlaceCard}
           onReturnCard={handleReturnCard}
+          onArrange={handleArrange}
           orderHint={orderHint && selectedIds.length >= 1}
           onDealCard={dealSound}
           onUseCatalyst={handleUseCatalyst}
@@ -1745,6 +1757,7 @@ function GameTable({
   onToggleCard,
   onPlaceCard,
   onReturnCard,
+  onArrange,
   orderHint,
   onDealCard,
   onUseCatalyst,
@@ -1787,6 +1800,7 @@ function GameTable({
   onToggleCard: (id: string) => void;
   onPlaceCard: (id: string, slot: number) => void;
   onReturnCard: (id: string, instead?: string | null) => void;
+  onArrange: () => void;
   /** Until a card has been moved on the table once, the table says that it can be. */
   orderHint: boolean;
   onDealCard: (step: number) => void;
@@ -1846,6 +1860,8 @@ function GameTable({
     () => picks.map((id) => run.hand.find((card) => card.id === id) ?? null),
     [picks, run.hand],
   );
+  const reactionPlan = useMemo(() => planReactions(run, pickedCards), [run, pickedCards]);
+  const handHints = useMemo(() => reactionHints(run, pickedCards), [run, pickedCards]);
   const displayHand = useMemo(() => sortHand(
     scorePlayback
       ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
@@ -2005,6 +2021,7 @@ function GameTable({
               ) : (
                 <ReactionTable
                   run={run}
+                  plan={reactionPlan}
                   picked={pickedCards}
                   locked={inputLocked}
                   isMuted={(card) => isMutedBy(activeBoss(run), card)}
@@ -2028,10 +2045,12 @@ function GameTable({
                 <div className="table-hand-tools selection-tools">
                   <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><span>해제</span></button>
                   <output>{selectedIds.length}/5</output>
-                  {orderHint && !cue.line && <small className="rp-order-hint">카드를 끌어 원하는 칸에 놓을 수 있습니다</small>}
+                  <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onArrange}><span>자동 배치</span></button>
+                  {!inputLocked && <ReactionSum plan={reactionPlan} />}
+                  {orderHint && !reactionPlan.reactions.length && !cue.line && <small className="rp-order-hint">카드를 끌어 원하는 칸에 놓을 수 있습니다</small>}
                 </div>
               </div>
-              <HandView cards={displayHand} selectedIds={selectedIds} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} onPlaceCard={onPlaceCard} onDeal={onDealCard} />
+              <HandView cards={displayHand} selectedIds={selectedIds} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} hints={handHints} cue={cue} onToggleCard={onToggleCard} onPlaceCard={onPlaceCard} onDeal={onDealCard} />
               <div className="table-action-dock">
                 <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
                 <SortControl value={handSort} disabled={inputLocked} onChange={onSort} />

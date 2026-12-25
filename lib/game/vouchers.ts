@@ -19,7 +19,7 @@ export const VOUCHER_CATALOG: Readonly<Record<VoucherId, VoucherDefinition>> = {
   "core-socket": { id: "core-socket", name: "보조 소켓", description: "코어 슬롯 +1" },
   wholesale: { id: "wholesale", name: "도매 계약", description: "보급소의 모든 상품 25% 할인" },
   "reroll-valve": { id: "reroll-valve", name: "재가동 밸브", description: "재보급 비용 -2¢" },
-  interest: { id: "interest", name: "예비금 회로", description: "예비금 이자 최대 +6¢" },
+  interest: { id: "interest", name: "예비금 회로", description: "예비금 이자 최대 +4¢" },
   "reactor-amp": { id: "reactor-amp", name: "반응 증폭기", description: "원소 반응 위력 +50%" },
 };
 
