@@ -228,7 +228,7 @@ export function DeckSelect({
                 {selectedBeatenHeat > 0 && (
                   <span
                     className="deck-select__heat-badge deck-select__heat-badge--hero"
-                    aria-label={`최고 과열 ${selectedBeatenHeat} 클리어`}
+                    aria-label={`최고 위험 ${selectedBeatenHeat} 클리어`}
                   >
                     <PixelHeatFlame className="deck-select__flame-icon" />
                     <span>{selectedBeatenHeat}</span>
@@ -269,7 +269,7 @@ export function DeckSelect({
             <div className="deck-select__heat">
               {selectedCleared ? (
                 <>
-                  <div className="deck-select__heat-pips" role="group" aria-label="과열 단계">
+                  <div className="deck-select__heat-pips" role="group" aria-label="위험 단계">
                     {HEAT_OPTIONS.map((level) => {
                       const locked = level > maxSelectableHeat;
                       const pressed = chosenHeat === level;
@@ -280,7 +280,7 @@ export function DeckSelect({
                           className={`deck-select__heat-pip${locked ? " is-locked" : ""}`}
                           disabled={locked}
                           aria-pressed={pressed}
-                          aria-label={level === 0 ? "기본 난이도" : `과열 ${level}${locked ? " (잠김)" : ""}`}
+                          aria-label={level === 0 ? "기본 난이도" : `위험 ${level}${locked ? " (잠김)" : ""}`}
                           onClick={() => setSelectedHeat(level)}
                         >
                           {level === 0 ? "기본" : String(level)}
@@ -289,17 +289,17 @@ export function DeckSelect({
                     })}
                   </div>
                   {chosenHeat > 0 && (
-                    <ul className="deck-select__heat-rules" aria-label="적용 중인 과열 규칙">
+                    <ul className="deck-select__heat-rules" aria-label="적용 중인 위험 규칙">
                       {HEAT_LEVELS.slice(0, chosenHeat).map((rule, index) => (
                         <li key={index} className="deck-select__heat-rule">
-                          <span>과열 {index + 1}:</span> {rule.description}
+                          <span>위험 {index + 1}:</span> {rule.description}
                         </li>
                       ))}
                     </ul>
                   )}
                 </>
               ) : (
-                <p className="deck-select__heat-locked">이 덱을 깨면 과열 1이 열립니다</p>
+                <p className="deck-select__heat-locked">이 덱을 깨면 위험 1이 열립니다</p>
               )}
             </div>
 
@@ -366,7 +366,7 @@ export function DeckSelect({
             const isSelected = deck.id === selectedDeck.id;
             const statusText = isCleared
               ? beatenHeat > 0
-                ? `클리어됨, 과열 ${beatenHeat}`
+                ? `클리어됨, 위험 ${beatenHeat}`
                 : "클리어됨"
               : open
                 ? "해금됨"

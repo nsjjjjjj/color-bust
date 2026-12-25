@@ -2125,7 +2125,7 @@ function ResultView({
             <h1>{won ? "멜트다운 달성!" : boss ? `${boss.bossName}에게 패배` : `목표까지 ${shortfallPct}% 부족`}</h1>
             <p>
               {won
-                ? `${deck.name}${heat ? ` 과열 ${heat}단계로` : "으로"} 보스 다섯을 모두 쓰러뜨렸습니다`
+                ? `${deck.name}${heat ? ` 위험 ${heat}단계로` : "으로"} 보스 다섯을 모두 쓰러뜨렸습니다`
                 : `STAGE ${run.ante} · ${ROUND_LABEL[run.round]}에서 출력 ${run.score.toLocaleString()} / ${run.target.toLocaleString()} (${shortfall.toLocaleString()} 남음)`}
             </p>
           </div>
@@ -2181,11 +2181,11 @@ function ResultView({
         </div>
 
         {firstClear && nextHeat && (
-          <section className="result-unlock" aria-label="해금된 과열 단계">
+          <section className="result-unlock" aria-label="해금된 위험 단계">
             <img src={deckBackPath(deck.id)} alt="" />
             <div>
               <span>{deck.name}</span>
-              <strong>과열 {nextHeat} 해금</strong>
+              <strong>위험 {nextHeat} 해금</strong>
               <small><i>{HEAT_LEVELS[nextHeat - 1].description}</i></small>
             </div>
           </section>
@@ -2215,7 +2215,7 @@ function ResultView({
         {notice && <div className="status-strip">{notice}</div>}
         <div className="result-actions">
           <button type="button" className="secondary-button" onClick={onLobby}>로비로</button>
-          <button type="button" className="primary-button" onClick={nextDeck ? () => onNextDeck(nextDeck.id) : () => onRestart(nextHeat ?? heat)}>{nextDeck ? "다음 덱 도전" : nextHeat ? `과열 ${nextHeat} 도전` : "다시 도전"}</button>
+          <button type="button" className="primary-button" onClick={nextDeck ? () => onNextDeck(nextDeck.id) : () => onRestart(nextHeat ?? heat)}>{nextDeck ? "다음 덱 도전" : nextHeat ? `위험 ${nextHeat} 도전` : "다시 도전"}</button>
           <button type="button" className="secondary-button" onClick={onRank}>{signedIn ? "랭킹에 기록 올리기" : "로그인하고 기록 올리기"}</button>
         </div>
       </section>
