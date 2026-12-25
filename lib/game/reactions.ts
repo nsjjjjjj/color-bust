@@ -44,6 +44,8 @@ export const CHAIN_BONUS: readonly { readonly length: number; readonly factor: n
   { length: 5, factor: 1.2 },
   { length: 3, factor: 1.1 },
 ];
+/** Only a chain that earns the highest bonus ends in an explosion; roughly one hand in six gets there. */
+export const BLAST_CHAIN = CHAIN_BONUS[0].length;
 const RESIDUE_SLOTS = 2;
 
 export interface TriggeredReaction {

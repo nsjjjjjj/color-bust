@@ -39,8 +39,8 @@ import {
   JOKER_IDS,
   skipTagForRound,
 } from "../lib/game/constants";
-import { REACTIONS } from "../lib/game/reactions";
-import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
+import { BLAST_CHAIN, REACTIONS } from "../lib/game/reactions";
+import { buildScoreEvents, isBlast, type ScoreEvent } from "../lib/game/score-events";
 import { HAND_TYPES } from "../lib/game/types";
 import { upgradeRun } from "../lib/game/upgrade-run";
 import { rulesOf, VOUCHER_IDS } from "../lib/game/vouchers";
@@ -236,7 +236,7 @@ function playedCardElement(cardId: string): Element | null {
 
 /** The chain bonus: everything freezes, then the whole table takes the blow. */
 function showChainBurst(event: ScoreEvent, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
-  const chain = event.chain ?? 3;
+  const chain = event.chain ?? BLAST_CHAIN;
   fx.hitStop(HIT_STOP_MS, () => {
     playEffect("chain-burst", { playbackRate: Math.max(0.82, 1.06 - chain * 0.03), maxVoices: 1 });
     const table = shellQuery(".deck-played-layout");
@@ -245,14 +245,26 @@ function showChainBurst(event: ScoreEvent, playEffect: (name: SoundEffect, optio
   });
 }
 
-/** Blows the two elements up between their cards, louder and higher along a chain. */
-function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
+/** Two elements meet between their cards: a few sparks and a murmur, or, at the end of the longest chains, an explosion. */
+function showReaction(event: ScoreEvent, card: GameCard | undefined, blast: boolean, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
   const reaction = REACTIONS.find(({ id }) => id === event.sourceEffectId);
   if (!reaction || !card) return;
   const link = (event.chain ?? 1) - 1;
   const source = playedCardElement(card.id);
   const partner = event.partnerCardId ? playedCardElement(event.partnerCardId) : null;
   const met = reaction.colors.find((color) => color !== card.color) ?? card.color;
+  if (!blast) {
+    if (partner) {
+      fx.send(source, partner, SUIT_FX[card.color], 6);
+      fx.send(partner, source, SUIT_FX[met], 6);
+      punch(partner.querySelector(".number-card"), 0.5);
+    } else {
+      // What was left on the table lies under the card.
+      fx.hit({ shake: 0, surge: 0.1, theme: SUIT_FX[met], from: source, power: 0.7 });
+    }
+    playEffect(`reaction-${reaction.id}`, { gain: 0.3, maxVoices: 2 });
+    return;
+  }
   fx.detonate({
     reaction: reaction.id,
     card: source,
@@ -275,7 +287,7 @@ function scoreSource(event: ScoreEvent): Element | null {
 }
 
 /** Stamps what a step gave onto its source and hits the box that counts it in the same instant. */
-function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): void {
+function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0, blast = false): void {
   // The board on the left answers to what the step is worth against the goal, not to how many steps ran.
   const weight = Math.min(1.2, Math.sqrt(Math.max(0, growth)));
   const chips = shellQuery(".rg-fuel");
@@ -322,8 +334,7 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   // Strong catalysts and coatings act on the whole field; a strong core still shows its number on itself.
   const field = event.sourceKind === "mod" ? 0 : fieldStrength(event);
   // An explosion is loud, so what it gave is stamped larger and stays until the smoke thins.
-  const reaction = event.type === "reaction-effect";
-  stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0 || event.sourceEffectId === "chain-burst", size: (reaction || core ? 1.35 : event.again ? 1.15 : 1) * (1 + build * 0.2) });
+  stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || blast || core ? 980 : 680) * pace), big: field > 0 || (blast && event.sourceEffectId === "chain-burst"), size: (blast || core ? 1.35 : event.again ? 1.15 : 1) * (1 + build * 0.2) });
   if (!core && !event.again) punch(from.querySelector(".number-card") ?? from, multiplied ? 1.1 : 0.6 + build * 0.3);
   if (field === 1) document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card, index) => window.setTimeout(() => punch(card, 0.5), 90 + index * 45));
   const wallet = shellQuery(".rg-wallet");
@@ -404,7 +415,7 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
     : null;
   const source = shellQuery(".deck-played-card.is-source .number-card") ?? heldSource;
   const multiplied = event.operation === "multiply-score";
-  const weight = multiplied ? 0.5 : event.operation === "add-multiplier" ? 0.24 : 0.13;
+  const weight = multiplied ? 0.25 : event.operation === "add-multiplier" ? 0.24 : 0.13;
   const shake = weight + build * 0.12;
   if (event.sourceKind === "table") {
     const origin = shellQuery(".rp-table-poison") ?? shellQuery(".deck-played-layout");
@@ -414,7 +425,8 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
   const field = fieldStrength(event);
   if (event.sourceKind === "mod" && !event.again) {
     const [theme] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit"];
-    fx.hit({ shake: shake + 0.06, theme, from: scoreSource(event), power: multiplied || field ? 2 : 1.4 });
+    // Of the cores only a legendary one that multiplies is felt by the whole screen.
+    fx.hit({ shake: multiplied && field === 1 ? 0.55 : shake + 0.06, theme, from: scoreSource(event), power: multiplied || field ? 2 : 1.4 });
     return;
   }
   if (event.sourceKind === "trophy") {
@@ -443,15 +455,13 @@ function scoreEventHold(events: readonly ScoreEvent[], index: number, target: nu
   const event = events[index];
   if (!event) return 200;
   if (isMutedStep(event)) return 560;
-  const chain = event.chain ?? 0;
   // The pattern and its base are not part of the run.
   const step = Math.max(0, index - 2);
   const tempo = tempoAt(step);
   // After a long run one breath of silence, then the sum lands.
   const breath = events[index + 1]?.type === "final-score" ? 120 + Math.min(1, step / CHAIN_PEAK) * 200 : 0;
-  if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 800;
-  // An explosion needs room to go off; a long chain still speeds up.
-  if (chain > 0) return Math.max(330, (760 - chain * 45) * tempo) + breath;
+  // An explosion needs room to go off; any other reaction is a step like the rest.
+  if (isBlast(events, index)) return event.sourceEffectId === "chain-burst" ? HIT_STOP_MS + 800 : 640;
   if (event.type === "final-score") return verdictTime(blowTier(event.value ?? 0, target));
   const field = fieldStrength(event);
   if (field && event.sourceKind !== "mod") return FIELD_MS * (0.55 + field * 0.3) * Math.max(0.5, tempo) + breath;
@@ -1065,7 +1075,6 @@ export function GameApp() {
   useEffect(() => {
     if (!scorePlayback || !currentScoreSoundEvent) {
       lastScoreSoundEventRef.current = null;
-      fx.setChain(0);
       // A hot hand stays hot until its sum has run out.
       if (scorePlayback?.phase !== "transferring") {
         fx.setRun(0);
@@ -1101,7 +1110,6 @@ export function GameApp() {
     const climb = Math.min(1, eventStep / CHAIN_PEAK);
     const swell = 0.8 + climb * 0.38;
     fx.setRun(Math.max(0, climb - 0.25) / 0.75);
-    fx.setChain(event.chain ?? 0);
     const scoring = scorePlayback.cards.filter(({ id }) => scorePlayback.breakdown.scoringCardIds.includes(id));
     const rage = rageOf(event.currentTotal, roundTarget);
     const themes = [...new Set((scoring.length ? scoring : scorePlayback.cards).map(({ color }) => SUIT_FX[color]))];
@@ -1117,19 +1125,22 @@ export function GameApp() {
       if (!reducedMotion) muted?.animate([0, -9, 8, -6, 4, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 300, delay: 90 });
       return;
     }
-    const before = scorePlayback.events[scorePlayback.events.indexOf(event) - 1]?.currentTotal ?? 0;
-    punchScore(event, eventStep, pace, (event.currentTotal - before) / Math.max(1, roundTarget));
+    const place = scorePlayback.events.indexOf(event);
+    const before = scorePlayback.events[place - 1]?.currentTotal ?? 0;
+    const blast = isBlast(scorePlayback.events, place);
+    punchScore(event, eventStep, pace, (event.currentTotal - before) / Math.max(1, roundTarget), blast);
     const already = scorePlayback.roundScoreBefore;
     if (already < roundTarget && already + before < roundTarget && already + event.currentTotal >= roundTarget) showIgnition(playEffect);
-    if (event.sourceEffectId === "chain-burst") {
+    if (blast && event.sourceEffectId === "chain-burst") {
       showChainBurst(event, playEffect);
       return;
     }
-    if (event.type === "reaction-effect") {
-      showReaction(event, card, playEffect);
-      return;
+    if (event.type === "reaction-effect" && event.sourceEffectId !== "chain-burst") {
+      showReaction(event, card, blast, playEffect);
+      if (blast) return;
+    } else {
+      showScoreImpact(event, card, eventStep, pace);
     }
-    showScoreImpact(event, card, eventStep, pace);
     // The same sound for every step, only pitched higher, is what makes a hand climb. Under it, more quietly, what the step gave:
     // steam for heat, a lock for a multiple, a coin for money. What a card's own finish adds has a sound of its own. All of them rise together.
     const playbackRate = climbRate(eventStep, audibleEvents.length - 1);

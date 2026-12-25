@@ -34,7 +34,7 @@ import {
   type ShopOffer,
 } from "../lib/game";
 import { bestChainLength, overflowPairs, reactionsFor, residuesAfter } from "../lib/game/reactions";
-import { buildScoreEvents } from "../lib/game/score-events";
+import { buildScoreEvents, isBlast } from "../lib/game/score-events";
 
 const card = (id: string, rank: GameCard["rank"], color: CardColor): GameCard => ({ id, rank, color });
 const ids = (cards: readonly GameCard[]) => new Set(cards.map(({ id }) => id));
@@ -139,6 +139,23 @@ test("a card the boss silenced counts as zero in the scoring steps", () => {
   const steps = buildScoreEvents(previewHand(run, ["m"]), [muted]);
   assert.equal(steps.find(({ type }) => type === "card-score")?.value, 0);
   assert.equal(steps.some(({ type }) => type === "aggregate-adjustment"), false);
+});
+
+test("only the end of one of the longest chains explodes", () => {
+  const colors: readonly CardColor[] = ["red", "blue", "yellow", "red", "green"];
+  const hand = colors.map((color, index) => card(`c${index}`, 7, color));
+  const blasts = (residues: RunState["residues"]) => {
+    const steps = buildScoreEvents(previewHand({ ...createRun({ seed: "blast" }), hand, residues }, hand.map(({ id }) => id)), hand);
+    const loud = steps.filter((_, index) => isBlast(steps, index));
+    return { chain: steps.findLast((step) => step.chain)?.chain ?? 0, loud: loud.map(({ sourceEffectId }) => sourceEffectId) };
+  };
+  const short = blasts([]);
+  assert.ok(short.chain >= 3 && short.chain < 7, `${short.chain}`);
+  assert.deepEqual(short.loud, []);
+  const long = blasts([{ slot: 0, color: "blue" }, { slot: 1, color: "red" }, { slot: 2, color: "green" }]);
+  assert.ok(long.chain >= 7, `${long.chain}`);
+  assert.equal(long.loud.length, 2);
+  assert.equal(long.loud[1], "chain-burst");
 });
 
 test("a beaten boss leaves a trophy that may stay behind", () => {

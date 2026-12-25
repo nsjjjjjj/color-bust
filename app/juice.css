@@ -297,7 +297,7 @@ html.is-compact-landscape .dm-boss-intro__copy span { font-size: 12px; line-heig
   }
 }
 
-/* ── Reactions: every link of a chain bounces the readout higher ─────────── */
+/* ── Hit stop: everything holds still for a beat ─────────────────────────── */
 html[data-hitstop] .app-shell > main,
 html[data-hitstop] .app-shell > main *,
 html[data-hitstop] .app-shell > main *::before,
@@ -307,7 +307,3 @@ html[data-hitstop] .app-shell > main *::after {
 }
 html[data-hitstop] .deck-resolve-zone { filter: brightness(1.7) contrast(1.15); }
 
-html[data-chain] { --fx-chain-lift: 4px; --fx-chain-scale: 1.08; }
-html[data-chain="2"] { --fx-chain-lift: 6px; --fx-chain-scale: 1.12; }
-html[data-chain="3"] { --fx-chain-lift: 9px; --fx-chain-scale: 1.17; }
-html:is([data-chain="4"], [data-chain="5"], [data-chain="6"], [data-chain="7"], [data-chain="8"], [data-chain="9"]) { --fx-chain-lift: 12px; --fx-chain-scale: 1.22; }
