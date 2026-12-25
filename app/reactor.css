@@ -318,14 +318,6 @@ select {
   color: var(--rx-molten-hot);
 }
 
-html.is-compact-landscape .dm-lobby__wordmark {
-  width: clamp(180px, 28vw, 240px);
-}
-
-html.is-compact-landscape .dm-lobby__lockup {
-  padding-top: 46px;
-}
-
 /* ── 2. STARTER DRAFT MODAL ─────────────────────────────────────────────── */
 
 .dm-starter-overlay {

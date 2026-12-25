@@ -270,6 +270,8 @@ html.is-compact-landscape .deck-game-shell {
 /* --- Left Rail: fits 100% of 375px–390px height with zero clipping --- */
 html.is-compact-landscape .deck-game-view .mobile-run-rail.pixel-panel {
   background: var(--rail-tint) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
   order: 0 !important;
   width: 100% !important;
   height: 100% !important;
@@ -1242,7 +1244,10 @@ html.is-compact-landscape .mobile-run-rail-round-goal { grid-template-columns: m
 
 /* Route: hug content (equal height driven by fullest), 3 or 4 equal columns, boss strip right below, centered */
 html.is-compact-landscape .dm-route {
-  padding: 5px 8px;
+  padding: max(5px, var(--safe-top, 0px))
+    max(8px, var(--safe-right, 0px))
+    max(5px, var(--safe-bottom, 0px))
+    max(8px, var(--safe-left, 0px));
   gap: 6px;
 }
 
@@ -1313,7 +1318,10 @@ html.is-compact-landscape .dm-reward {
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100% !important;
-  padding: 6px 12px !important;
+  padding: max(6px, var(--safe-top, 0px))
+    max(12px, var(--safe-right, 0px))
+    max(6px, var(--safe-bottom, 0px))
+    max(12px, var(--safe-left, 0px)) !important;
   overflow: hidden !important;
 }
 
@@ -1424,47 +1432,6 @@ html.is-compact-landscape .dm-reward__card.has-trophy .dm-reward__claim {
   min-height: 40px !important;
 }
 
-/* Lobby: narrow button column (~280px) balanced with logo */
-html.is-compact-landscape .dm-lobby__stage {
-  width: min(740px, 100%) !important;
-  margin-inline: auto !important;
-  grid-template-columns: minmax(0, 1fr) minmax(232px, 280px) !important;
-  gap: 18px !important;
-}
-
-html.is-compact-landscape .dm-lobby__menu {
-  width: 100% !important;
-  max-width: 280px !important;
-  justify-self: center !important;
-  gap: 7px !important;
-  padding-top: 10px !important;
-}
-
-html.is-compact-landscape .dm-lobby__primary,
-html.is-compact-landscape .dm-lobby__secondary {
-  gap: 7px !important;
-}
-
-html.is-compact-landscape .dm-lobby__utility {
-  gap: 6px !important;
-}
-
-html.is-compact-landscape .dm-lobby__btn--primary,
-html.is-compact-landscape .dm-lobby__btn--new-inline {
-  min-height: 46px !important;
-  padding: 6px 12px !important;
-}
-
-html.is-compact-landscape .dm-lobby__btn--secondary {
-  min-height: 38px !important;
-  padding: 5px 10px !important;
-}
-
-html.is-compact-landscape .dm-lobby__btn--small {
-  min-height: 34px !important;
-  padding: 4px 8px !important;
-}
-
 /* Starter-core draft dialog: hug content, centered, readable >= 10px text */
 html.is-compact-landscape .dm-starter-panel {
   width: min(650px, 100%) !important;
@@ -1522,9 +1489,14 @@ html.is-compact-landscape .dm-starter-skip {
   font-size: 11px !important;
 }
 
-/* The rails reach the screen edge, so they carry the scene's colour instead of black. */
+/* Phone rails stay see-through so the moving WebGL backdrop shows all the way
+   to the screen edge (fully clear across var(--safe-left) for the notch strip),
+   with only a light dark scrim behind the rail column itself. */
 html.is-compact-landscape {
   --rail-tint: linear-gradient(90deg,
-    color-mix(in srgb, var(--scene-bg, #4c1b0a) 88%, white),
-    color-mix(in srgb, var(--scene-bg, #4c1b0a) 55%, #11181c) 90%);
+    transparent 0,
+    transparent var(--safe-left, 0px),
+    rgba(6, 9, 12, 0.34) calc(var(--safe-left, 0px) + 12px),
+    rgba(6, 9, 12, 0.4) 92%,
+    transparent 100%);
 }
