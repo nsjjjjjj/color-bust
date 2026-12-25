@@ -137,21 +137,21 @@ export const AUDIO_TRACKS = {
 } satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
 export const AUDIO_EFFECTS = {
-  "card-select": { src: at("card-select.wav"), takes: [at("card-select-2.wav"), at("card-select-3.wav")], gain: 0.48 },
-  "card-play": { src: at("card-play.wav"), takes: [at("card-play-2.wav"), at("card-play-3.wav")], gain: 0.72, duck: 0.7 },
-  "card-draw": { src: at("card-draw.wav"), takes: [at("card-draw-2.wav"), at("card-draw-3.wav")], gain: 0.62 },
+  "card-select": { src: at("card-select.wav"), takes: [at("card-select-2.wav"), at("card-select-3.wav")], gain: 0.75 },
+  "card-play": { src: at("card-play.wav"), takes: [at("card-play-2.wav"), at("card-play-3.wav")], gain: 0.95, duck: 0.7 },
+  "card-draw": { src: at("card-draw.wav"), takes: [at("card-draw-2.wav"), at("card-draw-3.wav")], gain: 0.8 },
   "card-mute": { src: at("card-mute.wav"), gain: 0.7 },
   "deck-setup": { src: at("deck-setup.wav"), gain: 0.74 },
-  score: { src: at("score-chip.wav"), takes: [at("score-chip-2.wav"), at("score-chip-3.wav")], gain: 0.48, duck: 0.55 },
-  "score-mult": { src: at("score-mult.wav"), takes: [at("score-mult-2.wav")], gain: 0.54, duck: 0.5 },
+  score: { src: at("score-chip.wav"), gain: 0.85, duck: 0.55 },
+  "score-mult": { src: at("score-mult.wav"), gain: 0.6, duck: 0.5 },
   "score-xmult": { src: at("score-xmult.wav"), gain: 0.8, duck: 0.3 },
-  "score-slam": { src: at("score-slam.wav"), gain: 0.86, duck: 0.22 },
+  "score-slam": { src: at("score-slam.wav"), gain: 1, duck: 0.22 },
   "score-roll": { src: at("score-roll.wav"), gain: 0.4, duck: 0.45 },
   "coin-pour": { src: at("coin-pour.wav"), gain: 0.42 },
   "round-clear": { src: at("round-clear.wav"), gain: 0.8, duck: 0.35 },
-  pattern: { src: at("pattern.wav"), gain: 0.44 },
+  pattern: { src: at("pattern.wav"), gain: 0.75 },
   "tag-gain": { src: at("tag-gain.wav"), gain: 0.7 },
-  "boss-intro": { src: at("boss-intro.wav"), gain: 0.62, duck: 0.4 },
+  "boss-intro": { src: at("boss-intro.wav"), gain: 0.95, duck: 0.4 },
   "last-hand": { src: at("last-hand.wav"), gain: 0.82, duck: 0.45 },
   reaction: { src: at("reaction.wav"), gain: 0.72, duck: 0.4 },
   "reaction-toxic-blast": { src: at("reaction-toxic-blast.wav"), gain: 0.94, duck: 0.32 },
@@ -164,7 +164,7 @@ export const AUDIO_EFFECTS = {
   "critical-sign": { src: at("critical-sign.wav"), gain: 0.62 },
   hover: { src: at("hover.wav"), gain: 0.32 },
   "fx-fire": { src: at("fx-fire.wav"), gain: 0.66 },
-  "fx-volt": { src: at("fx-volt.wav"), gain: 0.58 },
+  "fx-volt": { src: at("fx-volt.wav"), gain: 0.8 },
   "fx-venom": { src: at("fx-venom.wav"), gain: 0.64 },
   "fx-frost": { src: at("fx-frost.wav"), gain: 0.6 },
   "fx-gold": { src: at("fx-gold.wav"), gain: 0.6 },
@@ -207,9 +207,9 @@ export function scoreScaleSemitones(step: number): number {
   return Number.isFinite(step) ? Math.max(0, Math.min(10, Math.floor(step))) : 0;
 }
 
-/** The recordings stay recognisable within about four semitones; past that they turn into chirps and pops. */
-const PITCH_SHARE = 0.5;
-const PITCH_LIMIT_SEMITONES = 4;
+/** The recordings stay recognisable within about six semitones; past that they turn into chirps and pops. */
+const PITCH_SHARE = 0.6;
+const PITCH_LIMIT_SEMITONES = 6;
 
 export function scoreTickPlaybackRate(
   progressionStep: number,

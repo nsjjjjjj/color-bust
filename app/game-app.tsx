@@ -306,7 +306,7 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   const reaction = event.type === "reaction-effect";
   stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0, size: reaction || core ? 1.35 : 1 });
   punch(from.querySelector(".number-card, .modifier-rail-slot-sprite") ?? from, core ? 1.2 : multiplied ? 1.1 : 0.6 + build * 0.3);
-  if (field) document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card, index) => window.setTimeout(() => punch(card, 0.5 * field), 90 + index * 45));
+  if (field === 1) document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card, index) => window.setTimeout(() => punch(card, 0.5), 90 + index * 45));
   const wallet = shellQuery(".rg-wallet");
   if (event.reward && wallet) flyToken(`+${event.reward}¢`, from, wallet, { duration: 420, arc: 60 });
 }
@@ -327,17 +327,16 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
     onDigit: (index, last) => {
       if (!last) {
         fx.hit({ shake: 0.12 + tier * 0.05 + index * 0.03, surge: 0.2, color: "#ffe9a8" });
-        // One breath of steam leads into the blow; one per digit would stutter.
-        if (index === 0) playEffect("score-mult", { gain: 0.9 + tier * 0.12, maxVoices: 1 });
         return;
       }
       const blow = () => {
         if (!live) return;
-        fx.hit({ shake: 0.34 + tier * 0.22, surge: 0.4 + tier * 0.2, color: "#ffe9a8", theme, from: table, power: 1 + tier * 0.6 });
-        playEffect("score-slam", { gain: 0.6 + tier * 0.25, playbackRate: 1.14 - tier * 0.09, maxVoices: 1 });
-        if (tier === 3) playEffect("chain-burst", { gain: 0.7, playbackRate: 0.8, maxVoices: 1 });
-        // A hand worth a large part of the goal floods the screen with its own element.
-        if (tier >= 2) fx.cast(theme, 1300 * pace, tier === 3 ? 1 : 0.7);
+        fx.hit({ shake: 0.2 + tier * 0.2, surge: 0.4 + tier * 0.2, color: "#ffe9a8", theme, from: table, power: 1 + tier * 0.6 });
+        // The stamp grows with the number; one that covers the whole goal gets the big one.
+        if (tier === 3) playEffect("chain-burst", { gain: 0.9, maxVoices: 1 });
+        else playEffect("score-slam", { gain: 0.6 + tier * 0.2, playbackRate: 1.1 - tier * 0.08, maxVoices: 1 });
+        // A hand worth the whole goal floods the screen with its own element.
+        if (tier === 3) fx.cast(theme, 1300 * pace, 0.8);
         document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card) => punch(card, 0.3 + tier * 0.25));
       };
       if (tier >= 2) fx.hitStop(HIT_STOP_MS * (tier - 1), blow);
@@ -399,8 +398,7 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
   const field = fieldStrength(event);
   if (event.sourceKind === "mod") {
     const [theme] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit"];
-    if (field) fx.cast(theme, FIELD_MS * pace, field);
-    fx.hit({ shake: shake + 0.06, theme, from: scoreSource(event), power: multiplied || field ? 2.2 : 1.6 });
+    fx.hit({ shake: shake + 0.06, theme, from: scoreSource(event), power: multiplied || field ? 2 : 1.4 });
     return;
   }
   if (event.sourceKind === "trophy") {
@@ -409,11 +407,10 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
   }
   if (event.sourceKind === "catalyst") {
     const theme = CATALYST_FX[event.sourceEffectId as CatalystId] ?? "prism";
-    if (field) fx.cast(theme, FIELD_MS * pace, field);
+    if (field === 1) fx.cast(theme, FIELD_MS * pace, 0.7);
     else fx.hit({ shake: shake + 0.12, theme, from: shellQuery(".deck-played-layout"), power: 1.6 });
     return;
   }
-  if (field) return fx.cast(CATALYST_FX["coat-volatile"], FIELD_MS * pace, field);
   if (card) {
     const theme = event.sourceEffectId === "coating-gilt"
       ? "gold"
@@ -648,14 +645,13 @@ export function GameApp() {
     const dial = shellQuery(".rg-dial");
     const board = shellQuery(".rg-output");
     if (heat < DIAL_BURST) {
-      playEffect(heat === 2 ? "fx-fire" : "fx-volt", { gain: 0.6, semitoneOffset: heat * 2, maxVoices: 1 });
+      playEffect("fx-fire", { gain: 0.6, semitoneOffset: heat * 2, maxVoices: 1 });
       jolt(board, 0.2 * heat, "#ff7a2c");
       fx.flare(board, "fire", 0.4 * heat);
       return;
     }
     const again = heat - DIAL_BURST;
     playEffect("reaction-steam-burst", { gain: 0.9, playbackRate: 1 - again * 0.08, maxVoices: 1 });
-    playEffect("reaction-crystallize", { gain: 0.8, playbackRate: 1.1 - again * 0.08, maxVoices: 1 });
     jolt(board, 1 + again * 0.25, "#ff5a2a");
     fx.hit({ shake: 0.5 + again * 0.2, surge: 0.8, theme: "fire", from: dial, power: 2 + again * 0.8 });
     fx.hit({ shake: 0, surge: 0, theme: "forge", from: dial, power: 1.6 + again * 0.6 });
@@ -674,15 +670,15 @@ export function GameApp() {
   useEffect(() => {
     if (clearedPlaybackKey === null) return;
     playEffect("round-clear", { maxVoices: 1 });
-    fx.confetti();
-    fx.hit({ shake: 0.55, surge: 1, color: "#ffe9a8" });
+    const beaten = latestRunRef.current?.round === "boss";
+    if (beaten) fx.confetti();
+    fx.hit({ shake: beaten ? 0.7 : 0.3, surge: 1, color: "#ffe9a8" });
     // The cards still in hand crash into each other and spill their crystals.
     const cardInHand = (id: string) => shellQuery(`.deck-hand-card[data-card-id="${CSS.escape(id)}"]`);
     const timers = (latestRunRef.current?.pendingReward?.overflow ?? []).flatMap(([left, right], index) => [
       window.setTimeout(() => fx.collide(cardInHand(left), cardInHand(right), 1.2 + index * 0.4), index * OVERFLOW_STEP_MS),
       window.setTimeout(() => {
         playEffect("fx-gold", { semitoneOffset: index * 2, maxVoices: 3 });
-        playEffect("reaction", { semitoneOffset: index, maxVoices: 2 });
       }, index * OVERFLOW_STEP_MS + COLLIDE_MS),
     ]);
     return () => timers.forEach((timer) => window.clearTimeout(timer));
@@ -1102,10 +1098,7 @@ export function GameApp() {
     const scoring = scorePlayback.cards.filter(({ id }) => scorePlayback.breakdown.scoringCardIds.includes(id));
     const rage = rageOf(event.currentTotal, run?.target ?? 300);
     const themes = [...new Set((scoring.length ? scoring : scorePlayback.cards).map(({ color }) => SUIT_FX[color]))];
-    if (fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix")) && rage >= 2) {
-      jolt(shellQuery(".rg-mix"), rage * 0.2);
-      playEffect("score-xmult", { playbackRate: 0.7 + rage * 0.08, gain: 0.35 + rage * 0.1, maxVoices: 1 });
-    }
+    fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix"));
     if (event.type === "final-score") {
       cancelTallyRef.current = showTotal(event, scoring, ratio, pace, playEffect);
       return;
@@ -1128,32 +1121,11 @@ export function GameApp() {
       return;
     }
     showScoreImpact(event, card, eventStep, pace);
-    if (event.operation === "multiply-score") {
-      playEffect("score-xmult", { semitoneOffset: semitoneOffset / 2, gain: swell, maxVoices: 2 });
-    } else if (event.operation === "add-multiplier") {
-      playEffect("score-mult", { semitoneOffset, gain: swell, maxVoices: 3 });
-    } else {
-      playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: swell });
-    }
-    if (event.sourceKind === "table") {
-      playEffect("fx-venom", { semitoneOffset: Math.min(7, eventStep), gain: swell, maxVoices: 2 });
-    } else if (event.sourceKind === "mod") {
-      const [theme, semitones] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit", 0];
-      playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones, gain: swell, maxVoices: 2 });
-    } else if (event.sourceKind === "catalyst") {
-      playEffect(FX_THEMES[CATALYST_FX[event.sourceEffectId as CatalystId] ?? "prism"].sound, { maxVoices: 1 });
-    } else if (card) {
-      const sound = event.sourceEffectId === "coating-gilt"
-        ? "fx-gold"
-        : event.sourceEffectId === "coating-heatsink"
-          ? "fx-fire"
-          : FX_THEMES[SUIT_FX[card.color]].sound;
-      playEffect(sound, {
-        gain: (event.type === "card-effect" ? 0.7 : 0.34) * swell,
-        semitoneOffset: Math.min(7, eventStep),
-        maxVoices: 2,
-      });
-    }
+    // One step, one sound, and it says what the step gave: a chip for fuel, steam for heat, a lock for a multiple, a coin for money.
+    if (event.operation === "multiply-score") playEffect("score-xmult", { semitoneOffset: semitoneOffset / 2, gain: swell, maxVoices: 2 });
+    else if (event.operation === "add-multiplier") playEffect("score-mult", { semitoneOffset, gain: swell, maxVoices: 3 });
+    else if (event.reward && !event.value) playEffect("fx-gold", { maxVoices: 2 });
+    else playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: swell });
   }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, reducedMotion, run?.target, scorePlayback]);
 
   function updateRun(action: () => RunState): boolean {
@@ -1185,13 +1157,13 @@ export function GameApp() {
       setOrderHint(false);
       setLocalSetting("slotOrderHintDone", true).catch(() => undefined);
     }
-    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(slot + 5) });
+    audio.playEffect("card-select");
   }
 
   /** Back to the hand; dropped on a hand card, that one takes the place over. */
   function handleReturnCard(id: string, instead: string | null = null) {
     movePicks(picks.map((picked) => (picked === id ? instead : picked)));
-    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(selectedIds.length + 2), gain: 0.7 });
+    audio.playEffect("card-select", { gain: 0.7 });
   }
 
   function handleToggleCard(id: string) {
@@ -1205,7 +1177,7 @@ export function GameApp() {
     const nextIds = [...selectedIds, id];
     movePicks(next);
     setNotice("");
-    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 4) });
+    audio.playEffect("card-select");
     if (run) {
       // A better pattern than before gives the table a silent nudge, stronger for rarer hands.
       const rankOf = (ids: readonly string[]) => {
@@ -1602,23 +1574,19 @@ export function GameApp() {
           }}
           onClaimReward={(choice, dropTrophy) => {
             if (!updateRun(() => claimRoundReward(run, choice, dropTrophy))) return;
-            audio.playEffect("buy");
-            audio.playEffect("fx-gold", { gain: 0.8 });
+            audio.playEffect("tag-gain");
           }}
           onBuyOffer={(offer) => {
             if (!updateRun(() => buyShopOffer(run, offer.id))) return;
-            audio.playEffect("buy");
+            audio.playEffect(offer.kind === "hand-upgrade" ? "pattern" : "buy");
             if (offer.kind === "joker") {
-              const [theme, semitones] = MOD_FX[offer.jokerId];
-              audio.playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones });
+              const [theme] = MOD_FX[offer.jokerId];
               const { rarity } = JOKER_CATALOG[offer.jokerId];
-              if (rarity === "legendary" || rarity === "rare") fx.cast(theme, FIELD_MS, rarity === "legendary" ? 1 : 0.6);
+              if (rarity === "legendary") fx.cast(theme, FIELD_MS, 0.7);
               else fx.hit({ shake: 0.22, surge: 0.6, theme });
             } else if (offer.kind === "voucher") {
-              audio.playEffect("tag-gain");
               fx.hit({ shake: 0.24, surge: 0.7, theme: "circuit" });
             } else if (offer.kind === "hand-upgrade") {
-              audio.playEffect("pattern", { gain: 0.9 });
               fx.hit({ shake: 0.14, surge: 0.4, color: "#5fd4ff" });
             } else {
               fx.hit({ shake: 0.12, surge: 0.35, color: "#ffd447" });
@@ -1637,7 +1605,6 @@ export function GameApp() {
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
           onReceiptTick={(step) => audio.playEffect("score", { semitoneOffset: Math.min(step * 0.5, 12), gain: 0.5, maxVoices: 4 })}
           onRareLanding={(rarity) => {
-            if (rarity === "legendary") audio.playEffect("critical-sign", { gain: 0.75, maxVoices: 1 });
             audio.playEffect(rarity === "legendary" ? "fx-gold" : "fx-prism", { gain: 0.8, maxVoices: 2 });
           }}
           onLeaveShop={() => {

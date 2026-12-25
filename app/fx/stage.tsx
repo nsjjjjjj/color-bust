@@ -9,7 +9,7 @@ import { ParticleField } from "./particles";
 import { FX_THEMES, sceneEdgeColor, type ArenaScene, type FxThemeId } from "./themes";
 
 export interface FxHit {
-  /** Screen shake, 0 to 1. Repeated hits add up. */
+  /** Screen shake, 0 to 1. Below BIG_SHAKE the screen stands still and the rest of the hit stays small. */
   readonly shake: number;
   /** Backdrop surge, 0 to 1. Defaults to the shake amount. */
   readonly surge?: number;
@@ -37,6 +37,14 @@ export interface FxDetonation {
 
 /** Time from the first move to the impact of two colliding cards. */
 export const COLLIDE_MS = 210;
+/** Only a big moment moves the whole screen; everything else answers where it happens. */
+const BIG_SHAKE = 0.5;
+const SMALL_SURGE = 0.4;
+const SMALL_POWER = 0.5;
+/** Hands cooler than this leave the table alone. */
+const CALM_RAGE = 2;
+/** From the third reaction of a chain on, the screen feels it. */
+const BIG_CHAIN_POWER = 2.2;
 const MAX_OFFSET_PX = 15;
 const MAX_TILT_DEG = 1.1;
 
@@ -96,7 +104,7 @@ class FxDirector {
   private readonly screen = new ScreenShake();
   private calm = false;
   private hitStopTimer = 0;
-  /** How hot the hand on the table runs, 0 to 5; every blow is as much larger. */
+  /** How hot the hand on the table runs, 0 to 3; big blows are as much larger. */
   private rage = 0;
   private readonly blastTimers = new Set<number>();
   private scene: ArenaScene = "menu";
@@ -141,13 +149,14 @@ class FxDirector {
   hit({ shake, surge = shake, theme, color, from, power = 1 }: FxHit): void {
     if (this.calm) return;
     const style = theme ? FX_THEMES[theme] : null;
-    this.arena?.hit(surge, color ?? style?.colors[1] ?? "#ffffff");
-    if (shake > 0) this.screen.add(shake * (1 + this.rage * 0.12));
+    const big = shake >= BIG_SHAKE;
+    this.arena?.hit(big ? surge : surge * SMALL_SURGE, color ?? style?.colors[1] ?? "#ffffff");
+    if (big) this.screen.add(shake);
     if (style && from) {
       const [x, y] = this.locate(from);
-      this.field?.burst(style.motion, style.colors, x, y, power * (1 + this.rage * 0.2), this.wallet());
+      this.field?.burst(style.motion, style.colors, x, y, big ? power * (1 + this.rage * 0.2) : power * SMALL_POWER, this.wallet());
     }
-    if (shake >= 0.4) navigator.vibrate?.(Math.round(shake * 40));
+    if (big) navigator.vibrate?.(Math.round(shake * 40));
   }
 
   /** A panel spits sparks from its edges. */
@@ -155,22 +164,21 @@ class FxDirector {
     if (this.calm || !panel) return;
     const [x, y] = this.locate(panel);
     const { offsetWidth: w, offsetHeight: h } = panel as HTMLElement;
-    this.field?.flare([x - w / 2, y - h / 2, w, h], FX_THEMES[theme].colors, power * (1 + this.rage * 0.15));
+    this.field?.flare([x - w / 2, y - h / 2, w, h], FX_THEMES[theme].colors, power >= 1 ? power : power * SMALL_POWER);
   }
 
   /**
    * How hot the hand runs: every level throws more kinds of things about, more
-   * often and faster. Returns whether it just got hotter. 0 ends it.
+   * often and faster. 0 ends it.
    */
-  setRage(level: number, themes: readonly FxThemeId[] = [], cards: ArrayLike<Element> = [], board?: Element | null): boolean {
+  setRage(level: number, themes: readonly FxThemeId[] = [], cards: ArrayLike<Element> = [], board?: Element | null): void {
     const root = document.documentElement;
-    const next = this.calm || !cards.length || !board || !themes.length ? 0 : level;
-    const hotter = next > this.rage;
+    const next = this.calm || !cards.length || !board || !themes.length ? 0 : Math.max(0, level - CALM_RAGE);
     this.rage = next;
     if (!next) {
       delete root.dataset.rage;
       this.field?.setStorm(null);
-      return false;
+      return;
     }
     root.dataset.rage = String(next);
     const [first, last] = [cards[0] as HTMLElement, cards[cards.length - 1] as HTMLElement];
@@ -183,8 +191,6 @@ class FxDirector {
       reach: [Math.abs(bx - ax) / 2 + first.offsetWidth * 0.75, first.offsetHeight * 0.62],
       goal: this.locate(board!),
     });
-    if (hotter) this.arena?.hit(0.3 + next * 0.14, FX_THEMES[themes[0]].colors[1]);
-    return hotter;
   }
 
   /** Stamps a value across the table, above the cards, with a short line over it if one is needed. */
@@ -225,24 +231,27 @@ class FxDirector {
     const ends = partner ? [[cx, cy], [px, py]] as const : [[cx, cy - 90], [cx, cy + 90]] as const;
     const size = Math.max(0.45, Math.min(1.45, (card as HTMLElement).offsetWidth / BLAST_CARD_WIDTH));
     this.field?.detonate({
-      reaction, at, power, size,
+      reaction, at, power: power * 0.8, size,
       sources: ends.map((from, index) => [from, FX_THEMES[themes[index]].colors] as const),
       others: others.map((other) => this.locate(other)),
     });
     this.blastTimers.add(window.setTimeout(() => {
       boom();
-      this.arena?.hit(Math.min(1, 0.7 + power * 0.1), flash);
-      this.screen.add(Math.min(0.9, 0.42 + power * 0.1));
-      navigator.vibrate?.(Math.round(20 + power * 10));
+      const big = power >= BIG_CHAIN_POWER;
+      this.arena?.hit(big ? 0.8 : 0.3, flash);
+      if (big) {
+        this.screen.add(BIG_SHAKE);
+        navigator.vibrate?.(Math.round(20 + power * 10));
+      }
       for (const element of [card, partner]) {
         element?.querySelector(".number-card")?.animate(
-          [{ filter: "brightness(4) saturate(0)" }, { filter: "brightness(1.8)", offset: 0.4 }, { filter: "none" }],
+          [{ filter: "brightness(2)" }, { filter: "brightness(1.4)", offset: 0.4 }, { filter: "none" }],
           { duration: 300, easing: "steps(5, end)" },
         );
       }
       for (const other of others) {
         const [ox, oy] = this.locate(other);
-        const push = (Math.sign(ox - at[0]) || 1) * Math.min(46, (22 + power * 7) * (190 / Math.max(120, Math.hypot(ox - at[0], oy - at[1]))));
+        const push = (Math.sign(ox - at[0]) || 1) * Math.min(24, (9 + power * 4) * (190 / Math.max(120, Math.hypot(ox - at[0], oy - at[1]))));
         other.animate(
           [
             { transform: "none", composite: "add" },
@@ -293,8 +302,7 @@ class FxDirector {
       const y = (ay + by) / 2 - 18;
       this.field?.burst("shard", FX_THEMES.gold.colors, x, y, power);
       this.field?.burst("coin", FX_THEMES.gold.colors, x, y, power, this.wallet());
-      this.arena?.hit(0.5, "#ffd36b");
-      this.screen.add(0.28);
+      this.arena?.hit(0.2, "#ffd36b");
     }, COLLIDE_MS);
   }
 
@@ -323,9 +331,7 @@ class FxDirector {
     if (this.calm || !this.hosts) return;
     const { motion, colors } = FX_THEMES[theme];
     castField(...this.hosts, motion, colors, duration, strength);
-    this.arena?.hit(strength, colors[1]);
-    this.screen.add(0.3 + strength * 0.35);
-    navigator.vibrate?.(Math.round(30 * strength));
+    this.arena?.hit(strength * 0.6, colors[1]);
   }
 }
 
