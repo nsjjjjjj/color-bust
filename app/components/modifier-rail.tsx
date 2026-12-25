@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { CATALYST_SLOTS, catalystBlock } from "../../lib/game/catalysts";
+import { sellValue } from "../../lib/game/engine";
 import type { CardColor, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import { trophyInfo } from "../../lib/game/trophies";
@@ -26,7 +27,9 @@ export interface ModifierRailProps {
   selectedCount: number;
   locked: boolean;
   cueCatalyst: boolean;
+  canUseCatalysts?: boolean;
   onUseCatalyst: (id: CatalystId) => void;
+  onSellCore?: (instanceId: string) => void;
   className?: string;
 }
 
@@ -61,7 +64,18 @@ function emptySlots(count: number, label: string): ReactNode {
   ));
 }
 
-export function ModifierRail({ run, breakdown, scoreEvent, selectedCount, locked, cueCatalyst, onUseCatalyst, className }: ModifierRailProps) {
+export function ModifierRail({
+  run,
+  breakdown,
+  scoreEvent,
+  selectedCount,
+  locked,
+  cueCatalyst,
+  canUseCatalysts = true,
+  onUseCatalyst,
+  onSellCore,
+  className,
+}: ModifierRailProps) {
   const reactId = safeId(useId());
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
   const appliedTrophyEffects = breakdown?.appliedTrophies ?? [];
@@ -143,11 +157,22 @@ export function ModifierRail({ run, breakdown, scoreEvent, selectedCount, locked
           {run.jokers.map((core) => {
             const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
             const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
+            const sellAction = onSellCore ? (
+              <button
+                type="button"
+                className="sx-btn is-sell"
+                disabled={locked}
+                onClick={() => { setOpenTooltip(null); onSellCore(core.instanceId); }}
+              >
+                판매 +{sellValue(core)}¢
+              </button>
+            ) : null;
             return slot(
               core.instanceId,
               { ...coreInfo(core.jokerId), note: coreNote(core) },
               `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}`,
               isCurrent && scoreEvent && <span className="modifier-rail-fire-pop" aria-hidden="true">{firedValue(scoreEvent)}</span>,
+              sellAction,
             );
           })}
           {emptySlots(coreSlots - run.jokers.length, "코어")}
@@ -161,17 +186,24 @@ export function ModifierRail({ run, breakdown, scoreEvent, selectedCount, locked
         </header>
         <div className="modifier-rail-slots">
           {run.catalysts.map((id) => {
-            const blocked = catalystBlock(run, id, selectedCount);
-            return slot(id, catalystInfo(id), blocked ? "" : " is-usable", null, (
-              <button
-                type="button"
-                className="sx-btn is-go"
-                disabled={locked || Boolean(blocked)}
-                onClick={() => { setOpenTooltip(null); onUseCatalyst(id); }}
-              >
-                {blocked ?? "사용"}
-              </button>
-            ), id);
+            const blocked = canUseCatalysts ? catalystBlock(run, id, selectedCount) : "전투 중 사용";
+            return slot(
+              id,
+              catalystInfo(id),
+              canUseCatalysts && !blocked ? " is-usable" : "",
+              null,
+              canUseCatalysts ? (
+                <button
+                  type="button"
+                  className="sx-btn is-go"
+                  disabled={locked || Boolean(blocked)}
+                  onClick={() => { setOpenTooltip(null); onUseCatalyst(id); }}
+                >
+                  {blocked ?? "사용"}
+                </button>
+              ) : null,
+              id,
+            );
           })}
           {emptySlots(CATALYST_SLOTS - run.catalysts.length, "촉매")}
         </div>

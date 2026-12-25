@@ -96,7 +96,9 @@ function layoutStyle(
 ) {
   if (desktopCardHeight > 0) {
     const cardW = desktopCardHeight * (2 / 3);
-    const fallbackWidth = Math.max(320, Math.min(1280, cardCount * cardW));
+    const rotMargin = variant === "hand" ? 16 : 8;
+    const rawWidth = availableWidth || Math.max(320, Math.min(1280, cardCount * cardW));
+    const usableWidth = Math.max(cardW, rawWidth - rotMargin * 2);
     const liftSelected = viewportHeight < 760 ? -20 : -26;
     const liftHover = viewportHeight < 760 ? -14 : -18;
     const manager = new HandLayoutManager({
@@ -104,6 +106,7 @@ function layoutStyle(
       minimumCardWidth: cardW,
       maximumHandCardWidth: cardW,
       maximumPlayedCardWidth: cardW,
+      maximumOverlapRatio: 0.74,
       hoverLift: liftHover,
       selectedLift: liftSelected,
       scoreLift: -12,
@@ -112,12 +115,19 @@ function layoutStyle(
       scoreScale: 1,
       maximumFanDrop: viewportHeight < 760 ? 5 : 8,
     });
-    const layout = manager.calculate({
+    const rawLayout = manager.calculate({
       cardCount,
-      availableWidth: availableWidth || fallbackWidth,
+      availableWidth: usableWidth,
       variant,
       preferredCardWidth: cardW,
     });
+    const layout = {
+      ...rawLayout,
+      cards: rawLayout.cards.map((card) => ({
+        ...card,
+        x: card.x + rotMargin,
+      })),
+    };
     return {
       layout,
       style: {

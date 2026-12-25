@@ -18,6 +18,7 @@ import {
   startRound,
   takePackChoices,
   spendCatalyst,
+  type BossRewardChoice,
 } from "../lib/game/engine";
 import { deckAfter, deckOf } from "../lib/game/decks";
 import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
@@ -44,11 +45,13 @@ import type {
   CardColor,
   CatalystId,
   DeckId,
+  DeckWorkShopOffer,
   GameCard,
   JokerId,
   HandType,
   RunState,
   ScoreBreakdown,
+  ShopOffer,
 } from "../lib/game/types";
 import type { SubmitLeaderboardResponse, UserProfile } from "../lib/server/contracts";
 import { loadAccount, logOut, playerHeader, type Account } from "../lib/ui/account";
@@ -74,12 +77,11 @@ import { EffectText } from "./components/card-info";
 import { DeckSelect, deckBackPath } from "./components/deck-select";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { ShopView } from "./components/shop-view";
-import { GameLeftRail } from "./components/game-side-panels";
+import type { RunFramePhase } from "./components/game-side-panels";
 import { HandView, PlayedCardsView } from "./components/hand-view";
 import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
-import { ModifierRail } from "./components/modifier-rail";
-import { PileInspector } from "./components/pile-inspector";
+import { RunFrame } from "./components/run-frame";
 import { cardFramePath, catalystArtPath, coatingArtPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
 import { ReactionTable, reactiveCardIdsForNextSlot } from "./components/reaction-table";
 import { RouteView } from "./components/route-view";
@@ -1176,7 +1178,19 @@ export function GameApp() {
         skipScorePlayback();
         return;
       }
-      if (view !== "game" || !run || run.phase !== "playing" || scorePlayback || discardPlayback) return;
+      if (view !== "game" || !run) return;
+      const lowerKey = event.key.toLowerCase();
+      if (lowerKey === "h") {
+        event.preventDefault();
+        setUtilityModal("hands");
+        return;
+      }
+      if (lowerKey === "k") {
+        event.preventDefault();
+        setUtilityModal("deck");
+        return;
+      }
+      if (run.phase !== "playing" || scorePlayback || discardPlayback) return;
       if ((run.starterModChoices?.length ?? 0) > 0) return;
       const activeHandOrder = handOrder.scope === `${run.runId}:${run.roundNumber}`
         ? handOrder.ids
@@ -1190,14 +1204,13 @@ export function GameApp() {
         shortcutHandlersRef.current.toggleCard(card.id);
         return;
       }
-      const key = event.key.toLowerCase();
       if (event.key === "Enter") {
         event.preventDefault();
         shortcutHandlersRef.current.play();
-      } else if (key === "d") {
+      } else if (lowerKey === "d") {
         event.preventDefault();
         shortcutHandlersRef.current.discard();
-      } else if (key === "s") {
+      } else if (lowerKey === "s") {
         event.preventDefault();
         const next = nextShortcutSortRef.current;
         const scope = `${run.runId}:${run.roundNumber}`;
@@ -1206,12 +1219,6 @@ export function GameApp() {
           ids: sortHandOnce(run.hand, current.scope === scope ? current.ids : [], next),
         }));
         nextShortcutSortRef.current = next === "rank" ? "color" : "rank";
-      } else if (key === "h") {
-        event.preventDefault();
-        setUtilityModal("hands");
-      } else if (key === "k") {
-        event.preventDefault();
-        setUtilityModal("deck");
       } else if (event.key === "Escape") {
         if (selectedIds.length > 0) {
           setSelectedIds([]);
@@ -1314,51 +1321,42 @@ export function GameApp() {
       {view === "leaderboard" && <LeaderboardView initialMode={rankingMode} />}
       {view === "guestbook" && <GuestbookView playerId={account?.id ?? null} onSignIn={() => setAccountOpen(true)} />}
       {view === "game" && !run && <Lobby savedRun={null} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
-      {view === "game" && run && (run.phase === "playing" || scorePlayback) && (
-        <>
-          <GameTable
-            run={run}
-            selectedIds={selectedIds}
-            lastBreakdown={lastBreakdown}
-            scorePlayback={scorePlayback}
-            discardPlayback={discardPlayback}
-            aftermathFeedback={aftermathFeedback}
-            displayRoundScore={displayRoundScore}
-            transferRemainingScore={transferRemainingScore}
-            notice={notice}
-            handOrderIds={handOrder.scope === `${run.runId}:${run.roundNumber}` ? handOrder.ids : []}
-            onToggleCard={handleToggleCard}
-            onUseCatalyst={handleUseCatalyst}
-            onSort={changeSort}
-            onClear={() => {
-              if (selectedIds.length > 0) {
-                audio.playEffect("card-select", { playbackRate: 0.88, gain: 0.58 });
-              }
-              setSelectedIds([]);
-            }}
-            onSkipPlayback={skipScorePlayback}
-            onOpenGuide={() => setUtilityModal("hands")}
-            onOpenDeck={() => setUtilityModal("deck")}
-            onOpenShortcuts={() => setUtilityModal("shortcuts")}
-            onOpenLobby={() => setView("lobby")}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onPlay={handlePlay}
-            onDiscard={handleDiscard}
-            onHotSwap={(color) => {
-              if (scorePlayback || discardPlayback) return;
-              updateRun(() => setHotSwapColor(run, color));
-            }}
-          />
-        </>
-      )}
-      {view === "game" && run?.phase === "playing" && bossIntroKey === `${run.runId}:${run.roundNumber}` && (
-        <BossIntro run={run} onDone={() => setBossIntroKey(null)} />
-      )}
-      {view === "game" && run?.phase === "select" && !scorePlayback && (
-        <RouteView
+      {view === "game" && run && (scorePlayback || run.phase === "select" || run.phase === "playing" || run.phase === "reward" || run.phase === "shop") && (
+        <GameTable
           run={run}
+          framePhase={scorePlayback ? "playing" : (run.phase as RunFramePhase)}
+          selectedIds={selectedIds}
+          lastBreakdown={lastBreakdown}
+          scorePlayback={scorePlayback}
+          discardPlayback={discardPlayback}
+          aftermathFeedback={aftermathFeedback}
+          displayRoundScore={displayRoundScore}
+          transferRemainingScore={transferRemainingScore}
           notice={notice}
-          onStart={() => {
+          handOrderIds={handOrder.scope === `${run.runId}:${run.roundNumber}` ? handOrder.ids : []}
+          onToggleCard={handleToggleCard}
+          onUseCatalyst={handleUseCatalyst}
+          onSellCore={setPendingSellId}
+          onSort={changeSort}
+          onClear={() => {
+            if (selectedIds.length > 0) {
+              audio.playEffect("card-select", { playbackRate: 0.88, gain: 0.58 });
+            }
+            setSelectedIds([]);
+          }}
+          onSkipPlayback={skipScorePlayback}
+          onOpenGuide={() => setUtilityModal("hands")}
+          onOpenDeck={() => setUtilityModal("deck")}
+          onOpenShortcuts={() => setUtilityModal("shortcuts")}
+          onOpenLobby={() => setView("lobby")}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onPlay={handlePlay}
+          onDiscard={handleDiscard}
+          onHotSwap={(color) => {
+            if (scorePlayback || discardPlayback) return;
+            updateRun(() => setHotSwapColor(run, color));
+          }}
+          onStartRound={() => {
             if (!updateRun(() => startRound(run))) return;
             setLastBreakdown(null);
             setSelectedIds([]);
@@ -1371,18 +1369,55 @@ export function GameApp() {
               fx.hit({ shake: 0.18, surge: 0.5 });
             }
           }}
-          onSkip={() => {
+          onSkipRound={() => {
             const tag = skipTagForRound(run.ante, run.round, run.seed);
             if (!tag || !updateRun(() => skipRound(run))) return;
             audio.playEffect("tag-gain");
             fx.hit({ shake: 0.25, surge: 0.7, color: "#ffd447" });
             setNotice(`${SKIP_TAG_CATALOG[tag].name} 획득! ${SKIP_TAG_CATALOG[tag].description}`);
           }}
-          onOpenDeck={() => setUtilityModal("deck")}
-          onOpenGuide={() => setUtilityModal("hands")}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenLobby={() => setView("lobby")}
+          onClaimReward={(choice) => {
+            if (!updateRun(() => claimRoundReward(run, choice))) return;
+            audio.playEffect("buy");
+            audio.playEffect("fx-gold", { gain: 0.8 });
+          }}
+          onBuyOffer={(offer) => {
+            if (!updateRun(() => buyShopOffer(run, offer.id))) return;
+            audio.playEffect("buy");
+            if (offer.kind === "joker") {
+              const [theme, semitones] = MOD_FX[offer.jokerId];
+              audio.playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones });
+              fx.hit({ shake: 0.22, surge: 0.6, theme, art: modArtPath(offer.jokerId) });
+            } else if (offer.kind === "voucher") {
+              audio.playEffect("tag-gain");
+              fx.hit({ shake: 0.24, surge: 0.7, theme: "circuit", art: voucherArtPath(offer.voucherId) });
+            } else if (offer.kind === "hand-upgrade") {
+              audio.playEffect("pattern", { gain: 0.9 });
+              fx.hit({ shake: 0.14, surge: 0.4, color: "#5fd4ff" });
+            } else {
+              fx.hit({ shake: 0.12, surge: 0.35, color: "#ffd447" });
+            }
+          }}
+          onRerollShop={() => {
+            if (updateRun(() => rerollShop(run))) audio.playEffect("card-draw");
+          }}
+          onSelectDeckTarget={(offer, card) => {
+            if (updateRun(() => buyDeckWork(run, offer.id, card.id))) audio.playEffect("buy");
+          }}
+          onTakePack={(choiceIds, targetCardId) => {
+            if (updateRun(() => takePackChoices(run, choiceIds, targetCardId))) audio.playEffect(choiceIds.length > 0 ? "card-draw" : "card-select");
+          }}
+          onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
+          onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
+          onLeaveShop={() => {
+            if (updateRun(() => leaveShop(run))) audio.playEffect("card-select");
+            setLastBreakdown(null);
+            setSelectedIds([]);
+          }}
         />
+      )}
+      {view === "game" && run?.phase === "playing" && bossIntroKey === `${run.runId}:${run.roundNumber}` && (
+        <BossIntro run={run} onDone={() => setBossIntroKey(null)} />
       )}
       {view === "game"
         && run
@@ -1405,60 +1440,6 @@ export function GameApp() {
             }}
           />
         )}
-      {view === "game" && run?.phase === "reward" && !scorePlayback && (
-        <RoundRewardView
-          key={`${run.runId}:${run.roundNumber}`}
-          run={run}
-          notice={notice}
-          onClaim={(choice) => {
-            if (!updateRun(() => claimRoundReward(run, choice))) return;
-            audio.playEffect("buy");
-            audio.playEffect("fx-gold", { gain: 0.8 });
-          }}
-        />
-      )}
-      {view === "game" && run?.phase === "shop" && !scorePlayback && (
-        <ShopView
-          run={run}
-          notice={notice}
-          onBuy={(offer) => {
-            if (!updateRun(() => buyShopOffer(run, offer.id))) return;
-            audio.playEffect("buy");
-            if (offer.kind === "joker") {
-              const [theme, semitones] = MOD_FX[offer.jokerId];
-              audio.playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones });
-              fx.hit({ shake: 0.22, surge: 0.6, theme, art: modArtPath(offer.jokerId) });
-            } else if (offer.kind === "voucher") {
-              audio.playEffect("tag-gain");
-              fx.hit({ shake: 0.24, surge: 0.7, theme: "circuit", art: voucherArtPath(offer.voucherId) });
-            } else if (offer.kind === "hand-upgrade") {
-              audio.playEffect("pattern", { gain: 0.9 });
-              fx.hit({ shake: 0.14, surge: 0.4, color: "#5fd4ff" });
-            } else {
-              fx.hit({ shake: 0.12, surge: 0.35, color: "#ffd447" });
-            }
-          }}
-          onReroll={() => {
-            if (updateRun(() => rerollShop(run))) audio.playEffect("card-draw");
-          }}
-          onSell={setPendingSellId}
-          onSelectDeckTarget={(offer, card) => {
-            if (updateRun(() => buyDeckWork(run, offer.id, card.id))) audio.playEffect("buy");
-          }}
-          onTakePack={(choiceIds, targetCardId) => {
-            if (updateRun(() => takePackChoices(run, choiceIds, targetCardId))) audio.playEffect(choiceIds.length > 0 ? "card-draw" : "card-select");
-          }}
-          onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
-          onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
-          onOpenHands={() => setUtilityModal("hands")}
-          onOpenDeck={() => setUtilityModal("deck")}
-          onNext={() => {
-            if (updateRun(() => leaveShop(run))) audio.playEffect("card-select");
-            setLastBreakdown(null);
-            setSelectedIds([]);
-          }}
-        />
-      )}
       {view === "game" && run && !scorePlayback && (run.phase === "won" || run.phase === "lost") && (
         <ResultView
           run={run}
@@ -1478,7 +1459,7 @@ export function GameApp() {
       {settingsOpen && <SettingsModal user={account} onAccount={() => { setSettingsOpen(false); setAccountOpen(true); }} online={online} audio={audio} fullscreen={fullscreen} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} guideDone={progress.guideDone} onReplayGuide={() => { setProgress((current) => ({ ...current, guideDone: false })); setNotice("다음 표준 노심 새 게임부터 첫 판 안내가 다시 나옵니다."); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
       {fullscreen.hintOpen && <Modal title="전체화면 안내" onClose={fullscreen.closeHint}><div className="confirm-body"><p>공유 버튼 → 홈 화면에 추가로 설치하면 주소창 없이 전체화면으로 할 수 있어요.</p><div className="confirm-actions"><button type="button" className="primary-button" onClick={fullscreen.closeHint}>확인</button></div></div></Modal>}
       {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} reactionPower={run ? deckOf(run).reactionPower : 1} onClose={() => setUtilityModal(null)} />}
-      {utilityModal === "deck" && run && <DeckInspector drawPile={run.phase === "shop" && run.deck ? run.deck : run.drawPile} discardPile={run.phase === "shop" ? [] : run.discardPile} hand={run.phase === "shop" ? [] : run.hand} onClose={() => setUtilityModal(null)} />}
+      {utilityModal === "deck" && run && <DeckInspector drawPile={run.phase !== "playing" && run.deck ? run.deck : run.drawPile} discardPile={run.phase !== "playing" ? [] : run.discardPile} hand={run.phase !== "playing" ? [] : run.hand} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "shortcuts" && <ShortcutGuide onClose={() => setUtilityModal(null)} />}
       {pendingSellId && run && (() => {
         const owned = run.jokers.find((joker) => joker.instanceId === pendingSellId);
@@ -1534,6 +1515,7 @@ export function GameApp() {
 
 function GameTable({
   run,
+  framePhase,
   selectedIds,
   lastBreakdown,
   scorePlayback,
@@ -1545,6 +1527,7 @@ function GameTable({
   handOrderIds,
   onToggleCard,
   onUseCatalyst,
+  onSellCore,
   onSort,
   onClear,
   onSkipPlayback,
@@ -1556,8 +1539,19 @@ function GameTable({
   onPlay,
   onDiscard,
   onHotSwap,
+  onStartRound,
+  onSkipRound,
+  onClaimReward,
+  onBuyOffer,
+  onRerollShop,
+  onSelectDeckTarget,
+  onTakePack,
+  onPackOpen,
+  onPackReveal,
+  onLeaveShop,
 }: {
   run: RunState;
+  framePhase: RunFramePhase;
   selectedIds: string[];
   lastBreakdown: ScoreBreakdown | null;
   scorePlayback: ScorePlayback | null;
@@ -1569,6 +1563,7 @@ function GameTable({
   handOrderIds: readonly string[];
   onToggleCard: (id: string) => void;
   onUseCatalyst: (id: CatalystId) => void;
+  onSellCore: (instanceId: string) => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;
   onSkipPlayback: () => void;
@@ -1580,7 +1575,26 @@ function GameTable({
   onPlay: () => void;
   onDiscard: () => void;
   onHotSwap: (color: CardColor) => void;
+  onStartRound: () => void;
+  onSkipRound: () => void;
+  onClaimReward: (choice: BossRewardChoice) => void;
+  onBuyOffer: (offer: ShopOffer) => void;
+  onRerollShop: () => void;
+  onSelectDeckTarget: (offer: DeckWorkShopOffer, card: GameCard) => void;
+  onTakePack: (choiceIds: readonly string[], targetCardId?: string) => void;
+  onPackOpen: () => void;
+  onPackReveal: (index: number) => void;
+  onLeaveShop: () => void;
 }) {
+  const [cachedReward, setCachedReward] = useState(run.pendingReward ?? null);
+  const [cachedShop, setCachedShop] = useState(run.shop ?? null);
+  if (run.pendingReward && run.pendingReward !== cachedReward) {
+    setCachedReward(run.pendingReward);
+  }
+  if (run.shop && run.shop !== cachedShop) {
+    setCachedShop(run.shop);
+  }
+
   const currentScoreEvent = scorePlayback && scorePlayback.phase !== "moving"
     ? scorePlayback.events[scorePlayback.eventIndex] ?? null
     : null;
@@ -1659,172 +1673,196 @@ function GameTable({
       : "고열 반응!";
 
   return (
-    <main
-      className={`game-view play-screen deck-game-view${resolvingScore ? " is-resolving-score" : ""}${discardPlayback ? " is-discarding-hand" : ""}`}
-      data-score-phase={scorePhase}
-      data-score-tier={scoreTier}
-      data-last-hand={(!scorePlayback && run.handsLeft === 1) || undefined}
-      aria-busy={inputLocked}
-    >
-      <div className="rotate-hint" role="note"><span aria-hidden="true">↻</span> 가로 화면에서 카드 테이블을 더 넓게 볼 수 있어요.</div>
-      <div
-        className="mobile-game-shell deck-game-shell"
-        data-lesson={run.guided && run.ante === 1 ? run.roundNumber : undefined}
-      >
-        <GameLeftRail
-          run={run}
-          breakdown={shown}
-          scoreEvent={currentScoreEvent}
-          scoreTier={scoreTier}
-          displayRoundScore={displayRoundScore}
-          transferRemainingScore={transferRemainingScore}
-          isResolving={resolvingScore}
-          isTransferring={scorePlayback?.phase === "transferring"}
-          scorePhase={scorePhase}
-          previewHandName={selectedHandName}
-          showingLastHand={!scorePlayback && !selectedHandName && Boolean(lastBreakdown)}
-          discardPop={aftermathFeedback?.discards ?? null}
-          onOpenHandGuide={onOpenGuide}
-          onOpenDeckInspector={onOpenDeck}
-          onOpenShortcutGuide={onOpenShortcuts}
-          onOpenLobby={onOpenLobby}
-          onOpenSettings={onOpenSettings}
-        >
-          {hotSwap && run.handHistory.length === 0 ? <ColorPicker value={hotSwap.selectedColor ?? "red"} disabled={inputLocked} onChange={onHotSwap} /> : null}
-        </GameLeftRail>
+    <RunFrame
+      run={run}
+      phase={framePhase}
+      notice={notice}
+      selectedCount={selectedIds.length}
+      breakdown={shown}
+      scoreEvent={currentScoreEvent}
+      scoreTier={scoreTier}
+      displayRoundScore={displayRoundScore}
+      transferRemainingScore={transferRemainingScore}
+      isResolving={resolvingScore}
+      isTransferring={scorePlayback?.phase === "transferring"}
+      isDiscarding={Boolean(discardPlayback)}
+      scorePhase={scorePhase}
+      previewHandName={selectedHandName}
+      showingLastHand={!scorePlayback && !selectedHandName && Boolean(lastBreakdown)}
+      discardPop={aftermathFeedback?.discards ?? null}
+      inputLocked={inputLocked}
+      cueCatalyst={cue.button === "catalyst"}
+      drawPile={displayedDrawPile}
+      deckReferenceCards={deckReferenceCards}
+      hotSwapControl={hotSwap && run.handHistory.length === 0 ? <ColorPicker value={hotSwap.selectedColor ?? "red"} disabled={inputLocked} onChange={onHotSwap} /> : null}
+      onUseCatalyst={onUseCatalyst}
+      onSellCore={onSellCore}
+      onOpenGuide={onOpenGuide}
+      onOpenDeck={onOpenDeck}
+      onOpenShortcuts={onOpenShortcuts}
+      onOpenLobby={onOpenLobby}
+      onOpenSettings={onOpenSettings}
+      renderStage={({ phase: stagePhase, transitioning, overlayHost }) => {
+        if (stagePhase === "select") {
+          return (
+            <RouteView
+              run={run}
+              disabled={transitioning}
+              onStart={onStartRound}
+              onSkip={onSkipRound}
+            />
+          );
+        }
 
-        <section
-          className={`felt-table play-felt deck-play-table${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
-          data-score-tier={scoreTier}
-          aria-label="카드 플레이 테이블"
-        >
-          <header className="deck-stage-header">
-            <div><span>플레이 공간</span><strong>MELTDOWN</strong></div>
-            <p role="status" aria-live="polite">{notice || (selectedIds.length ? `${selectedIds.length}/5 카드 선택됨` : "")}</p>
-          </header>
+        if (stagePhase === "reward") {
+          return (
+            <RoundRewardView
+              key={`${run.runId}:${run.roundNumber}`}
+              run={run}
+              reward={run.pendingReward ?? cachedReward}
+              claiming={transitioning}
+              onClaim={onClaimReward}
+            />
+          );
+        }
 
-          <ModifierRail run={run} breakdown={shown} scoreEvent={currentScoreEvent} selectedCount={selectedIds.length} locked={inputLocked} cueCatalyst={cue.button === "catalyst"} onUseCatalyst={onUseCatalyst} className="deck-modifier-rail" />
+        if (stagePhase === "shop") {
+          return (
+            <ShopView
+              run={run}
+              shopOverride={cachedShop}
+              disabled={transitioning}
+              overlayHost={overlayHost}
+              onBuy={onBuyOffer}
+              onReroll={onRerollShop}
+              onNext={onLeaveShop}
+              onSelectDeckTarget={onSelectDeckTarget}
+              onTakePack={onTakePack}
+              onPackOpen={onPackOpen}
+              onPackReveal={onPackReveal}
+            />
+          );
+        }
 
-          <section
-            className={`deck-resolve-zone${scorePlayback ? " has-played-cards" : ""}${scorePlayback?.phase === "discarding" ? " is-discarding" : ""}${multiplierSpike ? " is-multiplier-spike" : ""}${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
-            aria-label="제출 카드와 출력 계산 영역"
-            data-score-phase={scorePhase}
-            data-score-event={currentScoreEvent?.type}
-            data-score-tier={scoreTier}
-            data-multiplier-spike={multiplierSpike || undefined}
-          >
-            {(scorePlayback ? Math.max(0, (run.poison ?? 0) - (scorePlayback.breakdown.aftermath?.poison ?? 0)) : (run.poison ?? 0)) > 0 && (() => {
-              const displayedPoison = scorePlayback
-                ? Math.max(0, (run.poison ?? 0) - (scorePlayback.breakdown.aftermath?.poison ?? 0))
-                : (run.poison ?? 0);
-              return (
-                <span
-                  className={`rp-table-poison${currentScoreEvent?.sourceKind === "table" ? " is-firing" : ""}${aftermathFeedback?.poison ? " is-added" : ""}`}
-                  title={`이번 라운드의 모든 점화에 연료 +${displayedPoison}`}
-                >
-                  독 +{displayedPoison}
-                </span>
-              );
-            })()}
-            {aftermathFeedback && (aftermathFeedback.draws > 0 || aftermathFeedback.poison > 0 || aftermathFeedback.settled.length > 0 || aftermathFeedback.volatileBroken > 0) && (
-              <div className="rp-aftermath-pops" key={aftermathFeedback.key} aria-hidden="true">
-                {aftermathFeedback.draws > 0 && <span className="rp-aftermath-chip is-draw">카드 +{aftermathFeedback.draws}</span>}
-                {aftermathFeedback.poison > 0 && <span className="rp-aftermath-chip is-poison">독 +{aftermathFeedback.poison}</span>}
-                {aftermathFeedback.settled.length > 0 && <span className="rp-aftermath-chip is-settled">원소 굳음</span>}
-                {aftermathFeedback.volatileBroken > 0 && <span className="rp-aftermath-chip is-volatile">휘발 소멸</span>}
-              </div>
-            )}
-            {scorePlayback ? (
-              <>
-                <button
-                  type="button"
-                  className="deck-skip-playback"
-                  onClick={onSkipPlayback}
-                  aria-label="출력 계산 연출 빠르게 넘기기"
-                >
-                  <span>빠르게 넘기기</span>
-                  <kbd>Space</kbd>
-                </button>
-                {showBigScoreCelebration && (
-                  <div className={`dm-bigscore-celebration is-${scoreTier}`} key={`big-${scorePlayback.key}-${scoreTier}`} aria-hidden="true">
-                    <div className="dm-bigscore-ring" />
-                    <div className="dm-bigscore-ring is-secondary" />
-                    <div className="dm-bigscore-banner">
-                      <span>{bigScoreBannerText}</span>
-                      <b>+{scorePlayback.breakdown.total.toLocaleString()}</b>
-                    </div>
-                    <div className="dm-bigscore-sparks">
-                      {Array.from({ length: 18 }, (_, index) => (
-                        <i key={index} style={{ "--spark-i": index } as CSSProperties} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <PlayedCardsView
-                  cards={scorePlayback.cards}
-                  breakdown={scorePlayback.breakdown}
-                  scoreEvents={scorePlayback.events}
-                  scoreEvent={currentScoreEvent}
-                  scoreEventIndex={scorePlayback.eventIndex}
-                  playbackPhase={scorePlayback.phase}
-                />
-                {currentScoreEvent && (
-                  <output className={`deck-score-event deck-score-event-${currentScoreEvent.emphasis}${multiplierSpike ? " is-spike" : ""}`} key={currentScoreEvent.id}>
-                    <span>{currentScoreEvent.type === "hand-detected" ? "패턴 확정" : currentScoreEvent.label}</span>
-                    <strong>{formatScoreEventValue(currentScoreEvent)}</strong>
-                    <small>{currentScoreEvent.description}</small>
-                    <i>{currentScoreEvent.currentTotal.toLocaleString()}</i>
-                  </output>
-                )}
-                {showComboSummary && scorePlayback.breakdown.comboRecipe && (
-                  <div className="deck-combo-summary" role="status">
-                    <span>폭발 원인</span>
-                    <strong>{scorePlayback.breakdown.comboRecipe.join(" × ")}</strong>
-                    <em>→ {scorePlayback.breakdown.total.toLocaleString()}</em>
-                  </div>
-                )}
-                <div className={`deck-score-particles deck-score-particles-${currentScoreEvent?.emphasis ?? "subtle"}`} aria-hidden="true">
-                  {Array.from({ length: 8 }, (_, index) => <i key={index} />)}
+        return (
+          <div className="rf-play-stage">
+            <section
+              className={`deck-resolve-zone${scorePlayback ? " has-played-cards" : ""}${scorePlayback?.phase === "discarding" ? " is-discarding" : ""}${multiplierSpike ? " is-multiplier-spike" : ""}${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
+              aria-label="제출 카드와 출력 계산 영역"
+              data-score-phase={scorePhase}
+              data-score-event={currentScoreEvent?.type}
+              data-score-tier={scoreTier}
+              data-multiplier-spike={multiplierSpike || undefined}
+            >
+              {(scorePlayback ? Math.max(0, (run.poison ?? 0) - (scorePlayback.breakdown.aftermath?.poison ?? 0)) : (run.poison ?? 0)) > 0 && (() => {
+                const displayedPoison = scorePlayback
+                  ? Math.max(0, (run.poison ?? 0) - (scorePlayback.breakdown.aftermath?.poison ?? 0))
+                  : (run.poison ?? 0);
+                return (
+                  <span
+                    className={`rp-table-poison${currentScoreEvent?.sourceKind === "table" ? " is-firing" : ""}${aftermathFeedback?.poison ? " is-added" : ""}`}
+                    title={`이번 라운드의 모든 점화에 연료 +${displayedPoison}`}
+                  >
+                    독 +{displayedPoison}
+                  </span>
+                );
+              })()}
+              {aftermathFeedback && (aftermathFeedback.draws > 0 || aftermathFeedback.poison > 0 || aftermathFeedback.settled.length > 0 || aftermathFeedback.volatileBroken > 0) && (
+                <div className="rp-aftermath-pops" key={aftermathFeedback.key} aria-hidden="true">
+                  {aftermathFeedback.draws > 0 && <span className="rp-aftermath-chip is-draw">카드 +{aftermathFeedback.draws}</span>}
+                  {aftermathFeedback.poison > 0 && <span className="rp-aftermath-chip is-poison">독 +{aftermathFeedback.poison}</span>}
+                  {aftermathFeedback.settled.length > 0 && <span className="rp-aftermath-chip is-settled">원소 굳음</span>}
+                  {aftermathFeedback.volatileBroken > 0 && <span className="rp-aftermath-chip is-volatile">휘발 소멸</span>}
                 </div>
-              </>
-            ) : (
-              <ReactionTable
-                run={run}
-                selectedIds={selectedIds}
-                selectedCards={selectedCards}
-                hint={cue.line}
-                justSettledSlots={aftermathFeedback?.settled}
-              />
-            )}
-          </section>
+              )}
+              {scorePlayback ? (
+                <>
+                  <button
+                    type="button"
+                    className="deck-skip-playback"
+                    onClick={onSkipPlayback}
+                    aria-label="출력 계산 연출 빠르게 넘기기"
+                  >
+                    <span>빠르게 넘기기</span>
+                    <kbd>Space</kbd>
+                  </button>
+                  {showBigScoreCelebration && (
+                    <div className={`dm-bigscore-celebration is-${scoreTier}`} key={`big-${scorePlayback.key}-${scoreTier}`} aria-hidden="true">
+                      <div className="dm-bigscore-ring" />
+                      <div className="dm-bigscore-ring is-secondary" />
+                      <div className="dm-bigscore-banner">
+                        <span>{bigScoreBannerText}</span>
+                        <b>+{scorePlayback.breakdown.total.toLocaleString()}</b>
+                      </div>
+                      <div className="dm-bigscore-sparks">
+                        {Array.from({ length: 18 }, (_, index) => (
+                          <i key={index} style={{ "--spark-i": index } as CSSProperties} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <PlayedCardsView
+                    cards={scorePlayback.cards}
+                    breakdown={scorePlayback.breakdown}
+                    scoreEvents={scorePlayback.events}
+                    scoreEvent={currentScoreEvent}
+                    scoreEventIndex={scorePlayback.eventIndex}
+                    playbackPhase={scorePlayback.phase}
+                  />
+                  {currentScoreEvent && (
+                    <output className={`deck-score-event deck-score-event-${currentScoreEvent.emphasis}${multiplierSpike ? " is-spike" : ""}`} key={currentScoreEvent.id}>
+                      <span>{currentScoreEvent.type === "hand-detected" ? "패턴 확정" : currentScoreEvent.label}</span>
+                      <strong>{formatScoreEventValue(currentScoreEvent)}</strong>
+                      <small>{currentScoreEvent.description}</small>
+                      <i>{currentScoreEvent.currentTotal.toLocaleString()}</i>
+                    </output>
+                  )}
+                  {showComboSummary && scorePlayback.breakdown.comboRecipe && (
+                    <div className="deck-combo-summary" role="status">
+                      <span>폭발 원인</span>
+                      <strong>{scorePlayback.breakdown.comboRecipe.join(" × ")}</strong>
+                      <em>→ {scorePlayback.breakdown.total.toLocaleString()}</em>
+                    </div>
+                  )}
+                  <div className={`deck-score-particles deck-score-particles-${currentScoreEvent?.emphasis ?? "subtle"}`} aria-hidden="true">
+                    {Array.from({ length: 8 }, (_, index) => <i key={index} />)}
+                  </div>
+                </>
+              ) : (
+                <ReactionTable
+                  run={run}
+                  selectedIds={selectedIds}
+                  selectedCards={selectedCards}
+                  hint={cue.line}
+                  justSettledSlots={aftermathFeedback?.settled}
+                />
+              )}
+            </section>
 
-          <aside className="deck-pile-dock" aria-label="덱">
-            <PileInspector cards={displayedDrawPile} referenceCards={deckReferenceCards} totalCards={deckReferenceCards.length} onOpenDetails={onOpenDeck} disabled={inputLocked} />
-          </aside>
-
-          <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
-            <div className="deck-hand-meta">
-              {run.charged?.map((id) => (
-                <p className="deck-charged" key={id}>
-                  <img src={catalystArtPath(id)} alt="" />
-                  <EffectText text={CATALYSTS[id].description} />
-                </p>
-              ))}
-              <div className="table-hand-tools selection-tools">
-                <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><kbd>ESC</kbd><span>해제</span></button>
-                <output>{selectedIds.length}/5</output>
+            <section className="table-hand-stage deck-hand-stage" aria-label="손패와 행동">
+              <div className="deck-hand-meta">
+                {run.charged?.map((id) => (
+                  <p className="deck-charged" key={id}>
+                    <img src={catalystArtPath(id)} alt="" />
+                    <EffectText text={CATALYSTS[id].description} />
+                  </p>
+                ))}
+                <div className="table-hand-tools selection-tools">
+                  <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><kbd>ESC</kbd><span>해제</span></button>
+                  <output>{selectedIds.length}/5</output>
+                </div>
               </div>
-            </div>
-            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
-            <div className="table-action-dock">
-              <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
-              <SortControl disabled={inputLocked} onChange={onSort} />
-              <button id="discard-button" type="button" className={`table-action discard-action${cue.button === "discard" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length || run.discardsLeft < 1} onClick={onDiscard}><kbd>D</kbd><span>{discardPlayback ? "배출 중" : "배출"}</span></button>
-            </div>
-          </section>
-        </section>
-      </div>
-    </main>
+              <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
+              <div className="table-action-dock">
+                <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
+                <SortControl disabled={inputLocked} onChange={onSort} />
+                <button id="discard-button" type="button" className={`table-action discard-action${cue.button === "discard" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length || run.discardsLeft < 1} onClick={onDiscard}><kbd>D</kbd><span>{discardPlayback ? "배출 중" : "배출"}</span></button>
+              </div>
+            </section>
+          </div>
+        );
+      }}
+    />
   );
 }
 

@@ -18,6 +18,7 @@ import "../app/piles.css";
 import "../app/pc.css";
 import "../app/shop.css";
 import "../app/held.css";
+import "../app/frame.css";
 import "../app/account.css";
 import { GameApp } from "../app/game-app";
 

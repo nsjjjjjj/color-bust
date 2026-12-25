@@ -6,13 +6,11 @@ import { ROUND_INFO } from "../../lib/game/constants";
 import type { BossRewardChoice } from "../../lib/game/engine";
 import { TROPHY_COINS, trophyInfo } from "../../lib/game/trophies";
 import type { RoundReward, RunState } from "../../lib/game/types";
-import { ClearBadgePixelArt } from "./pixel-art";
 import { BossPortrait } from "./route-art";
 
 type RewardLine = {
   readonly id: string;
   readonly label: string;
-  readonly description: string;
   readonly value: number;
   readonly symbol: string;
 };
@@ -21,7 +19,6 @@ export interface RoundRewardViewProps {
   readonly run: RunState;
   /** Defaults to run.pendingReward while the engine is in the reward phase. */
   readonly reward?: RoundReward | null;
-  readonly notice?: string;
   readonly claiming?: boolean;
   readonly onClaim: (choice: BossRewardChoice) => void;
 }
@@ -29,7 +26,6 @@ export interface RoundRewardViewProps {
 export function RoundRewardView({
   run,
   reward = run.pendingReward ?? null,
-  notice = "",
   claiming = false,
   onClaim,
 }: RoundRewardViewProps) {
@@ -37,13 +33,11 @@ export function RoundRewardView({
 
   if (!reward) {
     return (
-      <main className="dm-reward" aria-labelledby="dm-reward-title">
-        <section className="dm-reward__card is-empty">
-          <span>보상 신호 끊김</span>
-          <h1 id="dm-reward-title">정산할 보상이 없습니다</h1>
-          <p role="status">런 상태를 다시 확인해주세요.</p>
-        </section>
-      </main>
+      <section className="rf-reward" aria-label="라운드 보상 정산">
+        <div className="rf-reward__panel is-empty">
+          <p role="status">정산할 보상이 없습니다.</p>
+        </div>
+      </section>
     );
   }
 
@@ -54,40 +48,35 @@ export function RoundRewardView({
   const trophyCoins = reward.trophyCoins ?? TROPHY_COINS;
   const effectiveTotal = reward.total + (trophy && bossChoice === "coins" ? trophyCoins : 0);
 
-  const lines: readonly RewardLine[] = [
+  const allLines: readonly RewardLine[] = [
     {
       id: "base",
-      label: "목표 달성",
-      description: `${roundLabel} 기본 보상`,
+      label: `${roundLabel} 기본 보상`,
       value: reward.baseCoins,
       symbol: "✓",
     },
     {
       id: "hands",
       label: "남은 점화",
-      description: "남겨둔 점화 보너스",
       value: reward.handBonus,
       symbol: "점",
     },
     {
       id: "reserve",
       label: "이자",
-      description: "들고 있던 코인의 이자",
       value: reward.reserveBonus,
       symbol: "¢",
     },
     {
       id: "mods",
       label: "코어 수입",
-      description: "장착 코어가 생성한 수입",
       value: reward.modIncome,
       symbol: "코",
     },
     ...(overflowCount > 0
       ? [{
           id: "overflow",
-          label: "오버플로우 결정",
-          description: `남은 원소 ${overflowCount}쌍 충돌`,
+          label: `오버플로우 결정 (${overflowCount}쌍)`,
           value: overflowCount,
           symbol: "◆",
         }]
@@ -95,58 +84,43 @@ export function RoundRewardView({
     ...(reward.tagBonus
       ? [{
           id: "bounty",
-          label: "현상금",
-          description: "보스 처치 현상금 보너스",
+          label: "보스 현상금",
           value: reward.tagBonus,
           symbol: "★",
         }]
       : []),
   ];
-  const destination = reward.nextPhase === "won" ? "결과 확인" : "보급소 입장";
+
+  const lines = allLines.filter((line) => line.value > 0);
 
   return (
-    <main className="dm-reward" aria-labelledby="dm-reward-title">
-      <div className="dm-reward__backdrop" aria-hidden="true">
-        <i /><i /><i /><i />
-      </div>
-      <section className={`dm-reward__card${trophy ? " has-trophy" : ""}`}>
-        <header className="dm-reward__header">
-          <div className="dm-reward__clear-mark" aria-hidden="true">
-            <ClearBadgePixelArt />
-          </div>
-          <div className="dm-reward__header-copy">
-            <span>STAGE {run.ante} · {roundLabel}</span>
-            <h1 id="dm-reward-title">목표 달성</h1>
-            <p>획득한 코인을 확인하고 직접 지갑에 수령하세요.</p>
-          </div>
-        </header>
+    <section className="rf-reward" aria-label="라운드 보상 정산">
+      <div className={`rf-reward__panel${trophy ? " has-trophy" : ""}`}>
+        <button
+          type="button"
+          className="rf-reward__claim"
+          disabled={claiming}
+          aria-busy={claiming}
+          onClick={() => onClaim(bossChoice)}
+        >
+          {claiming
+            ? "수령 중..."
+            : trophy && bossChoice === "trophy"
+              ? `+${effectiveTotal}¢ + 전리품 수령`
+              : `+${effectiveTotal}¢ 수령`}
+        </button>
 
-        <div className="dm-reward__wallets" aria-label="보상 전후 지갑">
-          <div>
-            <span>현재 지갑</span>
-            <strong>{run.coins}¢</strong>
-          </div>
-          <span className="dm-reward__wallet-arrow" aria-hidden="true">→</span>
-          <div className="is-after">
-            <span>수령 후</span>
-            <strong>{run.coins + effectiveTotal}¢</strong>
-          </div>
-        </div>
-
-        <ol className="dm-reward__ledger" aria-label="라운드 보상 상세">
+        <ol className="rf-reward__ledger" aria-label="라운드 보상 상세">
           {lines.map((line, index) => (
             <li
-              className={`dm-reward__line${line.id === "overflow" ? " is-overflow" : ""}`}
-              data-zero={line.value === 0 || undefined}
-              style={{ animationDelay: `${index * 75}ms` }}
+              className={`rf-reward__line${line.id === "overflow" ? " is-overflow" : ""}`}
+              style={{ animationDelay: `${140 + index * 90}ms` }}
               key={line.id}
             >
-              <span className="dm-reward__line-icon" aria-hidden="true">{line.symbol}</span>
-              <span className="dm-reward__line-copy">
-                <b>{line.label}</b>
-                <small>{line.description}</small>
-              </span>
-              <output aria-label={`${line.description} ${line.value}코인`}>
+              <span className="rf-reward__line-icon" aria-hidden="true">{line.symbol}</span>
+              <b className="rf-reward__line-label">{line.label}</b>
+              <span className="rf-reward__dots" aria-hidden="true" />
+              <output className="rf-reward__line-val" aria-label={`${line.label} ${line.value}코인`}>
                 +{line.value}¢
               </output>
             </li>
@@ -154,10 +128,10 @@ export function RoundRewardView({
         </ol>
 
         {trophy && trophyDetails && (
-          <section className="rp-trophy-choice" aria-label="보스 전리품 선택">
+          <section className="rp-trophy-choice rf-reward__trophy" aria-label="보스 전리품 선택">
             <header className="rp-trophy-choice__head">
               <span>보스 전리품 선택</span>
-              <small>둘 중 하나를 고른 뒤 수령하세요</small>
+              <small>둘 중 하나 선택</small>
             </header>
             <div className="rp-trophy-choice__grid" role="radiogroup" aria-label="전리품 또는 코인 선택">
               <button
@@ -171,12 +145,12 @@ export function RoundRewardView({
                   <BossPortrait bossId={trophy.bossId} className="rp-trophy-option__portrait" />
                 </span>
                 <span className="rp-trophy-option__copy">
-                  <em className="rp-trophy-option__tag">전리품 획득</em>
+                  <em className="rp-trophy-option__tag">전리품</em>
                   <strong>{trophyDetails.name}</strong>
                   <small>{trophyDetails.description}</small>
                 </span>
                 <i className="rp-trophy-option__mark" aria-hidden="true">
-                  {bossChoice === "trophy" ? "선택" : ""}
+                  {bossChoice === "trophy" ? "✓" : ""}
                 </i>
               </button>
 
@@ -191,47 +165,18 @@ export function RoundRewardView({
                   <b>+{trophyCoins}¢</b>
                 </span>
                 <span className="rp-trophy-option__copy">
-                  <em className="rp-trophy-option__tag">전리품 매각</em>
-                  <strong>+{trophyCoins}¢ 즉시 수령</strong>
-                  <small>전리품 대신 보너스 코인을 받습니다</small>
+                  <em className="rp-trophy-option__tag">매각</em>
+                  <strong>+{trophyCoins}¢</strong>
+                  <small>전리품 대신 코인 획득</small>
                 </span>
                 <i className="rp-trophy-option__mark" aria-hidden="true">
-                  {bossChoice === "coins" ? "선택" : ""}
+                  {bossChoice === "coins" ? "✓" : ""}
                 </i>
               </button>
             </div>
           </section>
         )}
-
-        <section className="dm-reward__total" aria-label={`총 보상 ${effectiveTotal}코인`}>
-          <div>
-            <span>총 보상</span>
-            <small>{trophy && bossChoice === "trophy" ? "이번 라운드 총 획득 + 보스 전리품" : "이번 라운드 총 획득"}</small>
-          </div>
-          <output>+{effectiveTotal}¢</output>
-        </section>
-
-        <p className="dm-reward__notice" role="status" aria-live="polite">
-          {notice || "보상은 수령 버튼을 누른 뒤 지갑에 반영됩니다."}
-        </p>
-
-        <button
-          type="button"
-          className="dm-reward__claim"
-          disabled={claiming}
-          aria-busy={claiming}
-          onClick={() => onClaim(bossChoice)}
-        >
-          <span>
-            {claiming
-              ? "코인 전송 중"
-              : trophy && bossChoice === "trophy"
-                ? `+${effectiveTotal}¢ + 전리품 수령`
-                : `+${effectiveTotal}¢ 수령`}
-          </span>
-          <strong>{claiming ? "잠시만 기다려주세요" : `${destination} →`}</strong>
-        </button>
-      </section>
-    </main>
+      </div>
+    </section>
   );
 }
