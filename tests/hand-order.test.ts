@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { GameCard } from "../lib/game/types";
-import { orderHand, reconcileHandOrder, sortHandOnce } from "../lib/ui/hand-order";
+import { readHandSort, sortHand } from "../lib/ui/hand-order";
 
 const cards = [
   { id: "blue-7", color: "blue", rank: 7 },
@@ -10,39 +10,20 @@ const cards = [
   { id: "green-4", color: "green", rank: 4 },
   { id: "yellow-1", color: "yellow", rank: 1 },
 ] satisfies readonly GameCard[];
+const ids = (hand: readonly GameCard[]) => hand.map(({ id }) => id);
 
-test("fresh hands preserve their shuffled deal order", () => {
-  assert.deepEqual(orderHand(cards, []).map((card) => card.id), cards.map((card) => card.id));
+test("a hand without a sort keeps its deal order", () => {
+  assert.deepEqual(ids(sortHand(cards, null)), ids(cards));
 });
 
-test("sorting is a one-shot command", () => {
-  const rankOrder = sortHandOnce(cards, [], "rank");
-  assert.deepEqual(rankOrder, ["yellow-1", "red-2", "green-4", "blue-7"]);
-  assert.deepEqual(orderHand(cards, rankOrder).map((card) => card.id), rankOrder);
+test("cards drawn later take their place in the chosen sort", () => {
+  assert.deepEqual(ids(sortHand(cards, "rank")), ["yellow-1", "red-2", "green-4", "blue-7"]);
+  const drawn = { id: "red-3", color: "red", rank: 3 } satisfies GameCard;
+  const next = [cards[0], cards[2], cards[3], drawn];
+  assert.deepEqual(ids(sortHand(next, "rank")), ["yellow-1", "red-3", "green-4", "blue-7"]);
+  assert.deepEqual(ids(sortHand(next, "color")), ["red-3", "blue-7", "green-4", "yellow-1"]);
 });
 
-test("replacement cards append on the right after a one-shot sort", () => {
-  const rankOrder = sortHandOnce(cards, [], "rank");
-  const replacement = { id: "red-9", color: "red", rank: 9 } satisfies GameCard;
-  const nextHand = [cards[0], cards[2], cards[3], replacement];
-  const nextOrder = reconcileHandOrder(rankOrder, nextHand);
-
-  assert.deepEqual(nextOrder, ["yellow-1", "green-4", "blue-7", "red-9"]);
-});
-
-test("a later color-sort applies to the whole current hand only when pressed", () => {
-  const current = ["yellow-1", "green-4", "blue-7", "red-9"];
-  const hand = [
-    cards[0],
-    cards[2],
-    cards[3],
-    { id: "red-9", color: "red", rank: 9 },
-  ] satisfies readonly GameCard[];
-
-  assert.deepEqual(sortHandOnce(hand, current, "color"), [
-    "red-9",
-    "blue-7",
-    "green-4",
-    "yellow-1",
-  ]);
+test("a stored sort of any other shape counts as none", () => {
+  assert.deepEqual(["rank", "color", "size", null, 3].map(readHandSort), ["rank", "color", null, null, null]);
 });

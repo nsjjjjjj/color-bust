@@ -23,7 +23,7 @@ import {
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
 import { GUIDED_OPENS, guidedOrder } from "./guided";
 import { overflowPairs } from "./reactions";
-import { hashSeed, randomInt, shuffle } from "./rng";
+import { hashSeed, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop, rerollCost } from "./shop";
 import { TROPHY_COINS, TROPHY_SLOTS, countTrophies, trophyFromBoss } from "./trophies";
