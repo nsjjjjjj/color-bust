@@ -32,8 +32,7 @@
 .deck-hand-card[data-drop-target] > .number-card { outline: 5px solid var(--rp-molten-hi) !important; outline-offset: 2px; }
 .deck-hand-card[data-drop-target]:not([data-dragging]) { z-index: 130 !important; translate: 0 -14px; }
 /* A picked card keeps its place, so the others stay where the eye and the finger expect them. */
-.deck-hand-card.deck-hand-card[data-selected="true"] { pointer-events: none; outline: 2px dashed rgb(150 170 176 / .3); outline-offset: -4px; border-radius: 6px; }
-.deck-hand-card.deck-hand-card[data-selected="true"] > .number-card { visibility: hidden; }
+.deck-hand-card.deck-hand-card[data-selected="true"] { visibility: hidden; pointer-events: none; }
 /* Five are chosen: the rest wait until a place is free again. */
 .deck-hand-stage [data-full] .deck-hand-card .number-card,
 .deck-hand-stage[data-full] .deck-hand-card .number-card { filter: brightness(.62) saturate(.7); }
