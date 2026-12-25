@@ -110,7 +110,7 @@ export class ArenaRenderer {
   private readonly tick = (now: number): void => {
     this.frame = requestAnimationFrame(this.tick);
     if (now - this.last < FRAME_MS - 2) return;
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
     this.last = now;
     this.time += dt * (1 + this.pulse * 5);
     this.pulse *= Math.exp(-dt * 3.2);

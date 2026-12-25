@@ -1,11 +1,9 @@
-import { CATALYST_IDS, CATALYST_PRICE } from "./catalysts";
+import { CATALYST_IDS, catalystPrice } from "./catalysts";
 import {
   HAND_TYPES,
   type CardPackKind,
   type DeckWorkKind,
   type HandType,
-  type JokerId,
-  type JokerRarity,
   type RunState,
   type ShopOffer,
   type ShopState,
@@ -21,14 +19,9 @@ import {
   GARAGE_OFFER_COUNTS,
 } from "./garage-config";
 import { GUIDED_OPENS } from "./guided";
+import { catalystRarity, coreRarity, drawByRarity } from "./packs";
 import { nextRandom, randomInt } from "./rng";
 import { rulesOf, voucherOffer, type TableRules } from "./vouchers";
-
-const RARITY_WEIGHT: Readonly<Record<JokerRarity, number>> = {
-  common: 65,
-  uncommon: 28,
-  rare: 7,
-};
 
 /** How often the special cell holds a catalyst instead of deck work. */
 const CATALYST_SHARE = 0.55;
@@ -61,28 +54,6 @@ function choosePackKind(
   return { kind: candidates[candidates.length - 1].kind, rngState: roll.nextState };
 }
 
-function chooseWeightedJoker(
-  candidates: readonly JokerId[],
-  rngState: number,
-): { readonly jokerId: JokerId; readonly rngState: number } {
-  const totalWeight = candidates.reduce(
-    (total, jokerId) => total + RARITY_WEIGHT[JOKER_CATALOG[jokerId].rarity],
-    0,
-  );
-  const random = nextRandom(rngState);
-  let cursor = random.value * totalWeight;
-
-  for (const jokerId of candidates) {
-    cursor -= RARITY_WEIGHT[JOKER_CATALOG[jokerId].rarity];
-    if (cursor <= 0) return { jokerId, rngState: random.nextState };
-  }
-
-  return {
-    jokerId: candidates[candidates.length - 1],
-    rngState: random.nextState,
-  };
-}
-
 /**
  * Stocks the shop. A reroll changes the rack only: packs and the stage's core
  * equipment stay as they are, sold or not.
@@ -101,14 +72,16 @@ export function generateShop(
   const idBase = `shop-${state.roundNumber}-${rerolls}`;
   const rack: ShopOffer[] = [];
 
-  const ownedJokers = new Set(state.jokers.map((joker) => joker.jokerId));
-  const availableJokers = JOKER_IDS.filter((jokerId) => !ownedJokers.has(jokerId));
-  for (let index = 0; index < GARAGE_OFFER_COUNTS.mods && availableJokers.length > 0; index += 1) {
-    const { jokerId, rngState: next } = chooseWeightedJoker(availableJokers, rngState);
-    rngState = next;
-    availableJokers.splice(availableJokers.indexOf(jokerId), 1);
-    rack.push({ id: `${idBase}-joker-${index}-${jokerId}`, kind: "joker", price: JOKER_CATALOG[jokerId].price, jokerId });
-  }
+  const cores = drawByRarity(
+    JOKER_IDS.filter((id) => !state.jokers.some(({ jokerId }) => jokerId === id)),
+    GARAGE_OFFER_COUNTS.mods,
+    coreRarity,
+    rngState,
+  );
+  rngState = cores.rngState;
+  rack.push(...cores.drawn.map(({ item: jokerId }, index): ShopOffer => (
+    { id: `${idBase}-joker-${index}-${jokerId}`, kind: "joker", price: JOKER_CATALOG[jokerId].price, jokerId }
+  )));
 
   const handCandidates: HandType[] = [...HAND_TYPES];
   for (let index = 0; index < GARAGE_OFFER_COUNTS.pattern; index += 1) {
@@ -125,10 +98,10 @@ export function generateShop(
     const coin = nextRandom(rngState);
     rngState = coin.nextState;
     if (catalysts.length > 0 && (coin.value < CATALYST_SHARE || works.length === 0)) {
-      const selected = randomInt(rngState, 0, catalysts.length);
-      rngState = selected.nextState;
-      const [catalystId] = catalysts.splice(selected.value, 1);
-      rack.push({ id: `${idBase}-catalyst-${index}-${catalystId}`, kind: "catalyst", price: CATALYST_PRICE, catalystId });
+      const { drawn: [{ item: catalystId }], rngState: next } = drawByRarity(catalysts, 1, catalystRarity, rngState);
+      rngState = next;
+      catalysts.splice(catalysts.indexOf(catalystId), 1);
+      rack.push({ id: `${idBase}-catalyst-${index}-${catalystId}`, kind: "catalyst", price: catalystPrice(catalystId), catalystId });
     } else if (works.length > 0) {
       const selected = randomInt(rngState, 0, works.length);
       rngState = selected.nextState;

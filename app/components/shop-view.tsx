@@ -1,27 +1,28 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { bossForStage } from "../../lib/game/bosses";
-import { CATALYST_SLOTS } from "../../lib/game/catalysts";
+import { CATALYST_SLOTS, CATALYSTS } from "../../lib/game/catalysts";
 import {
   HAND_RULES,
+  JOKER_CATALOG,
+  RARITY_INFO,
   ROUND_INFO,
   SUIT_INFO,
   roundAfter,
-  roundsUntilBoss,
 } from "../../lib/game/constants";
-import { sellValue } from "../../lib/game/engine";
-import { deckOf, targetFor } from "../../lib/game/decks";
+import { deckOf } from "../../lib/game/decks";
 import {
   CARD_ENHANCEMENT_CONFIG,
   CARD_PACK_CONFIG,
   DECK_WORK_CONFIG,
   MINIMUM_RUN_DECK_SIZE,
-  RESERVE_BONUS_STEP,
 } from "../../lib/game/garage-config";
 import { PACK_DEFINITIONS } from "../../lib/game/packs";
 import type {
+  CardRarity,
   DeckWorkShopOffer,
   GameCard,
   HandType,
@@ -29,9 +30,12 @@ import type {
   PackOpening,
   RunState,
   ShopOffer,
+  ShopState,
 } from "../../lib/game/types";
 import { VOUCHER_CATALOG, rulesOf } from "../../lib/game/vouchers";
-import { InfoCopy, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
+import { boxOf, flyCopy, flyToken, offscreen } from "../fx/flights";
+import { fx } from "../fx/stage";
+import { InfoCopy, RarityFx, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
 import {
   ReactorCoreIcon,
   SuitPixelIcon,
@@ -49,22 +53,98 @@ const COLOR_ORDER = ["red", "yellow", "green", "blue"] as const;
 
 export interface ShopViewProps {
   readonly run: RunState;
-  readonly notice?: string;
+  readonly shopOverride?: ShopState | null;
+  readonly disabled?: boolean;
+  readonly overlayHost?: HTMLDivElement | null;
   readonly onBuy: (offer: ShopOffer) => void;
   readonly onReroll: () => void;
-  readonly onSell: (instanceId: string) => void;
   readonly onNext: () => void;
   readonly onSelectDeckTarget: (offer: DeckWorkShopOffer, card: GameCard) => void;
   /** An empty list closes the pack without taking anything. */
   readonly onTakePack: (choiceIds: readonly string[], targetCardId?: string) => void;
   readonly onPackOpen: () => void;
   readonly onPackReveal: (index: number) => void;
-  readonly onOpenHands: () => void;
-  readonly onOpenDeck: () => void;
+  /** An epic or legendary offer has just touched down on the counter. */
+  readonly onRareLanding?: (rarity: "rare" | "legendary") => void;
+}
+
+function isReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    Boolean(document.querySelector(".app-shell.reduced-motion"))
+    || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 function runDeck(run: RunState): readonly GameCard[] {
   return run.deck ?? [...run.hand, ...run.drawPile, ...run.discardPile];
+}
+
+function offerRarity(offer: ShopOffer): CardRarity | undefined {
+  if (offer.kind === "joker") return JOKER_CATALOG[offer.jokerId].rarity;
+  if (offer.kind === "catalyst") return CATALYSTS[offer.catalystId].rarity;
+  return undefined;
+}
+
+function patternButton(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('.game-left-rail button[aria-label="패턴 보기"]');
+}
+
+function flashPatternButton(button: Element | null): void {
+  if (!(button instanceof HTMLElement) || isReducedMotion()) return;
+  button.classList.remove("is-pattern-flash");
+  void button.offsetWidth;
+  button.classList.add("is-pattern-flash");
+  window.setTimeout(() => button.classList.remove("is-pattern-flash"), 450);
+}
+
+function freeCoreSlot(): Element | null {
+  return (
+    document.querySelector(".modifier-rail-section:first-child .modifier-rail-empty-slot")
+    ?? document.querySelector(".modifier-rail-section:first-child .modifier-rail-slots")
+  );
+}
+
+function freeCatalystSlot(): Element | null {
+  return (
+    document.querySelector(".modifier-rail-section.is-catalysts .modifier-rail-empty-slot")
+    ?? document.querySelector(".modifier-rail-section.is-catalysts .modifier-rail-slots")
+  );
+}
+
+function destinationForOffer(offer: ShopOffer, root: HTMLElement | null): Element | null {
+  switch (offer.kind) {
+    case "joker":
+      return freeCoreSlot();
+    case "catalyst":
+      return freeCatalystSlot();
+    case "deck-work":
+      return document.querySelector(".deck-pile-dock");
+    case "voucher":
+      return (
+        root?.querySelector(".sx-installed-inline")
+        ?? root?.querySelector(".sx-box.is-voucher .sx-voucher-body")
+        ?? null
+      );
+    case "hand-upgrade":
+      return patternButton();
+    case "card-pack":
+      return null;
+  }
+}
+
+function destinationForPackChoice(choice: PackChoice): Element | null {
+  switch (choice.kind) {
+    case "modifier":
+      return freeCoreSlot();
+    case "catalyst":
+      return freeCatalystSlot();
+    case "pattern":
+      return patternButton();
+    case "card":
+    case "upgrade":
+      return document.querySelector(".deck-pile-dock");
+  }
 }
 
 function patternInfo(handType: HandType, level: number): CardInfo {
@@ -168,7 +248,7 @@ function DeckPicker({
   readonly cards: readonly GameCard[];
   readonly selectedId?: string | null;
   readonly blocked?: (card: GameCard) => string | null;
-  readonly onPick: (card: GameCard) => void;
+  readonly onPick: (card: GameCard, element: HTMLButtonElement) => void;
 }) {
   return (
     <div className="sx-picker">
@@ -191,7 +271,7 @@ function DeckPicker({
                   aria-pressed={selectedId === card.id}
                   title={reason ?? (detail || undefined)}
                   aria-label={`${SUIT_INFO[color].name} ${card.rank}${detail ? `, ${detail}` : ""}`}
-                  onClick={() => onPick(card)}
+                  onClick={(event) => onPick(card, event.currentTarget)}
                 >
                   <NumberFace card={card} />
                 </button>
@@ -212,8 +292,10 @@ function CardCell({
   info,
   price,
   sold = false,
-  busy = false,
   active,
+  dealDelayMs,
+  dealKey,
+  flashing = false,
   onHover,
   onToggle,
 }: {
@@ -221,24 +303,51 @@ function CardCell({
   readonly info: CardInfo;
   readonly price?: { readonly value: number; readonly short: boolean };
   readonly sold?: boolean;
-  readonly busy?: boolean;
   readonly active: boolean;
+  readonly dealDelayMs?: number;
+  readonly dealKey?: number;
+  readonly flashing?: boolean;
   readonly onHover: (id: string | null) => void;
   readonly onToggle: (id: string) => void;
 }) {
+  const rarity = sold ? undefined : info.rarity;
+  const showTag = !sold && rarity && rarity !== "common";
+  const cellStyle: CSSProperties | undefined =
+    dealDelayMs !== undefined ? ({ "--deal-delay": `${dealDelayMs}ms` } as CSSProperties) : undefined;
+
   return (
-    <div className="sx-cell" data-cell={id} data-active={active || undefined} data-sold={sold || undefined} data-busy={busy || undefined}>
-      {price && !sold && <span className="sx-price" data-short={price.short || undefined}>{price.value}¢</span>}
+    <div
+      className={`sx-cell${dealDelayMs !== undefined ? " is-dealing" : ""}${flashing ? " is-rarity-flash" : ""}`}
+      style={cellStyle}
+      data-cell={id}
+      data-deal-key={dealKey}
+      data-rarity={rarity}
+      data-active={active || undefined}
+      data-sold={sold || undefined}
+    >
+      {price && !sold && (
+        <span className="sx-badges">
+          <span className="sx-price" data-short={price.short || undefined}>{price.value}¢</span>
+          {showTag && (
+            <span className="sx-rarity-tag" data-rarity={rarity}>
+              {RARITY_INFO[rarity].name}
+            </span>
+          )}
+        </span>
+      )}
       <button
         type="button"
         className="sx-card"
+        data-rarity={rarity}
         disabled={sold}
         aria-expanded={active}
         aria-label={`${info.name}, ${info.effect}${price ? `, ${price.value}코인` : ""}${sold ? ", 구매함" : ""}`}
-        onPointerEnter={(event) => event.pointerType === "mouse" && onHover(id)}
+        // A card dealt under a resting pointer keeps quiet until the pointer really moves.
+        onPointerMove={(event) => event.pointerType === "mouse" && (event.movementX || event.movementY) && onHover(id)}
         onPointerLeave={(event) => event.pointerType === "mouse" && onHover(null)}
         onClick={() => onToggle(id)}
       >
+        <RarityFx rarity={rarity} />
         <img src={info.art} alt="" draggable={false} />
       </button>
       <span className="sx-name">{sold ? "구매함" : info.name}</span>
@@ -267,6 +376,7 @@ function PackOpeningView({
   const [revealed, setRevealed] = useState(-1);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
+  const packRef = useRef<HTMLElement>(null);
   const pickCount = opening.pickCount ?? 1;
   const needsTarget = PACK_DEFINITIONS[opening.packKind].contents === "upgrade";
   const ready = revealed >= choices.length;
@@ -317,9 +427,40 @@ function PackOpeningView({
     else setPicked([...picked, id].slice(-pickCount));
   }
 
+  function finishPack(chosenIds: readonly string[], target?: string) {
+    const host = packRef.current;
+    if (host) {
+      let dropIndex = 0;
+      for (const choice of choices) {
+        const cardEl = host.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(choice.id)}"] .sx-choice__card`);
+        if (!cardEl) continue;
+        if (chosenIds.includes(choice.id)) {
+          const dest = destinationForPackChoice(choice);
+          if (dest) {
+            flyCopy(cardEl, boxOf(dest), {
+              duration: 340,
+              arc: 28,
+              spin: choice.kind === "pattern" ? 0 : -6,
+              onLand: choice.kind === "pattern" ? () => flashPatternButton(dest) : undefined,
+            });
+          }
+        } else {
+          flyCopy(cardEl, offscreen(boxOf(cardEl), "bottom"), {
+            delay: dropIndex * 45,
+            duration: 280,
+            spin: (dropIndex % 2 === 0 ? -1 : 1) * 12,
+            fade: true,
+          });
+          dropIndex += 1;
+        }
+      }
+    }
+    onTake(chosenIds, target);
+  }
+
   return (
     <div className="sx-overlay" role="dialog" aria-modal="true" aria-labelledby="sx-pack-title">
-      <section className="sx-pack" data-target={needsTarget && filled ? "" : undefined}>
+      <section className="sx-pack" ref={packRef} data-target={needsTarget && filled ? "" : undefined}>
         <header>
           <h2 id="sx-pack-title">{CARD_PACK_CONFIG[opening.packKind].name}</h2>
           <p>{choices.length}장 중 {pickCount}장 선택 · {picked.length}/{pickCount}</p>
@@ -332,19 +473,22 @@ function PackOpeningView({
             {choices.map((choice, index) => {
               const info = describe(choice);
               const shown = index < revealed;
+              const rarity = shown ? choice.rarity : undefined;
               return (
                 <button
                   type="button"
                   key={choice.id}
                   className="sx-choice"
+                  data-choice-id={choice.id}
                   data-shown={shown || undefined}
                   disabled={!ready}
                   aria-pressed={picked.includes(choice.id)}
                   aria-label={shown ? `${info.name}, ${info.effect}` : `뒤집힌 카드 ${index + 1}`}
                   onClick={() => toggle(choice.id)}
                 >
-                  <span className="sx-choice__card">
-                    <img className="sx-choice__back" src={`/art/backs/${deckOf(run).id}.png`} alt="" />
+                  <span className="sx-choice__card" data-rarity={rarity} data-shown={shown || undefined}>
+                    <RarityFx rarity={rarity} />
+                    {!shown && <img className="sx-choice__back" src={`/art/backs/${deckOf(run).id}.png`} alt="" />}
                     {choice.kind === "card" ? <NumberFace card={choice.card} /> : <img src={info.art} alt="" />}
                   </span>
                   <span className="sx-info"><InfoCopy info={info} /></span>
@@ -362,12 +506,12 @@ function PackOpeningView({
         )}
 
         <footer>
-          <button type="button" className="sx-btn" disabled={!ready} onClick={() => onTake([])}>받지 않기</button>
+          <button type="button" className="sx-btn" disabled={!ready} onClick={() => finishPack([])}>받지 않기</button>
           <button
             type="button"
             className="sx-btn is-go"
             disabled={!ready || !filled || (needsTarget && !targetId)}
-            onClick={() => onTake(picked, targetId ?? undefined)}
+            onClick={() => finishPack(picked, targetId ?? undefined)}
           >
             받기
           </button>
@@ -380,56 +524,140 @@ function PackOpeningView({
 const NO_OFFERS: readonly ShopOffer[] = [];
 const PANEL_GAP = 8;
 
+/** Compute staggered drop delays, placing rare & legendary offers last with a beat of silence. */
+function buildDealSchedule(batch: readonly ShopOffer[], baseDelayMs: number): ReadonlyMap<string, number> {
+  const normal: ShopOffer[] = [];
+  const rare: ShopOffer[] = [];
+  const legendary: ShopOffer[] = [];
+  for (const item of batch) {
+    const r = offerRarity(item);
+    if (r === "legendary") legendary.push(item);
+    else if (r === "rare") rare.push(item);
+    else normal.push(item);
+  }
+  const map = new Map<string, number>();
+  let cursor = baseDelayMs;
+  for (const item of normal) {
+    map.set(item.id, cursor);
+    cursor += 60;
+  }
+  for (const item of rare) {
+    cursor += 200;
+    map.set(item.id, cursor);
+    cursor += 90;
+  }
+  for (const item of legendary) {
+    cursor += 260;
+    map.set(item.id, cursor);
+    cursor += 110;
+  }
+  return map;
+}
+
 export function ShopView({
   run,
-  notice = "",
+  shopOverride,
+  disabled = false,
+  overlayHost = null,
   onBuy,
   onReroll,
-  onSell,
   onNext,
   onSelectDeckTarget,
   onTakePack,
   onPackOpen,
   onPackReveal,
-  onOpenHands,
-  onOpenDeck,
+  onRareLanding,
 }: ShopViewProps) {
-  const rules = rulesOf(run);
-  const offers = run.shop?.offers ?? NO_OFFERS;
-  const sold = new Set(run.shop?.soldOfferIds ?? []);
+  const shop = run.shop ?? shopOverride ?? null;
+  const offers = shop?.offers ?? NO_OFFERS;
+  const sold = new Set(shop?.soldOfferIds ?? []);
   const rack = offers.filter(({ kind }) => kind !== "card-pack" && kind !== "voucher");
   const packs = offers.filter(({ kind }) => kind === "card-pack");
   const voucher = offers.find(({ kind }) => kind === "voucher");
-  const rerollCost = run.shop?.rerollCost ?? 0;
+  const rerollCost = shop?.rerollCost ?? 0;
+  const shopId = shop?.id ?? "";
+  const rerolls = shop?.rerolls ?? 0;
 
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [targetOffer, setTargetOffer] = useState<DeckWorkShopOffer | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: "hidden" });
-  const rootRef = useRef<HTMLElement>(null);
+  const [flashingIds, setFlashingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef(0);
-  const buyTimer = useRef(0);
+
+  // Deal schedule: full counter on shop entry, rack-only on reroll.
+  const dealSchedule = useMemo(() => {
+    if (isReducedMotion() || offers.length === 0) return new Map<string, number>();
+    const batch = rerolls > 0
+      ? rack
+      : [...rack, ...(voucher ? [voucher] : []), ...packs];
+    const baseDelay = rerolls > 0 ? 40 : 160;
+    return buildDealSchedule(batch, baseDelay);
+    // Recompute only when the shop or reroll batch changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shopId, rerolls]);
+
+  // Trigger landing flash & fx.hit for rare / legendary offers in the current deal batch.
+  useEffect(() => {
+    if (isReducedMotion() || dealSchedule.size === 0) return;
+    const timers: number[] = [];
+    for (const item of offers) {
+      const delay = dealSchedule.get(item.id);
+      if (delay === undefined) continue;
+      const rarity = offerRarity(item);
+      if (rarity !== "rare" && rarity !== "legendary") continue;
+      const landAt = delay + 170;
+      const startTimer = window.setTimeout(() => {
+        setFlashingIds((prev) => {
+          const next = new Set(prev);
+          next.add(item.id);
+          return next;
+        });
+        const cardEl = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(item.id)}"] .sx-card`);
+        onRareLanding?.(rarity);
+        fx.hit({
+          shake: rarity === "legendary" ? 0.36 : 0.16,
+          surge: rarity === "legendary" ? 0.68 : 0.34,
+          theme: rarity === "legendary" ? "gold" : "void",
+          color: rarity === "legendary" ? "#ffd36b" : "#b66dff",
+          from: cardEl,
+          power: rarity === "legendary" ? 1.8 : 1.1,
+        });
+        const endTimer = window.setTimeout(() => {
+          setFlashingIds((prev) => {
+            if (!prev.has(item.id)) return prev;
+            const next = new Set(prev);
+            next.delete(item.id);
+            return next;
+          });
+        }, rarity === "legendary" ? 580 : 480);
+        timers.push(endTimer);
+      }, landAt);
+      timers.push(startTimer);
+    }
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shopId, rerolls]);
 
   const activeId = selected ?? hovered;
   const offer = offers.find(({ id }) => id === activeId && !sold.has(id));
-  const core = run.jokers.find(({ instanceId }) => instanceId === activeId);
-  const catalyst = run.catalysts.find((id) => id === activeId);
-  const info = offer ? offerInfo(offer, run) : core ? coreInfo(core.jokerId) : catalyst ? catalystInfo(catalyst) : null;
+  const info = offer ? offerInfo(offer, run) : null;
   const blocked = offer ? blockedReason(offer, run) : null;
   const side: PanelSide = offer && (offer.kind === "card-pack" || offer.kind === "voucher") ? "above" : "below";
 
   const next = useMemo(() => {
     const { round, newStage } = roundAfter(run.round);
     const ante = run.ante + Number(newStage);
-    return { round, ante, target: targetFor(run, ante, round), boss: bossForStage(run, ante), left: roundsUntilBoss(round) };
+    return { round, ante, boss: bossForStage(run, ante) };
   }, [run]);
   const nextLabel = next.round === "boss" ? next.boss.bossName : ROUND_INFO[next.round].name;
 
   useEffect(() => () => {
     window.clearTimeout(hoverTimer.current);
-    window.clearTimeout(buyTimer.current);
   }, []);
 
   useEffect(() => {
@@ -480,169 +708,66 @@ export function ShopView({
     setHovered(null);
   }
 
+  function handleReroll() {
+    clearActive();
+    const cards = rootRef.current?.querySelectorAll<HTMLElement>(".sx-rack .sx-cell:not([data-sold]) .sx-card");
+    cards?.forEach((cardEl, index) => {
+      flyCopy(cardEl, offscreen(boxOf(cardEl), index % 2 === 0 ? "top" : "bottom"), {
+        delay: index * 35,
+        duration: 260,
+        spin: (index % 2 === 0 ? -1 : 1) * 14,
+        fade: true,
+      });
+    });
+    onReroll();
+  }
+
   function buy(wanted: ShopOffer) {
-    if (busyId) return;
+    if (disabled) return;
     clearActive();
     if (wanted.kind === "deck-work") {
       setTargetOffer(wanted);
       return;
     }
-    setBusyId(wanted.id);
-    buyTimer.current = window.setTimeout(() => {
-      setBusyId(null);
-      onBuy(wanted);
-    }, 200);
+    const cardEl = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(wanted.id)}"] .sx-card`);
+    const walletEl = document.querySelector(".mobile-run-rail-wallet");
+    if (cardEl && walletEl) {
+      flyToken(`−${wanted.price}¢`, "coins", walletEl, cardEl, { duration: 240, arc: 22 });
+    }
+    if (cardEl && wanted.kind !== "card-pack") {
+      const dest = destinationForOffer(wanted, rootRef.current);
+      if (dest) {
+        flyCopy(cardEl, boxOf(dest), {
+          duration: 320,
+          arc: 28,
+          spin: wanted.kind === "voucher" ? 0 : -6,
+          onLand: wanted.kind === "hand-upgrade" ? () => flashPatternButton(dest) : undefined,
+        });
+      }
+    }
+    onBuy(wanted);
   }
 
-  const cell = (id: string, cellInfo: CardInfo, wanted?: ShopOffer): ReactNode => (
+  const offerCell = (wanted: ShopOffer): ReactNode => (
     <CardCell
-      key={id}
-      id={id}
-      info={cellInfo}
-      price={wanted && { value: wanted.price, short: run.coins < wanted.price }}
-      sold={sold.has(id)}
-      busy={busyId === id}
-      active={activeId === id}
+      key={`${wanted.id}:${rerolls}`}
+      id={wanted.id}
+      info={offerInfo(wanted, run)}
+      price={{ value: wanted.price, short: run.coins < wanted.price }}
+      sold={sold.has(wanted.id)}
+      active={activeId === wanted.id}
+      dealDelayMs={dealSchedule.get(wanted.id)}
+      dealKey={rerolls}
+      flashing={flashingIds.has(wanted.id)}
       onHover={hover}
       onToggle={(cellId) => setSelected((current) => (current === cellId ? null : cellId))}
     />
   );
-  const offerCell = (wanted: ShopOffer) => cell(wanted.id, offerInfo(wanted, run), wanted);
-  const emptySlots = (count: number, label: string) =>
-    Array.from({ length: Math.max(0, count) }, (_, index) => <div className="sx-slot" key={`${label}-${index}`} aria-hidden="true"><span>{label}</span></div>);
 
-  return (
-    <main className="sx-shop" ref={rootRef} aria-labelledby="sx-title">
-      <aside className="sx-rail">
-        <div className="sx-sign">
-          <h1 id="sx-title">연료 보급소</h1>
-          <small>노심을 강화하세요</small>
-        </div>
+  const installedVouchers = run.vouchers ?? [];
 
-        <section className="sx-next" data-boss={next.round === "boss" || undefined} aria-label="다음 라운드">
-          <small>다음 · STAGE {next.ante}</small>
-          <strong>{nextLabel}</strong>
-          <span>목표 출력 <b>{next.target.toLocaleString()}</b></span>
-          <p>
-            <em>{next.left === 0 ? "보스전" : `${next.left}라운드 뒤 ${next.boss.bossName}`}</em>
-            {next.boss.description}
-          </p>
-        </section>
-
-        <section className="sx-wallet" aria-label="보유 코인">
-          <strong key={run.coins}>{run.coins}¢</strong>
-          <small>이자 +{Math.min(rules.reserveCap, Math.floor(run.coins / RESERVE_BONUS_STEP))}¢ (최대 {rules.reserveCap}¢)</small>
-        </section>
-
-        <button type="button" className="sx-btn is-hands" onClick={onOpenHands}>패턴 레벨</button>
-
-        {(run.vouchers?.length ?? 0) > 0 && (
-          <section className="sx-installed">
-            <small>설치한 설비</small>
-            <ul>
-              {run.vouchers!.map((id) => (
-                <li key={id} title={`${VOUCHER_CATALOG[id].name} · ${VOUCHER_CATALOG[id].description}`}>
-                  <img src={voucherArtPath(id)} alt={`${VOUCHER_CATALOG[id].name}, ${VOUCHER_CATALOG[id].description}`} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <p className="sx-notice" role="status" aria-live="polite">{notice}</p>
-      </aside>
-
-      <div className="sx-main">
-        <section className="sx-owned" aria-label="보유 카드">
-          <div className="sx-tray">
-            <div className="sx-row">
-              {run.jokers.map((joker) => cell(joker.instanceId, coreInfo(joker.jokerId)))}
-              {emptySlots(rules.coreSlots - run.jokers.length, "코어")}
-            </div>
-            <small>코어 {run.jokers.length}/{rules.coreSlots}</small>
-          </div>
-          <div className="sx-tray is-catalyst">
-            <div className="sx-row">
-              {run.catalysts.map((id) => cell(id, catalystInfo(id)))}
-              {emptySlots(CATALYST_SLOTS - run.catalysts.length, "촉매")}
-            </div>
-            <small>촉매 {run.catalysts.length}/{CATALYST_SLOTS}</small>
-          </div>
-        </section>
-
-        <div className="sx-stand">
-          <div className="sx-counter">
-            <div className="sx-actions">
-              <button
-                type="button"
-                className="sx-next-btn"
-                data-boss={next.round === "boss" || undefined}
-                disabled={Boolean(run.packOpening || busyId)}
-                onClick={onNext}
-              >
-                <span className="sx-act__head">
-                  <ReactorCoreIcon className="sx-act__icon" />
-                  <span className="sx-act__title">노심 재가동</span>
-                </span>
-                <span className="sx-act__sub">다음: {nextLabel}</span>
-              </button>
-              <button
-                type="button"
-                className="sx-reroll-btn"
-                disabled={!run.shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
-                onClick={() => { clearActive(); onReroll(); }}
-              >
-                <span className="sx-act__head">
-                  <SupplyHatchIcon className="sx-act__icon" />
-                  <span className="sx-act__title">재보급</span>
-                </span>
-                <span className="sx-coin-plate">{rerollCost}¢</span>
-              </button>
-            </div>
-            <section className="sx-row sx-rack" aria-label="진열대">{rack.map(offerCell)}</section>
-            <section className="sx-box is-voucher" aria-label="노심 설비">
-              <h2>노심 설비</h2>
-              <div className="sx-row">
-                {voucher ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
-              </div>
-            </section>
-            <section className="sx-box is-packs" aria-label="카드팩">
-              <h2>카드팩</h2>
-              <div className="sx-row">
-                {packs.length > 0 ? packs.map(offerCell) : <p className="sx-empty">곧 입고됩니다</p>}
-              </div>
-            </section>
-          </div>
-
-          <button type="button" className="sx-deck" onClick={onOpenDeck} aria-label={`덱 보기, ${runDeck(run).length}장`}>
-            <img src={`/art/backs/${deckOf(run).id}.png`} alt="" />
-            <span>덱 {runDeck(run).length}장</span>
-          </button>
-        </div>
-      </div>
-
-      {info && !run.packOpening && (
-        <div
-          className="sx-panel sx-info"
-          ref={panelRef}
-          style={panelStyle}
-          onPointerEnter={() => activeId && hover(activeId)}
-          onPointerLeave={(event) => event.pointerType === "mouse" && hover(null)}
-        >
-          <InfoCopy info={info} />
-          {offer && (
-            <button type="button" className="sx-btn is-go" disabled={Boolean(blocked)} onClick={() => buy(offer)}>
-              {blocked ?? `${offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "카드 고르기" : "구매"} ${offer.price}¢`}
-            </button>
-          )}
-          {core && (
-            <button type="button" className="sx-btn is-sell" onClick={() => { clearActive(); onSell(core.instanceId); }}>
-              판매 +{sellValue(core)}¢
-            </button>
-          )}
-        </div>
-      )}
-
+  const overlays = (
+    <>
       {targetOffer && (
         <div className="sx-overlay" role="dialog" aria-modal="true" aria-labelledby="sx-target-title">
           <section className="sx-pack">
@@ -653,7 +778,14 @@ export function ShopView({
             <DeckPicker
               cards={runDeck(run)}
               blocked={(card) => targetBlockedReason(targetOffer, card)}
-              onPick={(card) => { setTargetOffer(null); onSelectDeckTarget(targetOffer, card); }}
+              onPick={(card, buttonEl) => {
+                const walletEl = document.querySelector(".mobile-run-rail-wallet");
+                const deckEl = document.querySelector(".deck-pile-dock");
+                if (walletEl) flyToken(`−${targetOffer.price}¢`, "coins", walletEl, buttonEl, { duration: 240 });
+                if (deckEl) flyCopy(buttonEl, boxOf(deckEl), { duration: 320, arc: 24, fade: true });
+                setTargetOffer(null);
+                onSelectDeckTarget(targetOffer, card);
+              }}
             />
             <footer><button type="button" className="sx-btn" onClick={() => setTargetOffer(null)}>돌아가기</button></footer>
           </section>
@@ -670,6 +802,88 @@ export function ShopView({
           onTake={onTakePack}
         />
       )}
-    </main>
+    </>
+  );
+
+  return (
+    <div className="sx-shop rf-shop" ref={rootRef} aria-label="연료 보급소 진열대">
+      <div className="sx-counter">
+        <div className="sx-actions">
+          <button
+            type="button"
+            className="sx-next-btn"
+            data-boss={next.round === "boss" || undefined}
+            disabled={disabled || Boolean(run.packOpening)}
+            onClick={onNext}
+          >
+            <span className="sx-act__head">
+              <ReactorCoreIcon className="sx-act__icon" />
+              <span className="sx-act__title">노심 재가동</span>
+            </span>
+            <span className="sx-act__sub">다음: {nextLabel}</span>
+          </button>
+          <button
+            type="button"
+            className="sx-reroll-btn"
+            disabled={disabled || !shop || run.coins < rerollCost || Boolean(run.packOpening)}
+            onClick={handleReroll}
+          >
+            <span className="sx-act__head">
+              <SupplyHatchIcon className="sx-act__icon" />
+              <span className="sx-act__title">재보급</span>
+            </span>
+            <span className="sx-coin-plate">{rerollCost}¢</span>
+          </button>
+        </div>
+
+        <section className="sx-row sx-rack" data-count={rack.length} aria-label="진열대">
+          {rack.map(offerCell)}
+        </section>
+
+        <section className="sx-box is-voucher" aria-label="노심 설비">
+          <h2>노심 설비</h2>
+          <div className="sx-voucher-body">
+            <div className="sx-row">
+              {voucher ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
+            </div>
+            {installedVouchers.length > 0 && (
+              <ul className="sx-installed-inline" aria-label="설치한 설비">
+                {installedVouchers.map((id) => (
+                  <li key={id} title={`${VOUCHER_CATALOG[id].name} · ${VOUCHER_CATALOG[id].description}`}>
+                    <img src={voucherArtPath(id)} alt={`${VOUCHER_CATALOG[id].name}, ${VOUCHER_CATALOG[id].description}`} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="sx-box is-packs" aria-label="카드팩">
+          <h2>카드팩</h2>
+          <div className="sx-row">
+            {packs.length > 0 ? packs.map(offerCell) : <p className="sx-empty">곧 입고됩니다</p>}
+          </div>
+        </section>
+      </div>
+
+      {info && !run.packOpening && (
+        <div
+          className="sx-panel sx-info"
+          ref={panelRef}
+          style={panelStyle}
+          onPointerEnter={() => activeId && hover(activeId)}
+          onPointerLeave={(event) => event.pointerType === "mouse" && hover(null)}
+        >
+          <InfoCopy info={info} />
+          {offer && (
+            <button type="button" className="sx-btn is-go" disabled={disabled || Boolean(blocked)} onClick={() => buy(offer)}>
+              {blocked ?? `${offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "카드 고르기" : "구매"} ${offer.price}¢`}
+            </button>
+          )}
+        </div>
+      )}
+
+      {overlayHost ? createPortal(overlays, overlayHost) : overlays}
+    </div>
   );
 }

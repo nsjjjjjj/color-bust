@@ -116,9 +116,6 @@ body {
 .leaderboard-table,
 .player-avatar,
 .rank-rule,
-.guestbook-form,
-.guest-entry,
-.guest-entry header > i,
 .install-toast,
 .install-toast button,
 .global-notice,
@@ -1301,8 +1298,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
 
 /* ── 9. RANKING & GUESTBOOK ─────────────────────────────────────────────── */
 
-.leaderboard-view,
-.guestbook-view {
+.leaderboard-view {
   color: var(--rx-text);
 }
 
@@ -1355,27 +1351,9 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
   color: var(--rx-brass);
 }
 
-.guestbook-form,
-.guest-entry {
-  border: 2px solid var(--rx-seam);
-  background: var(--rx-plate);
-  box-shadow: 4px 4px 0 var(--rx-shadow);
-}
-
-.guest-entry header > i {
-  border: 1px solid var(--rx-brass-dim);
-  background: var(--rx-void);
-  color: var(--rx-molten);
-}
-
-.guest-entry header span,
 .rating-summary span,
 .star-input button.active {
   color: var(--rx-molten-hot);
-}
-
-.guest-entry p {
-  color: var(--rx-text);
 }
 
 /* ── 10. MODALS, SETTINGS & INSTALL PROMPT ──────────────────────────────── */

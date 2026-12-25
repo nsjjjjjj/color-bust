@@ -30,7 +30,7 @@
 
 .number-card .card-corner,
 .number-card .card-number,
-.number-card .card-type-label,
+.number-card .card-suit-strip,
 .number-card .card-shortcut,
 .number-card .card-chip-value,
 .number-card .card-enhancement-badge,
@@ -130,34 +130,58 @@
     3px 4px 0 #0b0e14;
 }
 
-/* ── Compact bottom suit name strip (inside recessed bottom bar) ───────── */
+/* ── Element-coloured seal strip inside the recessed bottom plate ──────── */
 
-.number-card .card-type-label,
-.deck-game-view .number-card .card-type-label,
-.deck-hand-stage .deck-hand-card .card-type-label {
+.number-card .card-suit-strip {
   position: absolute;
-  left: 18%;
-  right: 18%;
+  left: 19%;
+  right: 19%;
   bottom: 9.5%;
   height: 10.5%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  border: 0;
-  white-space: nowrap;
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-weight: 700;
-  font-size: clamp(8px, 0.68vw, 11px);
-  line-height: 1;
-  letter-spacing: 0.03em;
-  text-shadow: 1px 1px 0 #0b0e14;
+  gap: 5px;
+  padding: 0 5px;
+  box-sizing: border-box;
 }
 
-.number-card.card-red .card-type-label { color: #ffd4cc; }
-.number-card.card-yellow .card-type-label { color: #ffef9e; }
-.number-card.card-green .card-type-label { color: #bfffcf; }
-.number-card.card-blue .card-type-label { color: #c7eeff; }
+.number-card .card-suit-strip::before,
+.number-card .card-suit-strip::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 3px;
+  opacity: 0.72;
+}
+
+.number-card.card-red .card-suit-strip::before,
+.number-card.card-red .card-suit-strip::after {
+  background: linear-gradient(90deg, #b52024, #ff8636);
+}
+
+.number-card.card-yellow .card-suit-strip::before,
+.number-card.card-yellow .card-suit-strip::after {
+  background: linear-gradient(90deg, #c47d0e, #ffe866);
+}
+
+.number-card.card-green .card-suit-strip::before,
+.number-card.card-green .card-suit-strip::after {
+  background: linear-gradient(90deg, #187a3c, #78f288);
+}
+
+.number-card.card-blue .card-suit-strip::before,
+.number-card.card-blue .card-suit-strip::after {
+  background: linear-gradient(90deg, #1862b8, #8ae0ff);
+}
+
+.number-card .card-strip-suit {
+  width: clamp(9px, 0.85vw, 13px);
+  height: clamp(9px, 0.85vw, 13px);
+  flex: 0 0 auto;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 #0b0e14);
+}
 
 /* ── Shortcut & chip value badges (non-overlapping top-right) ──────────── */
 
@@ -375,11 +399,19 @@
     font-size: clamp(24px, 4.6vh, 36px);
   }
 
-  .number-card .card-type-label,
-  .deck-game-view .number-card .card-type-label,
-  .deck-hand-stage .deck-hand-card .card-type-label {
-    font-size: 7px;
-    bottom: 9.5%;
+  .number-card .card-suit-strip {
+    gap: 3px;
+    padding: 0 3px;
+  }
+
+  .number-card .card-suit-strip::before,
+  .number-card .card-suit-strip::after {
+    height: 2px;
+  }
+
+  .number-card .card-strip-suit {
+    width: 8px;
+    height: 8px;
   }
 
   .number-card .card-enhancement-badge {
@@ -420,10 +452,18 @@
     font-size: clamp(26px, 7vw, 34px);
   }
 
-  .number-card .card-type-label,
-  .deck-game-view .number-card .card-type-label,
-  .deck-hand-stage .deck-hand-card .card-type-label {
-    font-size: 8px;
-    bottom: 9.5%;
+  .number-card .card-suit-strip {
+    gap: 3px;
+    padding: 0 3px;
+  }
+
+  .number-card .card-suit-strip::before,
+  .number-card .card-suit-strip::after {
+    height: 2px;
+  }
+
+  .number-card .card-strip-suit {
+    width: 8px;
+    height: 8px;
   }
 }

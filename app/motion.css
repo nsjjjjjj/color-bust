@@ -1,0 +1,112 @@
+/* Things on the move: cards in flight, burning cards, and tags on numbers. */
+
+.fx-flights {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-flights > * { will-change: translate, transform, opacity; }
+.fx-burn { image-rendering: pixelated; filter: drop-shadow(0 0 10px rgb(255 120 30 / .8)); }
+.fx-picture { image-rendering: pixelated; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .5)); }
+
+.fx-token {
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  font: 700 24px/1 "Galmuri11", monospace;
+  color: #fff;
+  background: var(--token);
+  box-shadow: 0 0 0 3px #0b0d10, 0 0 18px 2px var(--token);
+  white-space: nowrap;
+}
+.fx-token.is-chips { --token: #1f86c8; }
+.fx-token.is-mult { --token: #d0521f; }
+.fx-token.is-xmult { --token: #c8281f; font-size: 28px; }
+.fx-token.is-coins { --token: #a87a12; }
+html.is-compact-landscape .fx-token { padding: 0 5px; font-size: 15px; box-shadow: 0 0 0 2px #0b0d10, 0 0 10px 1px var(--token); }
+html.is-compact-landscape .fx-token.is-xmult { font-size: 17px; }
+
+.counter { position: relative; display: inline-block; }
+.counter__value { display: inline-block; }
+.counter__value.is-changed { animation: counter-hop 320ms cubic-bezier(.2, 1.5, .4, 1); }
+
+.counter__tag {
+  position: absolute;
+  z-index: 5;
+  right: -.55em;
+  bottom: 72%;
+  padding: 3px 6px;
+  border: 2px solid #0b0d10;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: counter-tag 1250ms cubic-bezier(.2, .9, .3, 1) both;
+}
+.counter__tag.is-spent { background: #e2402f; color: #fff; }
+.counter__tag.is-gained { background: #46c46a; color: #07210f; }
+
+@keyframes counter-hop {
+  40% { scale: 1.32; }
+}
+@keyframes counter-tag {
+  0% { opacity: 0; translate: 0 10px; scale: .4; rotate: -14deg; }
+  16% { opacity: 1; translate: 0 -4px; scale: 1.18; rotate: 5deg; }
+  26%, 74% { opacity: 1; translate: 0 0; scale: 1; rotate: 3deg; }
+  100% { opacity: 0; translate: 0 -14px; scale: .9; rotate: 3deg; }
+}
+
+.reduced-motion .counter__value.is-changed { animation: none; }
+.reduced-motion .counter__tag { animation: counter-tag-still 1250ms steps(1) both; }
+@keyframes counter-tag-still {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.fx-card-back {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: #19153d center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+/* What a hand was made of, one source after another, then its total. */
+.app-shell .score-shares { flex-wrap: nowrap; gap: 6px; padding: 6px 10px; }
+.score-shares .score-share {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 6px;
+  background: rgb(255 255 255 / .06);
+  white-space: nowrap;
+}
+.score-shares .score-share small { color: #c4cfcc; font-size: 12px; font-weight: 400; }
+.score-shares .score-share b { font-size: 15px; }
+.score-shares .is-chips { color: #7fe4ff; }
+.score-shares .is-mult { color: #ff9a5c; }
+.score-shares .is-xmult { color: #ffd36b; }
+.score-shares em { white-space: nowrap; padding-left: 6px; color: #82ffa8; font-size: 18px; }
+.score-shares em::before { content: "= "; }
+html.is-compact-landscape .score-shares { width: max-content; max-width: 96%; min-height: 0; gap: 4px; padding: 4px 6px; }
+html.is-compact-landscape .score-shares .score-share { padding: 1px 4px; gap: 3px; }
+html.is-compact-landscape .score-shares .score-share small { font-size: 10px; }
+html.is-compact-landscape .score-shares .score-share b { font-size: 12px; }
+html.is-compact-landscape .score-shares em { padding-left: 3px; font-size: 14px; }
+.app-shell:not(.reduced-motion) .score-shares > * {
+  animation: score-share-in 200ms cubic-bezier(.2, 1.6, .4, 1) calc(var(--share-i) * 70ms) backwards;
+}
+@keyframes score-share-in {
+  from { opacity: 0; translate: 0 10px; scale: .6; }
+}
+
+/* Thrown cards keep their colour while the rest of the hand steps back. */
+.is-discarding-hand.is-discarding-hand .deck-hand-stage .deck-hand-layout { opacity: 1; filter: none; }
+.is-discarding-hand .deck-hand-card[data-discarding] .number-card { opacity: 1; filter: none; }
+.is-discarding-hand .deck-hand-card:not([data-discarding]) { filter: brightness(.72) saturate(.8); }

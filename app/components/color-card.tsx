@@ -140,8 +140,8 @@ export function ColorCard({
           aria-hidden="true"
         />
       )}
-      <span className="card-type-label" aria-hidden="true">
-        {suit.name}
+      <span className="card-suit-strip" aria-hidden="true">
+        <SuitPixelIcon color={card.color} className="card-strip-suit" />
       </span>
       {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">{resolvedChipValue}P</span>}
       <span id={tooltipId} className="card-hover-info" role="tooltip">

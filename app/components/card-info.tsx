@@ -1,15 +1,8 @@
 import { CATALYSTS } from "../../lib/game/catalysts";
 import { COATINGS, VOLATILE_USES, burnEffects } from "../../lib/game/coatings";
-import { JOKER_CATALOG } from "../../lib/game/constants";
+import { JOKER_CATALOG, RARITY_INFO } from "../../lib/game/constants";
 import type { CardRarity, CatalystId, GameCard, JokerId } from "../../lib/game/types";
 import { catalystArtPath, modArtPath } from "./pixel-art";
-
-const RARITY_LABELS: Readonly<Record<CardRarity, string>> = {
-  common: "일반",
-  uncommon: "고급",
-  rare: "희귀",
-  legendary: "전설",
-};
 
 /** Everything a detail panel shows about one card, in the shop and in play alike. */
 export interface CardInfo {
@@ -27,13 +20,33 @@ export function coreInfo(jokerId: JokerId): CardInfo {
 }
 
 export function catalystInfo(id: CatalystId): CardInfo {
-  const { name, description, coating } = CATALYSTS[id];
+  const { name, description, coating, rarity } = CATALYSTS[id];
   return {
     art: catalystArtPath(id),
     name,
     kind: coating ? "촉매 · 카드에 바르는 코팅" : "촉매 · 한 번 쓰면 사라짐",
+    rarity,
     effect: description,
   };
+}
+
+/** Decorative sheen / glow / sparks layers for rare & legendary cards. */
+export function RarityFx({ rarity }: { readonly rarity?: CardRarity }) {
+  if (rarity !== "rare" && rarity !== "legendary") return null;
+  return (
+    <>
+      {rarity === "legendary" && <span className="rarity-glow" aria-hidden="true" />}
+      <span className="rarity-sheen" aria-hidden="true" />
+      {rarity === "legendary" && (
+        <span className="rarity-sparks" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+    </>
+  );
 }
 
 /** Progress text for counting coatings ("연료 +12", "2번 남음"), or null. */
@@ -70,7 +83,7 @@ export function InfoCopy({ info }: { readonly info: CardInfo }) {
   return (
     <>
       <small className="sx-info__kind" data-rarity={info.rarity}>
-        {info.kind}{info.rarity ? ` · ${RARITY_LABELS[info.rarity]}` : ""}
+        {info.kind}{info.rarity ? ` · ${RARITY_INFO[info.rarity].name}` : ""}
       </small>
       <strong className="sx-info__name">{info.name}</strong>
       <p className="sx-info__effect"><EffectText text={info.effect} /></p>

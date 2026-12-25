@@ -50,17 +50,6 @@ export type UpsertRunRequest = {
 };
 export type UpsertRunResponse = { revision: number };
 
-export type GuestbookEntry = {
-  id: string;
-  authorName: string;
-  message: string;
-  rating: number;
-  createdAt: string;
-};
-export type ListGuestbookResponse = { entries: GuestbookEntry[]; total: number; average: number | null };
-export type CreateGuestbookRequest = { message: string; rating: number };
-export type CreateGuestbookResponse = { entry: GuestbookEntry };
-
 export type LeaderboardEntry = {
   rank: number;
   displayName: string;

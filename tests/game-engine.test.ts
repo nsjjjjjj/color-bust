@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BOSS_IDS,
-  DISCARDS_PER_ROUND,
+  deckOf,
   HANDS_PER_ROUND,
   JOKER_IDS,
   activeBoss,
@@ -316,7 +316,7 @@ test("applies each boss rule to the score and the round", () => {
   assert.ok(against("null-knight", reacting).calm.appliedReactions?.length);
 
   const entered = (bossId: BossId) => nextRound({ ...bossRound(bossId, 2), round: "big", phase: "shop" });
-  assert.equal(entered("freeze-warden").discardsLeft, DISCARDS_PER_ROUND - 1);
+  assert.equal(entered("freeze-warden").discardsLeft, deckOf({}).discards - 1);
   assert.equal(entered("hour-reaper").handsLeft, HANDS_PER_ROUND - 1);
 });
 
@@ -404,7 +404,7 @@ test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics",
   const res = playHand(scalingRun, ["sc-play"]);
   assert.ok(res.breakdown.jokerChipBonus >= 118); // gold-bullion (100) + pocket-baron (18)
   assert.ok(res.breakdown.jokerMultiplierBonus >= 3); // pocket-baron (+3)
-  assert.equal(res.breakdown.jokerXMultiplier, 1.35); // ace-of-zeros (1 held zero)
+  assert.equal(res.breakdown.jokerXMultiplier, 1.5); // ace-of-zeros (1 held zero)
   assert.equal(res.roundCleared, true);
   assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
 });

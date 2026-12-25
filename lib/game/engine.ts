@@ -23,10 +23,10 @@ import {
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
 import { GUIDED_OPENS, guidedOrder } from "./guided";
 import { overflowPairs } from "./reactions";
-import { hashSeed, randomInt, shuffle } from "./rng";
+import { hashSeed, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop, rerollCost } from "./shop";
-import { TROPHY_COINS, countTrophies, trophyFromBoss } from "./trophies";
+import { TROPHY_COINS, TROPHY_SLOTS, countTrophies, trophyFromBoss } from "./trophies";
 import {
   HAND_TYPES,
   GameRuleError,
@@ -51,6 +51,7 @@ import {
 } from "./types";
 import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock } from "./catalysts";
 import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
+import { coreRarity, drawByRarity } from "./packs";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
 export type BossRewardChoice = "trophy" | "coins";
@@ -145,15 +146,19 @@ function roundRewardFor(
     : 0;
   const tagBonus = bounties * BOSS_BOUNTY_COINS;
   const trophy = finalBoss ? null : trophyFromBoss(state);
+  const { incomeFactor } = rulesOf(state);
+  const earned = baseCoins + handBonus + reserveBonus + modIncome + tagBonus + overflow.length;
+  const total = Math.ceil(earned * incomeFactor);
   return {
     baseCoins,
     handBonus,
     reserveBonus,
     modIncome,
     ...(tagBonus > 0 ? { tagBonus } : {}),
-    ...(trophy ? { trophy, trophyCoins: TROPHY_COINS } : {}),
+    ...(trophy ? { trophy, trophyCoins: Math.ceil(TROPHY_COINS * incomeFactor) } : {}),
     ...(overflow.length ? { overflow } : {}),
-    total: baseCoins + handBonus + reserveBonus + modIncome + tagBonus + overflow.length,
+    ...(total < earned ? { incomeCut: earned - total } : {}),
+    total,
     nextPhase: finalBoss ? "won" : "shop",
   };
 }
@@ -228,6 +233,7 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     runId: `cb-${hashSeed(`${seed}:${options.mode ?? "standard"}`).toString(36)}`,
     seed,
     deckId: deck.id,
+    ...(options.heat ? { heat: options.heat } : {}),
     ...(options.guided ? { guided: true } : {}),
     rngState: firstDraw.rngState,
     phase: options.openOnRoute ? "select" : "playing",
@@ -276,12 +282,13 @@ const STARTER_CATALYST: CatalystId = "low-pulse";
 export function createPlayableRun(
   mode: RunState["mode"],
   seed: string,
-  { deckId, guided }: Pick<CreateRunOptions, "deckId" | "guided"> = {},
+  { deckId, heat, guided }: Pick<CreateRunOptions, "deckId" | "heat" | "guided"> = {},
 ): RunState {
   return createRun({
     seed,
     mode,
     deckId,
+    heat,
     guided,
     openOnRoute: true,
     ...(guided ? {} : { catalysts: [STARTER_CATALYST] }),
@@ -491,6 +498,7 @@ export function playHand(
 /**
  * Pays a saved reward receipt exactly once, then opens the Garage or win view.
  * A boss receipt also hands over its trophy, or coins when the player prefers.
+ * A full shelf drops its oldest trophy for the new one.
  */
 export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy"): RunState {
   ensurePhase(state, "reward");
@@ -507,7 +515,7 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
       ...state,
       phase: reward.nextPhase,
       coins: state.coins + paid,
-      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy] } : {}),
+      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy].slice(-TROPHY_SLOTS) } : {}),
       roundIncome: 0,
       pendingReward: null,
       packOpening: null,
@@ -1308,11 +1316,10 @@ function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
       if (state.jokers.length >= rulesOf(state).coreSlots || pool.length === 0) {
         return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
       }
-      const roll = randomInt(state.rngState, 0, pool.length);
-      const jokerId = pool[roll.value];
+      const { drawn: [{ item: jokerId }], rngState } = drawByRarity(pool, 1, coreRarity, state.rngState);
       return {
         ...state,
-        rngState: roll.nextState,
+        rngState,
         jokers: [
           ...state.jokers,
           {

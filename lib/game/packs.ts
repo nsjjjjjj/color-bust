@@ -1,4 +1,5 @@
-import { CARD_COLORS, JOKER_CATALOG, JOKER_IDS } from "./constants";
+import { CATALYSTS } from "./catalysts";
+import { CARD_COLORS, JOKER_CATALOG, JOKER_IDS, RARITIES, RARITY_INFO } from "./constants";
 import { nextRandom, randomInt } from "./rng";
 import {
   HAND_TYPES,
@@ -19,13 +20,6 @@ export interface PackDefinition {
   readonly contents: "card" | "modifier" | "upgrade" | "pattern" | "catalyst";
   readonly weights: Readonly<Record<CardRarity, number>>;
 }
-
-export const RARITY_ORDER: readonly CardRarity[] = [
-  "common",
-  "uncommon",
-  "rare",
-  "legendary",
-];
 
 export const PACK_DEFINITIONS: Readonly<Record<CardPackKind, PackDefinition>> = {
   standard: {
@@ -50,7 +44,7 @@ export const PACK_DEFINITIONS: Readonly<Record<CardPackKind, PackDefinition>> = 
     revealCount: 3,
     pickCount: 1,
     contents: "modifier",
-    weights: { common: 62, uncommon: 28, rare: 8, legendary: 2 },
+    weights: { common: 46, uncommon: 35, rare: 16, legendary: 3 },
   },
   upgrade: {
     revealCount: 3,
@@ -74,7 +68,7 @@ export const PACK_DEFINITIONS: Readonly<Record<CardPackKind, PackDefinition>> = 
     revealCount: 3,
     pickCount: 1,
     contents: "catalyst",
-    weights: { common: 0, uncommon: 0, rare: 100, legendary: 0 },
+    weights: { common: 48, uncommon: 34, rare: 15, legendary: 3 },
   },
   supply: {
     revealCount: 3,
@@ -109,34 +103,35 @@ export const PATTERN_RARITY: Readonly<Record<HandType, CardRarity>> = {
   "straight-flush": "legendary",
 };
 
-function modifierRarity(jokerId: JokerId): CardRarity {
-  if (jokerId === "null-pointer") return "legendary";
-  return JOKER_CATALOG[jokerId].rarity;
-}
+/** The odds every single offer uses, outside packs that promise better. */
+const SHELF_WEIGHTS = Object.fromEntries(RARITIES.map((rarity) => [rarity, RARITY_INFO[rarity].weight])) as Record<CardRarity, number>;
+
+export const coreRarity = (id: JokerId): CardRarity => JOKER_CATALOG[id].rarity;
+export const catalystRarity = (id: CatalystId): CardRarity => CATALYSTS[id].rarity;
 
 function availableWeightedRarity(
   weights: Readonly<Record<CardRarity, number>>,
   available: ReadonlySet<CardRarity>,
   rngState: number,
 ): { readonly rarity: CardRarity; readonly rngState: number } {
-  const total = RARITY_ORDER.reduce(
+  const total = RARITIES.reduce(
     (sum, rarity) => sum + (available.has(rarity) ? weights[rarity] : 0),
     0,
   );
   if (total <= 0) {
-    const fallback = RARITY_ORDER.find((rarity) => available.has(rarity));
+    const fallback = RARITIES.find((rarity) => available.has(rarity));
     if (!fallback) throw new Error("팩에 남은 희귀도 풀이 없습니다.");
     return { rarity: fallback, rngState };
   }
   const roll = nextRandom(rngState);
   let cursor = roll.value * total;
-  for (const rarity of RARITY_ORDER) {
+  for (const rarity of RARITIES) {
     if (!available.has(rarity)) continue;
     cursor -= weights[rarity];
     if (cursor <= 0) return { rarity, rngState: roll.nextState };
   }
   return {
-    rarity: RARITY_ORDER.findLast((rarity) => available.has(rarity))!,
+    rarity: RARITIES.findLast((rarity) => available.has(rarity))!,
     rngState: roll.nextState,
   };
 }
@@ -172,7 +167,7 @@ function generateCardChoices(
   for (let index = 0; index < definition.revealCount; index += 1) {
     const rarityRoll = availableWeightedRarity(
       definition.weights,
-      new Set(RARITY_ORDER),
+      new Set(RARITIES),
       rngState,
     );
     rngState = rarityRoll.rngState;
@@ -201,17 +196,18 @@ function generateCardChoices(
 }
 
 /** Draws distinct items, rarity first, so rare ones stay rare in any pool. */
-function drawByRarity<Item>(
-  definition: PackDefinition,
+export function drawByRarity<Item>(
   items: readonly Item[],
+  count: number,
   rarityOf: (item: Item) => CardRarity,
   initialRngState: number,
+  weights: Readonly<Record<CardRarity, number>> = SHELF_WEIGHTS,
 ): { readonly drawn: readonly { readonly item: Item; readonly rarity: CardRarity }[]; readonly rngState: number } {
   const pool = [...items];
   const drawn: { item: Item; rarity: CardRarity }[] = [];
   let rngState = initialRngState;
-  while (drawn.length < definition.revealCount && pool.length > 0) {
-    const roll = availableWeightedRarity(definition.weights, new Set(pool.map(rarityOf)), rngState);
+  while (drawn.length < count && pool.length > 0) {
+    const roll = availableWeightedRarity(weights, new Set(pool.map(rarityOf)), rngState);
     const candidates = pool.filter((item) => rarityOf(item) === roll.rarity);
     const pick = randomInt(roll.rngState, 0, candidates.length);
     rngState = pick.nextState;
@@ -239,18 +235,18 @@ export const PackGenerator = {
   ): { readonly choices: readonly PackChoice[]; readonly rngState: number } {
     const definition = PACK_DEFINITIONS[packKind];
     const draw = <Item>(items: readonly Item[], rarityOf: (item: Item) => CardRarity, toChoice: (item: Item, rarity: CardRarity, id: string) => PackChoice) => {
-      const { drawn, rngState } = drawByRarity(definition, items, rarityOf, initialRngState);
+      const { drawn, rngState } = drawByRarity(items, definition.revealCount, rarityOf, initialRngState, definition.weights);
       return { choices: drawn.map(({ item, rarity }, index) => toChoice(item, rarity, `${idPrefix}-choice-${index}`)), rngState };
     };
     switch (definition.contents) {
       case "modifier":
-        return draw(JOKER_IDS.filter((id) => !ownedCores.includes(id)), modifierRarity, (jokerId, rarity, id) => ({ id: `${id}-${jokerId}`, kind: "modifier", rarity, jokerId }));
+        return draw(JOKER_IDS.filter((id) => !ownedCores.includes(id)), coreRarity, (jokerId, rarity, id) => ({ id: `${id}-${jokerId}`, kind: "modifier", rarity, jokerId }));
       case "upgrade":
         return draw(Object.keys(UPGRADE_RARITY) as CardEnhancement[], (enhancement) => UPGRADE_RARITY[enhancement], (enhancement, rarity, id) => ({ id: `${id}-${enhancement}`, kind: "upgrade", rarity, enhancement }));
       case "pattern":
         return draw(HAND_TYPES, (handType) => PATTERN_RARITY[handType], (handType, rarity, id) => ({ id: `${id}-${handType}`, kind: "pattern", rarity, handType }));
       case "catalyst":
-        return draw(catalysts, () => "rare", (catalystId, rarity, id) => ({ id: `${id}-${catalystId}`, kind: "catalyst", rarity, catalystId }));
+        return draw(catalysts, catalystRarity, (catalystId, rarity, id) => ({ id: `${id}-${catalystId}`, kind: "catalyst", rarity, catalystId }));
       case "card":
         return generateCardChoices(packKind, idPrefix, initialRngState);
     }

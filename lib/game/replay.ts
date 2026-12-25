@@ -1,6 +1,6 @@
 import { CATALYST_IDS } from "./catalysts";
 import { CARD_COLORS, JOKER_IDS, RULESET_VERSION } from "./constants";
-import { DECK_IDS } from "./decks";
+import { DECK_IDS, MAX_HEAT } from "./decks";
 import {
   buyShopOffer,
   chooseStarterMod,
@@ -104,7 +104,7 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
  * was not legal at that moment.
  */
 export function replayRun(saved: unknown): RunState {
-  const { seed, mode, rules, deckId, guided, actionLog } = (saved ?? {}) as Record<string, unknown>;
+  const { seed, mode, rules, deckId, heat = 0, guided, actionLog } = (saved ?? {}) as Record<string, unknown>;
   if (rules !== RULESET_VERSION) throw new RunReplayError("The run was played under other rules.");
   if (typeof seed !== "string" || seed.length > 200) throw new RunReplayError("Invalid seed.");
   if (mode !== "standard" && mode !== "endless") throw new RunReplayError("Invalid mode.");
@@ -112,10 +112,12 @@ export function replayRun(saved: unknown): RunState {
 
   if (!DECK_IDS.includes(deckId as DeckId)) throw new RunReplayError("Unknown deck.");
 
-  // Only a first standard run is ever guided; its easier stage 1 is not for other runs.
-  if (guided === true && (mode !== "standard" || deckId !== "core")) throw new RunReplayError("Invalid guided run.");
+  if (!Number.isInteger(heat) || (heat as number) < 0 || (heat as number) > MAX_HEAT) throw new RunReplayError("Unknown heat.");
 
-  let run = createPlayableRun(mode as RunMode, seed, { deckId: deckId as DeckId, guided: guided === true });
+  // Only a first standard run is ever guided; its easier stage 1 is not for other runs.
+  if (guided === true && (mode !== "standard" || deckId !== "core" || heat !== 0)) throw new RunReplayError("Invalid guided run.");
+
+  let run = createPlayableRun(mode as RunMode, seed, { deckId: deckId as DeckId, heat: heat as number, guided: guided === true });
   for (const [index, action] of actionLog.entries()) {
     const { type, payload } = (action ?? {}) as Record<string, unknown>;
     if (typeof type !== "string" || typeof payload !== "object" || payload === null) {

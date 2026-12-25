@@ -15,11 +15,167 @@ import hashlib
 import math
 import os
 import struct
+import sys
 import wave
 from pathlib import Path
 
 import numpy as np
-from scipy import signal
+
+try:
+    from scipy import signal
+except ImportError:
+    class _NumpySignalFallback:
+        """Pure-NumPy fallback for the subset of scipy.signal used in make_sfx.py."""
+
+        @staticmethod
+        def _analog_butter_poles(order: int) -> np.ndarray:
+            k = np.arange(order, dtype=np.float64)
+            angles = np.pi * (2.0 * k + order + 1.0) / (2.0 * order)
+            return np.exp(1j * angles)
+
+        @staticmethod
+        def _zpk_to_sos(zeros: np.ndarray, poles: np.ndarray, gain: float) -> np.ndarray:
+            # Pair conjugate poles and zeros into real biquad sections
+            poles = list(poles)
+            zeros = list(zeros)
+            p_pairs: list[list[complex]] = []
+            used = [False] * len(poles)
+            for i, p in enumerate(poles):
+                if used[i]:
+                    continue
+                used[i] = True
+                if abs(p.imag) < 1e-10:
+                    p_pairs.append([p])
+                else:
+                    best = min(
+                        (j for j in range(i + 1, len(poles)) if not used[j]),
+                        key=lambda j: abs(poles[j] - np.conj(p)),
+                    )
+                    used[best] = True
+                    p_pairs.append([p, poles[best]])
+            # Combine any two real poles into one biquad
+            reals = [grp[0] for grp in p_pairs if len(grp) == 1]
+            p_biquads = [grp for grp in p_pairs if len(grp) == 2]
+            while len(reals) >= 2:
+                p_biquads.append([reals.pop(0), reals.pop(0)])
+            if reals:
+                p_biquads.append([reals.pop(0)])
+
+            z_pairs: list[list[complex]] = []
+            z_used = [False] * len(zeros)
+            for i, z in enumerate(zeros):
+                if z_used[i]:
+                    continue
+                z_used[i] = True
+                if abs(z.imag) < 1e-10:
+                    z_pairs.append([z])
+                else:
+                    best = min(
+                        (j for j in range(i + 1, len(zeros)) if not z_used[j]),
+                        key=lambda j: abs(zeros[j] - np.conj(z)),
+                    )
+                    z_used[best] = True
+                    z_pairs.append([z, zeros[best]])
+            z_reals = [grp[0] for grp in z_pairs if len(grp) == 1]
+            z_biquads = [grp for grp in z_pairs if len(grp) == 2]
+            while len(z_reals) >= 2:
+                z_biquads.append([z_reals.pop(0), z_reals.pop(0)])
+            if z_reals:
+                z_biquads.append([z_reals.pop(0)])
+
+            n_sec = max(len(p_biquads), len(z_biquads))
+            sos = np.zeros((n_sec, 6), dtype=np.float64)
+            for idx in range(n_sec):
+                ps = p_biquads[idx] if idx < len(p_biquads) else []
+                zs = z_biquads[idx] if idx < len(z_biquads) else []
+                a = np.real(np.poly(ps)) if ps else np.array([1.0])
+                b = np.real(np.poly(zs)) if zs else np.array([1.0])
+                a_pad = np.pad(a, (0, 3 - len(a)))
+                b_pad = np.pad(b, (0, 3 - len(b)))
+                sos[idx, :3] = b_pad
+                sos[idx, 3:] = a_pad
+            sos[0, :3] *= gain
+            return sos
+
+        @classmethod
+        def butter(cls, order: int, wn, btype: str = "low", output: str = "sos") -> np.ndarray:
+            p_lp = cls._analog_butter_poles(order)
+            if btype == "low":
+                wc = 2.0 * math.tan(math.pi * float(wn) / 2.0)
+                p_a = p_lp * wc
+                z_a = np.array([], dtype=np.complex128)
+                k_a = wc ** order
+            elif btype == "high":
+                wc = 2.0 * math.tan(math.pi * float(wn) / 2.0)
+                p_a = wc / p_lp
+                z_a = np.zeros(order, dtype=np.complex128)
+                k_a = 1.0
+            elif btype == "band":
+                w1 = 2.0 * math.tan(math.pi * float(wn[0]) / 2.0)
+                w2 = 2.0 * math.tan(math.pi * float(wn[1]) / 2.0)
+                bw = w2 - w1
+                w0_sq = w1 * w2
+                p_list = []
+                for p in p_lp:
+                    half = 0.5 * bw * p
+                    disc = np.sqrt(half * half - w0_sq)
+                    p_list.append(half + disc)
+                    p_list.append(half - disc)
+                p_a = np.asarray(p_list, dtype=np.complex128)
+                z_a = np.zeros(order, dtype=np.complex128)
+                k_a = bw ** order
+            else:
+                raise ValueError(f"Unsupported btype: {btype}")
+
+            # Bilinear transform: s = 2*(1 - z^-1)/(1 + z^-1)
+            z_d = (2.0 + z_a) / (2.0 - z_a)
+            p_d = (2.0 + p_a) / (2.0 - p_a)
+            # Excess zeros at z = -1
+            n_inf = len(p_a) - len(z_a)
+            if n_inf > 0:
+                z_d = np.concatenate([z_d, -np.ones(n_inf, dtype=np.complex128)])
+            k_d = float(np.real(k_a * np.prod(2.0 - z_a) / np.prod(2.0 - p_a)))
+            return cls._zpk_to_sos(z_d, p_d, k_d)
+
+        @staticmethod
+        def sosfilt(sos: np.ndarray, x: np.ndarray) -> np.ndarray:
+            n = len(x)
+            if n == 0:
+                return x.copy()
+            pad = 32768 if n > 4096 else 16384
+            n_fft = 1 << (n + pad - 1).bit_length()
+            w = 2.0 * np.pi * np.fft.rfftfreq(n_fft)
+            z1 = np.exp(-1j * w)
+            z2 = z1 * z1
+            H = np.ones_like(z1, dtype=np.complex128)
+            for b0, b1, b2, a0, a1, a2 in sos:
+                H *= (b0 + b1 * z1 + b2 * z2) / (a0 + a1 * z1 + a2 * z2)
+            return np.fft.irfft(np.fft.rfft(x, n=n_fft) * H, n=n_fft)[:n]
+
+        @staticmethod
+        def iirpeak(w0: float, q: float) -> tuple[np.ndarray, np.ndarray]:
+            w = math.pi * float(w0)
+            bw = w / float(q)
+            gb = 1.0 / math.sqrt(2.0)
+            beta = math.sqrt(max(1.0 - gb * gb, 1e-12)) / gb * math.tan(bw / 2.0)
+            gain = 1.0 / (1.0 + beta)
+            b = np.array([1.0 - gain, 0.0, -(1.0 - gain)], dtype=np.float64)
+            a = np.array([1.0, -2.0 * gain * math.cos(w), 2.0 * gain - 1.0], dtype=np.float64)
+            return b, a
+
+        @staticmethod
+        def lfilter(b: np.ndarray, a: np.ndarray, x: np.ndarray) -> np.ndarray:
+            sos = np.array([[b[0], b[1], b[2], a[0], a[1], a[2]]], dtype=np.float64)
+            return _NumpySignalFallback.sosfilt(sos, x)
+
+        @staticmethod
+        def fftconvolve(x: np.ndarray, y: np.ndarray, mode: str = "full") -> np.ndarray:
+            n_out = len(x) + len(y) - 1
+            n_fft = 1 << (n_out - 1).bit_length()
+            out = np.fft.irfft(np.fft.rfft(x, n=n_fft) * np.fft.rfft(y, n=n_fft), n=n_fft)[:n_out]
+            return out
+
+    signal = _NumpySignalFallback()
 
 SR = 44100
 TARGET_PEAK_DBFS = -1.0
@@ -248,6 +404,33 @@ def impact_transient(rng: np.random.Generator, dur: float = 0.035, hp: float = 4
     return soft_saturate(click * 1.1 + punch * 0.9, drive=1.8)
 
 
+def sharp_transient(
+    rng: np.random.Generator,
+    dur: float = 0.018,
+    hp: float = 2000.0,
+    lp: float = 4800.0,
+    decay: float = 0.0035,
+    tick_f0: float = 3400.0,
+    tick_f1: float = 1600.0,
+    tick_mix: float = 0.45,
+) -> np.ndarray:
+    """First-sample 3-8 ms click/snap/tick (2-5 kHz) with no narrow peak > 5 kHz."""
+    t = time_axis(dur)
+    n = rng.standard_normal(len(t))
+    # Guarantee immediate non-zero impulse on sample 0
+    n[0] = 2.2 if n[0] >= 0 else -2.2
+    click = bp_filter(n, hp, lp, order=2)
+    mx = np.max(np.abs(click)) + 1e-12
+    click = (click / mx) * np.exp(-t / max(decay, 1e-4))
+    # Cosine-phase fast downward chirp starts at peak on sample 0
+    u = np.clip(t / max(dur, 1e-5), 0.0, 1.0)
+    freqs = tick_f0 + (tick_f1 - tick_f0) * (u ** 0.35)
+    phase = 2.0 * np.pi * np.cumsum(freqs) / SR
+    tick = np.cos(phase) * np.exp(-t / max(decay * 0.85, 1e-4))
+    out = soft_saturate(click * 1.15 + tick * tick_mix, drive=1.6)
+    return out / (np.max(np.abs(out)) + 1e-12)
+
+
 def finalize(
     x: np.ndarray,
     *,
@@ -294,83 +477,183 @@ def write_wav(path: Path, samples: np.ndarray) -> None:
 
 
 # =============================================================================
-# 1. SCORING EFFECTS (pleasant, warm, never piercing even at 2x playbackRate)
+# 1. SCORING EFFECTS (punchy transient + clear mid body + phone-speaker ready)
 # =============================================================================
 
 def sfx_score_chip() -> np.ndarray:
     rng = make_rng("score-chip")
-    t = time_axis(0.20)
-    # Tuned D5 body with warm wood/marimba FM transient (kept < 5 kHz so 2x is pleasant)
+    t = time_axis(0.19)
+    # Crisp poker-chip / relay tick with pitched D5 ping (meat in first 150 ms;
+    # tuned to D5 = 587.33 Hz so playbackRate 0.5-2.0 climbs D minor pentatonic cleanly)
     f = NOTES["D5"]
-    body = fm_tone(t, f, 2.0, 1.4 * np.exp(-t / 0.018)) * env_exp(t, 0.001, 0.048)
-    harm = np.sin(2 * np.pi * NOTES["A5"] * t) * env_exp(t, 0.001, 0.025) * 0.28
-    sub_tick = sine_sweep(t, NOTES["D4"] * 1.15, NOTES["D4"], curve=0.4) * env_exp(t, 0.001, 0.028) * 0.5
-    click = bp_filter(rng.standard_normal(len(t)), 900, 3200) * np.exp(-t / 0.004) * 0.35
-    x = body + harm + sub_tick + click
-    x = short_reverb(x, rng, decay=0.045, mix=0.12, lp_cut=3600)
-    return finalize(x, fade_out_ms=20.0, limiter_drive=1.1)
+    # 1. Sharp 4 ms ceramic/relay click right on sample 0 (2-4.6 kHz so 2x isn't harsh)
+    click = sharp_transient(
+        rng, dur=0.018, hp=2100.0, lp=4600.0, decay=0.0042, tick_f0=3300.0, tick_f1=1600.0, tick_mix=0.60
+    )
+    # 2. Clear D5 pitched body with strong overtones up to 3 kHz
+    body = (
+        fm_tone(t, f, 2.0, 2.0 * np.exp(-t / 0.016)) * env_exp(t, 0.0002, 0.048) * 0.90
+        + np.sin(2.0 * np.pi * (f * 2.0) * t) * env_exp(t, 0.0002, 0.038) * 0.68
+        + np.sin(2.0 * np.pi * (f * 3.0) * t) * env_exp(t, 0.0002, 0.026) * 0.54
+        + np.sin(2.0 * np.pi * (f * 4.0) * t) * env_exp(t, 0.0002, 0.018) * 0.36
+        + np.sin(2.0 * np.pi * NOTES["A5"] * t) * env_exp(t, 0.0003, 0.032) * 0.32
+    )
+    # 3. Short low thump layer (60-120 Hz) only as subtle tactile weight
+    thump = sine_sweep(t, 118.0, 74.0, curve=0.4) * env_exp(t, 0.0005, 0.018) * 0.22
+    x = body + thump
+    place(x, click, 0.0, 1.75)
+    x = soft_saturate(x, drive=1.70)
+    x = lp_filter(x, 4900.0, order=3)
+    x = short_reverb(x, rng, decay=0.028, mix=0.07, lp_cut=3900.0)
+    return finalize(x, fade_out_ms=20.0, limiter_drive=1.30)
 
 
 def sfx_score_mult() -> np.ndarray:
     rng = make_rng("score-mult")
-    t = time_axis(0.30)
-    # Juicy two-note D5 -> A5 harmonic pop with warm punch
-    n1 = fm_tone(t, NOTES["D5"], 1.5, 1.6 * np.exp(-t / 0.02)) * env_exp(t, 0.001, 0.065)
-    t2 = np.maximum(0.0, t - 0.032)
-    mask2 = (t >= 0.032).astype(np.float64)
-    n2 = mask2 * fm_tone(t2, NOTES["A5"], 2.0, 1.2 * np.exp(-t2 / 0.025)) * env_exp(t2, 0.002, 0.085)
-    punch = sine_sweep(t, 240.0, NOTES["D3"], curve=0.4) * env_exp(t, 0.001, 0.035) * 0.45
-    spark = bp_filter(rng.standard_normal(len(t)), 1500, 4200) * np.exp(-t / 0.007) * 0.25
-    x = n1 * 0.75 + n2 * 0.85 + punch + spark
-    x = bitcrush_retro(x, bits=12, hold=1, mix=0.12)
-    x = short_reverb(x, rng, decay=0.07, mix=0.16, lp_cut=4200)
-    return finalize(x, fade_out_ms=25.0, limiter_drive=1.15)
+    t = time_axis(0.26)
+    # Harder, metallic multiplier hit — clearly distinct from score-chip
+    # 1. Sharp metallic relay snap on sample 0
+    snap1 = sharp_transient(
+        rng, dur=0.018, hp=2200.0, lp=4900.0, decay=0.0045, tick_f0=3700.0, tick_f1=1850.0, tick_mix=0.60
+    )
+    # 2. Hard metallic D4/A4/D5 body + inharmonic steel clang overtones (1-3 kHz)
+    n1 = (
+        fm_tone(t, NOTES["D4"], 2.41, 2.4 * np.exp(-t / 0.024)) * 0.68
+        + fm_tone(t, NOTES["A4"], 1.5, 2.0 * np.exp(-t / 0.025)) * 0.62
+        + np.sin(2.0 * np.pi * (NOTES["D5"] * 2.41) * t) * env_exp(t, 0.0003, 0.046) * 0.58
+        + np.sin(2.0 * np.pi * (NOTES["A5"] * 2.15) * t) * env_exp(t, 0.0003, 0.034) * 0.44
+    ) * env_exp(t, 0.0003, 0.068)
+    # Tight metallic lock-in fifth (A5 + D6) at 24 ms
+    t2 = np.maximum(0.0, t - 0.024)
+    mask2 = (t >= 0.024).astype(np.float64)
+    n2 = mask2 * (
+        fm_tone(t2, NOTES["A5"], 2.0, 1.8 * np.exp(-t2 / 0.024)) * 0.72
+        + np.sin(2.0 * np.pi * NOTES["D6"] * t2) * 0.58
+        + np.sin(2.0 * np.pi * (NOTES["D6"] * 1.93) * t2) * np.exp(-t2 / 0.030) * 0.46
+    ) * env_exp(t2, 0.0003, 0.072)
+    snap2 = sharp_transient(
+        rng, dur=0.014, hp=2400.0, lp=4900.0, decay=0.0032, tick_f0=3800.0, tick_f1=2100.0, tick_mix=0.45
+    )
+    # 3. Short low thump layer (60-120 Hz)
+    thump = sine_sweep(t, 120.0, 68.0, curve=0.4) * env_exp(t, 0.0005, 0.028) * 0.34
+    x = n1 + n2 + thump
+    place(x, snap1, 0.0, 1.75)
+    place(x, snap2, 0.024, 0.85)
+    x = soft_saturate(x, drive=2.05)
+    x = lp_filter(x, 5100.0, order=3)
+    x = bitcrush_retro(x, bits=11, hold=1, mix=0.14)
+    x = short_reverb(x, rng, decay=0.055, mix=0.13, lp_cut=4500.0)
+    return finalize(x, fade_out_ms=26.0, limiter_drive=1.40)
 
 
 def sfx_score_xmult() -> np.ndarray:
     rng = make_rng("score-xmult")
-    t = time_axis(0.52)
-    # Heavy multiplier hit: punchy sub + D4/A4/D5 power chord + metallic shimmer
-    sub = sub_drop(t, 125.0, 48.0, decay=0.14, drive=1.6) * 0.85
-    c1 = fm_tone(t, NOTES["D4"], 2.0, 2.2 * np.exp(-t / 0.04)) * env_exp(t, 0.001, 0.14)
-    c2 = fm_tone(t, NOTES["A4"], 1.5, 1.8 * np.exp(-t / 0.05)) * env_exp(t, 0.002, 0.16) * 0.75
-    c3 = fm_tone(t, NOTES["D5"], 2.0, 1.5 * np.exp(-t / 0.06)) * env_exp(t, 0.003, 0.18) * 0.55
-    hit = impact_transient(rng, 0.04, 600, 6000)
-    buf = sub + c1 * 0.65 + c2 * 0.55 + c3 * 0.45
-    place(buf, hit, 0.0, 0.65)
-    buf = bitcrush_retro(buf, bits=11, hold=2, mix=0.15)
-    buf = short_reverb(buf, rng, decay=0.13, mix=0.22, lp_cut=4800)
-    return finalize(buf, fade_out_ms=40.0, limiter_drive=1.35)
+    t = time_axis(0.58)
+    buf = np.zeros_like(t)
+    # Big "KA-CHUNK": breaker slam + bright metal ring + short tail (<= 650 ms)
+    # 1. "KA-" immediate breaker switch latch at t=0
+    ka_snap = sharp_transient(
+        rng, dur=0.020, hp=2000.0, lp=5000.0, decay=0.0045, tick_f0=3700.0, tick_f1=1600.0, tick_mix=0.55
+    )
+    ka_t = time_axis(0.055)
+    ka_body = (
+        bp_filter(rng.standard_normal(len(ka_t)), 600.0, 3200.0, order=2) * np.exp(-ka_t / 0.010) * 0.85
+        + sine_sweep(ka_t, 520.0, 220.0, curve=0.4) * env_exp(ka_t, 0.0004, 0.018) * 0.70
+    )
+    place(buf, ka_snap, 0.0, 1.35)
+    place(buf, ka_body, 0.0, 0.85)
+
+    # 2. "-CHUNK" heavy breaker slam at 0.036 s
+    st = 0.036
+    ct = time_axis(0.54)
+    chunk_snap = sharp_transient(
+        rng, dur=0.022, hp=1900.0, lp=5000.0, decay=0.0055, tick_f0=3400.0, tick_f1=1300.0, tick_mix=0.50
+    )
+    # Midrange power body (180-900 Hz + strong harmonics to 3 kHz)
+    body = (
+        soft_saw(ct, NOTES["D4"], harmonics=8) * 0.75
+        + soft_saw(ct, NOTES["A4"], harmonics=7) * 0.65
+        + fm_tone(ct, NOTES["D5"], 2.0, 2.4 * np.exp(-ct / 0.045)) * 0.65
+    ) * env_exp(ct, 0.0005, 0.14)
+    # Bright industrial metal breaker ring (900-3200 Hz)
+    ring = (
+        np.sin(2.0 * np.pi * 985.0 * ct) * env_exp(ct, 0.0004, 0.19) * 0.55
+        + np.sin(2.0 * np.pi * 1568.0 * ct) * env_exp(ct, 0.0004, 0.17) * 0.50
+        + np.sin(2.0 * np.pi * 2217.0 * ct) * env_exp(ct, 0.0004, 0.13) * 0.42
+        + np.sin(2.0 * np.pi * 2960.0 * ct) * env_exp(ct, 0.0004, 0.09) * 0.30
+    )
+    slam_noise = bp_filter(rng.standard_normal(len(ct)), 450.0, 3800.0, order=2) * env_exp(ct, 0.0005, 0.048) * 0.90
+    # Extra-layer low thump (60-120 Hz), controlled so phone HP keeps >= 45%
+    sub = sub_drop(ct, 118.0, 56.0, decay=0.10, drive=1.8) * 0.52
+    place(buf, body + ring + slam_noise + sub, st, 1.0)
+    place(buf, chunk_snap, st, 1.45)
+
+    buf = soft_saturate(buf, drive=2.2)
+    buf = lp_filter(buf, 5100.0, order=3)
+    buf = bitcrush_retro(buf, bits=11, hold=2, mix=0.12)
+    buf = short_reverb(buf, rng, decay=0.10, mix=0.16, lp_cut=4600.0)
+    return finalize(buf, fade_out_ms=45.0, limiter_drive=1.45)
 
 
 def sfx_score_slam() -> np.ndarray:
     rng = make_rng("score-slam")
-    t = time_axis(1.05)
-    # Final score impact: massive sub drop + anvil/reactor chord + booming room tail
-    sub = sub_drop(t, 95.0, 32.0, decay=0.30, drive=1.7) * 0.72
-    blast = lp_filter(pink_noise(rng, len(t)), 3400) * env_exp(t, 0.001, 0.16) * 0.95
-    snap = impact_transient(rng, 0.045, 500, 9000)
+    t = time_axis(0.84)
+    # Final total landing: heavy impact with noise crack in front + short sub tail (<= 900 ms)
+    # 1. Explosive noise crack right on sample 0 (2-5 kHz)
+    crack = sharp_transient(
+        rng, dur=0.028, hp=1900.0, lp=5000.0, decay=0.0075, tick_f0=3500.0, tick_f1=1300.0, tick_mix=0.50
+    )
+    blast = bp_filter(rng.standard_normal(len(t)), 500.0, 4700.0, order=2) * env_exp(t, 0.0004, 0.12) * 1.75
+    # 2. Heavy mid-range anvil/reactor chord (180-900 Hz + saturated overtones to 3 kHz)
     chord = (
-        fm_tone(t, NOTES["D3"], 2.0, 3.0 * np.exp(-t / 0.07)) * 0.75
-        + fm_tone(t, NOTES["A3"], 1.5, 2.2 * np.exp(-t / 0.08)) * 0.65
-        + fm_tone(t, NOTES["D4"], 2.0, 1.8 * np.exp(-t / 0.09)) * 0.55
-        + fm_tone(t, NOTES["A4"], 2.0, 1.2 * np.exp(-t / 0.08)) * 0.40
-    ) * env_exp(t, 0.002, 0.30)
-    x = sub + blast + chord * 0.95
-    place(x, snap, 0.0, 1.05)
-    x = bitcrush_retro(x, bits=11, hold=2, mix=0.14)
-    x = short_reverb(x, rng, decay=0.26, mix=0.28, lp_cut=5200)
-    return finalize(x, fade_out_ms=60.0, limiter_drive=1.45)
+        soft_saw(t, NOTES["D3"], harmonics=10) * 0.50
+        + soft_saw(t, NOTES["A3"], harmonics=9) * 0.52
+        + fm_tone(t, NOTES["D4"], 2.0, 3.2 * np.exp(-t / 0.065)) * 0.80
+        + fm_tone(t, NOTES["A4"], 1.5, 2.5 * np.exp(-t / 0.075)) * 0.78
+        + fm_tone(t, NOTES["D5"], 2.0, 2.0 * np.exp(-t / 0.075)) * 0.68
+    ) * env_exp(t, 0.0005, 0.22)
+    # Metallic impact clang partials (1-3 kHz) so phone speakers feel the full weight
+    clang = (
+        np.sin(2.0 * np.pi * 1174.66 * t) * env_exp(t, 0.0004, 0.19) * 0.58
+        + np.sin(2.0 * np.pi * 1760.0 * t) * env_exp(t, 0.0004, 0.15) * 0.52
+        + np.sin(2.0 * np.pi * 2489.0 * t) * env_exp(t, 0.0004, 0.11) * 0.40
+    )
+    # 3. Short sub tail (60-120 Hz -> 42 Hz) as heavy foundation without swallowing mids
+    sub = sub_drop(t, 108.0, 42.0, decay=0.17, drive=1.9) * 0.56
+    x = blast + chord + clang + sub
+    place(x, crack, 0.0, 2.15)
+    x = soft_saturate(x, drive=2.35)
+    x = lp_filter(x, 5100.0, order=3)
+    x = bitcrush_retro(x, bits=11, hold=2, mix=0.12)
+    x = short_reverb(x, rng, decay=0.18, mix=0.20, lp_cut=4700.0)
+    return finalize(x, fade_out_ms=65.0, limiter_drive=1.60)
 
 
 def sfx_score_roll() -> np.ndarray:
     rng = make_rng("score-roll")
     t = time_axis(0.065)
-    # Crisp mechanical counter tick (pleasant at rapid fire)
-    body = sine_sweep(t, NOTES["A5"] * 1.1, NOTES["D5"], curve=0.35) * env_exp(t, 0.0005, 0.012)
-    click = bp_filter(rng.standard_normal(len(t)), 1400, 4200) * np.exp(-t / 0.003) * 0.55
-    x = body * 0.85 + click
-    return finalize(x, fade_out_ms=10.0, limiter_drive=1.1)
+    # Quick mechanical counter ratchet (65 ms), clearer ticks
+    tick1 = sharp_transient(
+        rng, dur=0.012, hp=2200.0, lp=4900.0, decay=0.0026, tick_f0=3800.0, tick_f1=1900.0, tick_mix=0.55
+    )
+    # Clear pitched ratchet body (D5/A5 + crisp 2nd/3rd harmonics in 1-3 kHz)
+    body = (
+        sine_sweep(t, NOTES["A5"] * 1.08, NOTES["D5"], curve=0.35) * 0.70
+        + np.sin(2.0 * np.pi * NOTES["D6"] * t) * 0.55 * np.exp(-t / 0.008)
+        + np.sin(2.0 * np.pi * NOTES["A6"] * t) * 0.38 * np.exp(-t / 0.006)
+    ) * env_exp(t, 0.0002, 0.011)
+    # Subtle low mechanical body thump
+    thump = sine_sweep(t, 120.0, 78.0, curve=0.4) * env_exp(t, 0.0003, 0.007) * 0.16
+    # Secondary ratchet pawl catch at 18 ms for unmistakable counter ratchet feel
+    tick2 = sharp_transient(
+        rng, dur=0.010, hp=2100.0, lp=4800.0, decay=0.0022, tick_f0=3500.0, tick_f1=1700.0, tick_mix=0.45
+    )
+    x = body + thump
+    place(x, tick1, 0.0, 1.35)
+    place(x, tick2, 0.018, 0.42)
+    x = soft_saturate(x, drive=1.65)
+    x = lp_filter(x, 5000.0, order=3)
+    return finalize(x, fade_out_ms=10.0, limiter_drive=1.25)
 
 
 def sfx_pattern() -> np.ndarray:
@@ -405,40 +688,49 @@ def sfx_hover() -> np.ndarray:
 
 def sfx_card_select() -> np.ndarray:
     rng = make_rng("card-select")
-    t = time_axis(0.11)
-    # Crisp cardstock snap + subtle D5 finger flick
-    snap_n = bp_filter(rng.standard_normal(len(t)), 1200, 6800) * env_exp(t, 0.0005, 0.011)
-    thump = sine_sweep(t, 380.0, 145.0, curve=0.4) * env_exp(t, 0.0005, 0.015) * 0.7
-    flick = bp_filter(rng.standard_normal(len(t)), 2600, 8000) * np.exp(-np.maximum(0, t - 0.012) / 0.009) * (t >= 0.012) * 0.35
-    x = snap_n * 0.85 + thump + flick
-    x = short_reverb(x, rng, decay=0.025, mix=0.08, lp_cut=5000)
-    return finalize(x, fade_out_ms=14.0, limiter_drive=1.15)
+    t = time_axis(0.062)
+    # Tiny dry tick (<= 80 ms), crisp and noticeably softer/lighter than the big hits
+    tick = sharp_transient(
+        rng, dur=0.010, hp=2200.0, lp=4700.0, decay=0.0022, tick_f0=3400.0, tick_f1=1800.0, tick_mix=0.35
+    )
+    body = (
+        sine_sweep(t, 520.0, 260.0, curve=0.4) * env_exp(t, 0.0002, 0.0065) * 0.48
+        + np.sin(2.0 * np.pi * 1380.0 * t) * env_exp(t, 0.0002, 0.0040) * 0.28
+    )
+    x = body
+    place(x, tick, 0.0, 1.0)
+    x = lp_filter(x, 5000.0, order=3)
+    return finalize(x, fade_out_ms=10.0, limiter_drive=1.06)
 
 
 def sfx_card_play() -> np.ndarray:
     rng = make_rng("card-play")
-    t = time_axis(0.42)
+    t = time_axis(0.21)
     buf = np.zeros_like(t)
-    # Fast air whoosh + crisp slap onto felt table + slight secondary settle
-    w_t = time_axis(0.14)
-    whoosh = dynamic_lp(rng.standard_normal(len(w_t)), 4200, 900, curve=0.6) * env_ar(w_t, 0.003, 0.02, 0.08)
-    place(buf, hp_filter(whoosh, 350), 0.0, 0.55)
-    # Primary card slap at 0.035 s
-    s1_t = time_axis(0.18)
-    slap1 = (
-        bp_filter(rng.standard_normal(len(s1_t)), 600, 5200) * env_exp(s1_t, 0.0005, 0.016) * 0.9
-        + sine_sweep(s1_t, 220.0, 72.0, curve=0.35) * env_exp(s1_t, 0.001, 0.032) * 0.95
+    # Card snapping hard on a felt table: immediate paper slap + resonant table thock (<= 250 ms)
+    slap = sharp_transient(
+        rng, dur=0.020, hp=1900.0, lp=4900.0, decay=0.0052, tick_f0=3600.0, tick_f1=1500.0, tick_mix=0.50
     )
-    place(buf, slap1, 0.035, 1.0)
-    # Secondary card flutter at 0.085 s
-    s2_t = time_axis(0.12)
-    slap2 = (
-        bp_filter(rng.standard_normal(len(s2_t)), 900, 6000) * env_exp(s2_t, 0.0005, 0.014) * 0.55
-        + sine_sweep(s2_t, 260.0, 95.0, curve=0.4) * env_exp(s2_t, 0.001, 0.022) * 0.45
+    # Crisp paper slap body (900-4200 Hz)
+    paper = bp_filter(rng.standard_normal(len(t)), 900.0, 4200.0, order=2) * env_exp(t, 0.0003, 0.018) * 1.30
+    # Felt table woody thock (220-850 Hz + overtone)
+    thock = (
+        sine_sweep(t, 440.0, 200.0, curve=0.38) * env_exp(t, 0.0004, 0.025) * 0.80
+        + np.sin(2.0 * np.pi * 640.0 * t) * env_exp(t, 0.0004, 0.018) * 0.46
+        + np.sin(2.0 * np.pi * 1240.0 * t) * env_exp(t, 0.0004, 0.014) * 0.38
     )
-    place(buf, slap2, 0.082, 0.65)
-    buf = short_reverb(buf, rng, decay=0.06, mix=0.14, lp_cut=4200)
-    return finalize(buf, fade_out_ms=30.0, limiter_drive=1.2)
+    # Short low thump layer (60-120 Hz), modest so phone HP keeps >= 60%
+    thump = sine_sweep(t, 115.0, 68.0, curve=0.4) * env_exp(t, 0.0005, 0.020) * 0.30
+    buf = paper + thock + thump
+    place(buf, slap, 0.0, 1.75)
+    # Subtle secondary paper edge settle at 28 ms
+    settle_t = time_axis(0.045)
+    settle = bp_filter(rng.standard_normal(len(settle_t)), 1200.0, 4400.0, order=2) * np.exp(-settle_t / 0.008)
+    place(buf, settle, 0.028, 0.35)
+    buf = soft_saturate(buf, drive=1.80)
+    buf = lp_filter(buf, 5000.0, order=3)
+    buf = short_reverb(buf, rng, decay=0.035, mix=0.08, lp_cut=4200.0)
+    return finalize(buf, fade_out_ms=22.0, limiter_drive=1.32)
 
 
 def sfx_card_draw() -> np.ndarray:
@@ -1219,44 +1511,46 @@ def sfx_reaction_crystallize() -> np.ndarray:
 
 
 def sfx_chain_burst() -> np.ndarray:
-    """Reactor meltdown detonation: the BIGGEST sound in the game."""
+    """Electric explosive reactor burst: crack first, rich mid/high discharge + tight sub (<= 900 ms)."""
     rng = make_rng("chain-burst")
-    t = time_axis(1.28)
+    t = time_axis(0.86)
     buf = np.zeros_like(t)
 
-    # 1. Massive dual-stage sub-bass drop (74 -> 25 Hz) + earthquake rumble
-    sub1 = sub_drop(t, 74.0, 25.0, decay=0.52, drive=2.4) * 1.15
-    sub2 = sub_drop(t, 125.0, 38.0, decay=0.28, drive=2.0) * 0.72
-    quake = bp_filter(pink_noise(rng, len(t)), 70, 340) * env_ar(t, 0.003, 0.36, 0.84) * 1.05
-    # 2. Crushing broadband shockwave + layered transient (fills full spectrum!)
-    snap1 = impact_transient(rng, 0.05, 300, 13000)
-    snap2 = impact_transient(rng, 0.04, 1000, 14500)
-    shockwave = dynamic_lp(bp_filter(rng.standard_normal(len(t)), 220, 10500), 9500, 650, curve=0.45) * env_exp(t, 0.001, 0.48) * 1.65
-    # 3. Reactor core resonant D2/A2/D3/A3 power chord roar
+    # 1. Sharp high-voltage electric crack right on sample 0
+    crack = sharp_transient(
+        rng, dur=0.022, hp=2000.0, lp=5100.0, decay=0.0055, tick_f0=3900.0, tick_f1=1500.0, tick_mix=0.55
+    )
+    # 2. High-voltage FM electric arc discharge (2200 -> 340 Hz with 60 Hz buzz)
+    arc_f = 1900.0 * np.exp(-t / 0.075) + 320.0 + 240.0 * np.sin(2.0 * np.pi * 62.0 * t)
+    arc = soft_saturate(fm_tone(t, arc_f, 2.7, 3.6 * np.exp(-t / 0.16)), drive=2.3) * env_exp(t, 0.0004, 0.17) * 0.95
+    # 3. Explosive mid/high shockwave + reactor D3/A3/D4/A4 surge (180-3500 Hz)
+    shockwave = bp_filter(rng.standard_normal(len(t)), 360.0, 4500.0, order=2) * env_exp(t, 0.0005, 0.24) * 1.45
     core = (
-        soft_saw(t, NOTES["D2"], harmonics=10) * 0.65
-        + soft_saw(t, NOTES["A2"], harmonics=8) * 0.55
-        + fm_tone(t, NOTES["D3"], 1.5, 4.0 * np.exp(-t / 0.28)) * 0.75
-        + fm_tone(t, NOTES["A3"], 2.0, 3.0 * np.exp(-t / 0.22)) * 0.55
-    ) * env_exp(t, 0.002, 0.50)
-    core = lp_filter(soft_saturate(core, drive=2.4), 3800) * 1.10
-    # 4. Secondary detonation ripple at 0.12 s + metallic debris tail
-    debris = np.zeros_like(t)
-    for st in rng.uniform(0.08, 1.04, size=28):
+        soft_saw(t, NOTES["D3"], harmonics=10) * 0.58
+        + soft_saw(t, NOTES["A3"], harmonics=9) * 0.55
+        + fm_tone(t, NOTES["D4"], 2.0, 3.2 * np.exp(-t / 0.14)) * 0.72
+        + fm_tone(t, NOTES["A4"], 1.5, 2.4 * np.exp(-t / 0.12)) * 0.55
+    ) * env_exp(t, 0.0008, 0.28)
+    # 4. Crackling electric spark bursts across the tail (1.8-4.7 kHz)
+    sparks = np.zeros_like(t)
+    for st in rng.uniform(0.025, 0.68, size=24):
         st_f = float(st)
-        dt = time_axis(0.065)
-        d = (
-            bp_filter(rng.standard_normal(len(dt)), 1600, 10500) * np.exp(-dt / 0.009) * 0.90
-            + np.sin(2 * np.pi * rng.uniform(900, 4200) * dt) * np.exp(-dt / 0.020) * 0.45
+        dt = time_axis(0.032)
+        sp = (
+            bp_filter(rng.standard_normal(len(dt)), 1800.0, 4700.0, order=2) * np.exp(-dt / 0.0045) * 0.95
+            + np.sin(2.0 * np.pi * rng.uniform(1600.0, 3800.0) * dt) * np.exp(-dt / 0.006) * 0.42
         )
-        place(debris, d, st_f, float(rng.uniform(0.45, 0.95)) * (1.0 - st_f / 1.32))
+        place(sparks, sp, st_f, float(rng.uniform(0.45, 0.95)) * (1.0 - st_f / 0.88))
+    # 5. Tight low sub-boom layer (60-120 Hz -> 42 Hz), controlled so phone HP keeps >= 45%
+    sub = sub_drop(t, 112.0, 42.0, decay=0.20, drive=2.0) * 0.65
 
-    buf = sub1 + sub2 + quake + shockwave + core + debris
-    place(buf, snap1, 0.0, 1.45)
-    place(buf, snap2, 0.022, 1.10)
-    buf = bitcrush_retro(buf, bits=10, hold=2, mix=0.18)
-    buf = short_reverb(buf, rng, decay=0.36, mix=0.28, lp_cut=7800)
-    return finalize(buf, fade_out_ms=85.0, limiter_drive=2.15)
+    buf = arc + shockwave + core + sparks + sub
+    place(buf, crack, 0.0, 1.65)
+    buf = soft_saturate(buf, drive=2.25)
+    buf = lp_filter(buf, 5100.0, order=3)
+    buf = bitcrush_retro(buf, bits=10, hold=2, mix=0.14)
+    buf = short_reverb(buf, rng, decay=0.19, mix=0.18, lp_cut=4700.0)
+    return finalize(buf, fade_out_ms=65.0, limiter_drive=1.60)
 
 
 # Registry: filename -> generator
@@ -1313,7 +1607,15 @@ GENERATORS = {
 
 def main() -> None:
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    for filename, fn in GENERATORS.items():
+    requested = sys.argv[1:]
+    if requested:
+        unknown = [name for name in requested if name not in GENERATORS]
+        if unknown:
+            raise SystemExit(f"Unknown SFX target(s): {', '.join(unknown)}")
+        items = [(name, GENERATORS[name]) for name in requested]
+    else:
+        items = list(GENERATORS.items())
+    for filename, fn in items:
         samples = fn()
         out_path = AUDIO_DIR / filename
         write_wav(out_path, samples)

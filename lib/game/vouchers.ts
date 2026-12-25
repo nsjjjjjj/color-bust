@@ -31,7 +31,7 @@ export interface TableRules extends DeckDefinition {
   readonly rerollDiscount: number;
 }
 
-type RuleSource = Pick<RunState, "deckId" | "vouchers">;
+type RuleSource = Pick<RunState, "deckId" | "heat" | "vouchers">;
 
 /** The deck's rules with everything this run has installed. */
 export function rulesOf(run: RuleSource): TableRules {

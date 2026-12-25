@@ -251,8 +251,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "cmyk-core":
         if (scoringColors.size === 4) {
-          xMultiplier *= 2.0;
-          appliedEffects.push(applied(joker, "CMYK 4색 완성", { xMultiplier: 2.0 }));
+          xMultiplier *= 2.5;
+          appliedEffects.push(applied(joker, "4원소 완성", { xMultiplier: 2.5 }));
         }
         break;
       case "combo-compiler": {
@@ -291,8 +291,8 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "null-pointer":
         if (input.scoringCards.filter((card) => card.rank === 0).length >= 2) {
-          xMultiplier *= 2.5;
-          appliedEffects.push(applied(joker, "0 두 장 이상 연소", { xMultiplier: 2.5 }));
+          xMultiplier *= 3;
+          appliedEffects.push(applied(joker, "0 두 장 이상 연소", { xMultiplier: 3 }));
         }
         break;
       case "pattern-archive": {
@@ -358,11 +358,11 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "high-roller": {
         const bank = input.coins ?? 0;
         if (bank >= 40) {
-          xMultiplier *= 2.1;
-          appliedEffects.push(applied(joker, "악마 도박사 40¢+ 잭팟", { xMultiplier: 2.1 }));
+          xMultiplier *= 2.5;
+          appliedEffects.push(applied(joker, "악마 도박사 40¢+ 잭팟", { xMultiplier: 2.5 }));
         } else if (bank >= 20) {
-          xMultiplier *= 1.65;
-          appliedEffects.push(applied(joker, "악마 도박사 20¢+ 배율", { xMultiplier: 1.65 }));
+          xMultiplier *= 1.8;
+          appliedEffects.push(applied(joker, "악마 도박사 20¢+ 배율", { xMultiplier: 1.8 }));
         }
         break;
       }
@@ -381,7 +381,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
       case "overload-forge": {
         const enhancedCount = (input.deck ?? []).filter((card) => Boolean(card.enhancement)).length;
         if (enhancedCount > 0) {
-          const factor = Number(Math.min(2.6, 1 + enhancedCount * 0.2).toFixed(2));
+          const factor = Number(Math.min(3, 1 + enhancedCount * 0.25).toFixed(2));
           xMultiplier *= factor;
           appliedEffects.push(
             applied(joker, `강화 카드 ${enhancedCount}장 공명`, { xMultiplier: factor }),
@@ -420,7 +420,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         );
         const triggers = Math.min(2, heldZeros.length);
         if (triggers > 0) {
-          const factor = Number((1.35 ** triggers).toFixed(2));
+          const factor = Number((1.5 ** triggers).toFixed(2));
           xMultiplier *= factor;
           appliedEffects.push(
             applied(joker, `손패 보유 0 카드 ${triggers}장 공명`, { xMultiplier: factor }),
@@ -476,7 +476,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         if (reactions.onResidue > 0) boost(joker, `남은 원소와 반응 ${reactions.onResidue}번`, 1.25 ** Math.min(3, reactions.onResidue));
         break;
       case "chain-dragon":
-        if (reactions.chain >= 5) boost(joker, `${reactions.chain}연쇄`, 2);
+        if (reactions.chain >= 5) boost(joker, `${reactions.chain}연쇄`, 2.5);
         break;
       case "prism-moth":
         if (reactions.seenKinds > 0) boost(joker, `반응 ${reactions.seenKinds}종`, 1 + reactions.seenKinds * 0.2);

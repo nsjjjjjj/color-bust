@@ -241,7 +241,7 @@ export interface LobbyProps {
   onOpenGuide: () => void;
   onOpenSettings: () => void;
   onOpenLeaderboard: () => void;
-  onOpenGuestbook: () => void;
+  onOpenCollection: () => void;
 }
 
 export function Lobby({
@@ -254,7 +254,7 @@ export function Lobby({
   onOpenGuide,
   onOpenSettings,
   onOpenLeaderboard,
-  onOpenGuestbook,
+  onOpenCollection,
 }: LobbyProps) {
   return (
     <main className="lobby-view dm-lobby">
@@ -379,9 +379,9 @@ export function Lobby({
             <button
               type="button"
               className="dm-lobby__btn dm-lobby__btn--small"
-              onClick={onOpenGuestbook}
+              onClick={onOpenCollection}
             >
-              평가
+              컬렉션
             </button>
           </div>
         </nav>

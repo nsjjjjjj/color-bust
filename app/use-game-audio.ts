@@ -63,6 +63,8 @@ export type SoundEffect =
 type AudioAsset = {
   readonly src: string;
   readonly gain: number;
+  /** How far the music drops under this sound: 0.4 leaves 40% of it. */
+  readonly duck?: number;
   readonly playbackRate?: number;
 };
 
@@ -103,40 +105,41 @@ export const SCORE_EFFECT_FADE_DURATION_MS = 36;
 
 /** Every track has the same tempo and length, so scenes swap at the same bar. */
 export const AUDIO_TRACKS = {
-  menu: { src: "/audio/bgm-menu.m4a", gain: 0.92 },
-  route: { src: "/audio/bgm-route.m4a", gain: 0.9 },
-  run: { src: "/audio/bgm-run.m4a", gain: 0.9 },
-  breakpoint: { src: "/audio/bgm-breakpoint.m4a", gain: 0.9 },
-  shop: { src: "/audio/bgm-shop.m4a", gain: 0.9 },
-  boss: { src: "/audio/bgm-boss.m4a", gain: 0.95 },
-  "final-boss": { src: "/audio/bgm-final-boss.m4a", gain: 1 },
+  menu: { src: "/audio/bgm-menu.m4a", gain: 0.85 },
+  // From here the music sits under the sounds of play.
+  route: { src: "/audio/bgm-route.m4a", gain: 0.58 },
+  run: { src: "/audio/bgm-run.m4a", gain: 0.48 },
+  breakpoint: { src: "/audio/bgm-breakpoint.m4a", gain: 0.48 },
+  shop: { src: "/audio/bgm-shop.m4a", gain: 0.6 },
+  boss: { src: "/audio/bgm-boss.m4a", gain: 0.52 },
+  "final-boss": { src: "/audio/bgm-final-boss.m4a", gain: 0.56 },
   silent: null,
   defeat: null,
 } as const satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
 export const AUDIO_EFFECTS = {
   "card-select": { src: "/audio/card-select.wav", gain: 0.48 },
-  "card-play": { src: "/audio/card-play.wav", gain: 0.72 },
+  "card-play": { src: "/audio/card-play.wav", gain: 0.72, duck: 0.7 },
   "card-draw": { src: "/audio/card-draw.wav", gain: 0.62 },
   "deck-setup": { src: "/audio/deck-setup.wav", gain: 0.74 },
-  score: { src: "/audio/score-chip.wav", gain: 0.48 },
-  "score-mult": { src: "/audio/score-mult.wav", gain: 0.54 },
-  "score-xmult": { src: "/audio/score-xmult.wav", gain: 0.8 },
-  "score-slam": { src: "/audio/score-slam.wav", gain: 0.86 },
-  "score-roll": { src: "/audio/score-roll.wav", gain: 0.4 },
-  "round-clear": { src: "/audio/round-clear.wav", gain: 0.8 },
+  score: { src: "/audio/score-chip.wav", gain: 0.48, duck: 0.55 },
+  "score-mult": { src: "/audio/score-mult.wav", gain: 0.54, duck: 0.5 },
+  "score-xmult": { src: "/audio/score-xmult.wav", gain: 0.8, duck: 0.3 },
+  "score-slam": { src: "/audio/score-slam.wav", gain: 0.86, duck: 0.22 },
+  "score-roll": { src: "/audio/score-roll.wav", gain: 0.4, duck: 0.45 },
+  "round-clear": { src: "/audio/round-clear.wav", gain: 0.8, duck: 0.35 },
   pattern: { src: "/audio/pattern.wav", gain: 0.44 },
   "tag-gain": { src: "/audio/tag-gain.wav", gain: 0.7 },
-  "boss-intro": { src: "/audio/boss-intro.wav", gain: 0.62 },
-  "last-hand": { src: "/audio/last-hand.wav", gain: 0.82 },
-  reaction: { src: "/audio/reaction.wav", gain: 0.72 },
-  "reaction-toxic-blast": { src: "/audio/reaction-toxic-blast.wav", gain: 0.94 },
-  "reaction-acid-current": { src: "/audio/reaction-acid-current.wav", gain: 0.94 },
-  "reaction-overcharge": { src: "/audio/reaction-overcharge.wav", gain: 0.92 },
-  "reaction-steam-burst": { src: "/audio/reaction-steam-burst.wav", gain: 0.94 },
-  "reaction-chain-bolt": { src: "/audio/reaction-chain-bolt.wav", gain: 0.94 },
-  "reaction-crystallize": { src: "/audio/reaction-crystallize.wav", gain: 0.94 },
-  "chain-burst": { src: "/audio/chain-burst.wav", gain: 1 },
+  "boss-intro": { src: "/audio/boss-intro.wav", gain: 0.62, duck: 0.4 },
+  "last-hand": { src: "/audio/last-hand.wav", gain: 0.82, duck: 0.45 },
+  reaction: { src: "/audio/reaction.wav", gain: 0.72, duck: 0.4 },
+  "reaction-toxic-blast": { src: "/audio/reaction-toxic-blast.wav", gain: 0.94, duck: 0.32 },
+  "reaction-acid-current": { src: "/audio/reaction-acid-current.wav", gain: 0.94, duck: 0.32 },
+  "reaction-overcharge": { src: "/audio/reaction-overcharge.wav", gain: 0.92, duck: 0.32 },
+  "reaction-steam-burst": { src: "/audio/reaction-steam-burst.wav", gain: 0.94, duck: 0.32 },
+  "reaction-chain-bolt": { src: "/audio/reaction-chain-bolt.wav", gain: 0.94, duck: 0.32 },
+  "reaction-crystallize": { src: "/audio/reaction-crystallize.wav", gain: 0.94, duck: 0.32 },
+  "chain-burst": { src: "/audio/chain-burst.wav", gain: 1, duck: 0.25 },
   "critical-sign": { src: "/audio/critical-sign.wav", gain: 0.62 },
   hover: { src: "/audio/hover.wav", gain: 0.32 },
   "fx-fire": { src: "/audio/fx-fire.wav", gain: 0.66 },
@@ -155,8 +158,8 @@ export const AUDIO_EFFECTS = {
   catalyst: { src: "/audio/catalyst.wav", gain: 0.68 },
   "pack-open": { src: "/audio/pack-open.wav", gain: 0.76 },
   "pack-reveal": { src: "/audio/pack-reveal.wav", gain: 0.66 },
-  win: { src: "/audio/win.wav", gain: 0.82 },
-  lose: { src: "/audio/lose.wav", gain: 0.74 },
+  win: { src: "/audio/win.wav", gain: 0.82, duck: 0.3 },
+  lose: { src: "/audio/lose.wav", gain: 0.74, duck: 0.3 },
 } as const satisfies Readonly<Record<SoundEffect, AudioAsset | null>>;
 
 export function audioSceneForBossAnte(ante: number): Extract<AudioScene, "boss" | "final-boss"> {
@@ -202,6 +205,12 @@ function releaseAudio(audio: HTMLAudioElement): void {
   audio.removeAttribute("src");
   audio.load();
 }
+
+/** Pushes the sound effects past plain full scale; the limiter behind it keeps the peaks whole. */
+const EFFECTS_DRIVE = 1.5;
+const DUCK_HOLD_SECONDS = 0.32;
+const DUCK_ATTACK_SECONDS = 0.012;
+const DUCK_RELEASE_SECONDS = 0.26;
 
 type ScorePoolVoice = {
   readonly audio: HTMLAudioElement;
@@ -373,6 +382,7 @@ export interface WebAudioPlayOptions {
   readonly gain: number;
   readonly playbackRate: number;
   readonly voiceLimit: number;
+  readonly duck?: number;
   readonly startOffsetSeconds?: number;
   readonly maxDurationMs?: number;
   readonly fadeDurationMs?: number;
@@ -428,6 +438,9 @@ function decodeAudioBufferCompat(ctx: AudioContext, bytes: ArrayBuffer): Promise
 export class WebAudioEffectEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private duckDepth = 1;
+  private duckUntil = 0;
   private readonly rawBytes = new Map<string, ArrayBuffer>();
   private readonly fetchInFlight = new Map<string, Promise<ArrayBuffer | null>>();
   private readonly decoded = new Map<string, AudioBuffer>();
@@ -460,11 +473,56 @@ export class WebAudioEffectEngine {
     }
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.setValueAtTime(
-      this.enabled ? this.masterVolume : 0,
+      this.enabled ? this.masterVolume * EFFECTS_DRIVE : 0,
       this.ctx.currentTime,
     );
-    this.masterGain.connect(this.ctx.destination);
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -9;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 8;
+    // Slow enough to let the click at the front of a hit through.
+    limiter.attack.value = 0.004;
+    limiter.release.value = 0.14;
+    this.masterGain.connect(limiter);
+    limiter.connect(this.ctx.destination);
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.connect(this.ctx.destination);
     return this.ctx;
+  }
+
+  get running(): boolean {
+    return this.ctx?.state === "running";
+  }
+
+  /**
+   * Plays a music element through this engine and returns its volume. iPhones
+   * ignore `audio.volume`, so this is the only way to turn music down there.
+   */
+  attachMusic(audio: HTMLAudioElement, onStateChange: () => void): GainNode | null {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.musicBus) return null;
+    try {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      ctx.createMediaElementSource(audio).connect(gain);
+      gain.connect(this.musicBus);
+      ctx.onstatechange = onStateChange;
+      return gain;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Drops the music under a hit and lets it swell back once the hits stop. */
+  private duckMusic(depth: number): void {
+    if (!this.ctx || !this.musicBus) return;
+    const now = this.ctx.currentTime;
+    this.duckDepth = now < this.duckUntil ? Math.min(this.duckDepth, depth) : depth;
+    this.duckUntil = now + DUCK_HOLD_SECONDS;
+    const { gain } = this.musicBus;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(this.duckDepth, now, DUCK_ATTACK_SECONDS);
+    gain.setTargetAtTime(1, this.duckUntil, DUCK_RELEASE_SECONDS);
   }
 
   configure(enabled: boolean, masterVolume: number): void {
@@ -472,7 +530,7 @@ export class WebAudioEffectEngine {
     this.masterVolume = clampVolume(masterVolume);
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.setValueAtTime(
-        enabled ? this.masterVolume : 0,
+        enabled ? this.masterVolume * EFFECTS_DRIVE : 0,
         this.ctx.currentTime,
       );
     }
@@ -481,12 +539,15 @@ export class WebAudioEffectEngine {
     }
   }
 
+  /** Safari also reports "interrupted" after a call or a locked screen. */
+  private wake(ctx: AudioContext): void {
+    if (ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => undefined);
+  }
+
   unlock(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (ctx.state === "suspended") {
-      ctx.resume().catch(() => undefined);
-    }
+    this.wake(ctx);
     if (!this.unlocked) {
       this.unlocked = true;
       try {
@@ -567,9 +628,7 @@ export class WebAudioEffectEngine {
     }
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return false;
-    if (ctx.state === "suspended") {
-      ctx.resume().catch(() => undefined);
-    }
+    this.wake(ctx);
 
     const voiceLimit = clampVoiceLimit(options.voiceLimit, DEFAULT_EFFECT_VOICE_LIMIT);
     let voices = this.activeVoices.get(options.groupKey);
@@ -583,6 +642,8 @@ export class WebAudioEffectEngine {
       voices.delete(oldest);
       this.stopSingleVoice(oldest);
     }
+
+    if (options.duck !== undefined) this.duckMusic(options.duck);
 
     const source = ctx.createBufferSource();
     const gainNode = ctx.createGain();
@@ -674,6 +735,9 @@ function getWebAudioEffectEngine(): WebAudioEffectEngine | null {
 type ManagedBgmTrack = {
   definition: AudioAsset;
   readonly audio: HTMLAudioElement;
+  /** The track's volume inside the audio engine, or null where only `audio.volume` exists. */
+  readonly gain: GainNode | null;
+  level: number;
 };
 
 /**
@@ -686,7 +750,7 @@ export class BgmManager {
   private outgoing: ManagedBgmTrack | null = null;
   private enabled = false;
   private masterVolume = 0.48;
-  private readonly fadeFrames = new Map<HTMLAudioElement, number>();
+  private readonly fadeFrames = new Map<ManagedBgmTrack, number>();
   private readonly listeners = new Set<() => void>();
 
   subscribe(listener: () => void): () => void {
@@ -703,12 +767,12 @@ export class BgmManager {
   private attemptPlay(track: ManagedBgmTrack, targetVolume: number, fadeMs: number): void {
     track.audio.play().then(() => {
       if (this.current !== track || !this.enabled) return;
-      if (fadeMs > 0) this.fade(track.audio, targetVolume, fadeMs);
-      else track.audio.volume = targetVolume;
+      if (fadeMs > 0) this.fade(track, targetVolume, fadeMs);
+      else this.setLevel(track, targetVolume);
       this.notify();
     }).catch(() => {
-      this.cancelFade(track.audio);
-      track.audio.volume = 0;
+      this.cancelFade(track);
+      this.setLevel(track, 0);
       this.notify();
     });
   }
@@ -740,7 +804,7 @@ export class BgmManager {
       this.outgoing = previous;
       const windDown = scene === "defeat";
       if (windDown) previous.audio.preservesPitch = false;
-      this.fade(previous.audio, 0, windDown ? BGM_WIND_DOWN_MS : BGM_CROSSFADE_MS, () => {
+      this.fade(previous, 0, windDown ? BGM_WIND_DOWN_MS : BGM_CROSSFADE_MS, () => {
         if (this.outgoing === previous) this.outgoing = null;
         this.stopTrack(previous);
       }, windDown);
@@ -748,7 +812,6 @@ export class BgmManager {
 
     if (this.current) {
       const next = this.current;
-      next.audio.volume = 0;
       this.attemptPlay(next, this.trackVolume(next), BGM_CROSSFADE_MS);
     } else {
       this.notify();
@@ -768,8 +831,8 @@ export class BgmManager {
 
     if (!enabled) {
       if (this.current) {
-        this.cancelFade(this.current.audio);
-        this.current.audio.volume = 0;
+        this.cancelFade(this.current);
+        this.setLevel(this.current, 0);
         this.current.audio.pause();
       }
       this.notify();
@@ -782,35 +845,35 @@ export class BgmManager {
     }
     const target = this.trackVolume(this.current);
     if (!wasEnabled) {
-      this.current.audio.volume = 0;
+      this.setLevel(this.current, 0);
       this.attemptPlay(this.current, target, 350);
       return;
     }
 
-    this.cancelFade(this.current.audio);
+    this.cancelFade(this.current);
     if (this.current.audio.paused) {
-      this.current.audio.volume = 0;
+      this.setLevel(this.current, 0);
       this.attemptPlay(this.current, target, 300);
     } else {
-      this.current.audio.volume = target;
+      this.setLevel(this.current, target);
       this.notify();
     }
   }
 
   needsResume(): boolean {
-    return Boolean(this.enabled && this.current?.audio.paused);
+    const track = this.current;
+    return Boolean(this.enabled && track && (track.audio.paused || (track.gain && !getWebAudioEffectEngine()?.running)));
   }
 
   resume(): Promise<boolean> {
     const track = this.current;
     if (!this.enabled || !track) return Promise.resolve(true);
     const target = this.trackVolume(track);
-    if (track.audio.volume <= 0.01) {
-      track.audio.volume = Math.min(target, 0.08);
-    }
+    if (track.gain) getWebAudioEffectEngine()?.unlock();
+    if (track.level <= 0.01) this.setLevel(track, Math.min(target, 0.08));
     return track.audio.play().then(() => {
       if (this.current === track && this.enabled) {
-        this.fade(track.audio, target, 300);
+        this.fade(track, target, 300);
       }
       this.notify();
       return true;
@@ -824,15 +887,22 @@ export class BgmManager {
     const audio = new Audio(definition.src);
     audio.loop = true;
     audio.preload = "auto";
-    audio.volume = 0;
-    return { audio, definition };
+    const gain = getWebAudioEffectEngine()?.attachMusic(audio, () => this.notify()) ?? null;
+    audio.volume = gain ? 1 : 0;
+    return { audio, definition, gain, level: 0 };
+  }
+
+  private setLevel(track: ManagedBgmTrack, level: number): void {
+    track.level = clampVolume(level);
+    if (track.gain) track.gain.gain.value = track.level;
+    else track.audio.volume = track.level;
   }
 
   private syncCurrentTrack(): void {
     const track = this.current;
     if (!track) return;
     if (!this.enabled) {
-      track.audio.volume = 0;
+      this.setLevel(track, 0);
       this.notify();
       return;
     }
@@ -840,7 +910,7 @@ export class BgmManager {
     if (track.audio.paused) {
       this.attemptPlay(track, target, 300);
     } else {
-      track.audio.volume = target;
+      this.setLevel(track, target);
       this.notify();
     }
   }
@@ -861,39 +931,40 @@ export class BgmManager {
   }
 
   private fade(
-    audio: HTMLAudioElement,
+    track: ManagedBgmTrack,
     targetVolume: number,
     durationMs: number,
     onDone?: () => void,
     windDown = false,
   ): void {
-    this.cancelFade(audio);
-    const initialVolume = audio.volume;
+    this.cancelFade(track);
+    const initialVolume = track.level;
     const startedAt = performance.now();
 
     const tick = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / durationMs);
-      audio.volume = clampVolume(initialVolume + (targetVolume - initialVolume) * (windDown ? progress ** 2 : progress));
-      if (windDown) audio.playbackRate = 1 - 0.62 * progress;
+      this.setLevel(track, initialVolume + (targetVolume - initialVolume) * (windDown ? progress ** 2 : progress));
+      if (windDown) track.audio.playbackRate = 1 - 0.62 * progress;
       if (progress < 1) {
-        this.fadeFrames.set(audio, requestAnimationFrame(tick));
+        this.fadeFrames.set(track, requestAnimationFrame(tick));
         return;
       }
-      this.fadeFrames.delete(audio);
+      this.fadeFrames.delete(track);
       onDone?.();
     };
 
-    this.fadeFrames.set(audio, requestAnimationFrame(tick));
+    this.fadeFrames.set(track, requestAnimationFrame(tick));
   }
 
-  private cancelFade(audio: HTMLAudioElement): void {
-    const frame = this.fadeFrames.get(audio);
+  private cancelFade(track: ManagedBgmTrack): void {
+    const frame = this.fadeFrames.get(track);
     if (frame !== undefined) cancelAnimationFrame(frame);
-    this.fadeFrames.delete(audio);
+    this.fadeFrames.delete(track);
   }
 
   private stopTrack(track: ManagedBgmTrack): void {
-    this.cancelFade(track.audio);
+    this.cancelFade(track);
+    track.gain?.disconnect();
     releaseAudio(track.audio);
   }
 }
@@ -1033,7 +1104,12 @@ export function useGameAudio(scene: AudioScene) {
     window.addEventListener("pointerdown", handleUnlock, true);
     window.addEventListener("click", handleUnlock, true);
     window.addEventListener("keydown", handleUnlock, true);
+    const handleReturn = () => {
+      if (!document.hidden) engine.unlock();
+    };
+    document.addEventListener("visibilitychange", handleReturn);
     return () => {
+      document.removeEventListener("visibilitychange", handleReturn);
       window.removeEventListener("touchstart", handleUnlock, true);
       window.removeEventListener("pointerdown", handleUnlock, true);
       window.removeEventListener("click", handleUnlock, true);
@@ -1182,6 +1258,7 @@ export function useGameAudio(scene: AudioScene) {
         gain: definition.gain * callGain,
         playbackRate,
         voiceLimit: clampVoiceLimit(options.maxVoices, DEFAULT_SCORE_TICK_VOICE_LIMIT),
+        duck: definition.duck,
         startOffsetSeconds: SCORE_EFFECT_START_OFFSET_SECONDS,
         maxDurationMs: SCORE_EFFECT_MAX_DURATION_MS,
         fadeDurationMs: SCORE_EFFECT_FADE_DURATION_MS,
@@ -1263,6 +1340,7 @@ export function useGameAudio(scene: AudioScene) {
         gain: effectiveGain,
         playbackRate,
         voiceLimit,
+        duck: definition.duck,
       })) {
         return;
       }

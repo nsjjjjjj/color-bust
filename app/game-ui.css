@@ -579,23 +579,6 @@
   display: block;
 }
 
-.card-type-label {
-  position: absolute;
-  z-index: 5;
-  left: 9px;
-  right: 9px;
-  bottom: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 2px 3px 0;
-  border-top: 0;
-  font-size: clamp(7px, .58vw, 10px);
-  letter-spacing: .04em;
-  text-shadow: 1px 1px 0 #050708, -1px -1px 0 #050708;
-}
-
 .card-mini-suit {
   width: 11px;
   height: 11px;
@@ -1182,7 +1165,6 @@
   .deck-hand-stage .card-hover-info { top: 5px; bottom: auto; width: 108px; transform: translateX(-50%); }
   .deck-game-view .card-corner.top { left: 5px; top: 5px; font-size: 8px; }
   .deck-game-view .card-number { font-size: 23px; }
-  .card-type-label { left: 4px; right: 4px; bottom: 4px; gap: 2px; padding-top: 2px; border-top-width: 1px; font-size: 4px; }
   .card-mini-suit { width: 5px; height: 5px; }
   .deck-game-view .card-chip-value { right: 4px; top: 4px; padding: 1px 2px; border-width: 1px; font-size: 4px; }
   .deck-game-view .card-shortcut { display: none; }
@@ -2707,10 +2689,6 @@
   font-size: clamp(11px, 1.1vw, 19px);
 }
 
-.deck-hand-stage .deck-hand-card .card-type-label {
-  font-size: clamp(6px, .55vw, 9px);
-}
-
 .deck-hand-stage .deck-hand-card .card-chip-value {
   font-size: clamp(6px, .5vw, 9px);
 }
@@ -2990,16 +2968,6 @@
 /* Submission sequence: selected cards travel to the resolve zone, score one
    at a time, leave for the discard pile, then only newly mounted hand cards
    deal in. Selection itself stays limited to lift, light and border. */
-.deck-hand-card {
-  animation: dm-hand-deal-in 260ms cubic-bezier(.2,.72,.22,1) backwards;
-  animation-delay: calc(var(--hand-card-index) * 18ms);
-}
-
-.deck-played-layout[data-score-phase="moving"] .deck-played-card {
-  animation: dm-submit-to-table 200ms cubic-bezier(.16,.74,.24,1) both;
-  animation-delay: calc(var(--hand-card-index) * 12ms);
-}
-
 .deck-played-card[data-card-score-state="pending"] .number-card {
   filter: brightness(.82) saturate(.76);
 }
@@ -3014,16 +2982,9 @@
   filter: grayscale(.72) brightness(.72);
 }
 
-.deck-played-layout[data-score-phase="discarding"] .deck-played-card {
-  animation: dm-submit-to-discard 410ms cubic-bezier(.45,.06,.72,.26) both;
-  animation-delay: calc(var(--hand-card-index) * 28ms);
-}
-
 .deck-hand-card[data-discarding="true"] {
   --hand-card-active-z: 130;
   pointer-events: none;
-  animation: dm-hand-direct-discard 240ms cubic-bezier(.42,.08,.74,.28) both;
-  animation-delay: 0ms;
 }
 
 .deck-game-view[data-score-phase="moving"] .deck-hand-stage .deck-hand-layout,
@@ -3031,76 +2992,6 @@
 .deck-game-view[data-score-phase="transferring"] .deck-hand-stage .deck-hand-layout,
 .deck-game-view[data-score-phase="discarding"] .deck-hand-stage .deck-hand-layout {
   pointer-events: none;
-}
-
-@keyframes dm-submit-to-table {
-  0% {
-    opacity: 0;
-    transform:
-      translate3d(var(--hand-card-x), calc(var(--hand-card-y) + min(22vh, 180px)), 0)
-      rotate(0deg)
-      scale(.84);
-  }
-  72% { opacity: 1; }
-  100% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), var(--hand-card-y), 0)
-      rotate(var(--hand-card-rotation))
-      scale(1);
-  }
-}
-
-@keyframes dm-submit-to-discard {
-  0% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), var(--hand-card-y), 0)
-      rotate(var(--hand-card-rotation))
-      scale(1);
-  }
-  55% { opacity: .92; }
-  100% {
-    opacity: 0;
-    transform:
-      translate3d(calc(var(--hand-card-x) + min(42vw, 660px)), calc(var(--hand-card-y) + 9vh), 0)
-      rotate(17deg)
-      scale(.46);
-  }
-}
-
-@keyframes dm-hand-deal-in {
-  0% {
-    opacity: 0;
-    transform:
-      translate3d(calc(var(--hand-card-x) + min(24vw, 320px)), calc(var(--hand-card-y) + 60px), 0)
-      rotate(10deg)
-      scale(.72);
-  }
-  100% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), var(--hand-card-y), 0)
-      rotate(var(--hand-card-rotation))
-      scale(1);
-  }
-}
-
-@keyframes dm-hand-direct-discard {
-  0% {
-    opacity: 1;
-    transform:
-      translate3d(var(--hand-card-x), calc(var(--hand-card-y) + var(--hand-selected-lift, -35px)), 0)
-      rotate(var(--hand-card-rotation))
-      scale(var(--hand-selected-scale, 1.025));
-  }
-  100% {
-    opacity: 0;
-    transform:
-      translate3d(calc(var(--hand-card-x) + min(55vw, 860px)), calc(var(--hand-card-y) - 54px), 0)
-      rotate(18deg)
-      scale(.42);
-  }
 }
 
 .reduced-motion .deck-hand-card,
@@ -3331,7 +3222,6 @@
   line-height: 1.5;
 }
 
-.deck-hand-stage .deck-hand-card .card-type-label,
 .deck-hand-stage .deck-hand-card .card-chip-value {
   font-size: clamp(8px, .6vw, 10px);
 }
@@ -3446,7 +3336,6 @@
 .number-card .card-number,
 .number-card .card-corner,
 .number-card .card-shortcut,
-.number-card .card-type-label,
 .number-card .card-chip-value,
 .number-card .card-enhancement-badge,
 .number-card .card-hover-info {
@@ -3485,30 +3374,11 @@
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .75));
 }
 
-.number-card .card-type-label {
-  white-space: nowrap;
-  gap: 4px;
-  bottom: 11px;
-  font-size: clamp(10px, .72vw, 12px);
-  font-weight: 700;
-}
-
 .number-card .card-mini-suit-svg {
   width: 12px;
   height: 12px;
   flex: 0 0 12px;
   display: block;
-}
-
-.number-card.card-red .card-type-label { color: #ffd0c9; }
-.number-card.card-yellow .card-type-label { color: #ffec94; }
-.number-card.card-green .card-type-label { color: #b5ffcf; }
-.number-card.card-blue .card-type-label { color: #b6e6ff; }
-
-.deck-hand-stage .deck-hand-card .card-type-label {
-  border-top: 0;
-  padding-top: 0;
-  justify-content: center;
 }
 
 /* Card enhancements & Boss-muted card visuals */
@@ -3984,10 +3854,6 @@
     left: 7px;
     top: 6px;
   }
-  .number-card .card-type-label {
-    bottom: 6px;
-    font-size: 9px;
-  }
   .number-card .card-mini-suit-svg {
     width: 9px;
     height: 9px;
@@ -4124,10 +3990,6 @@
   .deck-game-view .card-corner.top {
     left: 8px;
     top: 7px;
-  }
-  .number-card .card-type-label {
-    bottom: 7px;
-    font-size: 10px;
   }
   .number-card .card-mini-suit-svg {
     width: 10px;

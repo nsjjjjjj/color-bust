@@ -262,7 +262,7 @@ html.is-compact-landscape .deck-resolve-zone > .deck-score-event strong { font-s
 /* Menus were drawn for small screens; large ones scale them up whole. */
 @media (min-width: 1200px) and (min-height: 700px) {
   .modal-panel { zoom: 1.2; max-height: calc(92vh / 1.2) !important; }
-  .leaderboard-view, .guestbook-view { zoom: 1.2; }
+  .leaderboard-view { zoom: 1.2; }
 }
 
 /* ── Reactions: every link of a chain bounces the readout higher ─────────── */

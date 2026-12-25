@@ -79,7 +79,7 @@ test("extra hand and discard tags are consumed by the next played round", () => 
   const hand = startRound(skipRound(runOffering("extra-hand")));
   assert.equal(hand.handsLeft, 5);
   assert.deepEqual(hand.tags, []);
-  assert.equal(startRound(skipRound(runOffering("extra-discard"))).discardsLeft, 5);
+  assert.equal(startRound(skipRound(runOffering("extra-discard"))).discardsLeft, 6);
 });
 
 test("half-price coupon discounts one shop including rerolls", () => {

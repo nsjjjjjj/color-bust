@@ -446,3 +446,39 @@ export function buildScoreEvents(
 
   return events;
 }
+
+/** What one kind of source brought to a hand, in the order it joined in. */
+export interface ScoreShare {
+  readonly label: string;
+  readonly chips: number;
+  readonly multiplier: number;
+  readonly xMultiplier: number;
+}
+
+const SHARE_LABELS: Partial<Record<NonNullable<ScoreEvent["sourceKind"]>, string>> = {
+  card: "카드",
+  reaction: "반응",
+  mod: "코어",
+  catalyst: "촉매",
+  trophy: "전리품",
+  table: "독",
+};
+
+/** Adds the steps of a hand up by source, so a total can be read back to what was done. */
+export function scoreShares(events: readonly ScoreEvent[]): readonly ScoreShare[] {
+  const shares = new Map<string, ScoreShare>();
+  for (const event of events) {
+    if (event.operation === "announce" || event.operation === "set-score") continue;
+    const label = event.operation === "set-base"
+      ? events[0].label
+      : (event.sourceKind && SHARE_LABELS[event.sourceKind]) ?? event.label;
+    const { chips, multiplier, xMultiplier } = shares.get(label) ?? { chips: 0, multiplier: 0, xMultiplier: 1 };
+    shares.set(label, {
+      label,
+      chips: chips + (event.value ?? 0),
+      multiplier: multiplier + (event.multiplierMode === "multiplicative" ? 0 : event.multiplier ?? 0),
+      xMultiplier: xMultiplier * (event.multiplierMode === "multiplicative" ? event.multiplier ?? 1 : 1),
+    });
+  }
+  return [...shares.values()];
+}
