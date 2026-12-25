@@ -49,6 +49,14 @@
   pointer-events: none;
 }
 
+.deck-hand-card[data-dragging] { z-index: 140 !important; scale: 1.06; cursor: grabbing; filter: drop-shadow(8px 14px 0 rgb(4 7 11 / 0.55)); }
+.deck-hand-card[data-dragging] * { pointer-events: none; }
+.deck-hand-card[data-drop-target] > .number-card { outline: 5px solid var(--rp-molten-hi) !important; outline-offset: 2px; }
+.deck-hand-card[data-drop-target]:not([data-dragging]) { z-index: 130 !important; translate: 0 -14px; }
+.rp-select-order { animation: order-pop 200ms cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes order-pop { from { scale: 1.7; } }
+.reduced-motion .rp-select-order { animation: none; }
+
 html.is-compact-landscape .rp-select-order {
   top: -9px;
   min-width: 17px;
@@ -59,207 +67,77 @@ html.is-compact-landscape .rp-select-order {
 }
 
 /* --------------------------------------------------------------------------
-   3. Anticipation Rim on Hand Cards Reactive with Next Free Slot Residue
+   2. The table: a faint band that cards rise onto when a hand is played
    -------------------------------------------------------------------------- */
 
-/* --------------------------------------------------------------------------
-   2. Reaction Table (5-Slot Reactor Plate inside .deck-resolve-zone)
-   -------------------------------------------------------------------------- */
+.rf-play-stage > .deck-resolve-zone::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  z-index: -1;
+  height: calc(var(--card-h) * 1.1);
+  border: solid rgb(148 178 188 / 0.22);
+  border-width: 2px 0;
+  background: linear-gradient(90deg, rgb(7 13 17 / 0.22), rgb(7 13 17 / 0.56) 14% 86%, rgb(7 13 17 / 0.22));
+  translate: 0 -50%;
+  pointer-events: none;
+}
 
 .rp-table {
-  width: 100%;
-  max-width: 780px;
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
+  place-items: center;
+  width: 100%;
   color: var(--rp-text);
   font-family: "Galmuri11", ui-monospace, monospace;
 }
 
+/* As far apart as the cards will lie once they are played. */
 .rp-slots {
   display: flex;
-  align-items: stretch;
   justify-content: center;
-  /* As far apart as the cards will lie once they are played. */
   gap: calc(var(--card-w) * .15);
-  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.rp-slot-unit {
-  display: flex;
-  align-items: center;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 152px;
-}
-
-.rp-slot-unit:first-child {
-  flex: 0 1 120px;
-}
-
+/* What the last hand left glows on the band; an empty place shows nothing. */
 .rp-slot {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 76px;
+  --rp-glow: transparent;
   display: flex;
+  flex: 0 0 var(--card-w);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 14px 6px 6px;
-  border: 2px solid var(--rp-seam);
-  background: var(--rp-plate);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 3px 3px 0 #050709;
+  gap: 0.3em;
+  height: var(--card-h);
+  background: radial-gradient(closest-side, var(--rp-glow), transparent);
+  font-size: max(10px, calc(var(--card-h) * 0.072));
+  line-height: 1.1;
+  white-space: nowrap;
 }
-
-.rp-slot.is-next {
-  border-color: var(--rp-brass);
-  background: var(--rp-plate-raised);
-}
-
-.rp-slot.has-residue.is-empty {
-  border-style: solid;
-}
-
-.rp-slot.is-res-red.is-empty { border-color: var(--rp-red); background: #221415; }
-.rp-slot.is-res-yellow.is-empty { border-color: var(--rp-yellow); background: #221e12; }
-.rp-slot.is-res-green.is-empty { border-color: var(--rp-green); background: #13211a; }
-.rp-slot.is-res-blue.is-empty { border-color: var(--rp-blue); background: #121f24; }
-
-.rp-slot.has-card.is-red { border-color: var(--rp-red); background: #291616; }
-.rp-slot.has-card.is-yellow { border-color: var(--rp-yellow); background: #292213; }
-.rp-slot.has-card.is-green { border-color: var(--rp-green); background: #14261c; }
-.rp-slot.has-card.is-blue { border-color: var(--rp-blue); background: #12242b; }
-
-.rp-slot.is-settled {
-  border-color: #9af5dc;
-  box-shadow: inset 0 0 0 2px #4fd0e0, 0 0 0 1px #9af5dc, 3px 3px 0 #050709;
-  background-image: repeating-linear-gradient(
-    135deg,
-    rgba(154, 245, 220, 0.12) 0 4px,
-    transparent 4px 8px
-  );
-}
+.rp-slot.is-red { --rp-glow: rgb(255 98 60 / 0.3); }
+.rp-slot.is-yellow { --rp-glow: rgb(255 212 71 / 0.26); }
+.rp-slot.is-green { --rp-glow: rgb(80 220 110 / 0.28); }
+.rp-slot.is-blue { --rp-glow: rgb(92 198 255 / 0.28); }
+.app-shell:not(.reduced-motion) .rp-slot.is-just-settled { animation: rp-settle-flash 360ms steps(4, end) both; }
+.rp-residue-svg { display: block; width: calc(var(--card-h) * 0.3); height: calc(var(--card-h) * 0.3); }
+.rp-slot-name { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 700; }
+.rp-slot-order { color: var(--rp-text-muted); font-size: 0.92em; }
+.rp-settled-svg { width: 1em; height: 1em; }
 
 @keyframes rp-settle-flash {
   0% { filter: brightness(1.8); }
   100% { filter: none; }
 }
 
-.rp-slot.is-just-settled {
-  animation: rp-settle-flash 360ms steps(4, end) both;
-}
-
-.rp-slot-settled-mark {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  width: 12px;
-  height: 12px;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.rp-settled-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  filter: drop-shadow(1px 1px 0 #050709);
-}
-
-.rp-slot.is-muted {
-  opacity: 0.6;
-  border-style: dashed;
-}
-
-.rp-slot-index {
-  position: absolute;
-  top: 2px;
-  left: 4px;
-  color: var(--rp-text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.rp-slot.is-next .rp-slot-index {
-  color: var(--rp-molten-hi);
-}
-
-.rp-slot-placeholder {
-  color: var(--rp-seam);
-  font-size: 16px;
-  line-height: 1;
-}
-
-.rp-slot-residue {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-}
-
-.rp-residue-svg {
-  width: 24px;
-  height: 24px;
-  display: block;
-}
-
-.rp-slot-residue-name {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--rp-text);
-  white-space: nowrap;
-}
-
-.rp-slot-card {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-}
-
-.rp-slot-card-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.rp-slot-suit {
-  width: 16px;
-  height: 16px;
-  display: block;
-}
-
-.rp-slot-rank {
-  color: var(--rp-text);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.rp-slot-residue-tag {
-  margin-top: 2px;
-  padding: 1px 4px;
-  border: 1px solid var(--rp-seam);
-  background: var(--rp-plate-deep);
-  color: var(--rp-text);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.15;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rp-slot-residue-tag.is-settled {
-  border-color: #9af5dc;
-  color: #d8fff4;
-}
-
 .rp-summary {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 4;
+  translate: -50% 0;
+  margin: 0;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -375,13 +253,12 @@ html.is-compact-landscape .rp-select-order {
   box-shadow: 0 0 0 3px var(--rp-molten-hi), 4px 6px 0 #050709;
 }
 
-.app-shell.reduced-motion .rp-slot.is-just-settled,
 .app-shell.reduced-motion .rp-aftermath-pops {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rp-slot.is-just-settled,
+  .app-shell .rp-slot.is-just-settled { animation: none !important; }
   .rp-aftermath-pops {
     animation: none !important;
   }
@@ -391,63 +268,6 @@ html.is-compact-landscape .rp-select-order {
   color: var(--rp-text-muted);
   font-size: 11px;
   text-align: center;
-}
-
-/* Compact phone landscape & forced-landscape table slots */
-html.is-compact-landscape .rp-table {
-  max-width: 100%;
-  gap: 3px;
-  padding: 3px 6px;
-}
-
-html.is-compact-landscape .rp-slot-unit {
-  max-width: none;
-}
-
-html.is-compact-landscape .rp-slot-unit:first-child {
-  flex: 1 1 0;
-}
-
-html.is-compact-landscape .rp-slot {
-  min-height: 44px;
-  padding: 9px 3px 3px;
-  border-width: 2px;
-  box-shadow: 2px 2px 0 #050709;
-  gap: 1px;
-}
-
-html.is-compact-landscape .rp-slot-index {
-  top: 1px;
-  left: 3px;
-  font-size: 9px;
-}
-
-html.is-compact-landscape .rp-residue-svg {
-  width: 15px;
-  height: 15px;
-}
-
-html.is-compact-landscape .rp-slot-residue {
-  gap: 1px;
-}
-
-html.is-compact-landscape .rp-slot-residue-name {
-  font-size: 9px;
-}
-
-html.is-compact-landscape .rp-slot-suit {
-  width: 12px;
-  height: 12px;
-}
-
-html.is-compact-landscape .rp-slot-rank {
-  font-size: 13px;
-}
-
-html.is-compact-landscape .rp-slot-residue-tag {
-  margin-top: 1px;
-  padding: 0 3px;
-  font-size: 8px;
 }
 
 html.is-compact-landscape .rp-summary {
@@ -461,13 +281,6 @@ html.is-compact-landscape .rp-summary {
 html.is-compact-landscape .rp-aftermath-chip {
   padding: 0 4px;
   font-size: 9px;
-}
-
-html.is-compact-landscape .rp-slot-settled-mark {
-  top: 1px;
-  right: 2px;
-  width: 10px;
-  height: 10px;
 }
 
 html.is-compact-landscape .rp-table-poison {
@@ -565,14 +378,13 @@ html.is-compact-landscape .rp-summary-hint {
   box-shadow: inset 0 0 0 1px var(--rp-brass), 3px 3px 0 #050709;
 }
 
-.rp-trophy-option.is-sell.is-selected {
+.rp-trophy-option.is-leave.is-selected {
   border-color: var(--rp-coolant);
   background: #122126;
   box-shadow: inset 0 0 0 1px var(--rp-coolant), 3px 3px 0 #050709;
 }
 
-.rp-trophy-option__art,
-.rp-trophy-option__coin {
+.rp-trophy-option__art {
   width: 44px;
   height: 44px;
   display: grid;
@@ -591,15 +403,10 @@ html.is-compact-landscape .rp-summary-hint {
   display: block;
 }
 
-.rp-trophy-option__coin {
-  border-color: var(--rp-brass);
-  background: #241e11;
-  color: var(--rp-molten-hi);
-}
 
-.rp-trophy-option__coin b {
-  font-size: 12px;
-  font-weight: 700;
+.rp-trophy-option.is-leave .rp-trophy-option__art {
+  color: var(--rp-text-muted);
+  font-size: 1.3em;
 }
 
 .rp-trophy-option__copy {
@@ -613,10 +420,6 @@ html.is-compact-landscape .rp-summary-hint {
   font-size: 10px;
   font-weight: 700;
   color: var(--rp-brass);
-}
-
-.rp-trophy-option.is-sell .rp-trophy-option__tag {
-  color: var(--rp-coolant);
 }
 
 .rp-trophy-option__copy strong {
@@ -641,7 +444,7 @@ html.is-compact-landscape .rp-summary-hint {
   color: var(--rp-molten-hi);
 }
 
-.rp-trophy-option.is-sell.is-selected .rp-trophy-option__mark {
+.rp-trophy-option.is-leave.is-selected .rp-trophy-option__mark {
   color: var(--rp-coolant);
 }
 
@@ -895,17 +698,9 @@ html.is-forced-landscape .rp-trophy-option {
 }
 
 html.is-compact-landscape .rp-trophy-option__art,
-html.is-compact-landscape .rp-trophy-option__coin,
-html.is-forced-landscape .rp-trophy-option__art,
-html.is-forced-landscape .rp-trophy-option__coin {
+html.is-forced-landscape .rp-trophy-option__art {
   width: 36px !important;
   height: 30px !important;
-}
-
-html.is-compact-landscape .rp-trophy-option__coin b,
-html.is-forced-landscape .rp-trophy-option__coin b {
-  font-size: 9.5px !important;
-  white-space: nowrap !important;
 }
 
 html.is-compact-landscape .rp-trophy-option__portrait,
@@ -1016,6 +811,17 @@ html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
   box-sizing: border-box;
   border: 1px solid rgba(199, 154, 75, 0.24);
   background: rgba(10, 14, 18, 0.65);
+}
+
+.rp-trophy-cell.is-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--rp-text-muted);
+  opacity: 0.6;
+}
+
+.rp-trophy-list li.is-empty {
+  display: block;
 }
 
 .rp-trophy-cell.is-applied {
@@ -1221,13 +1027,6 @@ html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
 
 /* Desktop has room to spare: the table reads from across the desk. */
 @media (min-height: 760px) and (min-width: 1100px) {
-  .rp-slot { min-height: 124px; gap: 8px; }
-  .rp-table { max-width: 860px; }
-  .rp-slot-unit { max-width: 172px; }
-  .rp-slot-rank { font-size: 32px; }
-  .rp-slot-residue-name, .rp-slot-residue-tag { font-size: 13px; }
-  .rp-slot-settled-mark { width: 15px; height: 15px; }
-  .rp-residue-svg { width: 40px; height: 40px; }
   .rp-summary { font-size: 14px; }
   .rp-aftermath-chip { font-size: 12px; padding: 2px 6px; }
 }

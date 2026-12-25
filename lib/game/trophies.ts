@@ -2,10 +2,8 @@ import { bossForStage } from "./bosses";
 import { MAX_PLAY_CARDS, SUIT_INFO } from "./constants";
 import type { AppliedEffect, BossId, BossTrophy, GameCard, HandType, RunState } from "./types";
 
-/** Trophies held at once. The oldest makes room, so a run never piles them up. */
+/** Trophies held at once. A new one takes the place of one the player gives up. */
 export const TROPHY_SLOTS = 2;
-/** Coins paid instead when the player leaves the trophy behind. */
-export const TROPHY_COINS = 10;
 
 const MUTE_CROWN_POWER = 8;
 const LOOP_GEAR_BOOST = 0.15;
@@ -15,7 +13,7 @@ const KNIGHT_SHARD_BOOST = 0.1;
 const REAPER_CLOCK_BOOST = 0.25;
 const TITAN_CORE_POWER = 6;
 const WIDOW_LANTERN_BOOST = 0.2;
-const HYDRA_FANG_POWER = 15;
+const HYDRA_FANG_POWER = 35;
 
 export interface TrophyInfo {
   readonly name: string;
@@ -47,7 +45,7 @@ export function trophyInfo(trophy: BossTrophy): TrophyInfo {
     case "fog-widow":
       return { name: "안개 등불", description: `라운드 첫 점화에 온도 ×${1 + WIDOW_LANTERN_BOOST}` };
     case "pack-hydra":
-      return { name: "히드라 송곳니", description: `5장을 내면 연료 +${HYDRA_FANG_POWER}` };
+      return { name: "히드라 송곳니", description: `패턴 카드가 5장이면 연료 +${HYDRA_FANG_POWER}` };
   }
 }
 
@@ -64,7 +62,6 @@ export function countTrophies(state: Pick<RunState, "trophies">, bossId: BossId)
 
 export interface TrophyContext {
   readonly scoringCards: readonly GameCard[];
-  readonly cardCount: number;
   readonly handType: HandType;
   readonly handHistory: readonly HandType[];
   /** Hands left before this one is played. */
@@ -75,7 +72,7 @@ export interface TrophyContext {
 /** Score effects of held trophies. Copies from endless loops add up linearly. */
 export function trophyEffects(
   trophies: readonly BossTrophy[],
-  { scoringCards, cardCount, handType, handHistory, handsLeft, reacted }: TrophyContext,
+  { scoringCards, handType, handHistory, handsLeft, reacted }: TrophyContext,
 ): readonly AppliedEffect[] {
   const effects: AppliedEffect[] = [];
   const add = (trophy: BossTrophy, values: Partial<AppliedEffect>) => effects.push({
@@ -123,7 +120,7 @@ export function trophyEffects(
         add(trophy, { multiplier: DRAIN_COIL_HYPE });
         break;
       case "pack-hydra":
-        if (cardCount >= MAX_PLAY_CARDS) add(trophy, { chips: HYDRA_FANG_POWER });
+        if (scoringCards.length >= MAX_PLAY_CARDS) add(trophy, { chips: HYDRA_FANG_POWER });
         break;
       case "freeze-warden":
         break;

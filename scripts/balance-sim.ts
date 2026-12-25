@@ -244,7 +244,7 @@ export function playRun(seed: string, bot: Bot, log: Log, watch?: (run: RunState
       continue;
     }
     if (run.phase === "reward") {
-      run = G.claimRoundReward(run, process.env.NO_TROPHY ? "coins" : "trophy");
+      run = G.claimRoundReward(run, process.env.NO_TROPHY ? "none" : "trophy");
       continue;
     }
     if (run.phase === "shop") {

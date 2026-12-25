@@ -134,17 +134,20 @@ export function takePlace(cardId: string): Box | undefined {
   return box;
 }
 
-let layer: HTMLElement | null = null;
+const layers = new Map<boolean, HTMLElement>();
 
 /** Copies live here, above the table, after React has let go of the original. */
-function flightLayer(): HTMLElement | null {
+/** Cards fly under the explosions; what a step gave is read above them (`top`). */
+function flightLayer(top = false): HTMLElement | null {
   const host = shell();
   if (!host) return null;
+  let layer = layers.get(top);
   if (layer?.parentElement !== host) {
     layer = document.createElement("div");
-    layer.className = "fx-flights";
+    layer.className = `fx-flights${top ? " is-top" : ""}`;
     layer.setAttribute("aria-hidden", "true");
     host.append(layer);
+    layers.set(top, layer);
   }
   return layer;
 }
@@ -232,11 +235,135 @@ export function punch(element: Element | null | undefined, strength = 1, duratio
   ], duration);
 }
 
-export type ScoreTone = "chips" | "mult" | "xmult" | "coins" | "total";
+/** A panel takes a blow: it rattles and flares, harder and longer the stronger it is (0 to 1.5). */
+export function jolt(element: Element | null | undefined, strength: number, color = "#ffb03a"): void {
+  if (!element || isCalm() || strength <= 0) return;
+  const swings = 5 + Math.round(strength * 4);
+  const reach = 3 + strength * 11;
+  const frames: Keyframe[] = Array.from({ length: swings }, (_, index) => {
+    const left = (1 - index / swings) ** 1.4;
+    const side = index % 2 ? -1 : 1;
+    return {
+      translate: `${side * reach * left}px ${(Math.random() - 0.5) * reach * left}px`,
+      rotate: `${-side * strength * 1.6 * left}deg`,
+      filter: `brightness(${1 + 0.9 * strength * left})`,
+      boxShadow: `0 0 ${10 + 34 * strength * left}px ${8 * strength * left}px ${color}`,
+    };
+  });
+  element.animate([...frames, { translate: "0 0", rotate: "0deg", filter: "brightness(1)", boxShadow: `0 0 0 0 ${color}00` }], { duration: 240 + strength * 260, easing: "linear" });
+}
+
+const DIGIT_STEP_MS = 85;
+const DIGIT_FALL_MS = 150;
+const READ_MS = 620;
+
+/** How long a hand's total takes to land and be read, at normal speed. */
+export const tallyTime = (total: number) => String(total).length * DIGIT_STEP_MS + DIGIT_FALL_MS + READ_MS;
+
+export interface TallyOptions {
+  /** 0 for a small hand up to 3 for one that beats the whole goal by itself. */
+  readonly tier: number;
+  readonly pace: number;
+  /** Where the digits end up. */
+  readonly to: Element | null;
+  /** Each digit hitting the table; `last` closes the number. */
+  readonly onDigit: (index: number, last: boolean) => void;
+  readonly onArrive: (index: number, last: boolean) => void;
+}
+
+/** A hand's total falls onto the table digit by digit, then flies into the round's output. Bigger totals fall harder. Returns what takes it off early. */
+export function tally(total: number, on: Element, { tier, pace, to, onDigit, onArrive }: TallyOptions): () => void {
+  const host = flightLayer(true);
+  if (!host) return () => undefined;
+  const number = document.createElement("div");
+  number.className = `fx-tally is-tier-${tier}`;
+  const glyphs = [...total.toLocaleString()].map((text) => {
+    const glyph = document.createElement("b");
+    glyph.textContent = text;
+    number.append(glyph);
+    return glyph;
+  });
+  const digits = glyphs.filter((glyph) => /\d/.test(glyph.textContent ?? ""));
+  host.append(number);
+  const room = (host.clientWidth * 0.72) / number.offsetWidth;
+  if (room < 1) number.style.fontSize = `calc(var(--size) * ${room})`;
+  const box = boxOf(on);
+  const x = box.x + (box.width - number.offsetWidth) / 2;
+  Object.assign(number.style, {
+    left: `${Math.max(4, Math.min(host.clientWidth - number.offsetWidth - 4, x))}px`,
+    top: `${Math.max(4, box.y + (box.height - number.offsetHeight) / 2)}px`,
+  });
+  const hold = tallyTime(total) * pace;
+  const timers: number[] = [];
+  const later = (run: () => void, delay: number) => timers.push(window.setTimeout(run, delay));
+  let gone = false;
+  const cancel = () => {
+    gone = true;
+    timers.forEach((timer) => window.clearTimeout(timer));
+    number.remove();
+  };
+  if (isCalm()) {
+    onDigit(digits.length - 1, true);
+    later(() => number.remove(), hold);
+    return cancel;
+  }
+
+  const step = DIGIT_STEP_MS * pace;
+  let landed = -1;
+  glyphs.forEach((glyph) => {
+    const isDigit = digits.includes(glyph);
+    if (isDigit) landed += 1;
+    const index = Math.max(0, landed);
+    const last = isDigit && index === digits.length - 1;
+    const grown = last ? 4 + tier : 2.6 + tier * 0.4;
+    glyph.animate([
+      { opacity: 0, scale: String(grown), translate: `0 ${-40 - tier * 16}px`, rotate: `${(Math.random() - 0.5) * 30}deg` },
+      { opacity: 1, scale: String((1 + grown) / 2), offset: 0.4, easing: "ease-in" },
+      { opacity: 1, scale: "1.28 .7", translate: "0 6px", rotate: "0deg", offset: 0.62 },
+      { scale: ".94 1.1", translate: "0 -4px", offset: 0.8 },
+      { scale: "1", translate: "0 0" },
+    ], { duration: DIGIT_FALL_MS * 1.6, delay: index * step, fill: "backwards", easing: "ease-in" });
+    if (!isDigit) return;
+    later(() => {
+      onDigit(index, last);
+      if (!last) return;
+      number.classList.add("is-down");
+      for (let wave = 0; wave <= tier; wave += 1) {
+        const ring = document.createElement("i");
+        ring.style.animationDelay = `${wave * 90}ms`;
+        number.prepend(ring);
+      }
+      number.animate([{ scale: "1" }, { scale: String(1.12 + tier * 0.1), offset: 0.2 }, { scale: "1" }], { duration: 300 + tier * 60, easing: "ease-out" });
+    }, index * step + DIGIT_FALL_MS);
+  });
+
+  later(() => {
+    number.classList.add("is-leaving");
+    const [tx, ty] = to ? centre(boxOf(to)) : [0, 0];
+    glyphs.forEach((glyph, order) => {
+      const index = digits.indexOf(glyph);
+      const [gx, gy] = centre(boxOf(glyph));
+      const flight = glyph.animate([
+        { translate: "0 0", scale: "1", opacity: 1 },
+        { translate: `${(tx - gx) * 0.3}px ${(ty - gy) * 0.3 - 46}px`, scale: ".85", opacity: 1, offset: 0.4 },
+        { translate: `${tx - gx}px ${ty - gy}px`, scale: ".3", opacity: index < 0 ? 0 : 0.9 },
+      ], { duration: 330 * pace, delay: order * 38 * pace, easing: "cubic-bezier(.5, 0, .85, .5)", fill: "forwards" });
+      flight.onfinish = () => {
+        if (gone) return;
+        glyph.style.visibility = "hidden";
+        if (index >= 0) onArrive(index, index === digits.length - 1);
+        if (order === glyphs.length - 1) number.remove();
+      };
+    });
+  }, hold);
+  return cancel;
+}
+
+export type ScoreTone = "chips" | "mult" | "xmult" | "coins";
 
 /** What a step gave, stamped on the thing that gave it. It never travels: it hits, stays to be read, and is gone. */
 export function stamp(on: Element, values: readonly (readonly [text: string, tone: ScoreTone])[], { duration = 640, big = false, size = 1 }: { readonly duration?: number; readonly big?: boolean; readonly size?: number } = {}): void {
-  const host = flightLayer();
+  const host = flightLayer(true);
   if (!host || values.length === 0) return;
   const box = boxOf(on);
   const label = document.createElement("div");
@@ -268,13 +395,15 @@ export function stamp(on: Element, values: readonly (readonly [text: string, ton
 }
 
 /** From the burning edge, already almost gone, back into the card. */
-const EMBER = [[255, 244, 180], [255, 176, 46], [240, 82, 24], [96, 22, 12]] as const;
+const rgb = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
 
-/** Burns a card picture up from its lower edge, pixel by pixel, wherever it stands. */
-export function burnAway(source: HTMLElement | Box, art: string, { duration = 620, onLand }: FlightOptions = {}): void {
+/** Eats a card picture away from its lower edge, pixel by pixel, wherever it stands. `colors` run from the brightest to the darkest. */
+export function burnAway(source: HTMLElement | Box, art: string, colors: readonly string[], { duration = 620, onLand }: FlightOptions = {}): void {
   if (isCalm()) return onLand?.();
   const canvas = document.createElement("canvas");
   canvas.className = "fx-burn";
+  canvas.style.setProperty("--burn", colors[1]);
+  const edge = colors.map(rgb);
   if (!place(canvas, source instanceof Element ? boxOf(source) : source)) return;
   const image = new Image();
   image.onerror = () => canvas.remove();
@@ -302,7 +431,7 @@ export function burnAway(source: HTMLElement | Box, art: string, { duration = 62
           if (left > 0.16) continue;
           const at = (y * canvas.width + x) * 4;
           if (left <= 0) frame.data[at + 3] = 0;
-          else if (frame.data[at + 3]) frame.data.set(EMBER[Math.floor((left / 0.16) * 3.99)], at);
+          else if (frame.data[at + 3]) frame.data.set(edge[Math.floor((left / 0.16) * (edge.length - 0.01))], at);
         }
       }
       pen.putImageData(frame, 0, 0);

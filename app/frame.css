@@ -740,16 +740,6 @@
   box-shadow: 0 2px 0 #3f1304;
 }
 
-.rf-select__key {
-  padding: 2px 5px;
-  border: 1px solid rgba(255, 244, 208, 0.5);
-  background: rgba(0, 0, 0, 0.28);
-  color: #ffe9b5;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1;
-}
-
 .rf-select__state-plate {
   width: 100%;
   min-height: 46px;
@@ -1175,22 +1165,37 @@
 }
 
 .rp-trophy-evict {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
   margin-top: 6px;
-  padding: 5px 8px;
-  border: 1px solid #8c4a38;
-  background: rgba(56, 20, 14, 0.75);
-  color: #ffc5b5;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.25;
 }
+.rp-trophy-evict__title { align-self: center; color: #ffc5b5; font-weight: 700; }
+.app-shell .rp-trophy-evict__option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 2px solid #3b454c;
+  background: #12171b;
+  color: #dfe5e6;
+  font-size: inherit;
+  text-align: left;
+}
+.rp-trophy-evict__option b, .rp-trophy-evict__option small { display: block; }
+.rp-trophy-evict__option small { color: #aeb9bd; font-size: 0.92em; }
+.rp-trophy-evict__option em { padding: 2px 6px; background: #24333a; color: #9fd4c4; font-style: normal; font-weight: 700; }
+.app-shell .rp-trophy-evict__option[aria-checked="true"] { border-color: #ff6a4d; background: #38140e; }
+.rp-trophy-evict__option[aria-checked="true"] em { background: #e2402f; color: #fff; }
+.rp-trophy-evict__option[aria-checked="true"] .rp-trophy-evict__portrait { filter: grayscale(1) brightness(0.7); }
 
 .rp-trophy-evict__portrait {
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
+  width: 2.3em;
+  height: 2.3em;
   image-rendering: pixelated;
 }
 
@@ -1247,53 +1252,278 @@
   padding: 0;
 }
 
-.sx-installed-inline {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  max-height: var(--card-h);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-installed-inline li {
-  border: 1px solid #48545d;
-  background: #141a1f;
-  padding: 2px;
-}
-
-.sx-installed-inline img {
-  width: clamp(22px, calc(var(--card-w) * 0.34), 38px);
-  height: clamp(32px, calc(var(--card-h) * 0.34), 56px);
-  object-fit: contain;
-  display: block;
-}
-
-/* ── 7. PC Adjustments (1280x720, 1440x900, 1920x1080) ───────────────────── */
+/* ── 7. Computers: everything follows the window through --u ─────────────── */
 
 @media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
-  html:not(.is-compact-landscape):not(.is-forced-landscape) {
-    --pc-pile-reserve: calc(var(--card-w) + 46px);
-    --dm-pile-reserve: var(--pc-pile-reserve);
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-play-table {
+    --rf-stage-top: calc(10 * var(--u));
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    padding: calc(8 * var(--u)) var(--pc-pile-reserve) calc(8 * var(--u)) calc(14 * var(--u));
+    gap: calc(5 * var(--u)) !important;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-play-table {
-    grid-template-rows: auto auto minmax(0, 1fr) !important;
-    padding: 8px var(--pc-pile-reserve) 10px 14px;
-    gap: 6px !important;
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-middle {
+    grid-row: 2;
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign-slot {
-    --rf-sign-h: clamp(146px, 21vh, 212px);
-    --rf-boss-line-h: 28px;
+    --rf-sign-h: max(168px, calc(184 * var(--u)));
+    --rf-boss-line-h: max(28px, calc(28 * var(--u)));
   }
 
-  @media (max-height: 759px) {
+  /* Signs in the left rail */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-sign__kicker, .rf-sign__sub, .rf-sign__interest, .rf-sign__next-target) {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-sign__next-kicker, .rf-sign__next-boss, .rf-sign__interest small) {
+    font-size: max(12px, calc(13 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-sign__headline, .rf-sign__banner h2) {
+    font-size: max(18px, calc(22 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign__next-name {
+    font-size: var(--pc-body);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign__badge {
+    flex-basis: max(46px, calc(58 * var(--u)));
+    width: max(46px, calc(58 * var(--u)));
+    height: max(46px, calc(58 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign__badge .pixel-clear-trophy {
+    width: max(34px, calc(44 * var(--u)));
+    height: max(34px, calc(44 * var(--u)));
+  }
+
+  /* Route cards */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-select, .rf-reward, .rf-shop) {
+    padding-inline: 0;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__cards {
+    width: var(--pc-col-w);
+    gap: calc(14 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card {
+    gap: calc(11 * var(--u));
+    padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(26 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-select__start-btn, .rf-select__state-plate) {
+    min-height: calc(54 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__start-btn {
+    font-size: var(--pc-btn);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__state-plate {
+    font-size: var(--pc-title);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__nameplate {
+    padding: calc(7 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__nameplate h2 {
+    font-size: var(--pc-title);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__art {
+    flex: 0 1 auto;
+    height: calc(132 * var(--u));
+    min-height: calc(50 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__art-svg {
+    width: calc(124 * var(--u));
+    height: 100%;
+    min-height: 0;
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-select__goal, .rf-select__skip-area) {
+    gap: calc(6 * var(--u));
+    padding: calc(10 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__goal-val {
+    font-size: var(--pc-num-lg);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__reward {
+    font-size: var(--pc-title);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-select__boss-head strong, .rf-select__skip-name) {
+    font-size: var(--pc-body);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__skip-desc {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__skip-reward {
+    grid-template-columns: max(38px, calc(50 * var(--u))) minmax(0, 1fr);
+    gap: calc(8 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__skip-icon-box {
+    width: max(38px, calc(50 * var(--u)));
+    height: max(38px, calc(50 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__skip-svg {
+    width: max(26px, calc(38 * var(--u)));
+    height: max(26px, calc(38 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__skip-btn {
+    min-height: max(36px, calc(44 * var(--u)));
+    font-size: var(--pc-title);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__stamp {
+    font-size: max(18px, calc(26 * var(--u)));
+  }
+
+  /* Cash-out */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward :is(.rf-reward__panel, .rf-reward__panel.has-trophy) {
+    width: var(--pc-col-w);
+    gap: calc(16 * var(--u));
+    padding: calc(20 * var(--u)) calc(26 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__claim {
+    min-height: calc(72 * var(--u));
+    font-size: max(20px, calc(32 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__ledger {
+    gap: calc(12 * var(--u));
+    padding: calc(18 * var(--u)) calc(20 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__line {
+    gap: calc(12 * var(--u));
+    min-height: calc(52 * var(--u));
+    font-size: max(16px, calc(26 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__line-icon {
+    flex-basis: max(24px, calc(36 * var(--u)));
+    width: max(24px, calc(36 * var(--u)));
+    height: max(24px, calc(36 * var(--u)));
+    font-size: max(13px, calc(18 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__line-val {
+    font-size: max(18px, calc(32 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel.has-trophy .rf-reward__claim {
+    min-height: calc(58 * var(--u));
+    font-size: max(19px, calc(27 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel.has-trophy .rf-reward__ledger {
+    gap: calc(5 * var(--u));
+    padding: calc(10 * var(--u)) calc(16 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel.has-trophy .rf-reward__line {
+    min-height: calc(32 * var(--u));
+    font-size: max(15px, calc(19 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel.has-trophy .rf-reward__line-icon {
+    flex-basis: max(22px, calc(27 * var(--u)));
+    width: max(22px, calc(27 * var(--u)));
+    height: max(22px, calc(27 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel.has-trophy .rf-reward__line-val {
+    font-size: max(17px, calc(23 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-evict {
+    font-size: var(--pc-sub);
+  }
+
+  /* Shop */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-shop .sx-counter {
+    width: var(--pc-col-w);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .sx-act__icon {
+    width: calc(var(--card-h) * 0.13);
+    height: calc(var(--card-h) * 0.13);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-shop .sx-row {
+    justify-content: space-evenly;
+  }
+
+  /* Skip tags and popovers */
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-tag-btn {
+    width: max(38px, calc(46 * var(--u)));
+    height: max(38px, calc(46 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-tag-icon {
+    width: max(26px, calc(32 * var(--u)));
+    height: max(26px, calc(32 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-tag-popover {
+    width: max(210px, calc(260 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-hover-info {
+    max-width: max(260px, calc(300 * var(--u)));
+    min-width: max(170px, calc(190 * var(--u)));
+    padding: calc(9 * var(--u)) calc(11 * var(--u));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-hover-info .card-info-head {
+    font-size: var(--pc-body);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-hover-info :is(.card-info-suit, .card-info-line) {
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-hover-info .card-info-uses {
+    font-size: max(12px, calc(12 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-tune-chip {
+    font-size: max(12px, calc(12 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .modifier-rail-panel .color-call button {
+    min-height: max(36px, calc(42 * var(--u)));
+    font-size: var(--pc-sub);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-boss-popover {
+    width: max(340px, calc(400 * var(--u)));
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.rf-boss-popover__titles em, .rf-boss-popover__desc, .rf-boss-popover__tip p, .rf-boss-popover__tip span, .rf-tag-popover p, .rf-tag-popover__head strong) {
+    font-size: var(--pc-body);
+  }
+
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-boss-popover__titles strong {
+    font-size: var(--pc-title);
+  }
+
+  @media (max-height: 699px) {
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-play-table {
-      --rf-stage-top: 6px;
       gap: 3px !important;
       padding: 4px var(--pc-pile-reserve) 4px 8px;
     }
@@ -1301,40 +1531,6 @@
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign-slot {
       --rf-sign-h: 138px;
       --rf-boss-line-h: 28px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card {
-      gap: 5px;
-      padding: 8px 8px 20px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card.is-done,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card.is-upcoming {
-      padding-bottom: 26px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__start-btn,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__state-plate {
-      min-height: 36px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__art {
-      height: 48px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__art-svg {
-      width: 44px;
-      height: 44px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel {
-      gap: 10px;
-      padding: 12px 16px 18px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__claim {
-      min-height: 44px;
-      font-size: 20px;
     }
   }
 }
@@ -1561,10 +1757,6 @@ html.is-compact-landscape .rf-select__state-plate {
   border-width: 1px;
 }
 
-html.is-compact-landscape .rf-select__key {
-  display: none;
-}
-
 html.is-compact-landscape .rf-select__nameplate {
   padding: 2px 3px;
   border-width: 1px;
@@ -1731,18 +1923,10 @@ html.is-compact-landscape .rf-reward__panel.has-trophy .rp-trophy-option {
   gap: 5px;
 }
 
-html.is-compact-landscape .rp-trophy-evict {
-  margin-top: 2px;
-  padding: 2px 5px;
-  gap: 4px;
-  font-size: 10px;
-}
-
-html.is-compact-landscape .rp-trophy-evict__portrait {
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
-}
+html.is-compact-landscape .rp-trophy-evict { margin-top: 2px; gap: 3px; font-size: 11px; line-height: 1.15; }
+html.is-compact-landscape .rp-trophy-evict__option { gap: 4px; padding: 2px 4px; border-width: 1px; }
+html.is-compact-landscape .rp-trophy-evict__option em { padding: 1px 3px; }
+html.is-compact-landscape .rp-trophy-evict__portrait { width: 1.7em; height: 1.7em; }
 
 /* SHOP on phones: compact counter starting at shared --rf-stage-top */
 html.is-compact-landscape .rf-shop {
@@ -1761,16 +1945,6 @@ html.is-compact-landscape .rf-shop .sx-voucher-body {
   flex-direction: row;
   padding: 6px 4px 2px;
   gap: 4px;
-}
-
-html.is-compact-landscape .sx-installed-inline {
-  flex-direction: column;
-  gap: 2px;
-}
-
-html.is-compact-landscape .sx-installed-inline img {
-  width: 20px;
-  height: 30px;
 }
 
 /* ── 9. Reduced Motion — Instant Swap, Zero Sliding ──────────────────────── */

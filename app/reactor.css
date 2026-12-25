@@ -835,6 +835,21 @@ select {
     #1a0f0c;
 }
 
+/* One frame around the whole sign, and the stripe sits in its own strip above the boss name. */
+html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-round {
+  border-top: 2px solid var(--rx-molten);
+  background: #1a0f0c;
+}
+
+html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind {
+  --stripe: calc(7px * var(--ui-scale, 1));
+  border: 0;
+  border-bottom: 2px solid var(--rx-molten);
+  background: var(--rx-hazard-stripe) top left / 100% var(--stripe) no-repeat, #1a0f0c;
+  box-shadow: none;
+  padding-top: var(--stripe);
+}
+
 html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-rail-blind {
   border-top: 3px solid var(--rx-hazard);
   background: #1a0f0c;
@@ -1108,13 +1123,6 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail.is-boss .mobile-run-r
 
 .card-hover-info small {
   color: var(--rx-muted);
-}
-
-.app-shell .deck-resolve-zone > .deck-score-event {
-  border: 2px solid var(--rx-brass);
-  background: var(--rx-void);
-  box-shadow: 4px 4px 0 var(--rx-shadow);
-  border-radius: 0;
 }
 
 /* Last-hand danger pulse: crisp molten/hazard frame, no soft pink soup */

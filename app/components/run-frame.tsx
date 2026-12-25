@@ -50,6 +50,8 @@ export interface RunFrameProps {
   readonly onOpenGuide: () => void;
   readonly onOpenDeck: () => void;
   readonly onOpenSettings: () => void;
+  /** Every step of the wallet spinning up; `progress` runs to 1. */
+  readonly onCoinTick?: (progress: number, last: boolean) => void;
   readonly renderStage: (args: {
     readonly phase: RunFramePhase;
     readonly transitioning: boolean;
@@ -164,6 +166,7 @@ export function RunFrame({
   onOpenGuide,
   onOpenDeck,
   onOpenSettings,
+  onCoinTick,
   renderStage,
 }: RunFrameProps) {
   const [stageState, setStageState] = useState<{
@@ -256,6 +259,7 @@ export function RunFrame({
           onOpenHandGuide={onOpenGuide}
           onOpenDeckInspector={onOpenDeck}
           onOpenSettings={onOpenSettings}
+          onCoinTick={onCoinTick}
         />
 
         <section

@@ -650,10 +650,6 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail-tools button > b {
   line-height: 1 !important;
 }
 
-html.is-compact-landscape .deck-game-view .mobile-run-rail-tools kbd {
-  display: none !important;
-}
-
 /* --- Play Table on compact phone landscape --- */
 html.is-compact-landscape .deck-play-table {
   width: 100% !important;
@@ -833,31 +829,15 @@ html.is-compact-landscape .deck-play-table .modifier-rail-slots > .modifier-rail
   html.is-compact-landscape .mobile-run-rail-round-goal strong > i { display: none !important; }
 }
 
-/* Table slots: exact card size (--card-w x --card-h), centered */
-html.is-compact-landscape .rp-table {
-  position: relative !important;
-  width: fit-content !important;
-  max-width: 100% !important;
-  margin-inline: auto !important;
-  justify-content: center !important;
-  padding: 0 4px !important;
-  gap: 0 !important;
-}
-
 html.is-compact-landscape .rp-summary {
   position: absolute !important;
   /* Along the head of the slots: raised hand cards cover everything below them. */
   top: 0 !important;
   left: 50% !important;
-  transform: translateX(-50%) !important;
   z-index: 10 !important;
   white-space: nowrap !important;
   min-height: 0 !important;
   padding: 1px 6px !important;
-}
-
-html.is-compact-landscape .rp-summary:has(.rp-summary-hint) {
-  display: none !important;
 }
 
 /* The first run's one-line lessons sit on the foot of the table. */
@@ -868,19 +848,6 @@ html.is-compact-landscape [data-lesson] .rp-summary:has(.rp-summary-hint) {
   background: rgb(6 12 16 / 0.92) !important;
 }
 html.is-compact-landscape [data-lesson] .rp-summary-hint { font-size: 12px !important; }
-
-html.is-compact-landscape .rp-slot-unit,
-html.is-compact-landscape .rp-slot-unit:first-child {
-  flex: 0 0 auto !important;
-}
-
-html.is-compact-landscape .rp-slot {
-  width: var(--card-w) !important;
-  height: var(--card-h) !important;
-  min-width: var(--card-w) !important;
-  min-height: var(--card-h) !important;
-  box-sizing: border-box !important;
-}
 
 /* Hand & Played cards: exact card size (--card-w x --card-h), no size change on select */
 html.is-compact-landscape .deck-played-layout {
@@ -910,7 +877,7 @@ html.is-compact-landscape .deck-hand-card[data-selected="true"] {
 }
 
 html.is-compact-landscape .deck-game-view .number-card .card-number {
-  font-size: calc(var(--card-h) * 0.34) !important;
+  font-size: calc(var(--card-h) * 0.4) !important;
 }
 
 html.is-compact-landscape .deck-game-view .number-card .card-corner.top {
@@ -949,10 +916,6 @@ html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools {
   gap: 5px !important;
 }
 
-html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools kbd {
-  display: none !important;
-}
-
 html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools button,
 html.is-compact-landscape .deck-hand-stage .table-hand-tools.selection-tools output {
   font-size: 10px !important;
@@ -974,10 +937,6 @@ html.is-compact-landscape .deck-hand-stage .discard-action {
   padding: 2px 6px !important;
   border-width: 2px !important;
   font-size: 12px !important;
-}
-
-html.is-compact-landscape .deck-hand-stage .table-action kbd {
-  display: none !important;
 }
 
 html.is-compact-landscape .deck-sort-control {

@@ -17,7 +17,7 @@ import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
 import { rulesOf } from "../../lib/game/vouchers";
 import { ClearBadgePixelArt } from "./pixel-art";
-import { Counter } from "./counter";
+import { Counter, MoneyCounter } from "./counter";
 import { BossPortrait } from "./route-art";
 import { RouteTrack } from "./route-track";
 
@@ -88,6 +88,7 @@ export interface GameLeftRailProps {
   onOpenHandGuide: () => void;
   onOpenDeckInspector: () => void;
   onOpenSettings: () => void;
+  onCoinTick?: (progress: number, last: boolean) => void;
 }
 
 function isReducedMotion(): boolean {
@@ -303,6 +304,7 @@ export function GameLeftRail({
   onOpenHandGuide,
   onOpenDeckInspector,
   onOpenSettings,
+  onCoinTick,
 }: GameLeftRailProps) {
   const [bossDetailOpen, setBossDetailOpen] = useState(false);
   const stageBoss = bossForStage(run, run.ante);
@@ -453,7 +455,7 @@ export function GameLeftRail({
       <section className={`mobile-run-rail-score${isTransferring ? " is-receiving" : ""}`} aria-label="현재 라운드 출력" data-score-receiving={isTransferring || undefined}>
         <div className="mobile-run-rail-current">
           <span>라운드 출력</span>
-          <strong>{visibleRoundScore.toLocaleString()}</strong>
+          <strong data-long={visibleRoundScore >= 1e6 ? 2 : visibleRoundScore >= 1e4 ? 1 : undefined}>{visibleRoundScore.toLocaleString()}</strong>
           <small className={`mobile-run-rail-score-target${!isPlaying ? " is-idle-hidden" : ""}`}>
             {isPlaying ? `목표 ${run.target.toLocaleString()}` : "\u00a0"}
           </small>
@@ -554,17 +556,17 @@ export function GameLeftRail({
 
           <section className="mobile-run-rail-wallet" aria-label="보유 코인">
             <span>보유 금액</span>
-            <strong><Counter value={run.coins} unit="¢" key={run.runId} /></strong>
+            <strong><MoneyCounter value={run.coins} onTick={onCoinTick} key={run.runId} /></strong>
           </section>
         </div>
 
         <div className="mobile-run-rail-lower-actions">
           <nav className="mobile-run-rail-tools rail-tools-trio" aria-label="게임 도구">
             <button type="button" className="rail-tool-primary" onClick={onOpenDeckInspector}>
-              <span aria-hidden="true">▤</span><b>런 정보</b><kbd>K</kbd>
+              <span aria-hidden="true">▤</span><b>런 정보</b>
             </button>
             <button type="button" className="rail-tool-mini" onClick={onOpenHandGuide} aria-label="패턴 보기">
-              <span aria-hidden="true">♠</span><b>패턴</b><kbd>H</kbd>
+              <span aria-hidden="true">♠</span><b>패턴</b>
             </button>
             <button type="button" className="rail-tool-primary rail-tool-settings" onClick={onOpenSettings}>
               <span aria-hidden="true">⚙</span><b>옵션</b>

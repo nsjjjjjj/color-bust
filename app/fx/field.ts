@@ -1,3 +1,4 @@
+import { boxOf } from "./flights";
 import type { FxMotion } from "./themes";
 
 /**
@@ -102,21 +103,52 @@ function zap(brush: Brush): Painter {
   };
 }
 
-/** Slime runs down from the upper edge. */
+/** Slime hangs down from the upper edge and gathers in a bubbling puddle below. */
 function drip({ ctx, w, h, colors }: Brush): Painter {
-  const runs = many(Math.ceil(w / 5), () => ({ reach: rand(0.12, 0.85) ** 1.4, late: rand(0, 0.35) }));
-  return (_, force) => {
-    runs.forEach(({ reach, late }, index) => {
-      const length = Math.round(h * (0.08 + reach) * Math.max(0, force - late));
-      if (length < 1) return;
-      for (const [inset, color] of [[0, colors[2]], [1, colors[1]]] as const) {
-        ctx.fillStyle = color;
-        ctx.fillRect(index * 5 + inset, 0, 5 - inset * 2, length);
-        ctx.fillRect(index * 5 - 1 + inset, length - 4, 7 - inset * 2, 5);
+  const runs = many(Math.ceil(w / 11), () => ({ x: rand(0, w), half: Math.round(rand(2, 6)), reach: rand(0.12, 0.8) ** 1.3, late: rand(0, 0.35) }));
+  const bubbles = many(26, () => ({ x: rand(0, w), at: rand(0, 0.8), size: Math.round(rand(3, 9)) }));
+  const [glint, lit, body] = colors;
+  const deep = "#14703f";
+  const disc = (x: number, y: number, r: number) => {
+    for (let dy = -r; dy <= r; dy += 1) {
+      const half = Math.round(Math.sqrt(r * r - dy * dy));
+      ctx.fillRect(Math.round(x) - half, Math.round(y) + dy, half * 2 + 1, 1);
+    }
+  };
+  return (t, force) => {
+    for (const [inset, color] of [[0, body], [2, lit]] as const) {
+      ctx.fillStyle = color;
+      for (let x = 0; x < w; x += 1) {
+        const hang = h * force * (0.1 + 0.035 * Math.sin(x * 0.09 + 1) + 0.03 * Math.sin(x * 0.23 + t * 3)) - inset * 2;
+        if (hang > 0) ctx.fillRect(x, 0, 1, Math.round(hang));
       }
-      ctx.fillStyle = colors[0];
-      ctx.fillRect(index * 5 + 1, length - 3, 1, 2);
-    });
+      for (const { x, half, reach, late } of runs) {
+        const length = Math.round(h * reach * Math.max(0, force - late) * 1.5);
+        const r = half - inset;
+        if (length < 1 || r < 0) continue;
+        // A thin neck above a heavy drop.
+        const neck = Math.max(0, r - 1);
+        ctx.fillRect(Math.round(x) - neck, 0, neck * 2 + 1, length);
+        disc(x, length, r + 1);
+      }
+    }
+    const surface = (x: number) => h - h * force * 0.24 + Math.sin(x / 11 + t * 9) * 2.5 + Math.sin(x / 5 - t * 7) * 1.2;
+    for (const [sink, color] of [[0, glint], [2, lit], [5, body], [h * 0.12, deep]] as const) {
+      ctx.fillStyle = color;
+      for (let x = 0; x < w; x += 1) {
+        const top = Math.round(surface(x) + sink);
+        if (top < h) ctx.fillRect(x, top, 1, h - top);
+      }
+    }
+    for (const { x, at, size } of bubbles) {
+      const age = (t - at) / 0.18;
+      if (age < 0 || age > 1 || force < 0.4) continue;
+      const y = surface(x) + size * (1 - age * 1.6);
+      ctx.fillStyle = body;
+      disc(x, y, Math.round(size * Math.min(1, age * 2)));
+      ctx.fillStyle = glint;
+      ctx.fillRect(Math.round(x - size * 0.4), Math.round(y - size * 0.5), 2, 2);
+    }
   };
 }
 
@@ -310,6 +342,11 @@ export function castField(back: HTMLElement, front: HTMLElement, motion: FxMotio
   const end = () => [behind, over].forEach((canvas) => canvas.remove());
   if (!ctx || !overCtx || !w || !h) return end();
   const paint = PAINTERS[motion]({ ctx, w, h, colors });
+  // The running score stays in plain sight while the burst covers everything else.
+  const kept = [...document.querySelectorAll(".mobile-run-rail-score, .mobile-run-rail-preview")].map((element) => {
+    const { x, y, width, height } = boxOf(element);
+    return [Math.floor(x / pixel), Math.floor(y / pixel), Math.ceil(width / pixel) + 1, Math.ceil(height / pixel) + 1] as const;
+  });
   const started = performance.now();
   let drawn = 0;
   const frame = (now: number) => {
@@ -331,6 +368,7 @@ export function castField(back: HTMLElement, front: HTMLElement, motion: FxMotio
         overCtx.fillRect(0, 0, w, h);
         overCtx.globalAlpha = 1;
         overCtx.globalCompositeOperation = "source-over";
+        for (const area of kept) overCtx.clearRect(...area);
       }
     }
     requestAnimationFrame(frame);

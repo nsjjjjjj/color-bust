@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRun } from "../lib/game/engine";
-import { buildScoreEvents, scoreShares } from "../lib/game/score-events";
+import { buildScoreEvents } from "../lib/game/score-events";
 import { calculateHandScore } from "../lib/game/scoring";
 import type { GameCard, RunState, ScoreBreakdown } from "../lib/game/types";
 
@@ -69,10 +69,6 @@ test("builds hand, base, scoring-card, and final events in play order", () => {
       { currentChips: 20, currentMultiplier: 2, currentTotal: 40 },
     ],
   );
-  assert.deepEqual(scoreShares(events), [
-    { label: "페어", chips: 10, multiplier: 2, xMultiplier: 1 },
-    { label: "카드", chips: 10, multiplier: 0, xMultiplier: 1 },
-  ]);
   assert.equal(events.at(-1)?.type, "final-score");
   assert.equal(events.at(-1)?.currentTotal, breakdown.total);
   assert.equal(events.at(-1)?.currentChips, breakdown.chips);

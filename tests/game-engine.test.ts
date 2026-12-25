@@ -309,6 +309,9 @@ test("applies each boss rule to the score and the round", () => {
   const flush = against("drain-lord", cards([1, 3, 5, 7, 9]));
   assert.deepEqual([flush.calm.baseMultiplier, flush.boss.baseMultiplier], [5, 3]);
   assert.equal(against("pack-hydra", cards([1, 3, 5, 7, 9])).boss.jokerXMultiplier, 1);
+  // Filling the hand with loose cards does not count; all five must be in the pattern.
+  const padded = [...pair, card("p3", 1, "blue"), card("p4", 3, "green"), card("p5", 9, "yellow")];
+  assert.equal(against("pack-hydra", padded).boss.jokerXMultiplier, 0.7);
   assert.equal(against("gravity-titan", cards([1, 3, 5, 7, 9])).boss.numericChips, 2 + 4 + 6);
 
   const reacting = [card("r", 5, "red"), card("b", 5, "blue")];

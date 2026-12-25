@@ -1133,232 +1133,823 @@ def shop():
     return m.render(7000, 1.2, .12, .15)
 
 
-# ── 10 Boss Tracks ──────────────────────────────────────────────────────────
+# ── Boss Double-Time Helpers (176.4 BPM felt, same N = 32 bars) ─────────────
+def _boss_noise(n, lo, hi, seed=176):
+    r = np.random.default_rng(seed)
+    spec = np.fft.rfft(r.standard_normal(n))
+    q = np.fft.rfftfreq(n, 1 / SR)
+    spec *= 1 / (1 + (lo / np.maximum(q, 1)) ** 4) / (1 + (q / hi) ** 4)
+    x = np.fft.irfft(spec, n)
+    return x / (np.abs(x).max() + 1e-12)
+
+
+@lru_cache(None)
+def _boss_kit():
+    def bkick(hard=1.1, base=52, dec=.105):
+        n = int(.26 * SR)
+        t = np.arange(n) / SR
+        f = base + 105 * np.exp(-t / .022) + 70 * hard * np.exp(-t / .005)
+        x = np.sin(TAU * np.cumsum(f) / SR) * env(n, .001, .045, dec)
+        return np.tanh(x * (1.25 + hard * .8)) + .16 * hard * _boss_noise(n, 1400, 6200, 101) * np.exp(-t / .004)
+
+    def bsnare(hard=1.1, dec=.052, lo=950, hi=6400):
+        n = int(.22 * SR)
+        t = np.arange(n) / SR
+        tone = np.sin(TAU * 192 * t + 3.2 * np.exp(-t / .009)) * np.exp(-t / .042)
+        return .52 * tone + (.52 + .22 * hard) * _boss_noise(n, lo, hi, 102) * np.exp(-t / dec)
+
+    def bhat(length, lo=4200, hi=7400, seed=103):
+        n = int((length * 4 + .018) * SR)
+        t = np.arange(n) / SR
+        return _boss_noise(n, lo, hi, seed) * np.exp(-t / length) * 1.65
+
+    def btom(midi, dec=.11):
+        n = int(.28 * SR)
+        t = np.arange(n) / SR
+        f = hz(midi) * (1 + .65 * np.exp(-t / .022))
+        return np.sin(TAU * np.cumsum(f) / SR) * env(n, .001, .05, dec) + .12 * _boss_noise(n, 450, 3800, 104) * np.exp(-t / .014)
+
+    def bcrash():
+        n = int(1.65 * SR)
+        t = np.arange(n) / SR
+        return _boss_noise(n, 2400, 7200, 105) * np.exp(-t / .46) * .72
+
+    def bpiston():
+        n = int(.15 * SR)
+        t = np.arange(n) / SR
+        clang = (np.sin(TAU * 520 * t) + .75 * np.sin(TAU * 1240 * t) + .45 * np.sin(TAU * 1940 * t)) * np.exp(-t / .034)
+        thud = np.sin(TAU * 118 * t) * np.exp(-t / .022)
+        return (.52 * clang + .45 * thud + .36 * _boss_noise(n, 1400, 5200, 106) * np.exp(-t / .022)) * .82
+
+    def btick(freq, seed=107):
+        n = int(.045 * SR)
+        t = np.arange(n) / SR
+        sig = (np.sin(TAU * freq * t) + .55 * np.sin(TAU * freq * 1.66 * t) + .2 * _boss_noise(n, 2200, 6200, seed) * np.exp(-t / .003))
+        return sig * np.exp(-t / .0055) * .75
+
+    def btaiko():
+        n = int(.32 * SR)
+        t = np.arange(n) / SR
+        f = 48 + 75 * np.exp(-t / .028)
+        body = np.sin(TAU * np.cumsum(f) / SR) * env(n, .001, .06, .15)
+        slap = _boss_noise(n, 600, 3200, 108) * np.exp(-t / .008) * .28
+        return np.tanh((body + slap) * 1.5)
+
+    def bheart():
+        n = int(.42 * SR)
+        t = np.arange(n) / SR
+        def thump(dt, amp):
+            u = np.maximum(0.0, t - dt)
+            m = (t >= dt).astype(float)
+            f = 38 + 30 * np.exp(-u / .035)
+            return amp * m * np.sin(TAU * np.cumsum(f * m) / SR) * np.exp(-u / .055) * np.minimum(1, u / .005)
+        return np.tanh((thump(0.0, 1.0) + thump(0.155, 0.72)) * 1.25)
+
+    def bsubdrop():
+        n = int(.95 * SR)
+        t = np.arange(n) / SR
+        f = 32 + 64 * np.exp(-t / .24)
+        return np.tanh(np.sin(TAU * np.cumsum(f) / SR) * env(n, .003, .12, .42) * 1.35)
+
+    return {
+        "K": bkick(1.2, 52, .105),
+        "G": bkick(1.35, 42, .14),
+        "S": bsnare(1.2, .052),
+        "m": bsnare(.85, .032, 1100, 6000),
+        "r": rim(),
+        "c": clap(),
+        "h": bhat(.015, 4200, 7400, 103),
+        "x": bhat(.011, 3800, 7000, 109),
+        "o": bhat(.06, 4000, 7400, 110),
+        "b": bhat(.018, 2800, 6200, 111) * .72,
+        "C": bcrash(),
+        "t": btom(45, .105),
+        "T": btom(38, .125),
+        "u": btom(50, .095),
+        "k": btaiko(),
+        "p": bpiston(),
+        "w": btick(2250, 107),
+        "W": btick(1680, 112),
+        "H": bheart(),
+        "D": bsubdrop(),
+    }
+
+
+@lru_cache(None)
+def _stab_brass(midi, beats):
+    """Short aggressive brass stab for off-beat minor-second accents."""
+    n = int(beats * BEAT + .07 * SR)
+    t = np.arange(n) / SR
+    f = hz(midi)
+    out = np.zeros(n)
+    top = min(14, int(4400 / f))
+    for h in range(1, top + 1):
+        roll = 1 / (1 + (f * h / 1450) ** 2)
+        out += np.sin(TAU * f * h * t) / (h ** .9) * roll
+    return np.tanh(out * 1.65) * env(n, .008, .055, .28) * .72
+
+
+@lru_cache(None)
+def _stab_choir(midi, beats):
+    """Short tense choral stab (fast attack, tight release)."""
+    n = int(beats * BEAT + .12 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros((2, n))
+    for side in (0, 1):
+        for d in (-.11, .08):
+            f = hz(midi + d * (1 if side else -1))
+            w = TAU * f * t + .08 * np.sin(TAU * (5.2 + side * .4) * t)
+            for h in range(1, int(3800 / f) + 1):
+                q = f * h
+                formant = np.exp(-((q - 680) / 250) ** 2) + .65 * np.exp(-((q - 1150) / 240) ** 2) + .14 * np.exp(-((q - 2600) / 480) ** 2) + .08
+                out[side] += np.sin(w * h) * formant / h ** .6
+    return out * env(n, .016, .09, .45) / 2
+
+
+def _drums32(m, patterns, gain, bars=range(BARS), send=.035, seed=200):
+    """32-step per bar drums (each step = 1 felt 16th at 176.4 BPM)."""
+    kit = _boss_kit()
+    r = np.random.default_rng(seed)
+    pans = {"h": .26, "x": .32, "o": .28, "b": .24, "r": -.26, "u": -.36, "t": .04, "T": .36, "C": -.22, "p": -.28, "w": .3, "W": -.3, "k": -.12}
+    bar_list = list(bars)
+    for key, steps in patterns.items():
+        buf = np.zeros(N)
+        for idx, bar in enumerate(bar_list):
+            row = steps[idx % len(steps)] if isinstance(steps, list) else steps
+            for i, ch in enumerate(row):
+                if ch in ".- ":
+                    continue
+                vel = int(ch) / 9 * (1 + r.uniform(-.05, .05))
+                at = bar * 4 + i / 8 + r.uniform(-.0012, .0012)
+                place(buf, at, kit[key], vel)
+                if key in "KG":
+                    m.kicks.append(at)
+        m.add(buf, gain, pans.get(key, 0.0), send * (2.2 if key in "sSmcrCp" else 1.0))
+
+
+def _ostinato_bass(m, prog, pattern, gain, drive, bars, duck=.48, voice=None):
+    """Relentless bass/low-string ostinato sidechained tightly to m.kicks."""
+    buf = np.zeros(N)
+    for bar in bars:
+        root = prog[bar][1]
+        nxt = prog[(bar + 1) % BARS][1]
+        for beat, length, off, vel in pattern:
+            note = nxt + (1 if nxt <= root else -1) if off == "n" else root + off
+            sig = voice(note, length) if voice else bass(note, length, drive)
+            place(buf, bar * 4 + beat, sig, vel)
+    if m.kicks and duck:
+        g = np.zeros(N)
+        shape = np.exp(-np.arange(int(.16 * SR)) / SR / .048)
+        for at in m.kicks:
+            place(g, at, shape)
+        buf = buf * (1 - duck * np.minimum(1, g))
+    m.add(buf, gain, 0.0, 0.0)
+
+
+def _noise_riser(start_bar, length_bars, gain=.14, lo=260, hi=3600, seed=301):
+    """Bandpass-swept noise riser swelling into the downbeat of start_bar + length_bars."""
+    buf = np.zeros(N)
+    n = int(length_bars * 4 * BEAT)
+    t = np.arange(n) / SR
+    frac = t / (n / SR)
+    r = np.random.default_rng(seed)
+    raw = r.standard_normal(n)
+    # Chunked resonant bandpass sweep (smooth crossfade, capped well below 8 kHz)
+    out = np.zeros(n)
+    chunks = 24
+    hop = n // chunks
+    win = hop * 2
+    hann = np.hanning(win)
+    q = np.fft.rfftfreq(win, 1 / SR)
+    for c in range(chunks):
+        s = c * hop
+        e = min(n, s + win)
+        seg = raw[s:e]
+        if len(seg) < win:
+            seg = np.pad(seg, (0, win - len(seg)))
+        fc = lo * (hi / lo) ** (c / max(1, chunks - 1))
+        bw = fc * 0.45 + 120
+        bp = np.exp(-0.5 * ((q - fc) / bw) ** 2) * (1 / (1 + (q / 5500) ** 4))
+        filt = np.fft.irfft(np.fft.rfft(seg * hann) * bp, win)
+        out[s:e] += filt[: e - s]
+    out /= (np.abs(out).max() + 1e-12)
+    swell = (frac ** 2.3) * np.minimum(1.0, (n - np.arange(n)) / (.012 * SR))
+    place(buf, start_bar * 4, out * swell, gain)
+    return buf
+
+
+def _siren_motif(bars, midi_lo=69, midi_hi=70, pulse_beats=1.0, gain=.06):
+    """Subtle reactor two-note alarm siren (band-limited, smooth glide, never piercing)."""
+    buf = np.zeros(N)
+    n_step = int(pulse_beats * BEAT)
+    t = np.arange(n_step) / SR
+    f1, f2 = hz(midi_lo), hz(midi_hi)
+    # Two-note rise-fall per pulse
+    half = n_step // 2
+    f = np.empty(n_step)
+    f[:half] = f1 + (f2 - f1) * (1 - np.exp(-np.arange(half) / (.035 * SR)))
+    f[half:] = f2 + (f1 - f2) * (1 - np.exp(-np.arange(n_step - half) / (.035 * SR)))
+    ph = TAU * np.cumsum(f) / SR
+    tone = (.72 * np.sin(ph) + .22 * np.sin(2 * ph) + .06 * np.sin(3 * ph)) * env(n_step, .025, .04)
+    # Soft AM pulse so it sits gently behind the melody
+    tone *= (.65 + .35 * np.sin(TAU * (2.0 / (pulse_beats * BEAT / SR)) * t - np.pi / 2))
+    steps_per_bar = int(round(4 / pulse_beats))
+    for bar in bars:
+        for k in range(steps_per_bar):
+            place(buf, bar * 4 + k * pulse_beats, tone, gain)
+    return buf
+
+
+def _rising_semitone(start_bar, length_bars, start_midi=62, step_beats=.5, gain=.08, voice_fn=None):
+    """Creeping chromatic semitone ascent building dread into section changes."""
+    buf = np.zeros(N)
+    total_steps = int(round(length_bars * 4 / step_beats))
+    for i in range(total_steps):
+        midi = start_midi + (i % 13)
+        at = start_bar * 4 + i * step_beats
+        vel = .45 + .55 * (i / max(1, total_steps - 1))
+        sig = voice_fn(midi, step_beats * .65) if voice_fn else pluck(midi, step_beats * .6, 1.8)
+        place(buf, at, sig, gain * vel)
+    return buf
+
+
+def _b2_stabs(m, prog, bars, hits, voice_fn, gain=.085, pan=0.0, send=.1):
+    """Minor-second off-beat stabs (root + b2 above) for urgent alarm dissonance."""
+    stereo = np.zeros((2, N))
+    for bar in bars:
+        root = prog[bar][1] + 24
+        for beat, length, vel in hits:
+            for idx, note in enumerate((root, root + 1, root + 7)):
+                sig = voice_fn(note, length)
+                at = bar * 4 + beat
+                if sig.ndim == 1:
+                    side = np.clip(pan + (idx - 1) * .22, -1, 1)
+                    ang = (side + 1) * np.pi / 4
+                    place(stereo[0], at, sig, vel * np.cos(ang) * (.85 if idx == 1 else 1.0))
+                    place(stereo[1], at, sig, vel * np.sin(ang) * (.85 if idx == 1 else 1.0))
+                else:
+                    place(stereo[0], at, sig[0], vel * .8)
+                    place(stereo[1], at, sig[1], vel * .8)
+    m.add(stereo, gain, send=send)
+
+
+def _drop_clock_heart(m, bars=(22, 23), tick_mode="16th", heart_gain=.36, tick_gain=.24, seed=400):
+    """Short 1-2 bar reactor drop to ticking clock + heartbeat only, with pickup fill."""
+    bar_list = list(bars)
+    if tick_mode == "16th":
+        w_pat = "8.5.7.5.8.5.7.5.8.5.7.5.8.5.7.5."
+        W_pat = ".5.4.5.4.5.4.5.4.5.4.5.4.5.4.5.4"
+    else:
+        w_pat = "8...7...8...7...8...7...8...7..."
+        W_pat = "..6...5...6...5...6...5...6...5."
+    _drums32(m, {"w": w_pat, "W": W_pat}, tick_gain, bar_list, send=.04, seed=seed)
+    _drums32(m, {"H": "9.......8.......9.......8......."}, heart_gain, bar_list, send=.02, seed=seed + 1)
+    # Sharp 2-beat pickup snare roll into the climax downbeat
+    last = bar_list[-1]
+    _drums32(m, {"S": "........................45678899"}, .36, [last], send=.05, seed=seed + 2)
+
+
+def _urgent_line(mels, bars, shift=0, shorten=.58, pulse_long=True):
+    """Tightens boss melody into shorter, more insistent double-time phrases."""
+    out = []
+    for bar, mel in zip(bars, mels):
+        for b, m, d in mel:
+            if pulse_long and d >= 1.2:
+                # Split long note into insistent double-time re-articulations
+                out.append((bar * 4 + b, m + shift, .32))
+                out.append((bar * 4 + b + .5, m + shift, .28))
+                if d >= 1.5:
+                    out.append((bar * 4 + b + 1.0, m + shift, min(.4, (d - 1.0) * .7)))
+            else:
+                out.append((bar * 4 + b, m + shift, max(.16, d * shorten)))
+    return out
+
+
+def _boss_render(m, warmth=6200, room=.85, duck=.26, level=.168, drive=1.25, ceil=.93):
+    """Tight double-time circular mixdown: dry punch, modest >8kHz, <= -1 dBTP."""
+    wet = m.wet
+    echo = sum(np.roll(wet[::-1] if k % 2 else wet, int(BEAT * .5 * k), axis=1) * .32 ** k for k in (1, 2))
+    n = int(room * 2.4 * SR)
+    t = np.arange(n) / SR
+    ir = np.stack([_boss_noise(n, 220, 3600, 501 + s) * np.exp(-t / (room * .36)) * np.minimum(1, t / .008) for s in range(2)])
+    ir /= np.sqrt((ir ** 2).sum(1, keepdims=True))
+    size = np.zeros((2, N))
+    size[:, :n] = ir
+    verb = np.fft.irfft(np.fft.rfft(wet + .3 * echo) * np.fft.rfft(size), N)
+    x = m.dry
+    if m.kicks and duck:
+        g = np.zeros(N)
+        shape = np.exp(-np.arange(int(.18 * SR)) / SR / .052)
+        for at in m.kicks:
+            place(g, at, shape)
+        x = x * (1 - duck * np.minimum(1, g))
+    x = x + .32 * echo + .35 * verb
+    spec = np.fft.rfft(x)
+    q = np.fft.rfftfreq(N, 1 / SR)
+    # Smooth warmth filter + gentle high-frequency tamer above 7.4 kHz for ear comfort
+    lpf = 1 / np.sqrt(1 + (q / warmth) ** 4)
+    hf_tame = 1 / np.sqrt(1 + (q / 7400) ** 6)
+    hpf = q ** 2 / (q ** 2 + 30 ** 2)
+    spec *= lpf * hf_tame * hpf
+    x = np.fft.irfft(spec, N)
+    x *= level / (np.sqrt((x ** 2).mean()) + 1e-12)
+    # Soft saturation + guaranteed headroom (true peak <= -1.2 dBTP)
+    return np.tanh(x * drive) / drive * ceil
+
+
+# Shared bar ranges for 32-bar urgency arc:
+# A (0-7) tight & tense -> B (8-15) alarm/riser -> A' (16-21) build -> DROP (22-23) clock+heart -> C (24-31) full force
+_BARS_A = list(range(0, 8))
+_BARS_B = list(range(8, 16))
+_BARS_BUILD = list(range(16, 22))
+_BARS_DROP = [22, 23]
+_BARS_C = list(range(24, 32))
+_BARS_MAIN = _BARS_A + _BARS_B + _BARS_BUILD + _BARS_C
+_BARS_FULL = _BARS_A + _BARS_B + _BARS_C
+
+
+# ── 10 Boss Tracks (Double-Time 176.4 BPM Urgent Arrangements) ──────────────
 def boss_mute_queen():
-    """Regal, cold baroque march: harpsichord plucks, choir, icy bells."""
+    """Sharp harpsichord/choir stabs, frantic baroque 16ths, double-time snare march."""
     m = Mix()
-    m.chords(P_QUEEN, choir, [(0, 4, 1)], .07, send=.55, shift=12)
-    m.chords(P_QUEEN, harpsichord, [(0, .8, 1), (1, .45, .6), (1.5, .45, .7), (2, .8, .9), (3, .5, .75)], .12, send=.28, spread=.018)
-    m.bassline(P_QUEEN, [(0, 1.4, 0, 1), (1.5, .4, 7, .7), (2, 1.4, 0, .9), (3.5, .4, 7, .65)], .24, 1.1)
-    # Stately dotted march; bars 16-23 strip back to choir + harpsichord + rim
-    m.drums({"T": "8.......5.......", "m": "....7..4....7.4.", "h": "4...3...4...3..."}, .34, list(range(0, 16)) + list(range(24, 32)))
-    m.drums({"r": "....5.......5..3", "h": "3...2...3...2..."}, .22, range(16, 24))
-    m.drums({"T": "........6.6.7.8."}, .36, range(7, 32, 8))
-    m.drums({"C": "5..............."}, .22, range(0, 32, 8))
-    h_arp = arp(P_QUEEN, lambda n: harpsichord(n, .25), [0, 2, 1, 3, 4, 2, 3, 1], lambda b, i: .55 + .35 * (i % 4 == 0), bars=range(8, 32), shift=12, step=.5)
-    m.add(h_arp, .11, -.28, .3)
-    m.add(render_notes(line(M_QUEEN_A, range(0, 8)), harpsichord), .19, .15, .35)
-    m.add(lead(line(M_QUEEN_B, range(8, 16)), "tri", vibrato=.22, cutoff=5500), .15, -.1, .45)
-    m.add(render_notes(line(M_QUEEN_A, range(16, 24)), bell), .12, .2, .55)
-    m.add(lead(line(M_QUEEN_C, range(24, 32)), "square", vibrato=.16, cutoff=5000), .14, .08, .4)
-    m.add(render_notes(line(M_QUEEN_C, range(24, 32)), harpsichord), .15, -.2, .3)
-    return m.render(6600, 1.8, .18, .165)
+    # Double-time baroque drums (kick felt 1&3, crisp marching snare felt 2&4, constant 16th hats)
+    _drums32(m, {
+        "K": "8.......8.......8.......8..5....",
+        "m": "....8.......8.......8.......8.4.",
+        "h": "63536353635363536353635363536353",
+        "o": "..............4...............4.",
+    }, .38, _BARS_FULL, send=.03, seed=601)
+    _drums32(m, {
+        "K": "8.......8.......8.......8.......",
+        "m": "....7..3....7.......7..3....7.4.",
+        "x": "53435343534353435343534353435343",
+    }, .34, _BARS_BUILD, send=.03, seed=602)
+    # Fills into every 8th bar + crash on section starts
+    _drums32(m, {"m": "................4567878899999999", "T": "........................6.7.8.9."}, .36, [7, 15, 31], send=.04, seed=603)
+    _drums32(m, {"C": "7..............................."}, .24, [0, 8, 24], send=.08, seed=604)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .35, .24, seed=605)
+
+    # Relentless felt-8th harpsichord-like bass ostinato (root + b2 / 5th / oct) sidechained to kick
+    b_pat = [(0, .2, 0, 1), (.25, .18, 12, .75), (.5, .2, 0, .9), (.75, .18, 1, .8), (1.0, .2, 0, .95), (1.25, .18, 7, .8), (1.5, .2, 0, .9), (1.75, .18, 6, .8),
+             (2.0, .2, 0, 1), (2.25, .18, 12, .75), (2.5, .2, 0, .9), (2.75, .18, 1, .8), (3.0, .2, 7, .9), (3.25, .18, 6, .8), (3.5, .2, 1, .85), (3.75, .18, "n", .85)]
+    _ostinato_bass(m, P_QUEEN, b_pat, .27, 1.5, _BARS_MAIN, duck=.45)
+
+    # Sharp harpsichord stabs & frantic 16th baroque arpeggios
+    m.chords(P_QUEEN, harpsichord, [(0, .22, 1), (.5, .2, .8), (1, .22, .9), (1.5, .2, .8), (2, .22, 1), (2.5, .2, .85), (3, .22, .9), (3.5, .2, .85)], .12, send=.14, spread=.004, bars=_BARS_MAIN)
+    h_arp = arp(P_QUEEN, lambda n: harpsichord(n, .14), [0, 2, 1, 3, 4, 2, 3, 1, 5, 3, 4, 2, 3, 1, 2, 0], lambda b, i: .6 + .35 * (i % 4 == 0), bars=_BARS_MAIN, shift=12, step=.125)
+    m.add(h_arp, .11, -.28, .15)
+
+    # Sharp choir stabs on off-beats + tense minor-second stabs in B and C
+    m.chords(P_QUEEN, _stab_choir, [(.25, .25, .85), (1.25, .25, .8), (2.25, .25, .9), (3.25, .25, .85)], .11, send=.25, bars=_BARS_B + _BARS_C, shift=12)
+    m.chords(P_QUEEN, choir, [(0, 2.0, .85), (2, 2.0, .85)], .045, send=.32, bars=_BARS_C, shift=12)
+    _b2_stabs(m, P_QUEEN, _BARS_B + _BARS_C, [(.75, .18, .9), (1.75, .18, .85), (2.75, .18, .9), (3.75, .18, .85)], harpsichord, .09, .24, .12)
+
+    # Alarm risers & creeping semitone line
+    m.add(_noise_riser(14, 2, .13, 300, 3600, 606), 1.0, 0.0, .1)
+    m.add(_noise_riser(22, 2, .15, 280, 3800, 607), 1.0, 0.0, .1)
+    m.add(_rising_semitone(16, 6, 62, .5, .075, harpsichord), 1.0, .2, .15)
+
+    # Insistent shortened melodies
+    m.add(render_notes(_urgent_line(M_QUEEN_A, _BARS_A), harpsichord), .22, .14, .18)
+    m.add(lead(_urgent_line(M_QUEEN_B, _BARS_B), "square", vibrato=.12, glide_t=.01, cutoff=5200), .16, -.12, .2)
+    m.add(render_notes(_urgent_line(M_QUEEN_A[:6], _BARS_BUILD), bell), .14, .18, .28)
+    m.add(lead(_urgent_line(M_QUEEN_C, _BARS_C), "square", vibrato=.14, glide_t=.01, cutoff=5400), .17, .08, .22)
+    m.add(render_notes(_urgent_line(M_QUEEN_C, _BARS_C), harpsichord), .18, -.2, .16)
+    return _boss_render(m, warmth=6400, room=.85, duck=.25, level=.172)
 
 
 def boss_loop_crusher():
-    """Mechanical hypnotic ostinato and industrial piston drums."""
+    """Mechanical repeating piston riff, four-on-the-floor double-time industrial assault."""
     m = Mix()
-    riff = [(0, .2, 0, 1), (.5, .2, 12, .75), (.75, .2, 0, .85), (1.25, .2, 7, .8), (1.5, .2, 0, .8), (2, .2, 0, 1), (2.5, .2, 12, .75), (2.75, .2, 10, .8), (3.25, .2, 7, .85), (3.5, .2, 0, .75)]
-    m.bassline(P_CRUSH, riff, .25, 2.4)
-    m.chords(P_CRUSH, lambda n, b: pluck(n, b, 2.2), [(0, .25, .95), (.75, .2, .7), (1.5, .2, .8), (2.25, .2, .7), (3, .25, .85)], .075, send=.18, spread=.003)
-    m.drums({"K": "8...7...8...7.4.", "S": "....8.......8...", "p": "..6...6...6...6.", "x": "5252525252525252"}, .38, list(range(0, 16)) + list(range(24, 32)), send=.04)
-    # Bars 16-23: mechanical breakdown with piston + sub kick + ostinato
-    m.drums({"K": "7.......7.......", "p": "..7...6...7..56.", "h": "4.3.4.3.4.3.4.3."}, .34, range(16, 24), send=.04)
-    m.drums({"p": "........56788888"}, .32, range(7, 32, 8))
-    ost = arp(P_CRUSH, lambda n: pluck(n, .18, 2.0), [0, 3, 1, 2, 0, 4, 2, 1], lambda b, i: .6 + .35 * (i % 4 == 0), step=.25)
-    m.add(ost, .095, .28, .22)
-    m.add(lead(line(M_CRUSH_A, range(0, 8)), "square", vibrato=.06, glide_t=.01, cutoff=5200), .14, -.12, .25)
-    m.add(lead(line(M_CRUSH_B, range(8, 16)), "saw", vibrato=.08, glide_t=.012, cutoff=5600), .15, .1, .28)
-    m.add(lead(line(M_CRUSH_C, range(24, 32)), "square", vibrato=.06, glide_t=.01, cutoff=5400), .16, -.08, .28)
-    return m.render(6800, 1.0, .3, .165)
+    # Relentless four-on-the-floor double-time kick + cracking snare + piston clangs + 16th hats
+    _drums32(m, {
+        "K": "9...7...9...7...9...7...9...7...",
+        "S": "....9.......9.......9.......9...",
+        "p": "..7...6...7...6...7...6...7..67.",
+        "x": "63636363636363636363636363636363",
+    }, .40, _BARS_FULL, send=.025, seed=611)
+    _drums32(m, {
+        "K": "8.......8.......8.......8...6...",
+        "p": "..8.6.7...8.6.7...8.6.7...8.678.",
+        "h": "53535353535353535353535353535353",
+    }, .36, _BARS_BUILD, send=.025, seed=612)
+    _drums32(m, {"p": "................5678888999999999", "S": "........................66778899"}, .38, [7, 15, 31], send=.03, seed=613)
+    _drums32(m, {"C": "7..............................."}, .24, [0, 8, 24], send=.06, seed=614)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .36, .25, seed=615)
+
+    # Mechanical repeating 16th-note piston bass riff (root + b2 + tritone + octave)
+    riff = [(i * .25, .17, off, vel) for i, (off, vel) in enumerate([
+        (0, 1.0), (0, .8), (12, .85), (1, .9), (0, .95), (6, .85), (0, .9), (7, .85),
+        (0, 1.0), (1, .85), (12, .85), (10, .8), (0, .95), (6, .9), (1, .85), ("n", .9),
+    ])]
+    _ostinato_bass(m, P_CRUSH, riff, .28, 2.6, _BARS_MAIN, duck=.5)
+
+    # Tight mechanical pluck stabs + 16th piston ostinato
+    m.chords(P_CRUSH, lambda n, b: pluck(n, b, 2.3), [(0, .18, 1), (.5, .16, .8), (1.0, .18, .9), (1.5, .16, .8), (2.0, .18, 1), (2.5, .16, .85), (3.0, .18, .9), (3.5, .16, .85)], .08, send=.1, spread=.002, bars=_BARS_MAIN)
+    ost = arp(P_CRUSH, lambda n: pluck(n, .12, 2.1), [0, 3, 1, 2, 0, 4, 2, 1], lambda b, i: .6 + .35 * (i % 4 == 0), bars=_BARS_MAIN, step=.125)
+    m.add(ost, .095, .28, .12)
+
+    # Reactor siren & b2 stabs + risers
+    m.add(_siren_motif(_BARS_B + _BARS_C, 69, 70, 1.0, .055), 1.0, -.25, .1)
+    _b2_stabs(m, P_CRUSH, _BARS_B + _BARS_C, [(.25, .16, .85), (1.25, .16, .8), (2.25, .16, .9), (3.25, .16, .85)], lambda n, d: pluck(n, d, 2.2), .08, -.2, .08)
+    m.add(_noise_riser(14, 2, .14, 260, 3600, 616), 1.0, 0.0, .08)
+    m.add(_noise_riser(22, 2, .16, 260, 3800, 617), 1.0, 0.0, .08)
+    m.add(_rising_semitone(16, 6, 62, .5, .07, lambda n, d: pluck(n, d, 2.0)), 1.0, -.18, .1)
+
+    # Insistent leads
+    m.add(lead(_urgent_line(M_CRUSH_A, _BARS_A, shorten=.62, pulse_long=False), "square", vibrato=.04, glide_t=.008, cutoff=5200), .16, -.12, .15)
+    m.add(lead(_urgent_line(M_CRUSH_B, _BARS_B, shorten=.62, pulse_long=False), "saw", vibrato=.06, glide_t=.009, cutoff=5400), .17, .1, .16)
+    m.add(lead(_urgent_line(M_CRUSH_A[:6], _BARS_BUILD, shorten=.55, pulse_long=False), "square", vibrato=.04, glide_t=.008, cutoff=5000), .14, -.1, .14)
+    m.add(lead(_urgent_line(M_CRUSH_C, _BARS_C, shorten=.62, pulse_long=False), "saw", vibrato=.05, glide_t=.008, cutoff=5600), .18, -.08, .16)
+    return _boss_render(m, warmth=6400, room=.65, duck=.28, level=.180, drive=1.65, ceil=.84)
 
 
 def boss_freeze_warden():
-    """Icy bells, sparse half-time beat, wide pads, slow heavy bass."""
+    """Icy fast bell arpeggios over driving double-time pulse and sharp frost ostinato."""
     m = Mix()
-    icy_pad = lambda n, b: pad(n, b, 1150)
-    m.chords(P_FREEZE, icy_pad, [(0, 4, 1)], .075, send=.55)
-    m.bassline(P_FREEZE, [(0, 1.9, 0, 1), (2, 1.8, 0, .8)], .3, .9)
-    # Sparse half-time beat (kick on 1, heavy snare on 3)
-    m.drums({"K": "8.........5.....", "S": "........8.......", "h": "3...2.2.3...2.2."}, .36, list(range(0, 16)) + list(range(24, 32)), send=.12)
-    m.drums({"K": "7...............", "h": "3...2...3...2..."}, .26, range(16, 24), send=.15)
-    m.drums({"C": "5..............."}, .22, range(0, 32, 8))
-    # Tolling deep bells on phrase starts
-    tolls = [(bar * 4, P_FREEZE[bar][1] + 12, 3.5) for bar in range(0, 32, 4)]
-    m.add(render_notes(tolls, toll_bell), .22, -.2, .5)
-    frost = arp(P_FREEZE, lambda n: detuned_mallet(n, .4), [0, 3, 5, 2, 4, 6, 3, 1], lambda b, i: .5 + .35 * (i % 2 == 0), bars=range(8, 32), shift=12, step=.5)
-    m.add(frost, .12, .3, .5)
-    m.add(render_notes(line(M_FREEZE_A, range(0, 8)), bell), .14, .12, .55)
-    m.add(lead(line(M_FREEZE_B, range(8, 16)), "tri", vibrato=.24, cutoff=5400), .15, -.1, .5)
-    m.add(render_notes(line(M_FREEZE_A, range(16, 24), 12), bell), .11, -.25, .6)
-    m.add(lead(line(M_FREEZE_C, range(24, 32)), "tri", vibrato=.26, cutoff=5600), .16, .08, .5)
-    m.add(render_notes(line(M_FREEZE_C, range(24, 32)), bell), .11, -.15, .55)
-    return m.render(6200, 2.3, .22, .165)
+    # Driving double-time beat (replacing slow half-time)
+    _drums32(m, {
+        "K": "8.......8..5....8.......8..5....",
+        "S": "....8.......8.......8.......8...",
+        "h": "63536353635363536353635363536353",
+        "o": "..............4...............4.",
+    }, .38, _BARS_FULL, send=.04, seed=621)
+    _drums32(m, {
+        "K": "8.......8.......8.......8.......",
+        "r": "....7.......7.......7.......7...",
+        "x": "53535353535353535353535353535353",
+    }, .34, _BARS_BUILD, send=.04, seed=622)
+    _drums32(m, {"u": "................5.6.............", "t": "....................6.7.........", "T": "........................8.8.8899", "S": "........................55667788"}, .36, [7, 15, 31], send=.05, seed=623)
+    _drums32(m, {"C": "6..............................."}, .24, [0, 8, 24], send=.08, seed=624)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .35, .24, seed=625)
+
+    # Relentless felt-8th cold bass ostinato (root + b2 / 5th)
+    b_pat = [(i * .25, .2, off, vel) for i, (off, vel) in enumerate([
+        (0, 1.0), (0, .75), (7, .85), (0, .8), (1, .85), (0, .8), (6, .85), (0, .8),
+        (0, 1.0), (0, .75), (12, .8), (7, .85), (1, .85), (0, .8), (7, .85), ("n", .85),
+    ])]
+    _ostinato_bass(m, P_FREEZE, b_pat, .28, 1.3, _BARS_MAIN, duck=.45)
+
+    # Much lighter cold pad only in B/C so mix stays tight and crisp
+    m.chords(P_FREEZE, lambda n, b: pad(n, b, 980), [(0, 4, .7)], .035, send=.3, bars=_BARS_C)
+
+    # Signature: icy fast 16th bell & detuned-mallet arpeggios
+    ice_arp = arp(P_FREEZE, lambda n: detuned_mallet(n, .14), [0, 3, 5, 2, 4, 6, 3, 1, 7, 5, 4, 2, 6, 4, 3, 1], lambda b, i: .58 + .35 * (i % 4 == 0), bars=_BARS_MAIN, shift=12, step=.125)
+    m.add(ice_arp, .13, .28, .24)
+    bell_arp = arp(P_FREEZE, lambda n: bell(n, .15), [0, 2, 4, 6, 5, 3, 2, 1], lambda b, i: .5 + .35 * (i % 2 == 0), bars=_BARS_B + _BARS_C, shift=12, step=.25)
+    m.add(bell_arp, .09, -.26, .28)
+
+    # Deep tolling bell accents on 4-bar landmarks + alarm risers + rising semitone ice line
+    tolls = [(bar * 4, P_FREEZE[bar][1] + 12, 2.2) for bar in (0, 4, 8, 12, 16, 24, 28)]
+    m.add(render_notes(tolls, toll_bell), .18, -.2, .3)
+    _b2_stabs(m, P_FREEZE, _BARS_B + _BARS_C, [(.5, .2, .85), (1.5, .2, .8), (2.5, .2, .9), (3.5, .2, .85)], detuned_mallet, .095, -.15, .2)
+    m.add(_noise_riser(14, 2, .13, 350, 4000, 626), 1.0, 0.0, .12)
+    m.add(_noise_riser(22, 2, .15, 320, 4200, 627), 1.0, 0.0, .12)
+    m.add(_rising_semitone(16, 6, 69, .5, .075, lambda n, d: detuned_mallet(n, .18)), 1.0, -.2, .22)
+
+    # Urgent re-articulated melodies
+    m.add(render_notes(_urgent_line(M_FREEZE_A, _BARS_A), bell), .16, .12, .32)
+    m.add(lead(_urgent_line(M_FREEZE_B, _BARS_B), "tri", vibrato=.16, cutoff=5400), .17, -.1, .28)
+    m.add(render_notes(_urgent_line(M_FREEZE_A[:6], _BARS_BUILD, 12), bell), .12, -.22, .32)
+    m.add(lead(_urgent_line(M_FREEZE_C, _BARS_C), "square", vibrato=.14, cutoff=5200), .16, .08, .26)
+    m.add(render_notes(_urgent_line(M_FREEZE_C, _BARS_C), bell), .13, -.16, .3)
+    return _boss_render(m, warmth=6400, room=1.05, duck=.26, level=.172)
 
 
 def boss_drain_lord():
-    """Sinking chromatic bass, dub feel, woozy low lead, suction swells."""
+    """Low suction swells + reactor siren over driving double-time stepper beat."""
     m = Mix()
-    m.chords(P_DRAIN, warm, [(0, 4, 1)], .05, send=.35)
-    # Dub skank chords with circular dub delay
+    # Driving double-time stepper drums (no lazy swing, tight 176.4 BPM drive)
+    _drums32(m, {
+        "K": "8.....6.8.....5.8.....6.8..5....",
+        "S": "....8.......8.......8.......8...",
+        "h": "63536353635363536353635363536353",
+        "r": "..5.......5.......5.......5...5.",
+    }, .38, _BARS_FULL, send=.04, seed=631)
+    _drums32(m, {
+        "K": "8.......8.......8.......8.......",
+        "r": "....7..4....7.......7..4....7...",
+        "x": "53535353535353535353535353535353",
+    }, .34, _BARS_BUILD, send=.04, seed=632)
+    _drums32(m, {"t": "................5.6.7...........", "T": "......................7.8.889999", "S": "........................55667788"}, .36, [7, 15, 31], send=.04, seed=633)
+    _drums32(m, {"C": "6..............................."}, .24, [0, 8, 24], send=.08, seed=634)
+    _drop_clock_heart(m, _BARS_DROP, "8th", .38, .23, seed=635)
+
+    # Relentless chromatic bass ostinato (root + b2 + tritone) pumped by double-time kick
+    b_pat = [(i * .25, .21, off, vel) for i, (off, vel) in enumerate([
+        (0, 1.0), (0, .8), (1, .85), (0, .8), (6, .9), (0, .8), (1, .85), (0, .8),
+        (0, 1.0), (0, .8), (7, .85), (6, .9), (1, .85), (0, .8), (1, .85), ("n", .9),
+    ])]
+    _ostinato_bass(m, P_DRAIN, b_pat, .31, 1.9, _BARS_MAIN, duck=.52)
+
+    # Signature 1: low suction swells pulling hard into every 2 bars
+    m.add(suction_swells(P_DRAIN, [b for b in range(2, 32, 2) if b not in (22, 23)], .16), .95, -.14, .18)
+
+    # Signature 2: ominous reactor two-note siren motif (tritone / b2)
+    m.add(_siren_motif(_BARS_A[4:] + _BARS_B, 69, 70, 1.0, .062), 1.0, .24, .16)
+    m.add(_siren_motif(_BARS_C, 69, 75, 1.0, .068), 1.0, .24, .16)
+
+    # Tight off-beat dub skank stabs (short, punchy, less wash)
     skank = np.zeros(N)
-    for bar in range(BARS):
+    for bar in _BARS_MAIN:
         notes = P_DRAIN[bar][0]
-        for b in (1.0, 3.0):
+        for b in (.5, 1.5, 2.5, 3.5):
             for note in notes:
-                place(skank, bar * 4 + swing(b), ep(note + 12, .25, 1.1), .35)
-    m.add(skank + dub_delay(skank, .75, .52, 1400), .14, .22, .25)
-    m.add(suction_swells(P_DRAIN, range(4, 32, 4), .14), .9, -.15, .35)
-    m.bassline(P_DRAIN, [(0, 1.3, 0, 1), (1.5, .4, 0, .7), (2.5, 1.2, 0, .95)], .32, 1.4)
-    # Dub one-drop / stepper drums + echoed rim
-    m.drums({"k": "8.........6.....", "s": "........8.......", "h": "4.2.4.2.4.2.4.2."}, .38, list(range(0, 16)) + list(range(24, 32)), send=.12)
-    m.drums({"k": "7.........5.....", "h": "3.2.3.2.3.2.3.2."}, .28, range(16, 24), send=.15)
-    rim_buf = np.zeros(N)
-    for bar in range(BARS):
-        place(rim_buf, bar * 4 + swing(2.0), KIT["r"], .75)
-        if bar % 2 == 1:
-            place(rim_buf, bar * 4 + swing(3.5), KIT["r"], .5)
-    m.add(rim_buf + dub_delay(rim_buf, .75, .55, 1800), .24, -.28, .2)
-    # Woozy low lead with slow pitch glide and deep vibrato
+                place(skank, bar * 4 + b, ep(note + 12, .16, 1.3), .32)
+    m.add(skank + .32 * dub_delay(skank, .5, .38, 1500), .13, .22, .14)
+
+    _b2_stabs(m, P_DRAIN, _BARS_B + _BARS_C, [(.75, .18, .9), (1.75, .18, .85), (2.75, .18, .9), (3.75, .18, .85)], _stab_brass, .09, -.22, .12)
+    m.add(_noise_riser(14, 2, .14, 220, 3200, 636), 1.0, 0.0, .1)
+    m.add(_noise_riser(22, 2, .16, 220, 3600, 637), 1.0, 0.0, .1)
+    m.add(_rising_semitone(16, 6, 58, .5, .08, _stab_brass), 1.0, -.15, .12)
+
+    # Tighter, more urgent low saw lead (keeping woozy glide identity)
     w_lead = (
-        line(M_DRAIN_A, range(0, 8))
-        + line(M_DRAIN_B, range(8, 16))
-        + line(M_DRAIN_A, range(16, 24))
-        + line(M_DRAIN_C, range(24, 32))
+        _urgent_line(M_DRAIN_A, _BARS_A)
+        + _urgent_line(M_DRAIN_B, _BARS_B)
+        + _urgent_line(M_DRAIN_A[:6], _BARS_BUILD)
+        + _urgent_line(M_DRAIN_C, _BARS_C)
     )
-    sig = lead(w_lead, "saw", vibrato=.34, glide_t=.068, cutoff=3600)
-    m.add(sig + .45 * dub_delay(sig, .75, .45, 1300), .17, -.05, .3)
-    return m.render(5600, 1.7, .26, .165)
-
-
-RIFF_MAYHEM = [(0, .22, 0, 1), (.5, .22, 0, .8), (.75, .22, 12, .8), (1.25, .22, 0, .9), (1.5, .22, 10, .7), (2, .22, 0, 1), (2.5, .22, 0, .8), (2.75, .22, 12, .8), (3.25, .22, 7, .8), (3.5, .22, 6, .8), (3.75, .22, 5, .7)]
+    sig = lead(w_lead, "saw", vibrato=.22, glide_t=.038, cutoff=4200)
+    m.add(sig + .25 * dub_delay(sig, .5, .34, 1400), .19, -.05, .16)
+    return _boss_render(m, warmth=5800, room=.85, duck=.28, level=.172)
 
 
 def boss_mayhem_king():
-    """Full fury final boss: massive arrangement with brass, choir, roaring bass, dual leads."""
+    """Most intense finale: full double-time kit, roaring 16th bass, brass, choir, siren."""
     m = Mix()
-    m.bassline(P_MAYHEM, RIFF_MAYHEM, .22, 3.4)
-    m.chords(P_MAYHEM, lambda n, b: pluck(n, b, 2.8), [(0, .3, 1), (1.75, .25, .8), (3, .3, .75)], .06, send=.3, spread=.002)
-    m.chords(P_MAYHEM, lambda n, b: brass(n, b, 1.15), [(0, 1.8, .9), (2, 1.8, .85)], .07, send=.25, bars=list(range(8, 16)) + list(range(24, 32)))
-    m.chords(P_MAYHEM, choir, [(0, 4, 1)], .065, send=.5, shift=12)
-    m.drums({"K": ["8...6..38...6...", "8...6..38..66.6."], "S": "....8..3....8..5", "x": "6363636363636363"}, .42, list(range(0, 16)) + list(range(24, 32)))
-    m.drums({"K": "8...5...8...5...", "T": "7..7..5.....7...", "t": "..........5..6..", "S": "....7.......7..."}, .38, range(16, 24))
-    m.drums({"C": "7..............."}, .3, range(0, 32, 4))
-    m.drums({"u": "6.6.............", "t": "....7.7.........", "T": "........8.8.8.88"}, .36, range(7, 32, 8))
-    a = arp(P_MAYHEM, lambda n: pluck(n, .16, 2.6), [0, 2, 4, 6, 7, 5, 3, 1], lambda b, i: .5 + .4 * (i % 4 == 0))
-    m.add(a, .07, .38, .3)
-    m.add(lead(line(M_RUN3_A if False else MEL_X, range(0, 8)), "saw", cutoff=6800), .17, .06, .35)
-    m.add(lead(line(MEL_X, range(8, 16)), "saw", cutoff=7000), .19, .06, .35)
-    m.add(lead(line(MEL_X2, range(16, 24)), "square", cutoff=6200), .19, -.1, .45)
-    m.add(lead(line(MEL_X, range(24, 32)), "saw", cutoff=7000), .2, .08, .35)
-    m.add(lead(line(MEL_X, range(24, 32), -12), "square", cutoff=5500), .11, -.25, .3)
-    return m.render(9200, 1.5, .34, .175)
+    # Full-fury double-time kit: four-on-the-floor + double-kick bursts, cracking snare, constant 16th hats
+    _drums32(m, {
+        "K": ["9...7..59...7..59...7..59..67.6.", "9...7..59..57..59...7..59.667.66"],
+        "S": "....9..3....9..3....9..3....9..4",
+        "x": "74747474747474747474747474747474",
+        "o": "..............5...............5.",
+    }, .42, _BARS_FULL, send=.03, seed=641)
+    _drums32(m, {
+        "K": "9...6...9...6...9...6...9...6...",
+        "T": "7..7..5.7..7..5.7..7..5.7..7..5.",
+        "S": "....8.......8.......8.......8...",
+        "h": "63636363636363636363636363636363",
+    }, .38, _BARS_BUILD, send=.03, seed=642)
+    _drums32(m, {"u": "............6.6.................", "t": "................7.7.............", "T": "....................8.8.88889999", "S": "........................66778899"}, .40, [3, 7, 11, 15, 27, 31], send=.04, seed=643)
+    _drums32(m, {"C": "8..............................."}, .28, [0, 4, 8, 12, 24, 28], send=.08, seed=644)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .38, .26, seed=645)
+
+    # Roaring 16th-note distorted bass ostinato (root + b2 + tritone + octave)
+    m_riff = [(i * .25, .17, off, vel) for i, (off, vel) in enumerate([
+        (0, 1.0), (0, .85), (12, .9), (1, .9), (0, .95), (6, .9), (12, .85), (1, .9),
+        (0, 1.0), (0, .85), (12, .9), (7, .85), (6, .9), (1, .9), (0, .95), ("n", .95),
+    ])]
+    _ostinato_bass(m, P_MAYHEM, m_riff, .26, 3.2, _BARS_MAIN, duck=.48)
+
+    # Aggressive brass stabs + choir stabs + finale choir
+    m.chords(P_MAYHEM, _stab_brass, [(0, .25, 1), (.75, .22, .9), (1.5, .22, .95), (2.0, .25, 1), (2.75, .22, .9), (3.5, .22, .95)], .095, send=.14, bars=_BARS_MAIN)
+    m.chords(P_MAYHEM, _stab_choir, [(.5, .3, .9), (1.5, .3, .85), (2.5, .3, .95), (3.5, .3, .9)], .10, send=.25, bars=_BARS_B + _BARS_C, shift=12)
+    m.chords(P_MAYHEM, choir, [(0, 4, 1)], .055, send=.32, bars=_BARS_C, shift=12)
+    _b2_stabs(m, P_MAYHEM, _BARS_B + _BARS_C, [(.25, .18, .9), (1.25, .18, .85), (2.25, .18, .95), (3.25, .18, .9)], _stab_brass, .095, .22, .12)
+
+    # Frantic 16th pluck arp + reactor siren + massive risers + rising semitone line
+    a = arp(P_MAYHEM, lambda n: pluck(n, .11, 2.5), [0, 2, 4, 6, 7, 5, 3, 1], lambda b, i: .55 + .4 * (i % 4 == 0), bars=_BARS_MAIN, step=.125)
+    m.add(a, .075, .36, .16)
+    m.add(_siren_motif(_BARS_B + _BARS_C, 69, 70, .5, .058), 1.0, -.28, .12)
+    m.add(_noise_riser(12, 4, .14, 240, 3800, 646), 1.0, 0.0, .1)
+    m.add(_noise_riser(20, 4, .17, 240, 4200, 647), 1.0, 0.0, .1)
+    m.add(_rising_semitone(16, 6, 62, .5, .085, _stab_brass), 1.0, .18, .12)
+
+    # Urgent dual finale leads
+    m.add(lead(_urgent_line(MEL_X, _BARS_A), "saw", vibrato=.14, glide_t=.014, cutoff=6000), .18, .06, .2)
+    m.add(lead(_urgent_line(MEL_X, _BARS_B), "saw", vibrato=.16, glide_t=.014, cutoff=6200), .19, .06, .2)
+    m.add(lead(_urgent_line(MEL_X2[:6], _BARS_BUILD), "square", vibrato=.12, glide_t=.012, cutoff=5600), .18, -.1, .22)
+    m.add(lead(_urgent_line(MEL_X, _BARS_C), "saw", vibrato=.16, glide_t=.014, cutoff=6400), .21, .08, .22)
+    m.add(lead(_urgent_line(MEL_X, _BARS_C, -12), "square", vibrato=.1, glide_t=.012, cutoff=5000), .12, -.24, .18)
+    return _boss_render(m, warmth=6800, room=.85, duck=.30, level=.176)
 
 
 def boss_null_knight():
-    """Bare, dry, knightly fourths and fifths, snare march, hollow square lead."""
+    """Dry, relentless galloping military march in open fifths and hollow square."""
     m = Mix()
-    # Stark open-fifth stabs, almost zero reverb
-    m.chords(P_NULL, lambda n, b: pluck(n, b, 1.5), [(0, .45, 1), (1.5, .3, .65), (2, .45, .9)], .095, send=.04, spread=.002)
-    m.bassline(P_NULL, [(0, .8, 0, 1), (1, .45, 7, .75), (2, .8, 0, .95), (3, .45, 5, .75), (3.5, .4, 7, .7)], .29, 1.5)
-    # Dry military snare march
-    march = ["....8...4.6.8.4.", "....8..34.6.868."]
-    m.drums({"K": "8.......8.......", "m": march, "h": "4...3...4...3..."}, .4, list(range(0, 16)) + list(range(24, 32)), send=.02)
-    m.drums({"m": "4.6.8...4.6.8.4.", "K": "7.......5......."}, .32, range(16, 24), send=.02)
-    m.drums({"m": "4567867888888888"}, .36, range(7, 32, 8), send=.02)
-    m.add(lead(line(M_NULL_A, range(0, 8)), "square", vibrato=.04, glide_t=.008, cutoff=4800), .17, 0.0, .06)
-    m.add(lead(line(M_NULL_B, range(8, 16)), "square", vibrato=.05, glide_t=.008, cutoff=5000), .17, -.08, .06)
-    m.add(render_notes(line(M_NULL_A, range(16, 24)), lambda n, d: pluck(n, d, 1.6)), .17, .08, .06)
-    m.add(lead(line(M_NULL_C, range(24, 32)), "square", vibrato=.05, glide_t=.008, cutoff=5200), .18, 0.0, .08)
-    return m.render(6200, .65, .18, .165)
+    # Double-time galloping march drums (kick gallop + rudimental military snare + 16th hats)
+    _drums32(m, {
+        "K": "9..6.7..9..6.7..9..6.7..9..6.7..",
+        "m": ["....9..4....9.56....9..4....9.56", "....9.56....9..4....9.56....9686"],
+        "h": "63536353635363536353635363536353",
+    }, .40, _BARS_FULL, send=.015, seed=651)
+    _drums32(m, {
+        "K": "8..5.6..8..5.6..8..5.6..8..5.6..",
+        "m": "4.6.8...4.6.8.564.6.8...4.6.8686",
+        "x": "53435343534353435343534353435343",
+    }, .35, _BARS_BUILD, send=.015, seed=652)
+    _drums32(m, {"m": "................4567867899999999"}, .38, [7, 15, 31], send=.02, seed=653)
+    _drums32(m, {"C": "7..............................."}, .22, [0, 8, 24], send=.04, seed=654)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .34, .25, seed=655)
+
+    # Galloping bass ostinato (1 - & - a gallop in felt beats, root + 5th + b2 bite)
+    gal = [(0, .18, 0, 1), (.375, .12, 0, .75), (.5, .16, 7, .9), (1.0, .18, 0, .95), (1.375, .12, 1, .8), (1.5, .16, 7, .9),
+           (2.0, .18, 0, 1), (2.375, .12, 0, .75), (2.5, .16, 5, .9), (3.0, .18, 7, .95), (3.375, .12, 6, .85), (3.5, .16, "n", .9)]
+    _ostinato_bass(m, P_NULL, gal, .30, 1.8, _BARS_MAIN, duck=.45)
+
+    # Stark dry open-fifth galloping pluck stabs
+    m.chords(P_NULL, lambda n, b: pluck(n, b, 1.8), [(0, .2, 1), (.5, .16, .8), (1.0, .2, .95), (1.5, .16, .8), (2.0, .2, 1), (2.5, .16, .8), (3.0, .2, .95), (3.5, .16, .85)], .10, send=.03, spread=.002, bars=_BARS_MAIN)
+    _b2_stabs(m, P_NULL, _BARS_B + _BARS_C, [(.75, .16, .9), (1.75, .16, .85), (2.75, .16, .9), (3.75, .16, .85)], lambda n, d: pluck(n, d, 1.9), .085, .22, .03)
+
+    # Dry risers & rising semitone march bugle
+    m.add(_noise_riser(14, 2, .13, 300, 3400, 656), 1.0, 0.0, .03)
+    m.add(_noise_riser(22, 2, .15, 280, 3600, 657), 1.0, 0.0, .03)
+    m.add(_rising_semitone(16, 6, 62, .5, .08, lambda n, d: pluck(n, d, 1.8)), 1.0, -.18, .04)
+
+    # Crisp hollow square lead
+    m.add(lead(_urgent_line(M_NULL_A, _BARS_A), "square", vibrato=.03, glide_t=.007, cutoff=5000), .18, 0.0, .05)
+    m.add(lead(_urgent_line(M_NULL_B, _BARS_B), "square", vibrato=.04, glide_t=.007, cutoff=5200), .18, -.08, .05)
+    m.add(render_notes(_urgent_line(M_NULL_A[:6], _BARS_BUILD), lambda n, d: pluck(n, d, 1.8)), .18, .08, .05)
+    m.add(lead(_urgent_line(M_NULL_C, _BARS_C), "square", vibrato=.04, glide_t=.007, cutoff=5400), .19, 0.0, .06)
+    return _boss_render(m, warmth=6200, room=.55, duck=.24, level=.172)
 
 
 def boss_hour_reaper():
-    """Ticking clock hats, tolling bell, creeping pizzicato, mounting tension."""
+    """Fast clock ticks as the hat, tolling bell, frantic pizzicato ostinato."""
     m = Mix()
-    m.chords(P_HOUR, warm, [(0, 4, 1)], .045, send=.35, bars=range(8, 32))
-    # Creeping pizzicato bassline + upper pizzicato pulse
-    pizz_pat = [(0, .4, 0, 1), (.5, .35, 12, .65), (1, .4, 7, .8), (1.5, .35, 3, .65), (2, .4, 0, .95), (2.5, .35, 7, .7), (3, .4, 10, .8), (3.5, .35, "n", .75)]
-    m.bassline(P_HOUR, pizz_pat, .3, 1.0, voice=pizz)
-    m.bassline(P_HOUR, [(0, 1.5, 0, .9), (2, 1.5, 0, .8)], .2, .9, bars=list(range(8, 16)) + list(range(24, 32)))
-    # Relentless clock tick-tock every 8th note
-    m.drums({"w": "7...7...7...7...", "W": "..6...6...6...6.", "h": "3.2.3.2.3.2.3.2."}, .32, send=.06)
-    m.drums({"k": "7.......7...5...", "r": "....6.......6..."}, .34, range(0, 8), send=.08)
-    m.drums({"K": "8.....4.8...5...", "s": "....7.......7..3"}, .38, list(range(8, 16)) + list(range(24, 32)), send=.1)
-    m.drums({"k": "6.......6......."}, .28, range(16, 24), send=.1)
-    # Tolling bell every 2 bars (climax every bar)
-    tolls = [(bar * 4, P_HOUR[bar][1] + 12, 3.0) for bar in range(0, 24, 2)] + [(bar * 4, P_HOUR[bar][1] + 12, 2.5) for bar in range(24, 32)]
-    m.add(render_notes(tolls, toll_bell), .22, -.18, .45)
-    tick_arp = arp(P_HOUR, lambda n: pizz(n, .25), [0, 2, 1, 3, 2, 4, 3, 1], lambda b, i: .5 + .35 * (i % 2 == 0), bars=range(16, 32), shift=12, step=.5)
-    m.add(tick_arp, .12, .25, .25)
-    m.add(lead(line(M_HOUR_A, range(0, 8)), "tri", vibrato=.15, cutoff=5600), .15, .1, .35)
-    m.add(lead(line(M_HOUR_B, range(8, 16)), "square", vibrato=.14, cutoff=5200), .14, -.1, .35)
-    m.add(render_notes(line(M_HOUR_A, range(16, 24)), bell), .13, .15, .45)
-    m.add(lead(line(M_HOUR_C, range(24, 32)), "saw", vibrato=.18, cutoff=5400), .15, .05, .35)
-    return m.render(6400, 1.5, .2, .165)
+    # Signature: fast escapement clock ticks in relentless felt 16ths AS the hat
+    _drums32(m, {
+        "w": "8.5.7.5.8.5.7.5.8.5.7.5.8.5.7.5.",
+        "W": ".6.4.6.4.6.4.6.4.6.4.6.4.6.4.6.4",
+    }, .32, _BARS_MAIN, send=.03, seed=661)
+    # Double-time kick & snare driving beneath the clock
+    _drums32(m, {
+        "K": "8.......8..5....8.......8..5....",
+        "S": "....8.......8.......8.......8...",
+        "r": "..5.......5.......5.......5.....",
+    }, .38, _BARS_FULL, send=.04, seed=662)
+    _drums32(m, {
+        "K": "8.......8.......8.......8.......",
+        "r": "....7.......7.......7.......7...",
+    }, .33, _BARS_BUILD, send=.04, seed=663)
+    _drums32(m, {"S": "................4567878899999999", "T": "........................6.7.8.9."}, .36, [7, 15, 31], send=.04, seed=664)
+    _drums32(m, {"C": "6..............................."}, .22, [0, 8, 24], send=.08, seed=665)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .36, .30, seed=666)
+
+    # Frantic felt-8th/16th pizzicato + low bass ostinato with b2/tritone stings
+    pizz_pat = [(i * .25, .18, off, vel) for i, (off, vel) in enumerate([
+        (0, 1.0), (12, .7), (7, .85), (1, .8), (0, .95), (6, .85), (12, .75), (7, .85),
+        (0, 1.0), (12, .7), (10, .85), (6, .85), (0, .95), (1, .85), (7, .85), ("n", .9),
+    ])]
+    _ostinato_bass(m, P_HOUR, pizz_pat, .31, 1.0, _BARS_MAIN, duck=.35, voice=pizz)
+    b_low = [(0, .4, 0, .95), (.5, .4, 0, .8), (1.0, .4, 1, .85), (1.5, .4, 0, .8), (2.0, .4, 0, .95), (2.5, .4, 6, .85), (3.0, .4, 0, .9), (3.5, .4, "n", .85)]
+    _ostinato_bass(m, P_HOUR, b_low, .24, 1.3, _BARS_FULL, duck=.48)
+
+    # Signature: tolling clock-tower bell (every 2 bars in A/B, every bar in C)
+    tolls = [(bar * 4, P_HOUR[bar][1] + 12, 2.2) for bar in range(0, 22, 2)] + [(bar * 4, P_HOUR[bar][1] + 12, 1.8) for bar in _BARS_C]
+    m.add(render_notes(tolls, toll_bell), .21, -.18, .28)
+
+    # Rapid pizzicato 16th upper clockwork arp + risers + rising semitone
+    tick_arp = arp(P_HOUR, lambda n: pizz(n, .14), [0, 2, 1, 3, 2, 4, 3, 1], lambda b, i: .55 + .35 * (i % 4 == 0), bars=_BARS_B + _BARS_BUILD + _BARS_C, shift=12, step=.125)
+    m.add(tick_arp, .12, .26, .14)
+    _b2_stabs(m, P_HOUR, _BARS_B + _BARS_C, [(.75, .18, .85), (1.75, .18, .8), (2.75, .18, .9), (3.75, .18, .85)], harpsichord, .085, -.2, .12)
+    m.add(_noise_riser(14, 2, .13, 300, 3600, 667), 1.0, 0.0, .1)
+    m.add(_noise_riser(22, 2, .15, 280, 3800, 668), 1.0, 0.0, .1)
+    m.add(_rising_semitone(16, 6, 62, .5, .08, pizz), 1.0, .2, .12)
+
+    # Urgent melodies
+    m.add(lead(_urgent_line(M_HOUR_A, _BARS_A, pulse_long=False), "tri", vibrato=.12, cutoff=5600), .17, .1, .2)
+    m.add(lead(_urgent_line(M_HOUR_B, _BARS_B, pulse_long=False), "square", vibrato=.12, cutoff=5200), .16, -.1, .2)
+    m.add(render_notes(_urgent_line(M_HOUR_A[:6], _BARS_BUILD, pulse_long=False), bell), .14, .15, .28)
+    m.add(lead(_urgent_line(M_HOUR_C, _BARS_C, pulse_long=False), "saw", vibrato=.14, cutoff=5600), .17, .05, .22)
+    return _boss_render(m, warmth=6400, room=.85, duck=.25, level=.172)
 
 
 def boss_gravity_titan():
-    """Enormous slow stomps, toms, sub bass, low brass-like saws."""
+    """Heavy taiko/tom gallop in double-time with sub drops and pounding low brass."""
     m = Mix()
-    m.chords(P_TITAN, lambda n, b: brass(n, b, 1.0), [(0, 1.9, 1), (2, 1.8, .9)], .11, send=.32)
-    m.chords(P_TITAN, warm, [(0, 4, 1)], .05, send=.4)
-    m.chords(P_TITAN, choir, [(0, 4, 1)], .055, send=.45, bars=range(24, 32), shift=0)
-    m.bassline(P_TITAN, [(0, 1.8, 0, 1), (2.75, 1.1, 0, .95)], .34, 1.8)
-    # Colossal half-time stomps + thunderous toms
-    m.drums({"G": "9..........7....", "S": "........8.......", "T": "....6.......7.6.", "t": "..............5."}, .44, list(range(0, 16)) + list(range(24, 32)), send=.12)
-    m.drums({"G": "8...............", "T": "....7..5....7...", "t": "..........6....5"}, .4, range(16, 24), send=.14)
-    m.drums({"C": "6..............."}, .26, range(0, 32, 4))
-    m.drums({"u": "....6...........", "t": "........7.7.....", "T": "............8.88"}, .42, range(7, 32, 8))
-    # Low-mid brass lead (MIDI 62-77)
-    m.add(render_notes(line(M_TITAN_A, range(0, 8)), lambda n, d: brass(n, d, 1.25)), .17, .05, .35)
-    m.add(render_notes(line(M_TITAN_B, range(8, 16)), lambda n, d: brass(n, d, 1.3)), .18, -.08, .35)
-    m.add(lead(line(M_TITAN_A, range(16, 24)), "saw", vibrato=.14, glide_t=.04, cutoff=3400), .16, .08, .35)
-    m.add(render_notes(line(M_TITAN_C, range(24, 32)), lambda n, d: brass(n, d, 1.35)), .19, 0.0, .35)
-    return m.render(5400, 2.0, .34, .165)
+    # Signature: heavy taiko/tom gallop in double-time 16ths + cracking snare + 16th hats
+    _drums32(m, {
+        "G": "9..6.7..9..6.7..9..6.7..9..6.7..",
+        "k": "8..6.7..8..6.7..8..6.7..8..6.7..",
+        "S": "....9.......9.......9.......9...",
+        "T": "..5...6...5...6...5...6...5..67.",
+        "h": "53535353535353535353535353535353",
+    }, .41, _BARS_FULL, send=.04, seed=671)
+    _drums32(m, {
+        "G": "9.......9.......9.......9.......",
+        "k": "7..6.7..7..6.7..7..6.7..7..6.7..",
+        "T": "....7..5....7..5....7..5....7..5",
+        "t": "..5...5...5...5...5...5...5...5.",
+    }, .38, _BARS_BUILD, send=.04, seed=672)
+    _drums32(m, {"u": "............6.6.................", "t": "................7.7.............", "T": "....................8.8.88889999"}, .42, [7, 15, 31], send=.05, seed=673)
+    _drums32(m, {"C": "7..............................."}, .26, [0, 8, 24], send=.08, seed=674)
+    # Signature: dramatic sub drops on section starts
+    _drums32(m, {"D": "9..............................."}, .38, [0, 8, 16, 24], send=.02, seed=675)
+    _drop_clock_heart(m, _BARS_DROP, "8th", .40, .22, seed=676)
+
+    # Relentless galloping low bass ostinato (root + b2 D-Eb-D tension)
+    t_pat = [(0, .2, 0, 1), (.25, .18, 0, .8), (.5, .2, 1, .9), (.75, .18, 0, .85), (1.0, .2, 0, .95), (1.25, .18, 0, .8), (1.5, .2, 6, .9), (1.75, .18, 0, .85),
+             (2.0, .2, 0, 1), (2.25, .18, 0, .8), (2.5, .2, 1, .9), (2.75, .18, 0, .85), (3.0, .2, 7, .9), (3.25, .18, 6, .85), (3.5, .2, 1, .9), (3.75, .18, "n", .9)]
+    _ostinato_bass(m, P_TITAN, t_pat, .31, 2.2, _BARS_MAIN, duck=.48)
+
+    # Pounding low brass stabs + dark choir in C + b2 alarm stabs
+    m.chords(P_TITAN, _stab_brass, [(0, .35, 1), (1.0, .3, .9), (2.0, .35, 1), (3.0, .3, .9)], .11, send=.15, bars=_BARS_MAIN)
+    m.chords(P_TITAN, _stab_choir, [(0, .4, .9), (2.0, .4, .9)], .09, send=.25, bars=_BARS_C, shift=0)
+    _b2_stabs(m, P_TITAN, _BARS_B + _BARS_C, [(.5, .2, .9), (1.5, .2, .85), (2.5, .2, .95), (3.5, .2, .9)], _stab_brass, .10, .18, .12)
+    m.add(_noise_riser(14, 2, .14, 200, 3000, 677), 1.0, 0.0, .08)
+    m.add(_noise_riser(22, 2, .16, 200, 3400, 678), 1.0, 0.0, .08)
+    m.add(_rising_semitone(16, 6, 50, .5, .085, _stab_brass), 1.0, -.16, .1)
+
+    # Punchy re-articulated low-mid brass lead
+    m.add(render_notes(_urgent_line(M_TITAN_A, _BARS_A), lambda n, d: brass(n, d, 1.3)), .19, .05, .18)
+    m.add(render_notes(_urgent_line(M_TITAN_B, _BARS_B), lambda n, d: brass(n, d, 1.35)), .20, -.08, .18)
+    m.add(lead(_urgent_line(M_TITAN_A[:6], _BARS_BUILD), "saw", vibrato=.12, glide_t=.025, cutoff=3800), .17, .08, .18)
+    m.add(render_notes(_urgent_line(M_TITAN_C, _BARS_C), lambda n, d: brass(n, d, 1.4)), .21, 0.0, .2)
+    return _boss_render(m, warmth=5600, room=.9, duck=.30, level=.198, drive=1.35, ceil=.93)
 
 
 def boss_fog_widow():
-    """Misty, creeping trip-hop, swung, detuned mallets, spidery arpeggio."""
+    """Creeping pizzicato 16ths and eerie choir over a hurried double-time pulse."""
     m = Mix()
-    m.chords(P_FOG, lambda n, b: pad(n, b, 620), [(0, 4, 1)], .065, send=.5)
-    m.chords(P_FOG, soft, [(0, 1.2, .75), (2.5, 1.0, .65)], .075, send=.35, spread=.025)
-    m.bassline(P_FOG, [(0, 1.2, 0, 1), (1.75, .5, 7, .7), (2.5, 1.1, 0, .9), (3.75, .25, "n", .65)], .28, .85)
-    # Swung dusty trip-hop breakbeat
-    m.drums({"k": ["8.....5...4.....", "8.....5..4......"], "s": "....7..2....7..2", "c": "....5.......5...", "b": "4252425242524252"}, .38, list(range(0, 16)) + list(range(24, 32)), send=.12)
-    m.drums({"k": "7.........4.....", "r": "....5.......5...", "b": "3242324232423242"}, .3, range(16, 24), send=.15)
-    # Spidery winding arpeggio
-    spider = arp(P_FOG, lambda n: pluck(n, .18, 1.5), [0, 2, 1, 4, 3, 5, 4, 2, 6, 4, 5, 3, 2, 4, 1, 3], lambda b, i: .45 + .35 * (i % 3 == 0), shift=12, step=.25)
-    m.add(spider, .085, .32, .35)
-    # Detuned mallets with dub delay
-    mal_a = render_notes(line(M_FOG_A, range(0, 8)) + line(M_FOG_A, range(16, 24)), detuned_mallet)
-    m.add(mal_a + .45 * dub_delay(mal_a, .75, .45, 1500), .18, -.22, .35)
-    m.add(lead(line(M_FOG_B, range(8, 16)), "tri", vibrato=.28, glide_t=.035, cutoff=4600), .16, .1, .45)
-    m.add(lead(line(M_FOG_C, range(24, 32)), "tri", vibrato=.28, glide_t=.035, cutoff=4800), .17, .05, .45)
-    m.add(render_notes(line(M_FOG_C, range(24, 32)), detuned_mallet), .13, -.25, .4)
-    return m.render(5800, 1.9, .24, .165)
+    # Hurried double-time pulse (SWING 0, tight kick/snare/rim + rapid brushed 16th hats)
+    _drums32(m, {
+        "K": "8.....5.8.....4.8.....5.8..4....",
+        "S": "....8..2....8.......8..2....8..2",
+        "c": "....5.......5.......5.......5...",
+        "b": "74647464746474647464746474647464",
+    }, .39, _BARS_FULL, send=.04, seed=681)
+    _drums32(m, {
+        "K": "7.......7.......7.......7.......",
+        "r": "....6..4....6.......6..4....6...",
+        "b": "63536353635363536353635363536353",
+    }, .34, _BARS_BUILD, send=.04, seed=682)
+    _drums32(m, {"S": "................4567878899999999", "t": "........................6.7.8.9."}, .35, [7, 15, 31], send=.05, seed=683)
+    _drums32(m, {"C": "5..............................."}, .22, [0, 8, 24], send=.08, seed=684)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .35, .24, seed=685)
+
+    # Relentless hurried bass ostinato (root + b2 / tritone)
+    f_pat = [(i * .25, .2, off, vel) for i, (off, vel) in enumerate([
+        (0, 1.0), (0, .75), (7, .85), (1, .8), (0, .95), (6, .85), (0, .8), (7, .85),
+        (0, 1.0), (1, .8), (7, .85), (6, .85), (0, .95), (1, .85), (7, .8), ("n", .85),
+    ])]
+    _ostinato_bass(m, P_FOG, f_pat, .27, 1.35, _BARS_MAIN, duck=.45)
+
+    # Signature 1: creeping pizzicato 16ths winding through chord tones + chromatic tension
+    creep = arp(P_FOG, lambda n: pizz(n, .13), [0, 2, 1, 4, 3, 5, 4, 2, 6, 4, 5, 3, 2, 4, 1, 3], lambda b, i: .6 + .35 * (i % 3 == 0), bars=_BARS_MAIN, shift=12, step=.125)
+    m.add(creep, .145, .30, .16)
+    creep_lo = arp(P_FOG, lambda n: pizz(n, .14), [0, 1, 3, 2, 4, 3, 1, 2], lambda b, i: .55 + .3 * (i % 4 == 0), bars=_BARS_B + _BARS_C, shift=0, step=.125)
+    m.add(creep_lo, .10, -.26, .14)
+
+    # Signature 2: eerie choir stabs & dissonant b2 swells
+    m.chords(P_FOG, _stab_choir, [(0, .35, .85), (1.5, .3, .8), (2.5, .35, .9)], .11, send=.26, bars=_BARS_MAIN, shift=12)
+    m.chords(P_FOG, choir, [(0, 4, .75)], .045, send=.34, bars=_BARS_C, shift=12)
+    _b2_stabs(m, P_FOG, _BARS_B + _BARS_C, [(.75, .2, .85), (1.75, .2, .8), (2.75, .2, .9), (3.75, .2, .85)], detuned_mallet, .09, -.2, .2)
+    m.add(_noise_riser(14, 2, .13, 280, 3400, 686), 1.0, 0.0, .12)
+    m.add(_noise_riser(22, 2, .15, 260, 3600, 687), 1.0, 0.0, .12)
+    m.add(_rising_semitone(16, 6, 65, .5, .075, pizz), 1.0, -.18, .15)
+
+    # Insistent detuned-mallet & eerie tri lead
+    mal_a = render_notes(_urgent_line(M_FOG_A, _BARS_A) + _urgent_line(M_FOG_A[:6], _BARS_BUILD), detuned_mallet)
+    m.add(mal_a + .25 * dub_delay(mal_a, .5, .34, 1500), .18, -.2, .2)
+    m.add(lead(_urgent_line(M_FOG_B, _BARS_B), "tri", vibrato=.22, glide_t=.022, cutoff=4800), .17, .1, .24)
+    m.add(lead(_urgent_line(M_FOG_C, _BARS_C), "tri", vibrato=.22, glide_t=.022, cutoff=5000), .18, .05, .24)
+    m.add(render_notes(_urgent_line(M_FOG_C, _BARS_C), detuned_mallet), .14, -.24, .22)
+    return _boss_render(m, warmth=6000, room=.95, duck=.26, level=.182, drive=1.70, ceil=.84)
 
 
 def boss_pack_hydra():
-    """Wild 3-3-2 driving groove, call and response of multiple lead heads."""
+    """Syncopated multi-voice call-and-response over frantic double-time breakbeat."""
     m = Mix()
-    # 3-3-2 groove: beats 0, 0.75, 1.5, 2.0, 2.75, 3.5
-    b_pat = [(0, .5, 0, 1), (.75, .5, 0, .85), (1.5, .4, 7, .85), (2, .5, 0, 1), (2.75, .5, 10, .85), (3.5, .4, 7, .8)]
-    m.bassline(P_HYDRA, b_pat, .26, 2.1)
-    m.chords(P_HYDRA, lambda n, b: pluck(n, b, 2.4), [(0, .35, 1), (.75, .3, .85), (1.5, .3, .9), (2, .35, .95), (2.75, .3, .85), (3.5, .3, .8)], .075, send=.25, spread=.004)
-    # 3-3-2 driving drums
-    m.drums({"K": "8..7..7.8..7..6.", "S": "....8.......8..3", "h": "5356356353563563"}, .4, list(range(0, 16)) + list(range(24, 32)), send=.08)
-    m.drums({"K": "7..6..6.7..6....", "t": "...5..5....5..5.", "T": "..............67", "h": "4.34.34.4.34.34."}, .36, range(16, 24), send=.08)
-    m.drums({"C": "5..............."}, .24, range(0, 32, 8))
-    m.drums({"u": "6..6............", "t": "......7..7......", "T": "............8.88"}, .36, range(7, 32, 8))
-    # Many heads: 3 distinct leads trading call & response per bar, converging at bars 24-31
-    head1 = line(M_HYDRA_A[0::2], range(0, 8, 2)) + line(M_HYDRA_B[0::2], range(8, 16, 2)) + line(M_HYDRA_C, range(24, 32))
-    head2 = line(M_HYDRA_A[1::2], range(1, 8, 2)) + line(M_HYDRA_B[1::2], range(9, 16, 2)) + line(M_HYDRA_C[1::2], range(25, 32, 2))
-    head3 = line(M_HYDRA_A, range(16, 24)) + line(M_HYDRA_C[0::2], range(24, 32, 2))
-    m.add(lead(head1, "saw", vibrato=.15, cutoff=6000), .16, -.35, .3)
-    m.add(lead(head2, "square", vibrato=.12, cutoff=5600), .15, .35, .3)
-    m.add(render_notes(head3, lambda n, d: brass(n, d, 1.2)), .16, 0.0, .3)
-    return m.render(7200, 1.3, .28, .165)
+    # Frantic syncopated double-time breakbeat (chopped kicks, ghosted snares, constant 16th hats)
+    _drums32(m, {
+        "K": ["9..6..7.9..6..6.9..6..7.9..6..6.", "9..6..7.9..56.6.9..6..7.9.56..6."],
+        "S": "....9..3..3.9..3....9..3..3.9..4",
+        "h": "74674674746746747467467474674674",
+        "o": "..............5...............5.",
+    }, .41, _BARS_FULL, send=.03, seed=691)
+    _drums32(m, {
+        "K": "8..6..6.8..6....8..6..6.8..6....",
+        "t": "...6..6....6..6....6..6....6..6.",
+        "S": "....8.......8.......8.......8...",
+        "x": "63563563635635636356356363563563",
+    }, .37, _BARS_BUILD, send=.03, seed=692)
+    _drums32(m, {"u": "............6..6................", "t": "..................7..7..........", "T": "........................8.8.8899", "S": "........................55667788"}, .38, [7, 15, 31], send=.04, seed=693)
+    _drums32(m, {"C": "7..............................."}, .25, [0, 8, 24], send=.07, seed=694)
+    _drop_clock_heart(m, _BARS_DROP, "16th", .36, .24, seed=695)
+
+    # Relentless syncopated 3-3-2 double-time bass ostinato (root + b2 / tritone / 5th)
+    b_pat = [(0, .18, 0, 1), (.375, .14, 0, .85), (.75, .18, 7, .9), (1.125, .14, 1, .85), (1.5, .18, 6, .9), (1.75, .14, 0, .85),
+             (2.0, .18, 0, 1), (2.375, .14, 10, .85), (2.75, .18, 7, .9), (3.125, .14, 6, .85), (3.5, .18, 1, .9), (3.75, .14, "n", .9)]
+    _ostinato_bass(m, P_HYDRA, b_pat, .28, 2.3, _BARS_MAIN, duck=.48)
+
+    # Syncopated pluck chords + b2 stabs + alarm siren & risers
+    m.chords(P_HYDRA, lambda n, b: pluck(n, b, 2.4), [(0, .2, 1), (.375, .16, .85), (.75, .18, .9), (1.5, .18, .9), (2.0, .2, 1), (2.375, .16, .85), (2.75, .18, .9), (3.5, .18, .85)], .08, send=.12, spread=.003, bars=_BARS_MAIN)
+    _b2_stabs(m, P_HYDRA, _BARS_B + _BARS_C, [(.375, .15, .85), (1.125, .15, .85), (2.375, .15, .9), (3.125, .15, .85)], _stab_brass, .085, 0.0, .1)
+    m.add(_siren_motif(_BARS_B, 70, 71, 1.0, .05), 1.0, -.22, .1)
+    m.add(_noise_riser(14, 2, .14, 280, 3600, 696), 1.0, 0.0, .08)
+    m.add(_noise_riser(22, 2, .16, 260, 3800, 697), 1.0, 0.0, .08)
+    m.add(_rising_semitone(16, 6, 62, .5, .075, lambda n, d: pluck(n, d, 2.2)), 1.0, .2, .1)
+
+    # Multi-voice rapid call-and-response across 3 heads (saw L, square R, brass C), converging in C
+    head1 = _urgent_line(M_HYDRA_A[0::2], range(0, 8, 2), pulse_long=False) + _urgent_line(M_HYDRA_B[0::2], range(8, 16, 2), pulse_long=False) + _urgent_line(M_HYDRA_C, _BARS_C, pulse_long=False)
+    head2 = _urgent_line(M_HYDRA_A[1::2], range(1, 8, 2), pulse_long=False) + _urgent_line(M_HYDRA_B[1::2], range(9, 16, 2), pulse_long=False) + _urgent_line(M_HYDRA_C[1::2], range(25, 32, 2), pulse_long=False)
+    head3 = _urgent_line(M_HYDRA_A[:6], _BARS_BUILD, pulse_long=False) + _urgent_line(M_HYDRA_C[0::2], range(24, 32, 2), pulse_long=False)
+    m.add(lead(head1, "saw", vibrato=.12, glide_t=.012, cutoff=5800), .17, -.34, .18)
+    m.add(lead(head2, "square", vibrato=.1, glide_t=.01, cutoff=5500), .16, .34, .18)
+    m.add(render_notes(head3, lambda n, d: _stab_brass(n, d)), .17, 0.0, .18)
+    return _boss_render(m, warmth=6400, room=.75, duck=.28, level=.172)
 
 
 # ── Shop, Run, Route Variants ───────────────────────────────────────────────
@@ -1480,12 +2071,12 @@ TRACKS = {
     "boss-mute-queen": (boss_mute_queen, .0),
     "boss-loop-crusher": (boss_loop_crusher, .0),
     "boss-freeze-warden": (boss_freeze_warden, .0),
-    "boss-drain-lord": (boss_drain_lord, .04),
+    "boss-drain-lord": (boss_drain_lord, .0),
     "boss-mayhem-king": (boss_mayhem_king, .0),
     "boss-null-knight": (boss_null_knight, .0),
     "boss-hour-reaper": (boss_hour_reaper, .0),
     "boss-gravity-titan": (boss_gravity_titan, .0),
-    "boss-fog-widow": (boss_fog_widow, .08),
+    "boss-fog-widow": (boss_fog_widow, .0),
     "boss-pack-hydra": (boss_pack_hydra, .0),
 }
 

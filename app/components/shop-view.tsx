@@ -112,7 +112,7 @@ function freeCatalystSlot(): Element | null {
   );
 }
 
-function destinationForOffer(offer: ShopOffer, root: HTMLElement | null): Element | null {
+function destinationForOffer(offer: ShopOffer): Element | null {
   switch (offer.kind) {
     case "joker":
       return freeCoreSlot();
@@ -121,11 +121,8 @@ function destinationForOffer(offer: ShopOffer, root: HTMLElement | null): Elemen
     case "deck-work":
       return document.querySelector(".deck-pile-dock");
     case "voucher":
-      return (
-        root?.querySelector(".sx-installed-inline")
-        ?? root?.querySelector(".sx-box.is-voucher .sx-voucher-body")
-        ?? null
-      );
+      // What is installed is listed under the run's details, not in the shop.
+      return document.querySelector(".rail-tools-trio .rail-tool-primary");
     case "hand-upgrade":
       return patternButton();
     case "card-pack":
@@ -238,6 +235,19 @@ function NumberFace({ card }: { readonly card: GameCard }) {
   );
 }
 
+function Tick() {
+  return <span className="sx-tick" aria-hidden="true">✓</span>;
+}
+
+/** Says in words which card is about to be changed, and into what. */
+function PickedLine({ card, change }: { readonly card: GameCard | undefined; readonly change: string }) {
+  return (
+    <p className="sx-picked" role="status">
+      {card ? <><b>{SUIT_INFO[card.color].name} {card.rank}</b>에 {change} 적용</> : `${change} — 적용할 카드를 고르세요`}
+    </p>
+  );
+}
+
 /** The whole deck as small cards, one row per element, to pick a target from. */
 function DeckPicker({
   cards,
@@ -251,7 +261,7 @@ function DeckPicker({
   readonly onPick: (card: GameCard, element: HTMLButtonElement) => void;
 }) {
   return (
-    <div className="sx-picker">
+    <div className="sx-picker" data-picked={selectedId ? "" : undefined}>
       {COLOR_ORDER.map((color) => {
         const suit = cards.filter((card) => card.color === color).sort((a, b) => a.rank - b.rank);
         return suit.length > 0 && (
@@ -274,6 +284,7 @@ function DeckPicker({
                   onClick={(event) => onPick(card, event.currentTarget)}
                 >
                   <NumberFace card={card} />
+                  {selectedId === card.id && <Tick />}
                 </button>
               );
             })}
@@ -381,6 +392,8 @@ function PackOpeningView({
   const needsTarget = PACK_DEFINITIONS[opening.packKind].contents === "upgrade";
   const ready = revealed >= choices.length;
   const filled = picked.length === pickCount;
+  const targets = runDeck(run).filter((card) => !card.enhancement);
+  const pickedNames = choices.filter(({ id }) => picked.includes(id)).map((choice) => describe(choice).name).join(" · ");
   const cues = useRef({ onOpen, onReveal });
 
   useEffect(() => {
@@ -460,7 +473,7 @@ function PackOpeningView({
 
   return (
     <div className="sx-overlay" role="dialog" aria-modal="true" aria-labelledby="sx-pack-title">
-      <section className="sx-pack" ref={packRef} data-target={needsTarget && filled ? "" : undefined}>
+      <section className="sx-pack" ref={packRef} data-target={needsTarget && filled ? "" : undefined} data-filled={filled ? "" : undefined}>
         <header>
           <h2 id="sx-pack-title">{CARD_PACK_CONFIG[opening.packKind].name}</h2>
           <p>{choices.length}장 중 {pickCount}장 선택 · {picked.length}/{pickCount}</p>
@@ -490,6 +503,7 @@ function PackOpeningView({
                     <RarityFx rarity={rarity} />
                     {!shown && <img className="sx-choice__back" src={`/art/backs/${deckOf(run).id}.png`} alt="" />}
                     {choice.kind === "card" ? <NumberFace card={choice.card} /> : <img src={info.art} alt="" />}
+                    {picked.includes(choice.id) && <Tick />}
                   </span>
                   <span className="sx-info"><InfoCopy info={info} /></span>
                 </button>
@@ -500,8 +514,8 @@ function PackOpeningView({
 
         {needsTarget && filled && (
           <div className="sx-pack__target">
-            <strong>강화할 카드</strong>
-            <DeckPicker cards={runDeck(run).filter((card) => !card.enhancement)} selectedId={targetId} onPick={(card) => setTargetId(card.id)} />
+            <PickedLine card={targets.find(({ id }) => id === targetId)} change={pickedNames} />
+            <DeckPicker cards={targets} selectedId={targetId} onPick={(card) => setTargetId(card.id)} />
           </div>
         )}
 
@@ -581,6 +595,7 @@ export function ShopView({
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [targetOffer, setTargetOffer] = useState<DeckWorkShopOffer | null>(null);
+  const [targetPick, setTargetPick] = useState<GameCard | null>(null);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: "hidden" });
   const [flashingIds, setFlashingIds] = useState<ReadonlySet<string>>(() => new Set());
   const rootRef = useRef<HTMLDivElement>(null);
@@ -735,7 +750,7 @@ export function ShopView({
       flyToken(`−${wanted.price}¢`, walletEl, cardEl, { duration: 240, arc: 22 });
     }
     if (cardEl && wanted.kind !== "card-pack") {
-      const dest = destinationForOffer(wanted, rootRef.current);
+      const dest = destinationForOffer(wanted);
       if (dest) {
         flyCopy(cardEl, boxOf(dest), {
           duration: 320,
@@ -764,7 +779,10 @@ export function ShopView({
     />
   );
 
-  const installedVouchers = run.vouchers ?? [];
+  function closeTarget() {
+    setTargetOffer(null);
+    setTargetPick(null);
+  }
 
   const overlays = (
     <>
@@ -775,19 +793,33 @@ export function ShopView({
               <h2 id="sx-target-title">{DECK_WORK_CONFIG[targetOffer.work].name}</h2>
               <p>{offerInfo(targetOffer, run).effect}</p>
             </header>
+            <PickedLine card={targetPick ?? undefined} change={DECK_WORK_CONFIG[targetOffer.work].name} />
             <DeckPicker
               cards={runDeck(run)}
+              selectedId={targetPick?.id}
               blocked={(card) => targetBlockedReason(targetOffer, card)}
-              onPick={(card, buttonEl) => {
-                const walletEl = document.querySelector(".mobile-run-rail-wallet");
-                const deckEl = document.querySelector(".deck-pile-dock");
-                if (walletEl) flyToken(`−${targetOffer.price}¢`, walletEl, buttonEl, { duration: 240 });
-                if (deckEl) flyCopy(buttonEl, boxOf(deckEl), { duration: 320, arc: 24, fade: true });
-                setTargetOffer(null);
-                onSelectDeckTarget(targetOffer, card);
-              }}
+              onPick={setTargetPick}
             />
-            <footer><button type="button" className="sx-btn" onClick={() => setTargetOffer(null)}>돌아가기</button></footer>
+            <footer>
+              <button type="button" className="sx-btn" onClick={closeTarget}>돌아가기</button>
+              <button
+                type="button"
+                className="sx-btn is-go"
+                disabled={!targetPick}
+                onClick={(event) => {
+                  if (!targetPick) return;
+                  const cardEl = event.currentTarget.closest(".sx-pack")?.querySelector<HTMLElement>('.sx-picker [aria-pressed="true"]');
+                  const walletEl = document.querySelector(".mobile-run-rail-wallet");
+                  const deckEl = document.querySelector(".deck-pile-dock");
+                  if (walletEl && cardEl) flyToken(`−${targetOffer.price}¢`, walletEl, cardEl, { duration: 240 });
+                  if (deckEl && cardEl) flyCopy(cardEl, boxOf(deckEl), { duration: 320, arc: 24, fade: true });
+                  closeTarget();
+                  onSelectDeckTarget(targetOffer, targetPick);
+                }}
+              >
+                적용 {targetOffer.price}¢
+              </button>
+            </footer>
           </section>
         </div>
       )}
@@ -844,17 +876,8 @@ export function ShopView({
           <h2>노심 설비</h2>
           <div className="sx-voucher-body">
             <div className="sx-row">
-              {voucher ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
+              {voucher && !sold.has(voucher.id) ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
             </div>
-            {installedVouchers.length > 0 && (
-              <ul className="sx-installed-inline" aria-label="설치한 설비">
-                {installedVouchers.map((id) => (
-                  <li key={id} title={`${VOUCHER_CATALOG[id].name} · ${VOUCHER_CATALOG[id].description}`}>
-                    <img src={voucherArtPath(id)} alt={`${VOUCHER_CATALOG[id].name}, ${VOUCHER_CATALOG[id].description}`} />
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </section>
 

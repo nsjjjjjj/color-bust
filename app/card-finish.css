@@ -14,6 +14,8 @@
   -webkit-touch-callout: none;
 }
 
+/* Dragging a hand card must never turn into scrolling. */
+.deck-hand-card, .deck-hand-card .number-card { touch-action: none !important; }
 .number-card.is-display-only { touch-action: auto; }
 
 .number-card.is-disabled {

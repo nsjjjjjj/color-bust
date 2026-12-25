@@ -31,21 +31,15 @@ interface BlastLook {
   readonly pops?: number;
 }
 
-const FIRE: readonly Shade[] = [
-  ["#ffd447", "#fff6c4", "#ffffff"],
-  ["#ff6a1f", "#ffb03a", "#fff1a8"],
-  ["#b91c2e", "#ff5a2c", "#ffb03a"],
-];
-
 export const BLAST_LOOKS: Readonly<Record<ReactionId, BlastLook>> = {
-  // A fireball that turns into a rising toxic mushroom.
+  // A venom sac bursting into a purple toxic mushroom.
   "toxic-blast": {
-    flash: "#c8ff5a",
-    fire: FIRE,
-    smoke: [["#4b7a12", "#8fd42a", "#d8ff6a"], ["#1f5a34", "#3fa348", "#8fd42a"], ["#16302a", "#255c40", "#3fa348"]],
+    flash: "#b6f24a",
+    fire: [["#a6e03a", "#efffb8", "#ffffff"], ["#4f9e24", "#a6e83a", "#efffb8"], ["#55297d", "#5fae2a", "#b6f24a"]],
+    smoke: [["#4b7a12", "#8fd42a", "#d8ff6a"], ["#43296f", "#7f49bd", "#b583e6"], ["#241a3f", "#4a2d78", "#7f49bd"]],
     fireReach: 38, smokeCount: 24, smokeReach: 34, smokeRise: 78, smokeSpan: 1.15,
-    bits: { kind: "ember", count: 22, speed: 170, gravity: 190, colors: ["#fff1a8", "#ff8a2a", "#7dea4a"] },
-    bubbles: 11, pops: 3, mushroom: true,
+    bits: { kind: "drop", count: 26, speed: 180, gravity: 260, colors: ["#efffb8", "#8fd42a", "#b06bff"] },
+    bubbles: 14, pops: 3, mushroom: true,
   },
   // Acid thrown everywhere with current crawling through it.
   "acid-current": {

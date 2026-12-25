@@ -8,6 +8,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
   type RefObject,
 } from "react";
 
@@ -173,12 +175,6 @@ function layoutStyle(
   };
 }
 
-function shortcutFor(index: number): number | undefined {
-  if (index < 9) return index + 1;
-  if (index === 9) return 0;
-  return undefined;
-}
-
 const NONE: readonly string[] = [];
 const DEAL_STEP_MS = 55;
 export const SUBMIT_STEP_MS = 40;
@@ -263,6 +259,80 @@ function useHandMotion(
   }, []);
 }
 
+const DRAG_START_PX = 9;
+
+/** Dragging one card onto another trades their places in the play order. */
+function useSwapDrag(disabled: boolean, onSwap: (from: string, to: string) => void) {
+  const drag = useRef<{ element: HTMLElement; pointerId: number; x: number; y: number; moving: boolean; over: HTMLElement | null } | null>(null);
+  const swallowClick = useRef(false);
+
+  function mark(over: HTMLElement | null) {
+    if (!drag.current || drag.current.over === over) return;
+    drag.current.over?.removeAttribute("data-drop-target");
+    over?.setAttribute("data-drop-target", "");
+    drag.current.over = over;
+  }
+
+  function finish(event: PointerEvent<HTMLDivElement>, commit: boolean) {
+    const held = drag.current;
+    if (!held || held.pointerId !== event.pointerId) return;
+    const target = held.over;
+    mark(null);
+    drag.current = null;
+    if (!held.moving) return;
+    const { element } = held;
+    const { translate } = element.style;
+    element.style.translate = "";
+    element.removeAttribute("data-dragging");
+    element.animate([{ translate }, { translate: "0px 0px" }], { duration: 170, easing: "cubic-bezier(.2, .8, .3, 1)" });
+    // Playing or discarding by key can end the turn while a card is still held.
+    if (commit && !disabled && element.isConnected && target?.isConnected) onSwap(element.dataset.cardId!, target.dataset.cardId!);
+    window.setTimeout(() => { swallowClick.current = false; }, 0);
+  }
+
+  return {
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      swallowClick.current = false;
+      const element = (event.target as Element).closest<HTMLElement>("[data-card-id]");
+      // A press that was let go outside the hand leaves its record behind; only a real drag blocks a new one.
+      if (disabled || drag.current?.moving || !element || event.button !== 0) return;
+      drag.current = { element, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moving: false, over: null };
+    },
+    onPointerMove(event: PointerEvent<HTMLDivElement>) {
+      const held = drag.current;
+      if (!held || held.pointerId !== event.pointerId) return;
+      if (!held.moving && event.buttons === 0) {
+        drag.current = null;
+        return;
+      }
+      const dx = event.clientX - held.x;
+      const dy = event.clientY - held.y;
+      if (!held.moving) {
+        if (Math.hypot(dx, dy) < DRAG_START_PX) return;
+        held.moving = true;
+        swallowClick.current = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        held.element.setAttribute("data-dragging", "");
+      }
+      // A phone held upright shows the game turned a quarter, so the finger's path turns with it.
+      const turned = document.documentElement.classList.contains("is-forced-landscape");
+      held.element.style.translate = turned ? `${dy}px ${-dx}px` : `${dx}px ${dy}px`;
+      const under = document.elementsFromPoint(event.clientX, event.clientY)
+        .map((node) => node.closest<HTMLElement>("[data-card-id]"))
+        .find((node) => node && node !== held.element && event.currentTarget.contains(node));
+      mark(under ?? null);
+    },
+    onPointerUp: (event: PointerEvent<HTMLDivElement>) => finish(event, true),
+    onPointerCancel: (event: PointerEvent<HTMLDivElement>) => finish(event, false),
+    onClickCapture(event: MouseEvent<HTMLDivElement>) {
+      if (!swallowClick.current) return;
+      swallowClick.current = false;
+      event.stopPropagation();
+      event.preventDefault();
+    },
+  };
+}
+
 export function HandView({
   cards,
   selectedIds,
@@ -272,6 +342,7 @@ export function HandView({
   isMuted,
   cue,
   onToggleCard,
+  onSwapCards,
   onDeal,
 }: {
   cards: readonly GameCard[];
@@ -282,6 +353,8 @@ export function HandView({
   isMuted?: (card: GameCard) => boolean;
   cue?: GuideCue;
   onToggleCard: (id: string) => void;
+  /** Two cards trade places in the play order; one of them may still be unpicked. */
+  onSwapCards: (from: string, to: string) => void;
   /** Called as each new card leaves the deck. */
   onDeal?: (step: number) => void;
 }) {
@@ -291,9 +364,11 @@ export function HandView({
     [cards.length, width, viewportHeight, cardHeight],
   );
   useHandMotion(elementRef, cards, discardingIds, onDeal);
+  const swapDrag = useSwapDrag(resolving || selectedIds.length === 0, onSwapCards);
 
   return (
     <div
+      {...swapDrag}
       className="hand-zone mobile-table-hand deck-hand-layout"
       ref={elementRef}
       style={style}
@@ -321,7 +396,7 @@ export function HandView({
             style={cardStyle}
           >
             {selected && (
-              <span className="rp-select-order" aria-hidden="true">
+              <span className="rp-select-order" aria-hidden="true" key={orderIndex}>
                 {orderIndex + 1}
               </span>
             )}
@@ -329,7 +404,6 @@ export function HandView({
               card={{ ...card, value: card.rank }}
               selected={selected}
               resolving={isHeldSource}
-              shortcut={shortcutFor(index)}
               muted={isMuted?.(card)}
               disabled={resolving || (!selected && selectedIds.length >= 5)}
               onClick={() => onToggleCard(card.id)}

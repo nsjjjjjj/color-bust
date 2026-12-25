@@ -117,7 +117,7 @@ test("a card the boss silenced counts as zero in the scoring steps", () => {
   assert.equal(steps.some(({ type }) => type === "aggregate-adjustment"), false);
 });
 
-test("a beaten boss leaves a trophy or coins", () => {
+test("a beaten boss leaves a trophy that may stay behind", () => {
   const seed = Array.from({ length: 99 }, (_, i) => `trophy-${i}`).find((s) => bossForStage({ seed: s }, 4).bossId === "drain-lord")!;
   const base: RunState = { ...createRun({ seed }), round: "boss", ante: 4, target: 1, hand: [card("a", 9, "red")] };
   const reward = playHand(base, ["a"]).state;
@@ -125,10 +125,13 @@ test("a beaten boss leaves a trophy or coins", () => {
   const kept = claimRoundReward(reward);
   assert.deepEqual(kept.trophies, [{ bossId: "drain-lord" }]);
   const shelf = [{ bossId: "fog-widow" as const }, { bossId: "pack-hydra" as const }];
-  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }).trophies, [shelf[1], { bossId: "drain-lord" }], "a full shelf drops its oldest");
-  const sold = claimRoundReward(reward, "coins");
-  assert.equal(sold.trophies?.length ?? 0, 0);
-  assert.equal(sold.coins, kept.coins + reward.pendingReward!.trophyCoins!);
+  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }).trophies, [shelf[1], { bossId: "drain-lord" }], "a full shelf drops its oldest unless told otherwise");
+  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }, "trophy", 1).trophies, [shelf[0], { bossId: "drain-lord" }], "the player picks what goes");
+  assert.deepEqual(claimRoundReward({ ...reward, trophies: shelf }, "none", 1).trophies, shelf);
+  assert.throws(() => claimRoundReward({ ...reward, trophies: shelf }, "trophy", 2), /전리품/);
+  const left = claimRoundReward(reward, "none");
+  assert.equal(left.trophies?.length ?? 0, 0);
+  assert.equal(left.coins, kept.coins, "leaving a trophy pays nothing");
 
   const later: RunState = { ...createRun({ seed: "trophy" }), hand: [card("a", 9, "red")] };
   assert.equal(
@@ -147,7 +150,7 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
     if (run.phase === "select") {
       run = run.round !== "boss" && turn % 5 === 0 ? skipRound(run) : startRound(run);
     } else if (run.phase === "reward") {
-      run = claimRoundReward(run, turn % 2 ? "coins" : "trophy");
+      run = claimRoundReward(run, turn % 2 ? "none" : "trophy");
     } else if (run.phase === "shop") {
       for (const offer of run.shop!.offers) {
         if (offer.price > run.coins) continue;

@@ -110,7 +110,6 @@ export function RouteView({
                     onClick={onStart}
                   >
                     <span>도전!</span>
-                    <kbd className="rf-select__key" aria-hidden="true">Enter</kbd>
                   </button>
                 ) : (
                   <div className={`rf-select__state-plate is-${state}`}>

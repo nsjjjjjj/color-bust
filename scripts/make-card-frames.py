@@ -452,46 +452,6 @@ def draw_pattern_frost(px, pal: dict[str, tuple[int, int, int, int]]) -> None:
         set_px(px, fx, fy + 1, pal["accent"])
 
 
-def draw_center_plate(px, pal: dict[str, tuple[int, int, int, int]]) -> None:
-    """Calm darker rounded pixel plate in the centre for strong number contrast."""
-    x0, y0, x1, y1 = 17, 29, 62, 81
-    notch = 4
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            dx = min(x - x0, x1 - x)
-            dy = min(y - y0, y1 - y)
-            if dx + dy < notch:
-                continue
-            # 1px dark outer border
-            if dx == 0 or dy == 0 or dx + dy == notch:
-                px[x, y] = OUTLINE
-            # 1px subtle suit-colored inner rim
-            elif dx == 1 or dy == 1 or dx + dy == notch + 1:
-                px[x, y] = pal["bright"] if (y < (y0 + y1) // 2 and x < x1 - 1) else pal["deep"]
-            # 1px inner dark recess
-            elif dx == 2 or dy == 2 or dx + dy == notch + 2:
-                px[x, y] = OUTLINE
-            else:
-                px[x, y] = pal["plate"]
-
-
-def draw_bottom_name_plate(px, pal: dict[str, tuple[int, int, int, int]]) -> None:
-    """Compact recessed pixel bar at the bottom for the suit name strip."""
-    x0, y0, x1, y1 = 14, 96, 65, 109
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            dx = min(x - x0, x1 - x)
-            dy = min(y - y0, y1 - y)
-            if dx + dy < 2:
-                continue
-            if dx == 0 or dy == 0 or dx + dy == 2:
-                px[x, y] = OUTLINE
-            elif dy == 1:
-                px[x, y] = pal["deep"] if y == y0 + 1 else pal["plate"]
-            else:
-                px[x, y] = pal["plate"]
-
-
 def build_card(suit: str) -> Image.Image:
     pal = SUITS[suit]
     img = Image.new("RGBA", (W, H), TRANSPARENT)
@@ -508,8 +468,6 @@ def build_card(suit: str) -> Image.Image:
     elif suit == "blue":
         draw_pattern_frost(px, pal)
 
-    draw_center_plate(px, pal)
-    draw_bottom_name_plate(px, pal)
     draw_steel_frame(px, pal)
 
     # Verify palette budget

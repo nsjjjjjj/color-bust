@@ -26,7 +26,7 @@ import { overflowPairs } from "./reactions";
 import { hashSeed, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop, rerollCost } from "./shop";
-import { TROPHY_COINS, TROPHY_SLOTS, countTrophies, trophyFromBoss } from "./trophies";
+import { TROPHY_SLOTS, countTrophies, trophyFromBoss } from "./trophies";
 import {
   HAND_TYPES,
   GameRuleError,
@@ -54,7 +54,7 @@ import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
 import { coreRarity, drawByRarity } from "./packs";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
-export type BossRewardChoice = "trophy" | "coins";
+export type BossRewardChoice = "trophy" | "none";
 
 function initialHandLevels(): Readonly<Record<HandType, number>> {
   return Object.fromEntries(HAND_TYPES.map((type) => [type, 1])) as Record<
@@ -155,7 +155,7 @@ function roundRewardFor(
     reserveBonus,
     modIncome,
     ...(tagBonus > 0 ? { tagBonus } : {}),
-    ...(trophy ? { trophy, trophyCoins: Math.ceil(TROPHY_COINS * incomeFactor) } : {}),
+    ...(trophy ? { trophy } : {}),
     ...(overflow.length ? { overflow } : {}),
     ...(total < earned ? { incomeCut: earned - total } : {}),
     total,
@@ -497,25 +497,29 @@ export function playHand(
 
 /**
  * Pays a saved reward receipt exactly once, then opens the Garage or win view.
- * A boss receipt also hands over its trophy, or coins when the player prefers.
- * A full shelf drops its oldest trophy for the new one.
+ * A boss receipt also hands over its trophy, unless the player leaves it.
+ * On a full shelf the new trophy takes the place of the one at `dropTrophy`.
  */
-export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy"): RunState {
+export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy", dropTrophy = 0): RunState {
   ensurePhase(state, "reward");
   const reward = state.pendingReward;
   if (!reward) {
     throw new GameRuleError("REWARD_NOT_FOUND", "수령할 라운드 보상이 없습니다.");
   }
 
-  const takesCoins = Boolean(reward.trophy) && bossChoice === "coins";
-  const paid = reward.total + (takesCoins ? reward.trophyCoins ?? 0 : 0);
+  const trophy = bossChoice === "trophy" ? reward.trophy : undefined;
+  const held = state.trophies ?? [];
+  const drops = Boolean(trophy) && held.length >= TROPHY_SLOTS;
+  if (drops && !held[dropTrophy]) {
+    throw new GameRuleError("TROPHY_NOT_FOUND", "버릴 전리품을 찾을 수 없습니다.");
+  }
 
   let nextState = addAction(
     {
       ...state,
       phase: reward.nextPhase,
-      coins: state.coins + paid,
-      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy].slice(-TROPHY_SLOTS) } : {}),
+      coins: state.coins + reward.total,
+      ...(trophy ? { trophies: [...held.filter((_, index) => !drops || index !== dropTrophy), trophy] } : {}),
       roundIncome: 0,
       pendingReward: null,
       packOpening: null,
@@ -530,8 +534,9 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
       handBonus: reward.handBonus,
       reserveBonus: reward.reserveBonus,
       modIncome: reward.modIncome,
-      total: paid,
-      ...(reward.trophy ? { bossChoice: takesCoins ? "coins" : "trophy" } : {}),
+      total: reward.total,
+      ...(reward.trophy ? { bossChoice: trophy ? "trophy" : "none" } : {}),
+      ...(drops ? { dropTrophy } : {}),
     },
   );
 

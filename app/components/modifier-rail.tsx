@@ -7,7 +7,7 @@ import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
 import { sellValue } from "../../lib/game/engine";
 import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
-import { trophyInfo } from "../../lib/game/trophies";
+import { TROPHY_SLOTS, trophyInfo } from "../../lib/game/trophies";
 import { rulesOf } from "../../lib/game/vouchers";
 import { boxOf, flyCopy, flyToken, offscreen, type Box } from "../fx/flights";
 import { EffectText, InfoCopy, catalystInfo, coreInfo, type CardInfo } from "./card-info";
@@ -163,7 +163,7 @@ export function ModifierRail({
   const trophyCols = trophies.length <= 2 ? 1 : trophies.length <= 4 ? 2 : 3;
   const outerClassName = [
     "modifier-rail-root",
-    trophies.length > 0 ? "has-trophies" : "",
+    "has-trophies",
     className,
   ].filter(Boolean).join(" ");
 
@@ -432,11 +432,10 @@ export function ModifierRail({
         </div>
       </section>
 
-      {trophies.length > 0 && (
-        <section className="modifier-rail-section rp-trophy-section" aria-labelledby={`${reactId}-trophies-title`}>
+      <section className="modifier-rail-section rp-trophy-section" aria-labelledby={`${reactId}-trophies-title`}>
           <header className="modifier-rail-section-header">
             <h2 id={`${reactId}-trophies-title`}>전리품</h2>
-            <span>{trophies.length}</span>
+            <span>{trophies.length}/{TROPHY_SLOTS}</span>
           </header>
 
           <div className="modifier-rail-slots rp-trophy-slots">
@@ -448,7 +447,7 @@ export function ModifierRail({
               <button
                 type="button"
                 className="modifier-rail-slot-trigger rp-trophy-trigger"
-                aria-label={`보유 전리품 ${trophies.length}개 보기`}
+                aria-label={trophies.length ? `보유 전리품 ${trophies.length}개 보기` : "빈 전리품 칸"}
                 aria-describedby={`${reactId}-trophies-panel`}
                 aria-expanded={openTooltip === "trophies"}
                 onKeyDown={(event) => event.key === "Escape" && hideTooltip("trophies")}
@@ -471,11 +470,15 @@ export function ModifierRail({
                       </span>
                     );
                   })}
+                  {Array.from({ length: Math.max(0, TROPHY_SLOTS - trophies.length) }, (_, index) => (
+                    <span className="rp-trophy-cell is-empty" key={`empty-${index}`}>+</span>
+                  ))}
                 </span>
               </button>
 
               <div className="modifier-rail-panel" id={`${reactId}-trophies-panel`} hidden={openTooltip !== "trophies"}>
                 <ul className="sx-panel sx-info rp-trophy-list">
+                  {trophies.length === 0 && <li className="is-empty">보스를 이기면 전리품을 하나 받을 수 있습니다</li>}
                   {trophies.map((trophy, index) => {
                     const { name, description } = trophyInfo(trophy);
                     return (
@@ -493,7 +496,6 @@ export function ModifierRail({
             </article>
           </div>
         </section>
-      )}
     </aside>
   );
 }

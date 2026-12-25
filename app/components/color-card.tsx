@@ -55,7 +55,6 @@ function clampHorizontalToViewport(el: HTMLElement, margin = 8): void {
 export function ColorCard({
   card,
   selected = false,
-  shortcut,
   chipValue,
   scoring,
   resolving = false,
@@ -67,7 +66,6 @@ export function ColorCard({
 }: {
   card: DisplayNumberCard;
   selected?: boolean;
-  shortcut?: number;
   chipValue?: number;
   scoring?: boolean;
   resolving?: boolean;
@@ -232,7 +230,6 @@ export function ColorCard({
         />
       )}
       {card.enhancement && <span className="card-enhancement-frame" aria-hidden="true" />}
-      {shortcut !== undefined && <kbd className="card-shortcut" aria-hidden="true">{shortcut}</kbd>}
       <span className="card-corner top" aria-hidden="true">
         <span className="card-corner-rank">{card.value}</span>
         <SuitPixelIcon color={card.color} className="card-corner-suit" />
@@ -243,10 +240,7 @@ export function ColorCard({
         <SuitPixelIcon color={card.color} className="card-corner-suit" />
       </span>
       {muted && <span className="card-muted-badge" aria-hidden="true">간섭</span>}
-      <span className="card-suit-strip" aria-hidden="true">
-        <SuitPixelIcon color={card.color} className="card-strip-suit" />
-      </span>
-      {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">{resolvedChipValue}P</span>}
+      {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">+{resolvedChipValue}</span>}
       <span ref={tooltipRef} id={tooltipId} className="card-hover-info" role="tooltip">
         <span className="card-info-head">
           <span>{card.value} · {suit.name}</span>
