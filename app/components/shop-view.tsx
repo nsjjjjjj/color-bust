@@ -745,7 +745,7 @@ export function ShopView({
       return;
     }
     const cardEl = rootRef.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(wanted.id)}"] .sx-card`);
-    const walletEl = document.querySelector(".mobile-run-rail-wallet");
+    const walletEl = document.querySelector(".rg-wallet");
     if (cardEl && walletEl) {
       flyToken(`−${wanted.price}¢`, walletEl, cardEl, { duration: 240, arc: 22 });
     }
@@ -809,7 +809,7 @@ export function ShopView({
                 onClick={(event) => {
                   if (!targetPick) return;
                   const cardEl = event.currentTarget.closest(".sx-pack")?.querySelector<HTMLElement>('.sx-picker [aria-pressed="true"]');
-                  const walletEl = document.querySelector(".mobile-run-rail-wallet");
+                  const walletEl = document.querySelector(".rg-wallet");
                   const deckEl = document.querySelector(".deck-pile-dock");
                   if (walletEl && cardEl) flyToken(`−${targetOffer.price}¢`, walletEl, cardEl, { duration: 240 });
                   if (deckEl && cardEl) flyCopy(cardEl, boxOf(deckEl), { duration: 320, arc: 24, fade: true });

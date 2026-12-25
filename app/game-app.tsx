@@ -275,8 +275,8 @@ function scoreSource(event: ScoreEvent): Element | null {
 function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): void {
   // The board on the left answers to what the step is worth against the goal, not to how many steps ran.
   const weight = Math.min(1.2, Math.sqrt(Math.max(0, growth)));
-  const chips = shellQuery(".mobile-run-rail-chips");
-  const heat = shellQuery(".mobile-run-rail-mult");
+  const chips = shellQuery(".rg-fuel");
+  const heat = shellQuery(".rg-heat");
   const build = Math.min(1, step / CHAIN_PEAK);
   const from = scoreSource(event);
   const values: (readonly [string, ScoreTone])[] = [];
@@ -292,9 +292,9 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
     if (weight > 0.25 || multiplied) jolt(heat, Math.max(weight, multiplied ? 0.5 : 0), "#ff5a2a");
   }
   if (weight > 0.45) {
-    jolt(shellQuery(".mobile-run-rail-preview"), weight * 0.7);
+    jolt(shellQuery(".rg-mix"), weight * 0.7);
     fx.hit({ shake: weight * 0.18, surge: weight * 0.3, color: "#ffb03a" });
-    fx.flare(shellQuery(".mobile-run-rail-equation"), "fire", weight);
+    fx.flare(shellQuery(".rg-mix"), "fire", weight);
   }
   if (event.reward) values.push([`+${event.reward}¢`, "coins"]);
   if (event.operation === "set-base" || !from) return;
@@ -306,7 +306,7 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0, size: reaction || core ? 1.35 : 1 });
   punch(from.querySelector(".number-card, .modifier-rail-slot-sprite") ?? from, core ? 1.2 : multiplied ? 1.1 : 0.6 + build * 0.3);
   if (field) document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card, index) => window.setTimeout(() => punch(card, 0.5 * field), 90 + index * 45));
-  const wallet = shellQuery(".mobile-run-rail-wallet");
+  const wallet = shellQuery(".rg-wallet");
   if (event.reward && wallet) flyToken(`+${event.reward}¢`, from, wallet, { duration: 420, arc: 60 });
 }
 
@@ -318,7 +318,7 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
   let live = true;
   const tier = ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.2 ? 1 : 0;
   const theme = leadingTheme(scoring);
-  const goal = shellQuery(".mobile-run-rail-score strong");
+  const goal = shellQuery(".rg-readout strong");
   const digits = String(total).length;
   const cancel = tally(total, table, {
     tier,
@@ -341,11 +341,11 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
       };
       if (tier >= 2) fx.hitStop(HIT_STOP_MS * (tier - 1), blow);
       else blow();
-      punch(shellQuery(".mobile-run-rail-preview-total strong"), 1.6, 480);
+      punch(shellQuery(".rg-total b"), 1.6, 480);
     },
     onArrive: (index, last) => {
       punch(goal, last ? 0.9 + tier * 0.3 : 0.35 + index * 0.08, last ? 420 : 200);
-      const board = shellQuery(".mobile-run-rail-score");
+      const board = shellQuery(".rg-output");
       jolt(board, last ? 0.35 + tier * 0.35 : 0.12 + tier * 0.08);
       if (last) {
         fx.hit({ shake: 0.1 + tier * 0.12, surge: 0.2 + tier * 0.15, color: "#ffb03a" });
@@ -1081,8 +1081,8 @@ export function GameApp() {
     const scoring = scorePlayback.cards.filter(({ id }) => scorePlayback.breakdown.scoringCardIds.includes(id));
     const rage = rageOf(event.currentTotal, run?.target ?? 300);
     const themes = [...new Set((scoring.length ? scoring : scorePlayback.cards).map(({ color }) => SUIT_FX[color]))];
-    if (fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".mobile-run-rail-preview")) && rage >= 2) {
-      jolt(shellQuery(".mobile-run-rail-preview"), rage * 0.2);
+    if (fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix")) && rage >= 2) {
+      jolt(shellQuery(".rg-mix"), rage * 0.2);
       playEffect("score-xmult", { playbackRate: 0.7 + rage * 0.08, gain: 0.35 + rage * 0.1, maxVoices: 1 });
     }
     if (event.type === "final-score") {
@@ -1246,7 +1246,7 @@ export function GameApp() {
     playEffect("score-roll", { semitoneOffset: scoreScaleSemitones(Math.round(progress * 9)), gain: 0.4 + progress * 0.35, maxVoices: 3 });
     if (!last) return;
     playEffect("fx-gold", { gain: 0.45, maxVoices: 1 });
-    punch(shellQuery(".mobile-run-rail-wallet strong"), 0.9, 360);
+    punch(shellQuery(".rg-wallet strong"), 0.9, 360);
   }, [playEffect]);
 
   function handlePlay() {

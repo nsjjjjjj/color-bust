@@ -292,27 +292,10 @@ html.is-compact-landscape .sx-rarity-tag {
 
 /* ── Pattern button flash in left rail on pattern upgrade land ───────────── */
 
-.rail-tool-mini.is-pattern-flash {
-  animation: rail-pattern-flash 420ms ease-out;
-}
-
-@keyframes rail-pattern-flash {
-  0% { transform: scale(1); filter: brightness(1); }
-  25% { transform: scale(1.14); filter: brightness(1.75); }
-  100% { transform: scale(1); filter: brightness(1); }
-}
 
 /* ── Reduced motion ──────────────────────────────────────────────────────── */
 
-.app-shell.reduced-motion :is(
-  .rarity-glow,
-  .rarity-sheen::before,
-  .rarity-sparks i,
-  .sx-cell.is-rarity-flash::after,
-  .modifier-rail-slot.is-arriving .modifier-rail-slot-trigger,
-  .modifier-rail-slot.is-arriving::after,
-  .rail-tool-mini.is-pattern-flash
-) {
+.app-shell.reduced-motion :is(.rarity-glow, .rarity-sheen::before, .rarity-sparks i, .sx-cell.is-rarity-flash::after, .modifier-rail-slot.is-arriving .modifier-rail-slot-trigger, .modifier-rail-slot.is-arriving::after) {
   animation: none !important;
 }
 
@@ -321,15 +304,7 @@ html.is-compact-landscape .sx-rarity-tag {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(
-    .rarity-glow,
-    .rarity-sheen::before,
-    .rarity-sparks i,
-    .sx-cell.is-rarity-flash::after,
-    .modifier-rail-slot.is-arriving .modifier-rail-slot-trigger,
-    .modifier-rail-slot.is-arriving::after,
-    .rail-tool-mini.is-pattern-flash
-  ) {
+  :is(.rarity-glow, .rarity-sheen::before, .rarity-sparks i, .sx-cell.is-rarity-flash::after, .modifier-rail-slot.is-arriving .modifier-rail-slot-trigger, .modifier-rail-slot.is-arriving::after) {
     animation: none !important;
   }
 

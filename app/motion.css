@@ -111,8 +111,6 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 .counter__reels { display: inline-flex; overflow: hidden; overflow: clip; overflow-clip-margin: 2px; }
 .counter__reels i { font-style: normal; }
 .counter.is-spinning .counter__reels i { animation: counter-reel 90ms ease-out; }
-.mobile-run-rail-wallet:has(.is-spinning) { box-shadow: 0 0 0 2px #ffd36b, 0 0 22px 2px rgb(255 190 70 / .55); }
-.mobile-run-rail-wallet:has(.is-spinning) strong { color: #fff1b0; }
 @keyframes counter-reel {
   from { transform: translateY(-85%); }
 }
@@ -166,12 +164,10 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 .is-discarding-hand .deck-hand-card { filter: brightness(.72) saturate(.8); }
 
 /* The hotter a hand runs, the less the score board holds still. */
-html[data-rage] .mobile-run-rail-equation { box-shadow: 0 0 calc(6px * var(--rage, 1)) calc(1.5px * var(--rage, 1)) rgb(255 106 31 / .7); }
 html[data-rage="2"] { --rage: 2; }
 html[data-rage="3"] { --rage: 3; }
 html[data-rage="4"] { --rage: 4.4; }
 html[data-rage="5"] { --rage: 6; }
-html:is([data-rage="3"], [data-rage="4"], [data-rage="5"]) :is(.mobile-run-rail-chips, .mobile-run-rail-mult) strong { animation: rage-tremble 80ms steps(2) infinite alternate; }
 html:is([data-rage="4"], [data-rage="5"]) .deck-played-card .number-card { animation: rage-tremble 90ms steps(2) infinite alternate; }
 @keyframes rage-tremble {
   from { transform: translate(calc(var(--rage, 1) * -.35px), calc(var(--rage, 1) * .25px)); }

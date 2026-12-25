@@ -23,6 +23,7 @@ import "../app/frame.css";
 import "../app/account.css";
 import "../app/collection.css";
 import "../app/motion.css";
+import "../app/gauge.css";
 import "../app/rarity.css";
 import { GameApp } from "../app/game-app";
 

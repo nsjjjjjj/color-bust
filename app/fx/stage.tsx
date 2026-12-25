@@ -319,7 +319,7 @@ class FxDirector {
   }
 
   private wallet(): readonly [number, number] | undefined {
-    const wallet = document.querySelector(".mobile-run-rail-wallet");
+    const wallet = document.querySelector(".rg-wallet");
     return wallet ? this.locate(wallet) : undefined;
   }
 
