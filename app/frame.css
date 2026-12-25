@@ -1654,3 +1654,15 @@ html.is-compact-landscape .sx-installed-inline img {
     transition: none !important;
   }
 }
+
+/* When the row is short of room the empty slots give way first; a held card is
+   covered by its neighbour only once every slot is taken. */
+.deck-game-view .deck-play-table .modifier-rail-slots > .modifier-rail-slot.modifier-rail-slot.modifier-rail-slot { flex-shrink: 1 !important; }
+.deck-game-view .deck-play-table .modifier-rail-slots > .modifier-rail-empty-slot.modifier-rail-empty-slot.modifier-rail-empty-slot { flex-shrink: 1000 !important; min-width: 14px !important; overflow: hidden; }
+.deck-game-view .deck-play-table .modifier-rail-slots > .modifier-rail-slot.modifier-rail-slot-open.modifier-rail-slot-open,
+.deck-game-view .deck-play-table .modifier-rail-slots > .modifier-rail-slot.modifier-rail-slot:last-child:not(.modifier-rail-empty-slot) { flex-shrink: 0 !important; }
+.deck-game-view .deck-play-table .rp-trophy-slots > .rp-trophy-card.rp-trophy-card.rp-trophy-card:has([data-cols="1"]) { flex: 0 0 calc(var(--card-w) * .62) !important; width: calc(var(--card-w) * .62) !important; }
+.deck-game-view .deck-play-table .rp-trophy-slots > .rp-trophy-card:has([data-cols="1"]) .rp-trophy-trigger.rp-trophy-trigger { width: 100% !important; min-width: 0 !important; }
+.deck-game-view .deck-play-table .rp-trophy-grid[data-cols="1"][data-cols] { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 4px; padding: 6px; align-content: stretch; }
+html.is-compact-landscape .deck-play-table .rp-trophy-grid[data-cols="1"][data-cols] { gap: 2px; padding: 15px 3px 3px; }
+.deck-game-view .deck-play-table .rp-trophy-grid[data-cols="1"] .rp-trophy-cell { min-height: 0; height: 100%; width: auto; max-width: 100%; aspect-ratio: 1; }
