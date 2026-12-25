@@ -4,7 +4,7 @@ import { useId, useMemo, useState, type CSSProperties, type FocusEvent } from "r
 
 import { SUIT_INFO } from "../../lib/game/constants";
 import type { CardColor, CardRank, GameCard } from "../../lib/game/types";
-import { cardFramePath, SuitPixelIcon } from "./pixel-art";
+import { cardFaceImage, SuitPixelIcon } from "./pixel-art";
 
 export interface PileInspectorProps {
   /** Cards currently remaining in the draw pile. */
@@ -255,7 +255,6 @@ function DrawPilePreview({
               <div
                 className={`deck-pile-mini-group deck-pile-mini-group-${group.color}`}
                 key={group.color}
-                style={{ "--face": `url("${cardFramePath(group.color)}")` } as CSSProperties}
                 role="group"
                 aria-labelledby={groupLabelId}
               >
@@ -275,6 +274,7 @@ function DrawPilePreview({
                       data-rank={card.rank}
                       data-total={card.total}
                       key={`${card.color}-${card.rank}`}
+                      style={{ "--face": cardFaceImage(card) } as CSSProperties}
                       role="listitem"
                       aria-label={`${colorInfo.koreanLabel} ${colorInfo.colorLabel} ${card.rank}, ${card.current}/${card.total}장 남음`}
                       title={`${colorInfo.symbolName} · ${colorInfo.koreanLabel} ${colorInfo.colorLabel} ${card.rank} · ${card.current}/${card.total}`}

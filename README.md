@@ -98,7 +98,7 @@ tests/                         HTML·오디오·게임 규칙 테스트
 }
 ```
 
-숫자 카드의 회로 프레임은 `public/art/deck-mayhem-card-frame-v1.png`를 사용하고 숫자·배지는 HTML로 선명하게 겹쳐 표시합니다. 다음 컴포넌트에서 카드 표현을 관리합니다.
+숫자 카드는 원소가 든 연료 캡슐입니다. 캡슐(`public/art/cards`)과 숫자를 따로 그려 코팅 위에 숫자가 오며, 강화는 뚜껑 색으로 보입니다. 그림은 `scripts/capsule-art/make.py`가 만듭니다. 다음 컴포넌트에서 카드 표현을 관리합니다.
 
 - 숫자 카드: `app/components/color-card.tsx`
 - 조커 카드: `app/components/joker-card.tsx`

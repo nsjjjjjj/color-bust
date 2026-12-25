@@ -38,9 +38,8 @@ import { fx } from "../fx/stage";
 import { InfoCopy, RarityFx, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
 import {
   ReactorCoreIcon,
-  SuitPixelIcon,
   SupplyHatchIcon,
-  cardFramePath,
+  cardFaceImage,
   coatingArtPath,
   enhancementArtPath,
   packArtPath,
@@ -217,10 +216,9 @@ function NumberFace({ card }: { readonly card: GameCard }) {
       data-color={card.color}
       data-enhancement={card.enhancement}
       data-coating={card.coating}
-      style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
+      style={{ backgroundImage: cardFaceImage(card) }}
     >
-      <SuitPixelIcon color={card.color} className="sx-face__suit" />
-      <b>{card.rank}</b>
+      <b className="dm-sr-only">{card.rank}</b>
       {card.coating && (
         <img
           src={coatingArtPath(card.coating)}
@@ -230,7 +228,6 @@ function NumberFace({ card }: { readonly card: GameCard }) {
           aria-hidden="true"
         />
       )}
-      {card.enhancement && <small>{CARD_ENHANCEMENT_CONFIG[card.enhancement].name}</small>}
     </span>
   );
 }

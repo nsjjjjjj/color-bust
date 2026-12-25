@@ -102,7 +102,7 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 
 /* The card that scores stands out; the blow itself comes from punch(). */
 .deck-resolve-card.deck-played-card.is-source { z-index: 16; }
-.deck-played-card.is-source .number-card { box-shadow: 0 0 0 4px #ffd36b, 0 0 26px 2px rgb(255 190 70 / .6); }
+.deck-played-card.is-source .number-card .card-pixel-frame { filter: drop-shadow(3px 0 #ffd36b) drop-shadow(-3px 0 #ffd36b) drop-shadow(0 3px #ffd36b) drop-shadow(0 -3px #ffd36b); }
 
 .counter { position: relative; display: inline-block; }
 .counter__value { display: inline-block; }
@@ -155,7 +155,7 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
   position: absolute;
   inset: 0;
   z-index: 9;
-  background: #19153d center / 100% 100% no-repeat;
+  background: center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
 

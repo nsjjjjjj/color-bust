@@ -217,32 +217,6 @@
     --hand-score-scale: 1;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-number,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .number-card .card-number,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .deck-hand-card .card-number {
-    font-size: calc(var(--card-h) * 0.36);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-corner.top,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .number-card .card-corner.top,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .deck-hand-card .card-corner.top {
-    font-size: max(13px, calc(var(--card-h) * 0.085));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-corner.bottom,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .number-card .card-corner.bottom {
-    font-size: max(13px, calc(var(--card-h) * 0.072));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-corner-suit {
-    width: calc(var(--card-h) * 0.078);
-    height: calc(var(--card-h) * 0.078);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-corner-rank {
-    font-size: inherit;
-  }
-
   html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-muted-badge {
     font-size: max(13px, calc(var(--card-h) * 0.072));
   }
@@ -341,7 +315,6 @@
   /* The deck window itself uses the same large cards. */
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel:has(.pile-view) { width: min(calc(1120 * var(--u)), calc(100vw - 48px)); }
   html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view { --pile-card: calc(72 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__card b { font-size: calc(36 * var(--u)); }
   html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__suit { grid-template-columns: calc(150 * var(--u)) 1fr; }
   html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__suit h3 { font-size: calc(18 * var(--u)); }
   html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view__suit h3 b { font-size: calc(22 * var(--u)); }
@@ -614,24 +587,15 @@ html:root:root .deck-pile-mini-card {
   width: auto;
   height: auto;
   min-height: 0;
-  aspect-ratio: 5 / 7;
+  aspect-ratio: 2 / 3;
   border: 0;
   box-shadow: none;
-  background: var(--face) center / 100% 100% no-repeat;
+  background-image: var(--face);
+  background-size: 100% 100%;
+  background-color: transparent;
   image-rendering: pixelated;
 }
-html:root:root .deck-pile-card-matrix .deck-pile-mini-card > b {
-  position: absolute;
-  inset: 0 0 calc(18 * var(--u));
-  display: grid;
-  place-items: center;
-  place-self: stretch;
-  padding: 0;
-  color: #fff4d0;
-  font-size: calc(38 * var(--u));
-  line-height: 1;
-  text-shadow: 2px 2px 0 #050708, -1px -1px 0 #050708;
-}
+html:root:root .deck-pile-card-matrix .deck-pile-mini-card > b { display: none; }
 html:root:root .deck-pile-card-matrix .deck-pile-mini-card-ratio {
   position: absolute;
   inset: auto calc(7 * var(--u)) calc(7 * var(--u));

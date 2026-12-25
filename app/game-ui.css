@@ -229,24 +229,6 @@
   transform: none;
 }
 
-.deck-game-view .card-corner.top {
-  left: 9px;
-  top: 9px;
-  font-size: clamp(13px, 1.1vw, 19px);
-  text-shadow: 2px 2px rgba(0,0,0,.38);
-}
-
-.deck-game-view .card-corner.bottom { display: none; }
-
-.deck-game-view .card-number {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(30px, 3.4vw, 54px);
-  text-shadow: 3px 3px rgba(0,0,0,.4);
-}
-
 .card-suit,
 .card-mini-suit {
   display: inline-flex;
@@ -676,9 +658,6 @@
   }
 }
 
-
-
-
 /* Compact landscape phone: same hierarchy, compressed rather than rearranged. */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 1000px) {
   .deck-game-shell {
@@ -734,8 +713,7 @@
   .deck-hand-stage .mobile-table-hand.hand-zone { gap: 2px; padding: 12px 2px 1px; overflow-x: auto; overflow-y: hidden; }
   .deck-hand-stage .mobile-table-hand .number-card { width: clamp(42px, 6.3vw, 51px); border-width: 3px; box-shadow: 3px 3px var(--dm-shadow); }
   .deck-hand-stage .mobile-table-hand .number-card.is-selected { transform: translateY(-10px); }
-  .deck-game-view .card-corner.top { left: 5px; top: 5px; font-size: 8px; }
-  .deck-game-view .card-number { font-size: 23px; }
+
   .card-mini-suit { width: 5px; height: 5px; }
   .deck-game-view .selection-order { width: 16px; height: 16px; border-width: 1px; font-size: 6px; }
   .deck-hand-stage .table-action-dock { width: 270px; min-width: 270px; grid-template-columns: 75px 67px 112px; gap: 3px; padding-top: 3px; }
@@ -1499,14 +1477,6 @@
   transform: none !important;
 }
 
-.deck-hand-stage .deck-hand-card .card-number {
-  font-size: clamp(34px, 3.4vw, 56px);
-}
-
-.deck-hand-stage .deck-hand-card .card-corner.top {
-  font-size: clamp(11px, 1.1vw, 19px);
-}
-
 .deck-hand-card:focus-within { --hand-card-active-z: 110; }
 
 @media (orientation: landscape) and (min-width: 1601px) and (min-height: 760px) {
@@ -1849,9 +1819,6 @@
   transform: translateY(2px);
 }
 
-
-
-
 /* Readable microcopy. Long Korean descriptions use the finer regular face;
    labels remain pixel-styled but never drop to the former 3–7px sizes. */
 .deck-game-view {
@@ -1940,31 +1907,6 @@
 .deck-game-view .number-card,
 .deck-game-view .deck-hand-card > .number-card {
   border: 0 !important;
-}
-
-.number-card .card-number,
-.number-card .card-corner {
-  z-index: 4;
-}
-
-.number-card .card-number {
-  color: #fff0bf;
-  text-shadow:
-    3px 0 #111416,
-    -3px 0 #111416,
-    0 3px #111416,
-    0 -3px #111416,
-    4px 5px 0 rgba(0, 0, 0, .72);
-}
-
-.number-card .card-corner {
-  color: #fff6dc;
-  text-shadow: 2px 2px 0 #050708;
-}
-
-.deck-game-view .card-corner.top {
-  left: 13px;
-  top: 11px;
 }
 
 /* Vivid glowing crystalline suit behind the bold pixel number (matching og-mayhem-ui.png) */
@@ -2317,10 +2259,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .deck-game-view .card-corner.top {
-    left: 7px;
-    top: 6px;
-  }
+
   .number-card .card-mini-suit-svg {
     width: 9px;
     height: 9px;
@@ -2444,10 +2383,7 @@
   .deck-hand-stage .deck-hand-card {
     flex-basis: clamp(64px, 16vw, 76px);
   }
-  .deck-game-view .card-corner.top {
-    left: 8px;
-    top: 7px;
-  }
+
   .number-card .card-mini-suit-svg {
     width: 10px;
     height: 10px;

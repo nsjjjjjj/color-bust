@@ -7,6 +7,7 @@ import type {
   CatalystId,
   CoatingId,
   DeckWorkKind,
+  GameCard,
   HandType,
   JokerId,
   VoucherId,
@@ -21,8 +22,20 @@ export function coatingArtPath(coating: CoatingId): string {
   return `/art/coatings/${coating}.png`;
 }
 
-export function cardFramePath(color: CardColor): string {
-  return `/art/card-frame-${color}.png`;
+/** The fuel capsule of a number card, without its digit. */
+export function capsulePath(color: CardColor, rank: number): string {
+  return `/art/cards/${color}-${rank}.png`;
+}
+
+/** The digit alone, for a layer above whatever covers the capsule. */
+export function digitPath(rank: number): string {
+  return `/art/cards/digit-${rank}.png`;
+}
+
+/** The whole face as one background, for the small cards in lists. */
+export function cardFaceImage({ color, rank, enhancement }: Pick<GameCard, "color" | "rank" | "enhancement">): string {
+  const caps = enhancement ? `url("/art/finish/enh-${enhancement}.png"), ` : "";
+  return `url("${digitPath(rank)}"), ${caps}url("${capsulePath(color, rank)}")`;
 }
 
 export function modArtPath(jokerId: JokerId): string {

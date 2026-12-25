@@ -226,8 +226,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 .number-card:not(:disabled):hover { transform: translateY(-10px); }
 .number-card.is-selected { transform: translateY(-22px); box-shadow: 0 0 0 4px var(--yellow), 0 22px 40px rgba(0,0,0,.5); }
 .card-red { background: var(--red); }.card-blue { background: var(--blue); }.card-green { background: var(--green); }.card-yellow { background: var(--yellow); color: #13151b; }
-.card-corner { position: absolute; z-index: 2; font: 900 clamp(13px, 1.5vw, 21px)/1 ui-monospace, monospace; }.card-corner.top { top: 7px; left: 7px; }.card-corner.bottom { display: none; }
-.card-number { position: relative; z-index: 2; font: 950 clamp(31px, 4.5vw, 64px)/1 ui-monospace, monospace; text-shadow: 3px 3px 0 rgba(0,0,0,.18); }
+
 .card-pip { position: absolute; width: 68%; height: 68%; border: 3px solid currentColor; border-radius: 50%; opacity: .76; transform: rotate(-29deg); }
 
 /* Game */
@@ -398,7 +397,6 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 
 .score-panel { position: relative; gap: 10px; overflow: hidden; }
 .score-panel::before { content: ""; position: absolute; width: 180px; height: 180px; right: -100px; top: -100px; border: 26px solid rgba(67,136,255,.035); border-radius: 50%; pointer-events: none; }
-
 
 .joker-slot { position: relative; border-color: #343c4e; }
 .joker-slot:hover { border-color: #596276; }
@@ -780,7 +778,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 .table-hand-stage { position: absolute; z-index: 5; left: 10px; right: 86px; bottom: max(8px, env(safe-area-inset-bottom)); display: grid; grid-template-rows: 34px minmax(118px, auto) 54px; align-content: end; }
 .table-hand-tools { justify-self: center; display: flex; align-items: center; gap: 4px; padding: 4px; border: 2px solid rgba(10,25,20,.5); background: rgba(10,20,17,.58); }.table-hand-tools button { min-height: 26px; display: flex; align-items: center; gap: 4px; padding: 3px 7px; border: 2px solid #35464b; border-radius: 1px; color: #d9ddd7; background: #172025; box-shadow: inset 0 -2px rgba(0,0,0,.3), 2px 2px 0 rgba(0,0,0,.45); font-size: 7px; font-weight: 850; }.table-hand-tools output { min-width: 32px; color: #eed24b; text-align: center; font: 950 9px/1 ui-monospace, monospace; }
 .mobile-table-hand.hand-zone { min-height: 0; height: 100%; justify-content: center; align-items: flex-end; gap: clamp(2px, .45vw, 7px); padding: 20px 4px 2px; overflow-x: auto; overflow-y: visible; scrollbar-width: none; }.mobile-table-hand::-webkit-scrollbar { display: none; }
-.mobile-table-hand .number-card { width: clamp(54px, 6.2vw, 82px); border-width: 4px; border-radius: 1px; box-shadow: 4px 4px 0 var(--pixel-edge), inset 0 0 0 2px rgba(0,0,0,.24); clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }.mobile-table-hand .number-card::after { inset: 3px; border: 2px dashed rgba(255,255,255,.3); }.mobile-table-hand .number-card.is-selected { transform: translateY(-13px); box-shadow: 0 0 0 3px #ffe052, 5px 8px 0 var(--pixel-edge); }.mobile-table-hand .card-number { font-size: clamp(29px, 4vw, 52px); }.mobile-table-hand .card-corner { font-size: clamp(11px, 1.2vw, 17px); }.mobile-table-hand .card-pip { border-radius: 1px 50% 1px 50%; }
+.mobile-table-hand .number-card { width: clamp(54px, 6.2vw, 82px); border-width: 4px; border-radius: 1px; box-shadow: 4px 4px 0 var(--pixel-edge), inset 0 0 0 2px rgba(0,0,0,.24); clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }.mobile-table-hand .number-card::after { inset: 3px; border: 2px dashed rgba(255,255,255,.3); }.mobile-table-hand .number-card.is-selected { transform: translateY(-13px); box-shadow: 0 0 0 3px #ffe052, 5px 8px 0 var(--pixel-edge); }.mobile-table-hand .card-pip { border-radius: 1px 50% 1px 50%; }
 .table-action-dock { min-width: 310px; justify-self: center; display: grid; grid-template-columns: minmax(82px,.8fr) minmax(72px,.55fr) minmax(120px,1.2fr); align-items: stretch; gap: 6px; padding-top: 6px; }.table-action { min-height: 45px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 3px solid #202a2f; border-radius: 1px; color: white; box-shadow: inset 0 -5px 0 rgba(0,0,0,.23), 4px 4px 0 rgba(0,0,0,.58); text-shadow: 2px 2px 0 rgba(0,0,0,.55); font-weight: 900; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }.discard-action { background: #c23c33; }.play-action { background: #2586c4; }.table-action-state { display: grid; place-content: center; gap: 3px; border: 2px solid #37494d; background: rgba(13,25,22,.8); text-align: center; }.table-action-state b { color: #eee9dc; font: 900 8px/1 ui-monospace, monospace; }.table-action-state span { color: #f0d447; font: 950 11px/1 ui-monospace, monospace; }
 
 /* Felt shop */
@@ -816,7 +814,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 
   .table-center-status { top:23%; }.table-center-status span { font-size:6px; }.table-center-status strong { font-size:13px; }.table-center-status b { font-size:10px; }
   .table-hand-stage { left:5px;right:67px;bottom:max(4px,env(safe-area-inset-bottom));grid-template-rows:26px 112px 43px; }.table-hand-tools { gap:2px;padding:2px;border-width:1px; }.table-hand-tools button { min-height:21px;padding:2px 4px;border-width:1px;font-size:5px; }.table-hand-tools output { min-width:23px;font-size:7px; }
-  .mobile-table-hand.hand-zone { gap:3px;padding:14px 2px 1px; }.mobile-table-hand .number-card { width:clamp(46px,7.1vw,59px);border-width:3px;box-shadow:3px 3px 0 var(--pixel-edge); }.mobile-table-hand .number-card.is-selected { transform:translateY(-10px);box-shadow:0 0 0 2px #ffe052,3px 6px 0 var(--pixel-edge); }.mobile-table-hand .card-number { font-size:28px; }.mobile-table-hand .card-corner { font-size:10px; }.mobile-table-hand .selection-order { width:18px;height:18px;border-width:1px;font-size:7px; }
+  .mobile-table-hand.hand-zone { gap:3px;padding:14px 2px 1px; }.mobile-table-hand .number-card { width:clamp(46px,7.1vw,59px);border-width:3px;box-shadow:3px 3px 0 var(--pixel-edge); }.mobile-table-hand .number-card.is-selected { transform:translateY(-10px);box-shadow:0 0 0 2px #ffe052,3px 6px 0 var(--pixel-edge); }.mobile-table-hand .selection-order { width:18px;height:18px;border-width:1px;font-size:7px; }
   .table-action-dock { min-width:270px;grid-template-columns:76px 62px 110px;gap:4px;padding-top:3px; }.table-action { min-height:39px;padding:3px;border-width:2px;box-shadow:inset 0 -3px rgba(0,0,0,.23),2px 2px rgba(0,0,0,.58);font-size:8px; }.table-action-state b { font-size:6px; }.table-action-state span { font-size:9px; }
 
   .shop-pixel-sign { min-height:47px;grid-template-columns:25px 1fr;padding:4px;border-width:2px; }.shop-pixel-sign > span { font-size:17px; }.shop-pixel-sign strong { font-size:16px; }.shop-pixel-sign small { font-size:4px; }
@@ -912,7 +910,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
     linear-gradient(0deg,rgba(0,0,0,.16) 0 4px,transparent 4px calc(100% - 4px),rgba(255,255,255,.12) calc(100% - 4px));
 }
 .mobile-table-hand .card-pip { border-radius:0; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
-.mobile-table-hand .card-number { font-family:ui-monospace,"Courier New",monospace; text-shadow:3px 3px rgba(0,0,0,.42); }
+
 .table-action,
 .shop-rail-actions button,
 .shop-window .shop-card { transition:none; }
@@ -1040,8 +1038,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
   .mobile-table-hand .number-card { width: clamp(84px, 5.8vw, 116px); border-width: 5px; box-shadow: 6px 6px 0 var(--pixel-edge), inset 0 0 0 3px rgba(0,0,0,.24); }
   .mobile-table-hand .number-card::after { inset: 4px; border-width: 2px; }
   .mobile-table-hand .number-card.is-selected { transform: translateY(-20px); box-shadow: 0 0 0 4px #ffe052, 7px 11px 0 var(--pixel-edge); }
-  .mobile-table-hand .card-number { font-size: clamp(43px, 4.1vw, 68px); }
-  .mobile-table-hand .card-corner { font-size: clamp(15px, 1.25vw, 22px); }
+
   .table-action-dock { width: min(620px, 55vw); min-width: 470px; grid-template-columns: minmax(135px, .8fr) minmax(112px, .58fr) minmax(185px, 1.2fr); gap: 9px; padding-top: 8px; }
   .table-action { min-height: clamp(54px, 6.6vh, 72px); gap: 10px; border-width: 4px; font-size: clamp(11px, .8vw, 15px); }
   .table-action-state { border-width: 3px; }

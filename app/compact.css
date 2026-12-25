@@ -360,23 +360,6 @@ html.is-compact-landscape .deck-hand-card {
   --hand-card-scale: 1 !important;
 }
 
-html.is-compact-landscape .deck-game-view .number-card .card-number {
-  font-size: calc(var(--card-h) * 0.4) !important;
-}
-
-html.is-compact-landscape .deck-game-view .number-card .card-corner.top {
-  font-size: calc(var(--card-h) * 0.125) !important;
-}
-
-html.is-compact-landscape .deck-game-view .number-card .card-corner.bottom {
-  font-size: max(10px, calc(var(--card-h) * 0.105)) !important;
-}
-
-html.is-compact-landscape .deck-game-view .number-card .card-corner-suit {
-  width: calc(var(--card-h) * 0.115) !important;
-  height: calc(var(--card-h) * 0.115) !important;
-}
-
 /* Resolve zone */
 html.is-compact-landscape .deck-resolve-zone {
   min-height: 0 !important;

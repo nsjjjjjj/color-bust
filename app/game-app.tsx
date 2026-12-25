@@ -86,7 +86,7 @@ import { HandView, PlayedCardsView, SUBMIT_FLIGHT_MS, SUBMIT_STEP_MS } from "./c
 import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { RunFrame } from "./components/run-frame";
-import { cardFramePath, catalystArtPath, coatingArtPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
+import { capsulePath, catalystArtPath, coatingArtPath, digitPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
 import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, ReactionTable } from "./components/reaction-table";
 import { NO_PICKS, type Picks } from "./components/card-drag";
 import { RouteView } from "./components/route-view";
@@ -500,7 +500,7 @@ export function GameApp() {
   // Warm browser image cache immediately so cards, core, and packs render instantaneously.
   useEffect(() => {
     const urls = [
-      ...CARD_COLORS.map((color) => cardFramePath(color)),
+      ...Array.from({ length: 10 }, (_, rank) => [digitPath(rank), ...CARD_COLORS.map((color) => capsulePath(color, rank))]).flat(),
       ...CATALYST_IDS.map(catalystArtPath),
       ...COATING_IDS.map(coatingArtPath),
       ...JOKER_IDS.map(modArtPath),

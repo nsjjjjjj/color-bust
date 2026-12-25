@@ -3375,7 +3375,7 @@ def make_contact_sheet(
     ref_paths: list[tuple[str, Path]] = []
     if include_refs:
         ref_paths = [
-            ("REF:frame-red", REPO_ROOT / "public" / "art" / "card-frame-red.png"),
+            ("REF:frame-red", REPO_ROOT / "public" / "art" / "cards" / "red-5.png"),
             ("REF:collapse", REPO_ROOT / "public" / "art" / "backs" / "collapse.png"),
         ]
     all_items = ref_paths + items
