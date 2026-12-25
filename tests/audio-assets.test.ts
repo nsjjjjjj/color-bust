@@ -350,6 +350,11 @@ test("WebAudioEffectEngine pre-decodes SFX buffers, plays with pitch/gain, and e
       };
     }
 
+    createDynamicsCompressor() {
+      const param = () => ({ value: 0 });
+      return { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: () => undefined };
+    }
+
     createBuffer(_ch: number, len: number, sr: number) {
       return { duration: len / sr };
     }
