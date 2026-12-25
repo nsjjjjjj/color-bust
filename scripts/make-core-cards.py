@@ -2,34 +2,53 @@
 """Generate all 44 MELTDOWN core (36) and catalyst (8) pixel-art cards.
 
 Native grid: 80x120 pixels, upscaled 4x with NEAREST to 320x480 palette PNGs
-with transparent rounded pixel corners.
+in scripts/capsule-art/drawings; capsule-art/frames.py puts the metal frame on.
+Every colour goes through clean_tone.py, every surface through flat_tone().
 """
 
 from __future__ import annotations
 
 import argparse
 import math
-import random
+import sys
 from pathlib import Path
 from typing import Callable, Iterable
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from clean_tone import INK, clean  # noqa: E402
+
 W, H = 80, 120
 SCALE = 4
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MODS_DIR = REPO_ROOT / "public" / "art" / "mods"
-CATALYSTS_DIR = REPO_ROOT / "public" / "art" / "catalysts"
+MODS_DIR = REPO_ROOT / "scripts" / "capsule-art" / "drawings" / "mods"
+CATALYSTS_DIR = REPO_ROOT / "scripts" / "capsule-art" / "drawings" / "catalysts"
 SHOTS_DIR = REPO_ROOT.parent / "shots"
 
 TRANSPARENT = (0, 0, 0, 0)
-OUTLINE = (11, 13, 20, 255)
+OUTLINE = (*INK, 255)
 
 
 def rgba(h: str, a: int = 255) -> tuple[int, int, int, int]:
     h = h.lstrip("#")
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+    return (*clean(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)), a)
+
+
+# Backdrops: [wall, disc behind the subject, the shadow the subject drops]
+SCENES: dict[str, tuple[tuple[int, int, int, int], ...]] = {
+    "volcanic": ((122, 38, 74, 255), (168, 56, 78, 255), (92, 26, 66, 255)),
+    "glacier": ((38, 92, 168, 255), (62, 132, 208, 255), (30, 66, 138, 255)),
+    "venom": ((28, 104, 98, 255), (44, 144, 112, 255), (22, 74, 86, 255)),
+    "storm": ((74, 62, 152, 255), (106, 92, 196, 255), (54, 44, 122, 255)),
+    "steel": ((54, 92, 134, 255), (82, 128, 168, 255), (42, 66, 110, 255)),
+    "blue": ((44, 78, 156, 255), (68, 114, 200, 255), (34, 54, 126, 255)),
+    "crimson": ((128, 40, 84, 255), (172, 60, 98, 255), (94, 28, 74, 255)),
+    "purple": ((88, 54, 146, 255), (124, 82, 188, 255), (64, 38, 116, 255)),
+    "void": ((82, 48, 140, 255), (118, 74, 184, 255), (60, 34, 110, 255)),
+    "ocean": ((30, 102, 150, 255), (48, 144, 184, 255), (26, 72, 124, 255)),
+}
 
 
 # Hue-shifted 5-step ramps: [darkest, dark, mid, bright, highlight]
@@ -38,21 +57,30 @@ RAMPS: dict[str, list[tuple[int, int, int, int]]] = {
     "lava": [rgba("#2b0b14"), rgba("#781422"), rgba("#c92a2a"), rgba("#ff6e26"), rgba("#ffe066")],
     "ice": [rgba("#0c2142"), rgba("#174e87"), rgba("#2d93d6"), rgba("#75dbff"), rgba("#ebfcff")],
     "venom": [rgba("#0a291a"), rgba("#165c30"), rgba("#2da843"), rgba("#7ce846"), rgba("#e0ff9c")],
-    "volt": [rgba("#402109"), rgba("#94550d"), rgba("#e09b14"), rgba("#ffe033"), rgba("#ffffd1")],
-    "gold": [rgba("#3b2009"), rgba("#854f12"), rgba("#cf8e1d"), rgba("#ffd042"), rgba("#fff6b3")],
+    "volt": [rgba("#8e4c1e"), rgba("#d28c1c"), rgba("#f8c22e"), rgba("#ffe866"), rgba("#ffffe0")],
+    "gold": [rgba("#8a4420"), rgba("#c97a20"), rgba("#f0ac30"), rgba("#ffd860"), rgba("#fff6c4")],
     "steel": [rgba("#161c26"), rgba("#2d394a"), rgba("#536780"), rgba("#8fa6bf"), rgba("#d7e6f5")],
     "teal": [rgba("#0b242c"), rgba("#164c59"), rgba("#278294"), rgba("#59c7d4"), rgba("#c4fbff")],
     "purple": [rgba("#1b0c2e"), rgba("#411b6b"), rgba("#7733b8"), rgba("#b96bff"), rgba("#f0d4ff")],
     "magenta": [rgba("#330a24"), rgba("#78154e"), rgba("#cc2978"), rgba("#ff66ad"), rgba("#ffd6eb")],
     "crimson": [rgba("#290710"), rgba("#6b1024"), rgba("#b81d38"), rgba("#ff475c"), rgba("#ffb8c2")],
-    "bone": [rgba("#3b3036"), rgba("#706064"), rgba("#ab9c98"), rgba("#dfd6cc"), rgba("#fffaf0")],
-    "brown": [rgba("#24120b"), rgba("#522a16"), rgba("#8c4e27"), rgba("#c98144"), rgba("#f5c689")],
+    "bone": [rgba("#7a5468"), rgba("#b08a8c"), rgba("#dcc0ac"), rgba("#f6e6cc"), rgba("#fffaf0")],
+    "brown": [rgba("#6a3030"), rgba("#96502f"), rgba("#c67a3e"), rgba("#eaac68"), rgba("#ffdfac")],
     "obsidian": [rgba("#0d0b14"), rgba("#1d192b"), rgba("#332d4a"), rgba("#574f78"), rgba("#8d86b0")],
     "emerald": [rgba("#09261e"), rgba("#125944"), rgba("#209e70"), rgba("#5ce09e"), rgba("#ccffe4")],
     "orange": [rgba("#3d140a"), rgba("#8f3112"), rgba("#db5e1a"), rgba("#ffa02e"), rgba("#ffeb99")],
 }
 
-BAYER2 = ((0, 2), (3, 1))
+
+def flat_tone(light: float, steps: int) -> int:
+    """Which shade of a ramp a surface takes. Three flat tones at most: a broad middle, a shadow and a light."""
+    if steps <= 2:
+        return min(steps - 1, int(light * steps))
+    if light < 0.30:
+        return steps // 2 - 1 if steps > 3 else 0
+    if light < 0.70:
+        return steps // 2
+    return min(steps - 1, steps // 2 + 1)
 
 
 class Layer:
@@ -61,6 +89,7 @@ class Layer:
     def __init__(self, w: int = W, h: int = H, bg: tuple[int, int, int, int] = TRANSPARENT) -> None:
         self.w = w
         self.h = h
+        self.scene: str | None = None
         self.buf = np.zeros((h, w, 4), dtype=np.uint8)
         if bg[3] > 0:
             self.buf[:, :] = bg
@@ -154,9 +183,8 @@ class Layer:
         ry: float,
         ramp: list[tuple[int, int, int, int]],
         angle_deg: float = 0.0,
-        dither: bool = True,
     ) -> None:
-        """Top-left lit 5-step shaded ellipse."""
+        """An ellipse lit from the top left in flat tones."""
         rad = math.radians(angle_deg)
         ca, sa = math.cos(rad), math.sin(rad)
         rmax = max(rx, ry) + 1
@@ -164,7 +192,6 @@ class Layer:
         x1 = min(self.w - 1, int(math.ceil(cx + rmax)))
         y0 = max(0, int(math.floor(cy - rmax)))
         y1 = min(self.h - 1, int(math.ceil(cy + rmax)))
-        n = len(ramp) - 1
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 dx, dy = x - cx, y - cy
@@ -176,13 +203,7 @@ class Layer:
                     nz = math.sqrt(max(0.0, 1.0 - d2))
                     light = (-0.55 * u - 0.65 * v + 0.65 * nz) * 0.5 + 0.48
                     light = max(0.0, min(0.999, light))
-                    pos = light * n
-                    idx = int(pos)
-                    if dither and idx < n:
-                        frac = pos - idx
-                        if frac > (BAYER2[y & 1][x & 1] + 0.5) / 4.0:
-                            idx += 1
-                    self.buf[y, x] = ramp[min(n, max(0, idx))]
+                    self.buf[y, x] = ramp[flat_tone(light, len(ramp))]
 
     def poly(self, pts: list[tuple[float, float]], col: tuple[int, int, int, int]) -> None:
         if len(pts) < 3:
@@ -213,10 +234,9 @@ class Layer:
         self,
         pts: list[tuple[float, float]],
         ramp: list[tuple[int, int, int, int]],
-        light_dir: tuple[float, float] = (-0.6, -0.8),
-        dither: bool = True,
+        light_dir: tuple[float, float] = (-1.0, -1.0),
     ) -> None:
-        """Fill polygon with directional top-left ramp shading."""
+        """Fill a polygon in flat tones. The tones meet on a clean 45 degree edge unless a direction is given."""
         mask = Layer(self.w, self.h)
         mask.poly(pts, (255, 255, 255, 255))
         ys, xs = np.where(mask.buf[:, :, 3] > 0)
@@ -225,15 +245,8 @@ class Layer:
         proj = xs * light_dir[0] + ys * light_dir[1]
         pmin, pmax = float(proj.min()), float(proj.max())
         span = max(1.0, pmax - pmin)
-        n = len(ramp) - 1
         for x, y, pr in zip(xs, ys, proj):
-            t = (pr - pmin) / span
-            pos = t * n
-            idx = int(pos)
-            if dither and idx < n:
-                if (pos - idx) > (BAYER2[int(y) & 1][int(x) & 1] + 0.5) / 4.0:
-                    idx += 1
-            self.buf[int(y), int(x)] = ramp[min(n, max(0, idx))]
+            self.buf[int(y), int(x)] = ramp[flat_tone((pr - pmin) / span, len(ramp))]
 
     def stroke_tapered(
         self,
@@ -286,51 +299,24 @@ class Layer:
                 if col is not None:
                     self.set(x0 + dx, y0 + dy, col)
 
-    def gradient_v(
-        self,
-        y0: int,
-        y1: int,
-        colors: list[tuple[int, int, int, int]],
-        x0: int = 0,
-        x1: int = W - 1,
-        dither: bool = True,
-    ) -> None:
-        n = len(colors) - 1
-        span = max(1, y1 - y0)
-        for y in range(max(0, y0), min(self.h, y1 + 1)):
-            t = (y - y0) / span
-            pos = t * n
-            idx = int(pos)
-            frac = pos - idx
-            for x in range(max(0, x0), min(self.w, x1 + 1)):
-                cidx = idx
-                if dither and idx < n and frac > (BAYER2[y & 1][x & 1] + 0.5) / 4.0:
-                    cidx += 1
-                self.buf[y, x] = colors[min(n, max(0, cidx))]
+    def backdrop(self, scene: str) -> None:
+        """One flat wall. Whatever a drawing adds before its subject is only light, so it becomes a flat disc."""
+        self.scene = scene
+        self.fill_rect(0, 0, self.w - 1, self.h - 1, SCENES[scene][0])
 
-    def radial_glow(
-        self,
-        cx: float,
-        cy: float,
-        radius: float,
-        colors: list[tuple[int, int, int, int]],
-        dither: bool = True,
-    ) -> None:
-        """Radial dithered glow (colors[0]=center bright, colors[-1]=outer dark)."""
-        n = len(colors) - 1
-        x0 = max(0, int(cx - radius))
-        x1 = min(self.w - 1, int(cx + radius))
-        y0 = max(0, int(cy - radius))
-        y1 = min(self.h - 1, int(cy + radius))
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                d = math.hypot(x - cx, y - cy) / max(1.0, radius)
-                if d <= 1.0:
-                    pos = d * n
-                    idx = int(pos)
-                    if dither and idx < n and (pos - idx) > (BAYER2[y & 1][x & 1] + 0.5) / 4.0:
-                        idx += 1
-                    self.buf[y, x] = colors[min(n, max(0, idx))]
+    def gradient_v(self, y0: int, y1: int, colors: list[tuple[int, int, int, int]], x0: int = 0, x1: int = W - 1) -> None:
+        """Flat horizontal bands, no blending."""
+        span = max(1, y1 - y0 + 1)
+        for y in range(max(0, y0), min(self.h, y1 + 1)):
+            self.hline(x0, x1, y, colors[min(len(colors) - 1, (y - y0) * len(colors) // span)])
+
+    def radial_glow(self, cx: float, cy: float, radius: float, colors: list[tuple[int, int, int, int]]) -> None:
+        """Light behind the subject: a flat disc on a backdrop, two flat rings anywhere else."""
+        if self.scene:
+            self.disc(40, 56, 33.4, SCENES[self.scene][1])
+            return
+        self.disc(cx, cy, radius * 0.8, colors[len(colors) // 2])
+        self.disc(cx, cy, radius * 0.45, colors[0])
 
     def outline(self, col: tuple[int, int, int, int] = OUTLINE, corners: bool = False) -> Layer:
         """Return a new layer with a crisp 1px outline around non-transparent pixels."""
@@ -362,9 +348,15 @@ class Layer:
         src = other.buf[y0 - oy : y1 - oy, x0 - ox : x1 - ox]
         dst = self.buf[y0:y1, x0:x1]
         mask = src[:, :, 3] > 0
+        if self.scene and mask.sum() > 200:
+            shade = np.zeros_like(mask)
+            shade[3:, 2:] = mask[:-3, :-2]
+            dst[shade] = SCENES[self.scene][2]
         dst[mask] = src[mask]
 
     def sparkle(self, x: int, y: int, col: tuple[int, int, int, int], core: tuple[int, int, int, int] | None = None, size: int = 2) -> None:
+        if self.scene and size < 2:
+            return
         for d in range(-size, size + 1):
             self.set(x + d, y, col)
             self.set(x, y + d, col)
@@ -726,113 +718,31 @@ def draw_catalyst_frame(canvas: Layer) -> None:
 # ── Shared Scene Background Helpers ─────────────────────────────────────────
 
 def bg_volcanic(c: Layer, seed: int = 1) -> None:
-    rng = random.Random(seed)
-    c.gradient_v(4, 115, [rgba("#14070d"), rgba("#2e0c16"), rgba("#57141c"), rgba("#87241e")])
-    # Distant jagged caldera silhouettes
-    for x in range(4, 76):
-        h1 = 82 + int(8 * math.sin(x * 0.14) + 5 * math.cos(x * 0.31))
-        for y in range(h1, 116):
-            c.set(x, y, rgba("#21090f"))
-    # Lava cracks in floor
-    for x in range(8, 72, 11):
-        c.line(x, 102, x + rng.randint(-4, 4), 115, rgba("#ff6e26"))
-    # Rising embers
-    for _ in range(18):
-        ex, ey = rng.randint(6, 73), rng.randint(8, 92)
-        c.set(ex, ey, rgba("#ff912b") if rng.random() < 0.7 else rgba("#fff08a"))
+    c.backdrop("volcanic")
 
 
 def bg_glacier(c: Layer, seed: int = 2) -> None:
-    rng = random.Random(seed)
-    c.gradient_v(4, 115, [rgba("#071326"), rgba("#0e284d"), rgba("#174475"), rgba("#216399")])
-    # Jagged ice peaks
-    peaks = [(4, 88), (18, 60), (32, 78), (52, 54), (66, 74), (76, 62), (76, 116), (4, 116)]
-    c.poly(peaks, rgba("#0c2142"))
-    # Highlight edges on peaks
-    c.line(18, 60, 32, 78, rgba("#2d93d6"))
-    c.line(52, 54, 66, 74, rgba("#2d93d6"))
-    # Snowflakes
-    for _ in range(20):
-        sx, sy = rng.randint(6, 73), rng.randint(7, 86)
-        c.set(sx, sy, rgba("#a6ebff") if rng.random() < 0.6 else rgba("#ebfcff"))
+    c.backdrop("glacier")
 
 
 def bg_venom_cavern(c: Layer, seed: int = 3) -> None:
-    rng = random.Random(seed)
-    c.gradient_v(4, 115, [rgba("#06140e"), rgba("#0c291b"), rgba("#134227"), rgba("#1d6131")])
-    # Dripping stalactites from top
-    for sx in (10, 22, 58, 69):
-        sh = rng.randint(14, 26)
-        c.poly([(sx - 4, 4), (sx + 4, 4), (sx, 4 + sh)], rgba("#081c13"))
-    # Bubbling acid pool at bottom
-    c.fill_rect(4, 92, 75, 115, rgba("#165c30"))
-    for bx in (12, 26, 44, 62, 70):
-        by = rng.randint(94, 108)
-        c.disc(bx, by, rng.randint(2, 4), rgba("#2da843"))
-        c.set(bx - 1, by - 1, rgba("#9cf55b"))
-    for _ in range(14):
-        c.set(rng.randint(6, 73), rng.randint(10, 88), rgba("#5ce858"))
+    c.backdrop("venom")
 
 
 def bg_storm(c: Layer, seed: int = 4) -> None:
-    rng = random.Random(seed)
-    c.gradient_v(4, 115, [rgba("#0d0f24"), rgba("#191e42"), rgba("#2a2c59"), rgba("#3d335c")])
-    # Storm clouds at top
-    for cx, cy, rx, ry in ((16, 16, 16, 8), (42, 13, 20, 9), (66, 18, 15, 8)):
-        c.ellipse(cx, cy, rx, ry, rgba("#12152e"))
-    # Distant lightning forks
-    lx = rng.randint(14, 24)
-    c.line(lx, 18, lx + 4, 34, rgba("#ffe033"))
-    c.line(lx + 4, 34, lx - 2, 50, rgba("#fff7b3"))
-    for _ in range(14):
-        c.set(rng.randint(6, 73), rng.randint(22, 95), rgba("#ffd242"))
+    c.backdrop("storm")
 
 
 def bg_dungeon(c: Layer, tint: str = "steel", seed: int = 5) -> None:
-    rng = random.Random(seed)
-    if tint == "blue":
-        cols = [rgba("#081021"), rgba("#101f3d"), rgba("#172e54"), rgba("#0d1a33")]
-        brick = rgba("#091326")
-    elif tint == "crimson":
-        cols = [rgba("#17080e"), rgba("#2e0f1a"), rgba("#451624"), rgba("#240b13")]
-        brick = rgba("#12060a")
-    elif tint == "purple":
-        cols = [rgba("#0e081c"), rgba("#1d1038"), rgba("#2d1854"), rgba("#150b29")]
-        brick = rgba("#090512")
-    else:
-        cols = [rgba("#0e131c"), rgba("#1a2230"), rgba("#263245"), rgba("#141b26")]
-        brick = rgba("#0a0e14")
-    c.gradient_v(4, 115, cols)
-    # Stone archway / reactor ribs
-    for y in range(12, 112, 12):
-        c.hline(4, 75, y, brick)
-        off = 8 if (y // 12) % 2 == 0 else 0
-        for x in range(4 + off, 75, 16):
-            c.vline(x, y, min(115, y + 12), brick)
-    # Vignette shadow at corners
-    for _ in range(12):
-        c.set(rng.randint(8, 71), rng.randint(10, 92), cols[2])
+    c.backdrop(tint if tint in SCENES else "steel")
 
 
 def bg_void(c: Layer, seed: int = 6) -> None:
-    rng = random.Random(seed)
-    c.gradient_v(4, 115, [rgba("#070512"), rgba("#120b29"), rgba("#1f1142"), rgba("#0c071c")])
-    # Stars & nebula dust
-    for _ in range(30):
-        sx, sy = rng.randint(6, 73), rng.randint(7, 108)
-        col = rng.choice([rgba("#7733b8"), rgba("#b96bff"), rgba("#f0d4ff"), rgba("#59c7d4")])
-        c.set(sx, sy, col)
+    c.backdrop("void")
 
 
 def bg_ocean(c: Layer, seed: int = 7) -> None:
-    rng = random.Random(seed)
-    c.gradient_v(4, 115, [rgba("#071529"), rgba("#0e2b4d"), rgba("#164673"), rgba("#0b203b")])
-    # Moon glow top-left
-    c.radial_glow(18, 22, 18, [rgba("#d9f8ff"), rgba("#59c7d4"), rgba("#164673"), rgba("#0e2b4d")])
-    c.disc(18, 22, 6, rgba("#ebfcff"))
-    # Spray dots
-    for _ in range(16):
-        c.set(rng.randint(6, 73), rng.randint(12, 85), rgba("#75dbff"))
+    c.backdrop("ocean")
 
 
 # ── BATCH 1 (Cores 1..9) ────────────────────────────────────────────────────
@@ -1610,8 +1520,8 @@ def draw_spare_battery(c: Layer) -> None:
     """비축 두더지: mole guarding glowing fuel jars."""
     bg_dungeon(c, tint="steel", seed=205)
     # Underground cavern arch & dirt floor
-    c.fill_rect(4, 78, 75, 115, rgba("#1c110b"))
-    c.radial_glow(52, 64, 28, [rgba("#278294"), rgba("#132e38"), rgba("#0e131c")])
+    c.radial_glow(52, 64, 28, [rgba("#278294")])
+    c.fill_rect(4, 78, 75, 115, SCENES["steel"][2])
 
     subj = Layer()
     brown = RAMPS["brown"]
@@ -2579,7 +2489,7 @@ def draw_minimalist_blade(c: Layer) -> None:
     for y in range(4, 116):
         for x in range(4, 76):
             if x + y > 112:
-                c.set(x, y, rgba("#1f0a16") if (x + y) % 2 == 0 else rgba("#290e1c"))
+                c.set(x, y, SCENES["crimson"][0])
 
     ice = RAMPS["ice"]
     steel = RAMPS["steel"]
@@ -2607,9 +2517,6 @@ def draw_minimalist_blade(c: Layer) -> None:
     c.blit(katana.outline())
 
     c.sparkle(42, 47, ice[4], rgba("#ffffff"), 4)
-    for px, py in ((20, 32), (58, 66), (60, 52), (28, 58)):
-        c.disc(px, py, 1.5, RAMPS["crimson"][3])
-        c.set(px, py, rgba("#ffffff"))
 
 
 def draw_chromatic_lens(c: Layer) -> None:
@@ -3259,7 +3166,7 @@ CARDS: list[tuple[str, str, str, str, Callable[[Layer], None]]] = [
     ("redline", "common", "+12", "blue", draw_redline),
     ("blue-buffer", "common", "+45", "blue", draw_blue_buffer),
     ("green-loop", "common", "+40", "blue", draw_green_loop),
-    ("yellow-ticket", "common", "+3", "gold", draw_yellow_ticket),
+    ("yellow-ticket", "common", "+2", "gold", draw_yellow_ticket),
     ("odd-signal", "common", "+12", "blue", draw_odd_signal),
     ("even-signal", "common", "+12", "blue", draw_even_signal),
     ("cache-hit", "common", "+5", "red", draw_cache_hit),
@@ -3272,28 +3179,28 @@ CARDS: list[tuple[str, str, str, str, Callable[[Layer], None]]] = [
     ("spare-battery", "uncommon", "+30", "blue", draw_spare_battery),
     ("last-commit", "uncommon", "+12", "red", draw_last_commit),
     ("version-control", "uncommon", "+60", "blue", draw_version_control),
-    ("cmyk-core", "rare", "x2.0", "mult", draw_cmyk_core),
+    ("cmyk-core", "rare", "x2.5", "mult", draw_cmyk_core),
     ("combo-compiler", "rare", "+x0.25", "mult", draw_combo_compiler),
     # Batch 3 (19..27)
     ("hot-swap", "rare", "x2", "blue", draw_hot_swap),
-    ("null-pointer", "rare", "x2.5", "mult", draw_null_pointer),
+    ("null-pointer", "rare", "x3.0", "mult", draw_null_pointer),
     ("pattern-archive", "uncommon", "+2", "red", draw_pattern_archive),
     ("discard-furnace", "uncommon", "+1", "red", draw_discard_furnace),
     ("deck-sculptor", "rare", "+x0.15", "mult", draw_deck_sculptor),
     ("growth-ledger", "uncommon", "+12", "blue", draw_growth_ledger),
     ("gold-bullion", "uncommon", "+4", "blue", draw_gold_bullion),
-    ("mint-press", "common", "+4", "gold", draw_mint_press),
-    ("flush-dividend", "uncommon", "+3", "gold", draw_flush_dividend),
+    ("mint-press", "common", "+3", "gold", draw_mint_press),
+    ("flush-dividend", "uncommon", "+2", "gold", draw_flush_dividend),
     # Batch 4 (28..36)
-    ("high-roller", "rare", "x2.1", "mult", draw_high_roller),
+    ("high-roller", "rare", "x2.5", "mult", draw_high_roller),
     ("crimson-prism", "rare", "x2.0", "mult", draw_crimson_prism),
     ("straight-reactor", "rare", "x1.95", "mult", draw_straight_reactor),
-    ("overload-forge", "rare", "+x0.2", "mult", draw_overload_forge),
+    ("overload-forge", "rare", "+x0.25", "mult", draw_overload_forge),
     ("minimalist-blade", "uncommon", "x1.6", "mult", draw_minimalist_blade),
     ("chromatic-lens", "rare", "", "", draw_chromatic_lens),
     ("shortcut-bridge", "rare", "", "", draw_shortcut_bridge),
     ("pocket-baron", "rare", "+18", "blue", draw_pocket_baron),
-    ("ace-of-zeros", "rare", "x1.35", "mult", draw_ace_of_zeros),
+    ("ace-of-zeros", "rare", "x1.5", "mult", draw_ace_of_zeros),
     # Batch 5 (37..44: Catalysts)
     ("first-signal", "catalyst", "", "", draw_cat_first_signal),
     ("color-overdrive", "catalyst", "", "", draw_cat_color_overdrive),

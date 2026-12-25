@@ -252,7 +252,7 @@ textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
 .result-view { min-height: calc(100vh - 66px); display: grid; place-items: center; padding: 25px; }.result-card { width: min(680px, 100%); padding: clamp(30px, 6vw, 70px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); text-align: center; }.result-card .result-symbol { width: 90px; height: 90px; display: grid; place-items: center; margin: 0 auto 20px; border: 5px double var(--yellow); border-radius: 50%; color: var(--yellow); font: 900 31px/1 ui-monospace, monospace; }.result-card h1 { margin: 7px 0; font: 950 clamp(44px, 8vw, 84px)/.9 ui-monospace, monospace; letter-spacing: -.08em; }.result-card > p { color: var(--muted); }.result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 28px 0; }.result-stats div { padding: 16px 8px; border: 1px solid var(--line); border-radius: 6px; background: #0b0e15; }.result-stats span { display: block; color: var(--dim); font-size: 8px; }.result-stats b { display: block; margin-top: 6px; font: 900 18px/1 ui-monospace, monospace; }.result-actions { display: flex; justify-content: center; gap: 8px; }
 
 /* Joker full cards */
-.joker-card { display: grid; grid-template-columns: 70px 1fr; gap: 13px; min-height: 125px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }.joker-art { position: relative; overflow: hidden; display: grid; place-items: center; border-radius: 5px; background: linear-gradient(145deg, #273746, #101822); border: 2px solid #59697d; }.joker-art-img { position: relative; z-index: 2; width: 88%; height: 88%; object-fit: contain; image-rendering: pixelated; }.joker-art span { font: 950 31px/1 ui-monospace, monospace; }.joker-art i { position: absolute; width: 50px; height: 50px; border: 2px solid rgba(255,255,255,.12); transform: rotate(32deg); }.rarity-uncommon .joker-art { background: linear-gradient(145deg, #1b4469, #0e2034); border-color: #54a8e8; }.rarity-rare .joker-art { background: linear-gradient(145deg, #5d293e, #24101a); border-color: #ffd447; }.eyebrow-row { display: flex; justify-content: space-between; color: var(--dim); font: 700 8px/1 ui-monospace, monospace; text-transform: uppercase; }.joker-copy h3 { margin: 8px 0 5px; font: 900 15px/1 ui-monospace, monospace; }.joker-copy p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.joker-card { display: grid; grid-template-columns: 70px 1fr; gap: 13px; min-height: 125px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }.joker-art { position: relative; overflow: hidden; display: grid; place-items: center; border-radius: 5px; background: linear-gradient(145deg, #273746, #101822); border: 2px solid #59697d; }.joker-art-img { position: relative; z-index: 2; width: 88%; height: 88%; object-fit: contain; image-rendering: auto; }.joker-art span { font: 950 31px/1 ui-monospace, monospace; }.joker-art i { position: absolute; width: 50px; height: 50px; border: 2px solid rgba(255,255,255,.12); transform: rotate(32deg); }.rarity-uncommon .joker-art { background: linear-gradient(145deg, #1b4469, #0e2034); border-color: #54a8e8; }.rarity-rare .joker-art { background: linear-gradient(145deg, #5d293e, #24101a); border-color: #ffd447; }.eyebrow-row { display: flex; justify-content: space-between; color: var(--dim); font: 700 8px/1 ui-monospace, monospace; text-transform: uppercase; }.joker-copy h3 { margin: 8px 0 5px; font: 900 15px/1 ui-monospace, monospace; }.joker-copy p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
 
 .install-toast { position: fixed; z-index: 80; right: 18px; bottom: 18px; max-width: 390px; display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: #171c27; box-shadow: var(--shadow); }.install-toast > div { display: flex; flex-direction: column; gap: 4px; }.install-toast strong { font-size: 12px; }.install-toast span { color: var(--muted); font-size: 9px; }.install-toast button { border: 1px solid var(--line); border-radius: 4px; background: var(--panel-3); padding: 6px 9px; }
 .global-notice, .loading-save { position: fixed; z-index: 70; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(560px, calc(100% - 30px)); padding: 10px 15px; border: 1px solid var(--line); border-radius: 7px; background: rgba(22,27,38,.96); color: var(--muted); box-shadow: var(--shadow); font-size: 11px; text-align: center; }
@@ -430,7 +430,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 .confirm-joker { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
 .confirm-joker > span,
 .confirm-joker-art { width: 54px; height: 54px; display: grid; place-items: center; flex: 0 0 auto; border: 2px solid #b685ee; border-radius: 2px; background: radial-gradient(circle at 50% 45%, #233341, #0c1218 75%); font: 900 21px/1 ui-monospace, monospace; }
-.confirm-joker-sprite { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.confirm-joker-sprite { width: 44px; height: 44px; object-fit: contain; image-rendering: auto; }
 .confirm-joker div { display: grid; gap: 5px; }
 .confirm-joker small { color: var(--muted); line-height: 1.4; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -591,7 +591,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 .card-table-panel .hand-zone { min-height: 188px; padding-top: 24px; }
 .card-table-panel .game-controls { margin: 0 12px 12px; padding-top: 10px; }
 
-.number-card { border-width: 5px; border-radius: 2px; box-shadow: 5px 5px 0 #010305, inset 0 0 0 2px rgba(0,0,0,.28); image-rendering: pixelated; }
+.number-card { border-width: 5px; border-radius: 2px; box-shadow: 5px 5px 0 #010305, inset 0 0 0 2px rgba(0,0,0,.28); image-rendering: auto; }
 .number-card::after { inset: 3px; border-radius: 0; border-style: dashed; }
 .number-card:not(:disabled):hover { transform: translateY(-8px) rotate(-1deg); }
 .number-card.is-selected { transform: translateY(-18px); box-shadow: 0 0 0 3px var(--pixel-gold), 6px 9px 0 #010305; }
@@ -840,7 +840,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
     linear-gradient(rgba(14,58,43,.08),rgba(14,58,43,.08)),
     repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 8px),
     linear-gradient(135deg,#2b7657,#226447 52%,#174c39);
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .felt-watermark { opacity:.065; filter:none; }
 .felt-watermark i { border-radius:0; border-width:22px; clip-path:polygon(20% 0,80% 0,100% 20%,100% 80%,80% 100%,20% 100%,0 80%,0 20%); }
@@ -858,7 +858,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 .table-hand-tools,
 .table-action-state {
   border-radius:0;
-  image-rendering:pixelated;
+  image-rendering: auto;
 }
 .shop-pixel-sign {
   clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px);
@@ -878,7 +878,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
   background:#402a62;
   background-image:linear-gradient(135deg,rgba(255,255,255,.15) 25%,transparent 25% 50%,rgba(0,0,0,.15) 50% 75%,transparent 75%);
   background-size:8px 8px;
-  image-rendering:pixelated;
+  image-rendering: auto;
   font:950 14px/1 ui-monospace,monospace;
 }
 .joker-slot-art::before { content:""; position:absolute; left:5px; right:5px; top:6px; height:5px; background:#efc545; box-shadow:-3px 4px #ef5a50,3px 4px #62c5ec,0 10px #eee7d8; }
@@ -894,13 +894,13 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
   background-image:var(--deck-back, url("/art/backs/core.png"));
   background-position:center;
   background-size:cover;
-  image-rendering:pixelated;
+  image-rendering: auto;
 }
 .table-pile-button.draw i::before,
 .pile-card.back::before { content:""; position:absolute; inset:3px; border:1px solid rgba(159,218,255,.72); }
 .pile-card.back { position:relative; }
 .number-card {
-  image-rendering:pixelated;
+  image-rendering: auto;
   background-image:
     linear-gradient(90deg,rgba(255,255,255,.11) 0 4px,transparent 4px calc(100% - 4px),rgba(0,0,0,.15) calc(100% - 4px)),
     linear-gradient(0deg,rgba(0,0,0,.16) 0 4px,transparent 4px calc(100% - 4px),rgba(255,255,255,.12) calc(100% - 4px));
@@ -929,7 +929,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 .account-card button {
   border-radius: 0 !important;
   font-family: "Galmuri11", ui-monospace, monospace;
-  image-rendering: pixelated;
+  image-rendering: auto;
   transition: transform 110ms cubic-bezier(.2, .85, .25, 1), filter 110ms ease, box-shadow 110ms ease;
   box-shadow:
     inset 2px 2px 0 rgba(255,255,255,.2),

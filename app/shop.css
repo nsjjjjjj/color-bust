@@ -14,7 +14,7 @@
 :is(.sx-shop, .sx-info, .sx-overlay) :is(h1, h2, p, ul) { margin: 0; padding: 0; }
 :is(.sx-shop, .sx-info, .sx-overlay) button { font: inherit; border-radius: 0; cursor: pointer; }
 :is(.sx-shop, .sx-info, .sx-overlay) button:disabled { cursor: not-allowed; }
-:is(.sx-shop, .sx-overlay) img { display: block; image-rendering: pixelated; }
+:is(.sx-shop, .sx-overlay) img { display: block; image-rendering: auto; }
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
 .sx-btn {
@@ -206,8 +206,8 @@
 .sx-panel .sx-btn { margin-top: 0.35em; }
 
 /* ── Number faces and the deck picker ────────────────────────────────────── */
-.sx-face { --face: var(--card-h); position: relative; display: grid; place-items: center; width: calc(var(--face) * 2 / 3); height: var(--face); background-size: 100% 100%; image-rendering: pixelated; }
-.sx-face__coating { position: absolute; left: 9%; bottom: 17%; z-index: 3; width: 22%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(1px 1px 0 #0b0e14); }
+.sx-face { --face: var(--card-h); position: relative; display: grid; place-items: center; width: calc(var(--face) * 2 / 3); height: var(--face); background-size: 100% 100%; image-rendering: auto; }
+.sx-face__coating { position: absolute; left: 9%; bottom: 17%; z-index: 3; width: 22%; aspect-ratio: 1; object-fit: contain; image-rendering: auto; pointer-events: none; filter: drop-shadow(1px 1px 0 #0b0e14); }
 .sx-picker { display: grid; gap: 6px; max-height: calc(var(--card-h) * 2.6); overflow: auto; overscroll-behavior: contain; padding: 8px; }
 .sx-picker__row { display: flex; flex-wrap: wrap; gap: 6px; }
 .sx-picker button { padding: 0; border: 0; background: none; box-shadow: none !important; }

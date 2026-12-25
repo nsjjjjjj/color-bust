@@ -316,7 +316,7 @@ export function stamp(on: Element, values: readonly (readonly [text: string, ton
 /** From the burning edge, already almost gone, back into the card. */
 const rgb = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
 
-/** Eats a card picture away from its lower edge, pixel by pixel, wherever it stands. `colors` run from the brightest to the darkest. */
+/** Eats a card picture away from its lower edge in one clean, wavy front, wherever it stands. `colors` run from the brightest to the darkest. */
 export function burnAway(source: HTMLElement | Box, art: string, colors: readonly string[], { duration = 620, onLand }: FlightOptions = {}): void {
   if (isCalm()) return onLand?.();
   const canvas = document.createElement("canvas");
@@ -327,17 +327,19 @@ export function burnAway(source: HTMLElement | Box, art: string, colors: readonl
   const image = new Image();
   image.onerror = () => canvas.remove();
   image.onload = () => {
-    canvas.width = 96;
-    canvas.height = 144;
+    canvas.width = 160;
+    canvas.height = 240;
     const pen = canvas.getContext("2d", { willReadFrequently: true });
     if (!pen) return canvas.remove();
-    pen.imageSmoothingEnabled = false;
     pen.drawImage(image, 0, 0, canvas.width, canvas.height);
     const whole = pen.getImageData(0, 0, canvas.width, canvas.height);
-    // Blocks of two pixels catch fire together, lower ones first.
+    // The picture's own pixels, two wide here, catch fire together, lower ones first; the front rolls like a flame.
+    const phase = Math.random() * 6;
     const noise = Float32Array.from({ length: (canvas.width / 2) * (canvas.height / 2) }, (_, index) => {
-      const row = Math.floor(index / (canvas.width / 2)) / (canvas.height / 2);
-      return (1 - row) * 0.62 + Math.random() * 0.38;
+      const x = index % (canvas.width / 2);
+      const y = Math.floor(index / (canvas.width / 2));
+      const roll = Math.sin(x * 0.16 + phase) * 0.5 + Math.sin(x * 0.37 - y * 0.05 + phase * 2) * 0.3 + Math.sin(x * 0.09 + y * 0.08) * 0.2;
+      return (1 - y / (canvas.height / 2)) * 0.76 + 0.12 + roll * 0.12;
     });
     const started = performance.now();
     const draw = (now: number) => {

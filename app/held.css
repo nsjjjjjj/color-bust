@@ -27,7 +27,7 @@
   height: 100% !important;
   object-fit: contain !important;
   object-position: center !important;
-  image-rendering: pixelated;
+  image-rendering: auto;
   display: block !important;
 }
 
@@ -199,7 +199,7 @@
   line-height: 1.35;
   white-space: nowrap;
 }
-.deck-charged img { width: 1.2em; height: 1.8em; image-rendering: pixelated; }
+.deck-charged img { width: 1.2em; height: 1.8em; image-rendering: auto; }
 
 .app-shell.reduced-motion .is-catalysts.is-cue .modifier-rail-slot-trigger { animation: none !important; box-shadow: 0 0 0 4px #ffd36b; }
 @media (prefers-reduced-motion: reduce) {

@@ -11,7 +11,7 @@
 .pile-view__summary .is-spent b { color: #aeb6bb; }
 .pile-view__gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .pile-view__gear li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 2px solid #3b464e; background: #141a1f; }
-.pile-view__gear img { width: 34px; height: 48px; object-fit: contain; image-rendering: pixelated; }
+.pile-view__gear img { width: 34px; height: 48px; object-fit: contain; image-rendering: auto; }
 .pile-view__gear span { display: grid; gap: 3px; min-width: 0; }
 .pile-view__gear b { color: #ffd36b; font-size: 15px; }
 .pile-view__gear small { color: #c8d0d4; font-size: 13px; line-height: 1.35; }
@@ -28,8 +28,8 @@
 .pile-view__suit h3 small { color: #8d979e; font-size: 15px; }
 .pile-view__icon { width: 22px; height: 22px; }
 
-.pile-view__card { position: relative; display: grid; place-items: center; width: var(--pile-card); aspect-ratio: 2 / 3; background-size: 100% 100%; image-rendering: pixelated; }
-.pile-view__coating { position: absolute; left: 3px; bottom: 3px; width: 22%; min-width: 10px; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(1px 1px 0 #050708); }
+.pile-view__card { position: relative; display: grid; place-items: center; width: var(--pile-card); aspect-ratio: 2 / 3; background-size: 100% 100%; image-rendering: auto; }
+.pile-view__coating { position: absolute; left: 3px; bottom: 3px; width: 22%; min-width: 10px; aspect-ratio: 1; object-fit: contain; image-rendering: auto; pointer-events: none; filter: drop-shadow(1px 1px 0 #050708); }
 .pile-view__card.is-hand { outline: 2px solid #ffd36b; outline-offset: -1px; box-shadow: 0 0 0 1px #050708; }
 .pile-view__card.is-spent { filter: grayscale(1) brightness(0.42); }
 

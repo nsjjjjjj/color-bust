@@ -914,7 +914,7 @@
 .rp-trophy-evict__portrait {
   width: 2.3em;
   height: 2.3em;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 /* ── 6. SHOP Phase — Bottom-Attached Counter Panel ───────────────────────── */

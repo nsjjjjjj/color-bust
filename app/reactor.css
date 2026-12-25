@@ -202,7 +202,7 @@ select {
   background: none;
   box-shadow: none;
 }
-.dm-lobby__fan-card.is-back .dm-lobby__card-back-img { width: 100%; height: 100%; scale: 1.1 1.03; image-rendering: pixelated; }
+.dm-lobby__fan-card.is-back .dm-lobby__card-back-img { width: 100%; height: 100%; scale: 1.1 1.03; image-rendering: auto; }
 
 /* Pixel-art SVG MELTDOWN wordmark */
 .dm-lobby__wordmark {

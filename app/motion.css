@@ -11,7 +11,7 @@
 .fx-flights.is-top { z-index: 80; }
 .fx-flights > * { will-change: translate, transform, opacity; }
 .fx-burn { image-rendering: pixelated; filter: drop-shadow(0 0 10px var(--burn)); }
-.fx-picture { image-rendering: pixelated; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .5)); }
+.fx-picture { image-rendering: auto; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .5)); }
 
 .fx-token {
   display: grid;
@@ -114,7 +114,7 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
   inset: 0;
   z-index: 9;
   background: center / 100% 100% no-repeat;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 /* Thrown cards keep their colour while the rest of the hand steps back. */

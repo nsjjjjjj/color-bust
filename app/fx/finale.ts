@@ -30,7 +30,7 @@ export function playFinale(host: HTMLElement, at: readonly [number, number], kep
   const [hot, bright, body = bright] = colors;
   const rayCount = 9 + level * 2;
   const rays = Array.from({ length: rayCount }, (_, index) => ({ turn: (index / rayCount) * TAU + rand(-0.08, 0.08), half: rand(0.045, 0.11) }));
-  const streaks = Array.from({ length: 34 + level * 8 }, () => ({ turn: rand(0, TAU), at: rand(0, 1), length: rand(8, 22) }));
+  const streaks = Array.from({ length: 18 + level * 4 }, () => ({ turn: rand(0, TAU), at: rand(0, 1), length: rand(8, 22) }));
   const cracks = Array.from({ length: level >= 5 ? 9 : level >= 4 ? 5 : 0 }, (_, index) => {
     let turn = (index / (level >= 5 ? 9 : 5)) * TAU + rand(-0.3, 0.3);
     const points: [number, number][] = [[x, y]];
@@ -58,14 +58,14 @@ export function playFinale(host: HTMLElement, at: readonly [number, number], kep
   const inhale = (age: number) => {
     const depth = Math.min(1, age / 180);
     ctx.globalAlpha = 0.74 * depth;
-    ctx.fillStyle = "#050608";
+    ctx.fillStyle = "#1a1338";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = bright;
     for (const { turn, at: phase, length } of streaks) {
       const run = 1 - ((phase + age / 420) % 1);
       const from = run * run * far * 0.55 + 14;
       ctx.globalAlpha = depth * (1 - run) * 0.9;
-      for (let i = 0; i < length * run + 2; i += 1) ctx.fillRect(Math.round(x + Math.cos(turn) * (from + i)), Math.round(y + Math.sin(turn) * (from + i)), 1, 1);
+      for (let i = 0; i < length * run + 2; i += 1) ctx.fillRect(Math.round(x + Math.cos(turn) * (from + i)), Math.round(y + Math.sin(turn) * (from + i)), 2, 2);
     }
   };
 
@@ -74,7 +74,7 @@ export function playFinale(host: HTMLElement, at: readonly [number, number], kep
     const left = 1 - t;
     // The dark stays under the light for a while, so the number is the brightest thing on the screen.
     ctx.globalAlpha = 0.6 * left ** 1.5;
-    ctx.fillStyle = "#050608";
+    ctx.fillStyle = "#1a1338";
     ctx.fillRect(0, 0, w, h);
 
     const reach = far * Math.min(1, age / 130);

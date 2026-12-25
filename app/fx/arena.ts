@@ -5,7 +5,6 @@ precision mediump float;
 uniform vec2 size; uniform float time; uniform float pulse; uniform float ring;
 uniform float strip;
 uniform vec3 deep; uniform vec3 main_; uniform vec3 accent; uniform vec3 flash;
-float dither(vec2 p){ return mod(p.x + 2.0 * mod(p.y, 2.0) , 4.0) / 4.0 - .375; }
 void main(){
   vec2 uv = (gl_FragCoord.xy - .5 * size) / size.y;
   float len = length(uv);
@@ -15,9 +14,8 @@ void main(){
     float k = float(i);
     q += .72 * vec2(cos(q.y * 1.15 + time * .26 + k), sin(q.x * 1.05 - time * .21 + k * 1.7));
   }
-  float d = dither(gl_FragCoord.xy) * .09;
-  float a = floor((.5 + .5 * sin(q.x + q.y * .7) + d) * 5.0) / 5.0;
-  float b = floor((.5 + .5 * cos(q.x * .8 - q.y) + d) * 5.0) / 5.0;
+  float a = floor((.5 + .5 * sin(q.x + q.y * .7)) * 5.0) / 5.0;
+  float b = floor((.5 + .5 * cos(q.x * .8 - q.y)) * 5.0) / 5.0;
   vec3 col = mix(deep, main_, smoothstep(.1, .85, a));
   col = mix(col, accent, smoothstep(.62, 1.0, b) * (.42 + pulse * .3));
   vec2 norm = (gl_FragCoord.xy - .5 * size) / (.5 * size);
@@ -28,8 +26,8 @@ void main(){
     float y = gl_FragCoord.y;
     float cool = .5 + .5 * sin(y * .075 + sin(y * .03 - time * .5) * 1.7 + gl_FragCoord.x * .03 + time * .8);
     float hot = .5 + .5 * sin(y * .058 - time * .6 + 2.0);
-    vec3 glow = mix(deep * .25, main_ / max(max(main_.r, main_.g), main_.b), floor((cool + d) * 6.0) / 6.0);
-    glow = mix(glow, accent / max(max(accent.r, accent.g), accent.b), smoothstep(.55, 1.0, floor((hot + d) * 6.0) / 6.0));
+    vec3 glow = mix(deep * .25, main_ / max(max(main_.r, main_.g), main_.b), floor(cool * 6.0) / 6.0);
+    glow = mix(glow, accent / max(max(accent.r, accent.g), accent.b), smoothstep(.55, 1.0, floor(hot * 6.0) / 6.0));
     col = mix(col, glow, .85);
   }
   col += flash * (wave * .75 + pulse * .22 * exp(-3.0 * len));

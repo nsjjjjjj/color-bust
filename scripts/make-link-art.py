@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import math
-import random
 from pathlib import Path
 from typing import Callable
 
@@ -694,7 +693,7 @@ def draw_ember_fox(c: Layer) -> None:
 def draw_tide_drummer(c: Layer) -> None:
     """tide-drummer [common] +1 red: crab beating a big drum with water splashing up in rising waves."""
     # Deep twilight sea backdrop (without competing top-left moon behind wave crest)
-    c.gradient_v(4, 115, [rgba("#061021"), rgba("#0b2140"), rgba("#123963"), rgba("#081930")])
+    c.backdrop("ocean")
     c.radial_glow(40, 56, 34, [rgba("#75dbff"), rgba("#174e87"), rgba("#0b2140"), rgba("#061021")])
 
     crim = RAMPS["crimson"]
@@ -1240,7 +1239,7 @@ def draw_ringleader(c: Layer) -> None:
 def draw_scrap_shark(c: Layer) -> None:
     """scrap-shark [uncommon] +3 red: shark built of riveted scrap plates chewing a gear."""
     # Deep industrial sea backdrop without competing top-left moon behind jaws
-    c.gradient_v(4, 115, [rgba("#061224"), rgba("#0b2240"), rgba("#123961"), rgba("#08182e")])
+    c.backdrop("ocean")
     c.radial_glow(28, 62, 34, [rgba("#ff912b"), rgba("#164673"), rgba("#0b2240"), rgba("#061224")])
     # Subtle underwater bubbles in upper-right
     for bx, by in ((62, 16), (66, 23), (58, 20), (14, 22)):

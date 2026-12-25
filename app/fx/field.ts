@@ -35,7 +35,7 @@ function blaze({ ctx, w, h, colors }: Brush, t: number, force: number, reach: nu
   colors.slice().reverse().forEach((color, layer) => {
     ctx.fillStyle = color;
     for (let x = 0; x < w; x += cell) {
-      const lick = 0.55 + 0.24 * Math.sin(x * 0.11 + t * 13) + 0.2 * Math.sin(x * 0.27 - t * 19) + rand(0, 0.16);
+      const lick = 0.55 + 0.24 * Math.sin(x * 0.11 + t * 13) + 0.2 * Math.sin(x * 0.27 - t * 19) + 0.08;
       const height = Math.round((h * reach * force * lick * (1 - layer * 0.23)) / cell) * cell;
       ctx.fillRect(x, h - height, cell, height);
     }
@@ -45,13 +45,13 @@ function blaze({ ctx, w, h, colors }: Brush, t: number, force: number, reach: nu
 /** The table catches fire. */
 function flame(brush: Brush): Painter {
   const { ctx, w, h, colors } = brush;
-  const embers = many(60, () => ({ x: rand(0, w), at: rand(0, 1), speed: rand(1, 2.2), sway: rand(2, 7) }));
+  const embers = many(26, () => ({ x: rand(0, w), at: rand(0, 1), speed: rand(1, 2.2), sway: rand(2, 7) }));
   return (t, force) => {
     blaze(brush, t, force, 0.92);
     for (const { x, at, speed, sway } of embers) {
       const rise = (at + t * speed) % 1;
       ctx.fillStyle = colors[Math.floor(rise * colors.length)];
-      if (force > rise * 0.8) ctx.fillRect(Math.round(x + Math.sin(rise * 9 + at * 6) * sway), Math.round(h * (1 - rise)), 2, 2);
+      if (force > rise * 0.8) ctx.fillRect(Math.round(x + Math.sin(rise * 9 + at * 6) * sway), Math.round(h * (1 - rise)), rise < 0.6 ? 4 : 2, rise < 0.6 ? 4 : 2);
     }
   };
 }
@@ -59,7 +59,7 @@ function flame(brush: Brush): Painter {
 /** Hammer blows: a glowing floor and fountains of sparks. */
 function sparks(brush: Brush): Painter {
   const { ctx, w, h, colors } = brush;
-  const bits = many(150, () => ({ x: rand(0.1, 0.9) * w, vx: rand(-0.6, 0.6) * w, vy: rand(1.2, 2.4) * h, at: Math.floor(rand(0, 3)) * 0.2, size: Math.ceil(rand(0, 3)) }));
+  const bits = many(64, () => ({ x: rand(0.1, 0.9) * w, vx: rand(-0.6, 0.6) * w, vy: rand(1.2, 2.4) * h, at: Math.floor(rand(0, 3)) * 0.2, size: Math.round(rand(2, 5)) }));
   return (t, force) => {
     blaze(brush, t, force, 0.3);
     for (const { x, vx, vy, at, size } of bits) {
@@ -154,9 +154,9 @@ function drip({ ctx, w, h, colors }: Brush): Painter {
 
 /** Ice crystals grow in from every edge. */
 function shard({ ctx, w, h, colors }: Brush): Painter {
-  const crystals = many(76, (index) => {
-    const along = (index >> 2) / 19 + rand(-0.03, 0.03);
-    return { side: index % 4, along, length: rand(0.14, 0.46) * h, base: rand(5, 12), lean: rand(-0.35, 0.35), tone: index % 3 };
+  const crystals = many(44, (index) => {
+    const along = (index >> 2) / 11 + rand(-0.03, 0.03);
+    return { side: index % 4, along, length: rand(0.14, 0.46) * h, base: rand(12, 22), lean: rand(-0.35, 0.35), tone: index % 3 };
   });
   return (_, force) => {
     for (const { side, along, length, base, lean, tone } of crystals) {
@@ -179,28 +179,40 @@ function shard({ ctx, w, h, colors }: Brush): Painter {
 
 /** Coins rain over the whole table. */
 function coin({ ctx, w, h, colors }: Brush): Painter {
-  const coins = many(210, () => ({ x: rand(0, w), at: rand(-0.1, 0.6), speed: rand(1.9, 3), spin: rand(14, 26), size: Math.round(rand(5, 10)) }));
+  const coins = many(110, () => ({ x: rand(0, w), at: rand(-0.1, 0.6), speed: rand(1.9, 3), spin: rand(14, 26), size: Math.round(rand(8, 13)) }));
   return (t) => {
     for (const { x, at, speed, spin, size } of coins) {
       const age = t - at;
       if (age < 0) continue;
       const width = Math.max(1, Math.round(size * Math.abs(Math.cos(age * spin))));
       const y = Math.round(age * speed * h) - size;
-      ctx.fillStyle = colors[2];
-      ctx.fillRect(Math.round(x - width / 2), y, width, size);
-      ctx.fillStyle = colors[width > size / 2 ? 0 : 1];
-      ctx.fillRect(Math.round(x - width / 2), y, Math.max(1, width - 2), size - 2);
+      // A round coin turning on its edge: a dark rim, a bright face, and a slot in it when it faces us.
+      const oval = (inset: number, color: string) => {
+        const [half, tall] = [width / 2 - inset, size / 2 - inset];
+        if (half <= 0) return;
+        ctx.fillStyle = color;
+        for (let row = 0; row < size - inset * 2; row += 1) {
+          const reach = Math.max(1, Math.round(half * Math.sqrt(Math.max(0, 1 - ((row + 0.5 - tall) / tall) ** 2))));
+          ctx.fillRect(Math.round(x) - reach, y + inset + row, reach * 2, 1);
+        }
+      };
+      oval(0, colors[2]);
+      oval(1, colors[1]);
+      if (width > size * 0.6) {
+        ctx.fillStyle = colors[0];
+        ctx.fillRect(Math.round(x) - 1, y + Math.round(size * 0.3), 2, Math.round(size * 0.4));
+      }
     }
   };
 }
 
 /** A black star opens and drags the light into itself. */
 function implode({ ctx, w, h, colors }: Brush): Painter {
-  const dust = many(170, () => ({ angle: rand(0, TAU), reach: rand(0.3, 1.1), speed: rand(1.5, 4), color: pick(colors.slice(0, 3)) }));
+  const dust = many(80, () => ({ angle: rand(0, TAU), reach: rand(0.3, 1.1), speed: rand(1.5, 4), color: pick(colors.slice(0, 3)) }));
   return (t, force) => {
     const [cx, cy] = [w / 2, h / 2];
     const core = h * 0.3 * force;
-    for (const [grow, color, alpha] of [[2.2, colors[2], 0.35], [1.35, colors[1], 0.7], [1, "#05020c", 1]] as const) {
+    for (const [grow, color, alpha] of [[2.2, colors[2], 0.35], [1.35, colors[1], 0.7], [1, "#261c4a", 1]] as const) {
       ctx.fillStyle = color;
       ctx.globalAlpha = alpha * force;
       const radius = core * grow;
@@ -216,7 +228,7 @@ function implode({ ctx, w, h, colors }: Brush): Painter {
       if (distance < core) continue;
       const turned = angle + 26 / (distance + 9) + t * 2;
       ctx.fillStyle = color;
-      ctx.fillRect(Math.round(cx + Math.cos(turned) * distance), Math.round(cy + Math.sin(turned) * distance * 0.66), 2, 1);
+      ctx.fillRect(Math.round(cx + Math.cos(turned) * distance), Math.round(cy + Math.sin(turned) * distance * 0.66), 4, 2);
     }
   };
 }
@@ -230,8 +242,8 @@ function rainbow({ ctx, w, h, colors }: Brush): Painter {
       ctx.fillStyle = color;
       for (const lead of [0, colors.length + 1]) {
         const at = front - (index + lead) * band;
+        ctx.globalAlpha = 0.6;
         for (let y = 0; y < h; y += 1) {
-          ctx.globalAlpha = y % 2 ? 0.75 : 0.45;
           ctx.fillRect(Math.round(at - y), y, band, 1);
         }
       }
@@ -243,7 +255,7 @@ function rainbow({ ctx, w, h, colors }: Brush): Painter {
 /** Conductors light up over the board. */
 function circuit(brush: Brush): Painter {
   const { ctx, w, h, colors } = brush;
-  const traces = many(26, (index) => {
+  const traces = many(16, (index) => {
     const points: [number, number][] = [[index % 2 ? 0 : w, Math.round(rand(0, h))]];
     for (let turn = 0; turn < 7; turn += 1) {
       const [x, y] = points[points.length - 1];
@@ -256,10 +268,10 @@ function circuit(brush: Brush): Painter {
       const shown = Math.min(1, t * 2.4) * (points.length - 1);
       ctx.fillStyle = color;
       ctx.globalAlpha = Math.min(1, force * 1.2);
-      for (let i = 0; i < Math.floor(shown); i += 1) line(brush, ...points[i], ...points[i + 1], 1);
+      for (let i = 0; i < Math.floor(shown); i += 1) line(brush, ...points[i], ...points[i + 1], 2);
       const [x, y] = points[Math.floor(shown)];
       ctx.fillStyle = colors[0];
-      ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.fillRect(x - 2, y - 2, 5, 5);
     }
     ctx.globalAlpha = 1;
   };
@@ -305,16 +317,16 @@ function wave({ ctx, w, h, colors }: Brush): Painter {
 
 /** Pages whirl across. */
 function sheets({ ctx, w, h, colors }: Brush): Painter {
-  const pages = many(110, () => ({ x: rand(-0.6, 0.8) * w, y: rand(0.2, 1.3) * h, vx: rand(0.5, 1) * w, vy: rand(-1.1, -0.4) * h, spin: rand(6, 14), size: Math.round(rand(7, 13)), color: pick(colors) }));
+  const pages = many(48, () => ({ x: rand(-0.6, 0.8) * w, y: rand(0.2, 1.3) * h, vx: rand(0.5, 1) * w, vy: rand(-1.1, -0.4) * h, spin: rand(6, 14), size: Math.round(rand(11, 18)), color: pick(colors) }));
   return (t) => {
     for (const { x, y, vx, vy, spin, size, color } of pages) {
       const width = Math.max(1, Math.round(size * Math.abs(Math.cos(t * spin))));
       const [px, py] = [Math.round(x + vx * t), Math.round(y + vy * t + Math.sin(t * spin) * 5)];
       ctx.fillStyle = color;
       ctx.fillRect(px, py, width, Math.round(size * 1.35));
-      if (width < 4) continue;
+      if (width < 6) continue;
       ctx.fillStyle = "#7d6238";
-      for (let row = 2; row < size; row += 2) ctx.fillRect(px + 1, py + row, width - 2, 1);
+      for (let row = 4; row < size; row += 4) ctx.fillRect(px + 2, py + row, width - 4, 1);
     }
   };
 }
