@@ -41,7 +41,7 @@ function useMeasuredViewport(variant: HandLayoutVariant) {
       if (variant === "played" || (
         !forcedLandscape
         && !compactLandscape
-        && window.matchMedia("(min-width: 1100px) and (min-height: 600px) and (pointer: fine)").matches
+        && window.matchMedia("(min-width: 1001px) and (min-height: 600px)").matches
       )) {
         const probe = document.createElement("div");
         probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;height:var(--card-h);";

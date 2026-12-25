@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent,
 
 import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
 import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
-import { sellValue } from "../../lib/game/engine";
+import { catalystSellValue, sellValue } from "../../lib/game/engine";
 import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import { TROPHY_SLOTS, trophyInfo } from "../../lib/game/trophies";
@@ -31,8 +31,9 @@ export interface ModifierRailProps {
   cueCatalyst: boolean;
   canUseCatalysts?: boolean;
   onUseCatalyst: (id: CatalystId) => void;
-  onSellCore?: (instanceId: string) => void;
-  /** Set while a colour core may still be tuned this round. */
+  onSellCore: (instanceId: string) => void;
+  onSellCatalyst: (id: CatalystId) => void;
+  /** Set during a round: a colour core may be tuned at any time in it. */
   onCoreColor?: (color: CardColor) => void;
   className?: string;
 }
@@ -45,6 +46,10 @@ function coreNote(core: JokerInstance): string | undefined {
   if (core.selectedColor) return `선택 색상: ${COLOR_LABELS[core.selectedColor]}`;
   if (core.jokerId === "reaction-glutton") return `누적 연료: +${core.counter ?? 0}`;
   return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
+}
+
+function SellButton({ coins, disabled, onSell }: { readonly coins: number; readonly disabled: boolean; readonly onSell: () => void }) {
+  return <button type="button" className="sx-btn is-sell" disabled={disabled} onClick={onSell}>판매 +{coins}¢</button>;
 }
 
 /** Tunes a colour core from inside its own description. */
@@ -140,6 +145,7 @@ export function ModifierRail({
   canUseCatalysts = true,
   onUseCatalyst,
   onSellCore,
+  onSellCatalyst,
   onCoreColor,
   className,
 }: ModifierRailProps) {
@@ -284,12 +290,11 @@ export function ModifierRail({
   /** A mouse opens a card by resting on it, so its click must not close it again; a tap turns it on and off. */
   const pressTooltip = (key: string) => setOpenTooltip((current) => (current === key && hoveredRef.current !== key ? null : key));
 
-  const handleSellCore = (core: JokerInstance) => {
+  /** The sold card leaves at once and its coins fly to the wallet. */
+  const flySale = (slotEl: HTMLElement | null | undefined, coins: number) => {
     setOpenTooltip(null);
-    const slotEl = rootRef.current?.querySelector<HTMLElement>(`[data-core-id="${CSS.escape(core.instanceId)}"]`);
     const walletEl = document.querySelector(".mobile-run-rail-wallet");
     if (slotEl) {
-      soldCoreIdsRef.current.add(core.instanceId);
       flyCopy(slotEl, offscreen(boxOf(slotEl), "top"), {
         duration: 280,
         spin: 24,
@@ -297,7 +302,6 @@ export function ModifierRail({
         fade: true,
       });
       if (walletEl) {
-        const coins = sellValue(core);
         flyToken(`+${coins}¢`, slotEl, walletEl, { duration: 280, arc: 24 });
         const pips = Math.min(3, Math.max(1, Math.floor(coins / 2)));
         for (let i = 0; i < pips; i += 1) {
@@ -305,7 +309,15 @@ export function ModifierRail({
         }
       }
     }
-    onSellCore?.(core.instanceId);
+  };
+  const handleSellCore = (core: JokerInstance) => {
+    soldCoreIdsRef.current.add(core.instanceId);
+    flySale(rootRef.current?.querySelector<HTMLElement>(`[data-core-id="${CSS.escape(core.instanceId)}"]`), sellValue(core));
+    onSellCore(core.instanceId);
+  };
+  const handleSellCatalyst = (id: CatalystId) => {
+    flySale(rootRef.current?.querySelector<HTMLElement>(`[data-catalyst="${CSS.escape(id)}"]`), catalystSellValue(id));
+    onSellCatalyst(id);
   };
 
   /** One held card: its art, and the same detail panel the shop shows. */
@@ -367,18 +379,12 @@ export function ModifierRail({
             const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
             const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
             const tunable = core.jokerId === "hot-swap" && onCoreColor;
-            const action = tunable ? (
-              <ColorPicker value={core.selectedColor ?? "red"} disabled={locked} onChange={tunable} />
-            ) : onSellCore ? (
-              <button
-                type="button"
-                className="sx-btn is-sell"
-                disabled={locked}
-                onClick={() => handleSellCore(core)}
-              >
-                판매 +{sellValue(core)}¢
-              </button>
-            ) : null;
+            const action = (
+              <>
+                {tunable && <ColorPicker value={core.selectedColor ?? "red"} disabled={locked} onChange={tunable} />}
+                <SellButton coins={sellValue(core)} disabled={locked} onSell={() => handleSellCore(core)} />
+              </>
+            );
             const selectedColor = core.selectedColor ?? "red";
             const extra = tunable && (
               <span className={`modifier-rail-tune-chip is-${selectedColor}`} aria-hidden="true">
@@ -415,16 +421,19 @@ export function ModifierRail({
               canUseCatalysts && !blocked ? " is-usable" : "",
               CATALYSTS[id].rarity,
               null,
-              canUseCatalysts ? (
-                <button
-                  type="button"
-                  className="sx-btn is-go"
-                  disabled={locked || Boolean(blocked)}
-                  onClick={() => { setOpenTooltip(null); onUseCatalyst(id); }}
-                >
-                  {blocked ?? "사용"}
-                </button>
-              ) : null,
+              <>
+                {canUseCatalysts && (
+                  <button
+                    type="button"
+                    className="sx-btn is-go"
+                    disabled={locked || Boolean(blocked)}
+                    onClick={() => { setOpenTooltip(null); onUseCatalyst(id); }}
+                  >
+                    {blocked ?? "사용"}
+                  </button>
+                )}
+                <SellButton coins={catalystSellValue(id)} disabled={locked} onSell={() => handleSellCatalyst(id)} />
+              </>,
               id,
             );
           })}

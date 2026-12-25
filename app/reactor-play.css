@@ -101,29 +101,83 @@ html.is-compact-landscape .rp-select-order {
   list-style: none;
 }
 
-/* What the last hand left glows on the band; an empty place shows nothing. */
+/* Five numbered places where the cards will land, in the order they are played. */
 .rp-slot {
   --rp-glow: transparent;
+  --rp-edge: rgb(148 178 188 / 0.5);
+  position: relative;
   display: flex;
   flex: 0 0 var(--card-w);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3em;
+  box-sizing: border-box;
   height: var(--card-h);
-  background: radial-gradient(closest-side, var(--rp-glow), transparent);
+  border: 2px dashed var(--rp-edge);
+  background: radial-gradient(closest-side, var(--rp-glow), transparent), rgb(4 9 12 / 0.5);
   font-size: max(10px, calc(var(--card-h) * 0.072));
   line-height: 1.1;
   white-space: nowrap;
 }
-.rp-slot.is-red { --rp-glow: rgb(255 98 60 / 0.3); }
-.rp-slot.is-yellow { --rp-glow: rgb(255 212 71 / 0.26); }
-.rp-slot.is-green { --rp-glow: rgb(80 220 110 / 0.28); }
-.rp-slot.is-blue { --rp-glow: rgb(92 198 255 / 0.28); }
+.rp-slot.is-red { --rp-glow: rgb(255 98 60 / 0.3); --rp-edge: rgb(255 122 82 / 0.75); }
+.rp-slot.is-yellow { --rp-glow: rgb(255 212 71 / 0.26); --rp-edge: rgb(255 212 71 / 0.7); }
+.rp-slot.is-green { --rp-glow: rgb(80 220 110 / 0.28); --rp-edge: rgb(80 220 110 / 0.7); }
+.rp-slot.is-blue { --rp-glow: rgb(92 198 255 / 0.28); --rp-edge: rgb(92 198 255 / 0.7); }
+.rp-slot.is-next { --rp-edge: var(--rp-molten-hi); }
+.rp-slot.has-card { border-style: solid; }
+.rp-slot[data-drop-target] { border: 3px solid var(--rp-molten-hi); background-color: rgb(255 170 60 / 0.2); }
+.is-placing .rp-slot { cursor: pointer; }
 .app-shell:not(.reduced-motion) .rp-slot.is-just-settled { animation: rp-settle-flash 360ms steps(4, end) both; }
+
+.rp-slot-order {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  background: #a9c0c8;
+  color: #071015;
+  font-size: max(11px, calc(var(--card-h) * 0.095));
+  line-height: 1;
+}
+
+.rp-slot.is-next .rp-slot-order { background: var(--rp-molten-hi); }
+.rp-order-hint { color: #ffd36b; font-size: 12px; white-space: nowrap; }
+
+/* A small stand-in: the card itself stays in the hand until ignition. */
+.rp-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--card-w) * 0.62);
+  height: calc(var(--card-h) * 0.62);
+  padding: 0;
+  border: 0;
+  background: center / 100% 100% no-repeat;
+  color: #fff6dc;
+  font: 700 calc(var(--card-h) * 0.27) / 1 "Galmuri11", ui-monospace, monospace;
+  text-shadow: 2px 2px 0 #14100c;
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+/* A finger may land anywhere in the place. */
+.rp-pick::after { content: ""; position: absolute; inset: calc(var(--card-h) * -0.19) calc(var(--card-w) * -0.19); }
+.rp-pick.is-muted { filter: grayscale(0.8) brightness(0.65); }
+.rp-pick[data-lifted] { outline: 3px solid var(--rp-molten-hi); outline-offset: 2px; translate: 0 -6%; }
+.rp-pick[data-dragging] { z-index: 20; cursor: grabbing; filter: drop-shadow(6px 9px 0 rgb(4 7 11 / 0.6)); }
+.rp-slot:has([data-dragging]) { z-index: 20; }
+
+.rp-slot-residue { display: grid; justify-items: center; gap: 0.3em; pointer-events: none; }
+/* The hand covers the foot of the place, so the name goes to its head. */
+.has-card .rp-slot-residue { position: absolute; top: 4px; right: 5px; }
+.has-card .rp-residue-svg { display: none; }
 .rp-residue-svg { display: block; width: calc(var(--card-h) * 0.3); height: calc(var(--card-h) * 0.3); }
 .rp-slot-name { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 700; }
-.rp-slot-order { color: var(--rp-text-muted); font-size: 0.92em; }
 .rp-settled-svg { width: 1em; height: 1em; }
 
 @keyframes rp-settle-flash {

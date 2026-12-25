@@ -185,7 +185,7 @@ html.is-compact-landscape .dm-boss-intro__copy b { font-size: 13px; }
 html.is-compact-landscape .dm-boss-intro__copy span { font-size: 12px; line-height: 1.35; }
 
 /* Computers: modals scale smoothly with --ui-scale; settings opens in two columns. */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel {
     --modal-zoom: calc(1.12 * var(--ui-scale, 1));
     zoom: var(--modal-zoom);

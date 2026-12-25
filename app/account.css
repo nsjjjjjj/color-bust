@@ -38,7 +38,7 @@ html.is-compact-landscape form.account-form > :not(label) { grid-column: 1 / -1;
 .leaderboard-row.is-mine small { margin-left: 8px; color: #ffd36b; }
 
 /* Computers: scale account modal text and ranking screen with --u. */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .account-form p,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .account-form label,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel #nickname-state {

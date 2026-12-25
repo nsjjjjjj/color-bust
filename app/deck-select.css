@@ -827,7 +827,7 @@ html.is-compact-landscape .deck-select__stamp--mini {
 }
 
 /* Computers: scale deck showcase and unlock ladder proportionally with --ui-scale */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-select {
     padding: calc(16 * var(--u)) calc(24 * var(--u));
   }

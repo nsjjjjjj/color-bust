@@ -267,7 +267,7 @@
 .sx-pack[data-target] .sx-choice .sx-info { display: none; }
 .sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 1.7); }
 
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   .sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 2.15); }
   .sx-pack__target .sx-face { --face: calc(var(--card-h) * 0.46); }
 }

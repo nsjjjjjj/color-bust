@@ -15,7 +15,7 @@
 
 /* Computers: one design pixel, --u, follows the window (--ui-scale is set in game-app.tsx),
    so a bigger window gives bigger cards, text and panels instead of more empty space. */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   :root {
     --u: calc(var(--ui-scale, 1) * 1px);
     --card-h: clamp(128px, min(23.4vh, 12.4vw), 560px);
@@ -26,5 +26,5 @@
 }
 
 /* Phones play in landscape; a rotated portrait phone measures its height by width. */
-html.is-compact-landscape { --card-h: clamp(80px, 24.4vh, 118px); --sx-s: 11px; --sx-m: 13px; }
-html.is-forced-landscape { --card-h: clamp(80px, 24.4vw, 118px); }
+html.is-compact-landscape { --card-h: clamp(80px, 24.4vh, 150px); --sx-s: 11px; --sx-m: 13px; }
+html.is-forced-landscape { --card-h: clamp(80px, 24.4vw, 150px); }

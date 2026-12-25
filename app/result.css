@@ -82,7 +82,7 @@ html.is-compact-landscape .app-shell .result-card.result-card--postmortem.is-won
 html:not(.is-compact-landscape) .result-card .result-metric :is(span, small) { font-size: 12px; }
 
 /* Computers: scale result card width, spacing, boss icon, and buttons with --u (overrides pc.css). */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) .app-shell main.result-view {
     padding: calc(20 * var(--u));
   }

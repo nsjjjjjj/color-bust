@@ -47,7 +47,7 @@
 html.is-compact-landscape .result-unlock { grid-column: 2; }
 
 /* Computers: keep Pattern Guide modal text >= 13px effective across all PC sizes. */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .dm-hand-guide__intro,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .dm-hand-guide__table thead th,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel .dm-hand-guide__table small {

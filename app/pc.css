@@ -1,11 +1,11 @@
 /* ==========================================================================
    MELTDOWN — PC Readability & Layout Scale (app/pc.css)
    Imported LAST in app/layout.tsx and pages-site/main.tsx.
-   Scoped strictly to fine-pointer PC viewports (>=1100x600) and never matches
-   compact/forced-landscape phone layouts.
+   Every window of 1001x600 and up, with or without touch; smaller ones and
+   phones use the compact layout (game-app.tsx sets its class).
    ========================================================================== */
 
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   /* Every size follows the window through --u (app/sizes.css), with a floor that
      keeps text readable in small windows. */
   html:not(.is-compact-landscape):not(.is-forced-landscape) {
@@ -683,76 +683,6 @@
     padding: 2px calc(8 * var(--u));
   }
 
-  /* What is left in the deck opens large in the middle of the window, as real cards. */
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw .deck-pile-popover {
-    position: fixed;
-    z-index: 200;
-    inset: 50% auto auto 50%;
-    translate: -50% -50%;
-    transform: none;
-    width: max-content;
-    max-width: calc(100vw - 2 * var(--pc-pile-reserve));
-    max-height: calc(100vh - 24px);
-    padding: calc(18 * var(--u)) calc(24 * var(--u));
-    box-shadow: 0 0 0 100vmax rgb(4 7 10 / .66), 8px 8px 0 #050709;
-    pointer-events: none;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header span { font-size: var(--pc-title); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-popover-header strong { font-size: calc(30 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw-preview { display: block; }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-draw-summary,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label i,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card > i,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-groups[data-no-zero] .deck-pile-mini-card[data-rank="0"] { display: none; }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix { padding: 0; border: 0; }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-header small { font-size: var(--pc-label); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-groups { gap: calc(9 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group { grid-template-columns: calc(136 * var(--u)) auto; gap: calc(12 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label { display: grid; grid-template-columns: calc(26 * var(--u)) 1fr; align-items: center; gap: calc(4 * var(--u)) calc(9 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label .deck-pile-mini-group-icon { display: block; width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label b { color: #fff4d0; font-size: calc(18 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-group-label small { display: block !important; grid-column: 2; margin: 0; color: #ffd36b; font-size: calc(20 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix .deck-pile-mini-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(74 * var(--u)); gap: calc(8 * var(--u)); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card {
-    width: auto;
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 5 / 7;
-    border: 0;
-    box-shadow: none;
-    background: var(--face) center / 100% 100% no-repeat;
-    image-rendering: pixelated;
-  }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix .deck-pile-mini-card > b {
-    position: absolute;
-    inset: 0 0 calc(18 * var(--u));
-    display: grid;
-    place-items: center;
-    place-self: stretch;
-    padding: 0;
-    color: #fff4d0;
-    font-size: calc(38 * var(--u));
-    line-height: 1;
-    text-shadow: 2px 2px 0 #050708, -1px -1px 0 #050708;
-  }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-card-matrix .deck-pile-mini-card-ratio {
-    position: absolute;
-    inset: auto calc(7 * var(--u)) calc(7 * var(--u));
-    padding: calc(3 * var(--u)) 0;
-    background: rgb(7 10 14 / .86);
-    color: #fff4d0;
-    font-size: calc(17 * var(--u));
-    line-height: 1;
-    text-align: center;
-    text-shadow: none;
-  }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card-ratio b { color: #ffd36b; }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card.is-depleted { opacity: 1; filter: grayscale(1) brightness(.42); }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card.is-depleted::after { display: none; }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-pile-mini-card.is-absent { opacity: .12; }
-  html:not(.is-compact-landscape):not(.is-forced-landscape) :is(.deck-pile-reference-note, .deck-pile-popover-hint) { font-size: var(--pc-label) !important; }
-
   /* The deck window itself uses the same large cards. */
   html:not(.is-compact-landscape):not(.is-forced-landscape) .modal-panel:has(.pile-view) { width: min(calc(1120 * var(--u)), calc(100vw - 48px)); }
   html:not(.is-compact-landscape):not(.is-forced-landscape) .pile-view { --pile-card: calc(72 * var(--u)); }
@@ -1121,3 +1051,83 @@
     font-size: 13px;
   }
 }
+
+/* What is left in the deck opens large in the middle of the window, as real cards. */
+html:root:root .deck-pile-draw .deck-pile-popover {
+  position: fixed;
+  z-index: 200;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  transform: none;
+  width: max-content;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: calc(18 * var(--u)) calc(24 * var(--u));
+  box-shadow: 0 0 0 100vmax rgb(4 7 10 / .66), 8px 8px 0 #050709;
+  pointer-events: none;
+}
+
+html:root:root .deck-pile-popover-header span { font-size: var(--pc-title); }
+html:root:root .deck-pile-popover-header strong { font-size: calc(30 * var(--u)); }
+html:root:root .deck-pile-mini-header span { font-size: var(--pc-title); }
+html:root:root .deck-pile-draw-preview { display: block; }
+html:root:root .deck-pile-draw-summary,
+html:root:root .deck-pile-mini-group-label i,
+html:root:root .deck-pile-mini-card > i,
+html:root:root .deck-pile-mini-groups[data-no-zero] .deck-pile-mini-card[data-rank="0"] { display: none; }
+html:root:root .deck-pile-card-matrix { padding: 0; border: 0; }
+html:root:root .deck-pile-mini-header small { font-size: var(--pc-label); }
+html:root:root .deck-pile-mini-groups { gap: calc(9 * var(--u)); }
+html:root:root .deck-pile-mini-group { grid-template-columns: calc(136 * var(--u)) auto; gap: calc(12 * var(--u)); }
+html:root:root .deck-pile-mini-group-label { display: grid; grid-template-columns: calc(26 * var(--u)) 1fr; align-items: center; gap: calc(4 * var(--u)) calc(9 * var(--u)); }
+html:root:root .deck-pile-mini-group-label .deck-pile-mini-group-icon { display: block; width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+html:root:root .deck-pile-mini-group-label b { color: #fff4d0; font-size: calc(18 * var(--u)); }
+html:root:root .deck-pile-mini-group-label small { display: block !important; grid-column: 2; margin: 0; color: #ffd36b; font-size: calc(20 * var(--u)); }
+html:root:root .deck-pile-card-matrix .deck-pile-mini-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(74 * var(--u)); gap: calc(8 * var(--u)); }
+html:root:root .deck-pile-mini-card {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 5 / 7;
+  border: 0;
+  box-shadow: none;
+  background: var(--face) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+html:root:root .deck-pile-card-matrix .deck-pile-mini-card > b {
+  position: absolute;
+  inset: 0 0 calc(18 * var(--u));
+  display: grid;
+  place-items: center;
+  place-self: stretch;
+  padding: 0;
+  color: #fff4d0;
+  font-size: calc(38 * var(--u));
+  line-height: 1;
+  text-shadow: 2px 2px 0 #050708, -1px -1px 0 #050708;
+}
+html:root:root .deck-pile-card-matrix .deck-pile-mini-card-ratio {
+  position: absolute;
+  inset: auto calc(7 * var(--u)) calc(7 * var(--u));
+  padding: calc(3 * var(--u)) 0;
+  background: rgb(7 10 14 / .86);
+  color: #fff4d0;
+  font-size: calc(17 * var(--u));
+  line-height: 1;
+  text-align: center;
+  text-shadow: none;
+}
+html:root:root .deck-pile-mini-card-ratio b { color: #ffd36b; }
+html:root:root .deck-pile-mini-card.is-depleted { opacity: 1; filter: grayscale(1) brightness(.42); }
+html:root:root .deck-pile-mini-card.is-depleted::after { display: none; }
+html:root:root .deck-pile-mini-card.is-absent { opacity: .12; }
+html:root:root :is(.deck-pile-reference-note, .deck-pile-popover-hint) { font-size: var(--pc-label) !important; }
+
+/* Phones and low windows have no --u of their own: the panel fills nine tenths of the stage. */
+html:is(.is-compact-landscape, .is-forced-landscape) .deck-pile-popover {
+  --u: min(var(--app-vh) / 690, var(--app-vw) / 960);
+  --pc-label: calc(16 * var(--u));
+  --pc-title: calc(20 * var(--u));
+}
+html.is-forced-landscape .deck-pile-popover { --u: min(var(--app-vw) / 690, var(--app-vh) / 960); }

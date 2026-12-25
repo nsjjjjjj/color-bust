@@ -12,7 +12,9 @@ import {
   playHand,
   rerollShop,
   sellJoker,
-  sellValue,
+  sellCatalyst,
+  goEndless,
+  isEndless,
   setHotSwapColor,
   skipRound,
   startRound,
@@ -460,7 +462,6 @@ export function GameApp() {
   const [highContrast, setHighContrast] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [autoLandscape, setAutoLandscape] = useState(true);
-  const [pendingSellId, setPendingSellId] = useState<string | null>(null);
   const [pendingStart, setPendingStart] = useState<StartChoice | null>(null);
   const [startMode, setStartMode] = useState<RunState["mode"]>("standard");
   const [progress, setProgress] = useState<Progress>(NEW_PROGRESS);
@@ -526,7 +527,7 @@ export function GameApp() {
   const earned = run && progressLoaded ? progressAfter(progress, run) : progress;
   if (earned !== progress) setProgress(earned);
   useEffect(() => {
-    getLocalSetting("orderHintDone", false).then((done) => setOrderHint(!done)).catch(() => undefined);
+    getLocalSetting("slotOrderHintDone", false).then((done) => setOrderHint(!done)).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -706,8 +707,8 @@ export function GameApp() {
   useEffect(() => {
     const root = document.documentElement;
     const syncOrientation = () => {
-      const vw = Math.round(window.visualViewport?.width ?? window.innerWidth);
-      const vh = Math.round(window.visualViewport?.height ?? window.innerHeight);
+      const vw = Math.floor(window.visualViewport?.width ?? window.innerWidth);
+      const vh = Math.floor(window.visualViewport?.height ?? window.innerHeight);
       root.style.setProperty("--app-vw", `${vw}px`);
       root.style.setProperty("--app-vh", `${vh}px`);
       // Computer screens: 1 on a 1600x800 window, and everything grows or shrinks with it.
@@ -724,7 +725,8 @@ export function GameApp() {
       const stageHeight = shouldForce ? vw : vh;
       root.classList.toggle(
         "is-compact-landscape",
-        stageWidth > stageHeight && stageHeight <= 600 && stageWidth <= 1000,
+        // Everything the computer layout (min-width 1001px, min-height 600px) does not take.
+        shouldForce || (stageWidth > stageHeight && (stageHeight < 600 || stageWidth <= 1000)),
       );
     };
     syncOrientation();
@@ -1141,11 +1143,21 @@ export function GameApp() {
     if (![from, to].every((id) => run?.hand.some((card) => card.id === id))) return;
     if (!selectedIds.includes(from) && !selectedIds.includes(to)) return;
     setSelectedIds(nextIds);
+    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 6) });
+  }
+
+  function handleMovePick(id: string, to: number) {
+    const from = selectedIds.indexOf(id);
+    const place = Math.min(to, selectedIds.length - 1);
+    if (from < 0 || from === place) return;
+    const nextIds = selectedIds.filter((value) => value !== id);
+    nextIds.splice(place, 0, id);
+    setSelectedIds(nextIds);
     if (orderHint) {
       setOrderHint(false);
-      setLocalSetting("orderHintDone", true).catch(() => undefined);
+      setLocalSetting("slotOrderHintDone", true).catch(() => undefined);
     }
-    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 6) });
+    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(place + 6) });
   }
 
   function handleToggleCard(id: string) {
@@ -1163,14 +1175,13 @@ export function GameApp() {
     setNotice("");
     audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 4) });
     if (run) {
-      // A better pattern than before gets its own chime, higher for rarer hands.
+      // A better pattern than before gives the table a silent nudge, stronger for rarer hands.
       const rankOf = (ids: readonly string[]) => {
         const cards = run.hand.filter((card) => ids.includes(card.id));
         return cards.length > 0 ? HAND_TYPES.indexOf(evaluateHand(cards).type) : 0;
       };
       const rank = rankOf(nextIds);
       if (rank > rankOf(selectedIds)) {
-        audio.playEffect("pattern", { semitoneOffset: scoreScaleSemitones(rank + 2), maxVoices: 1 });
         fx.hit({ shake: rank >= 4 ? 0.22 : 0, surge: 0.12 + rank * 0.05, color: "#ffe9a8" });
       }
     }
@@ -1350,7 +1361,7 @@ export function GameApp() {
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingSellId || pendingStart || accountOpen || syncConflict) return;
+      if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingStart || accountOpen || syncConflict) return;
       if (event.key === "?") {
         event.preventDefault();
         setUtilityModal("shortcuts");
@@ -1401,7 +1412,7 @@ export function GameApp() {
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handSort, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handSort, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run) return;
@@ -1418,12 +1429,7 @@ export function GameApp() {
       return;
     }
     try {
-      const response = await fetch("/api/leaderboard", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", ...playerHeader(account.id) },
-        body: JSON.stringify({ snapshot: run }),
-      });
+      const response = await postRank(run, account.id);
       if (response.status === 401) {
         leaveAccount("로그인이 만료되었습니다. 다시 로그인해 주세요.");
         return;
@@ -1444,7 +1450,7 @@ export function GameApp() {
     roundLabel: ROUND_LABEL[run.round],
     score: run.score,
     target: run.target,
-    mode: run.mode,
+    mode: isEndless(run) ? "endless" : "standard",
   } : null;
 
   const navItems: Array<{ id: View; label: string; icon: string }> = [
@@ -1511,10 +1517,16 @@ export function GameApp() {
           handSort={handSort}
           onToggleCard={handleToggleCard}
           onSwapCards={handleSwapCards}
+          onMovePick={handleMovePick}
           orderHint={orderHint && selectedIds.length >= 2}
           onDealCard={dealSound}
           onUseCatalyst={handleUseCatalyst}
-          onSellCore={setPendingSellId}
+          onSellCore={(instanceId) => {
+            if (updateRun(() => sellJoker(run, instanceId))) audio.playEffect("buy");
+          }}
+          onSellCatalyst={(id) => {
+            if (updateRun(() => sellCatalyst(run, id))) audio.playEffect("buy");
+          }}
           onSort={changeSort}
           onClear={() => {
             if (selectedIds.length > 0) {
@@ -1631,7 +1643,11 @@ export function GameApp() {
           onRank={submitRank}
           onRestart={(heat) => startRun({ mode: run.mode, deckId: deckOf(run).id, heat })}
           firstClear={progress.unlockedBy === run.runId}
-          onNextDeck={(deckId) => openDecks("standard", deckId)}
+          onEndless={() => {
+            // The five-stage record is this state's; from here on the run ranks as endless.
+            if (account && navigator.onLine && run.rules === RULESET_VERSION) postRank(run, account.id).catch(() => undefined);
+            updateRun(() => goEndless(run));
+          }}
           onLobby={() => setView("lobby")}
         />
       )}
@@ -1665,13 +1681,6 @@ export function GameApp() {
       {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} reactionPower={run ? deckOf(run).reactionPower : 1} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "deck" && run && <DeckInspector drawPile={run.phase !== "playing" && run.deck ? run.deck : run.drawPile} discardPile={run.phase !== "playing" ? [] : run.discardPile} hand={run.phase !== "playing" ? [] : run.hand} vouchers={run.vouchers} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "shortcuts" && <ShortcutGuide onClose={() => setUtilityModal(null)} />}
-      {pendingSellId && run && (() => {
-        const owned = run.jokers.find((joker) => joker.instanceId === pendingSellId);
-        if (!owned) return null;
-        const definition = JOKER_CATALOG[owned.jokerId];
-        const refund = sellValue(owned);
-        return <Modal title="코어 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 코어를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
-      })()}
       {pendingStart && run && <Modal title="새 런 시작" onClose={() => setPendingStart(null)}><div className="confirm-body"><p>진행 중인 <strong>{deckOf(run).name}</strong> 런을 끝내고 새로 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>STAGE {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStart(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const choice = pendingStart; setPendingStart(null); startRun(choice); }}>새 런 시작</button></div></div></Modal>}
       {accountOpen && (
         <AccountModal
@@ -1731,10 +1740,12 @@ function GameTable({
   handSort,
   onToggleCard,
   onSwapCards,
+  onMovePick,
   orderHint,
   onDealCard,
   onUseCatalyst,
   onSellCore,
+  onSellCatalyst,
   onSort,
   onClear,
   onOpenGuide,
@@ -1770,11 +1781,13 @@ function GameTable({
   handSort: HandSort | null;
   onToggleCard: (id: string) => void;
   onSwapCards: (from: string, to: string) => void;
-  /** Until cards have been dragged once, the table says that they can be. */
+  onMovePick: (id: string, to: number) => void;
+  /** Until a card has been moved on the table once, the table says that it can be. */
   orderHint: boolean;
   onDealCard: (step: number) => void;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
+  onSellCatalyst: (id: CatalystId) => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;
   onOpenGuide: () => void;
@@ -1824,6 +1837,10 @@ function GameTable({
       : lastBreakdown;
   const resolvingScore = Boolean(scorePlayback);
   const inputLocked = resolvingScore || Boolean(discardPlayback);
+  const pickedCards = useMemo(
+    () => selectedIds.flatMap((id) => run.hand.find((card) => card.id === id) ?? []),
+    [selectedIds, run.hand],
+  );
   const displayHand = useMemo(() => sortHand(
     scorePlayback
       ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
@@ -1884,9 +1901,10 @@ function GameTable({
       cueCatalyst={cue.button === "catalyst"}
       drawPile={displayedDrawPile}
       deckReferenceCards={deckReferenceCards}
-      onCoreColor={run.phase === "playing" && run.handHistory.length === 0 ? onHotSwap : undefined}
+      onCoreColor={run.phase === "playing" ? onHotSwap : undefined}
       onUseCatalyst={onUseCatalyst}
       onSellCore={onSellCore}
+      onSellCatalyst={onSellCatalyst}
       onOpenGuide={onOpenGuide}
       onOpenDeck={onOpenDeck}
       onOpenSettings={onOpenSettings}
@@ -1981,7 +1999,11 @@ function GameTable({
               ) : (
                 <ReactionTable
                   run={run}
-                  hint={cue.line ?? (orderHint ? "카드를 끌어 다른 카드에 놓으면 순서가 바뀝니다" : undefined)}
+                  picked={pickedCards}
+                  locked={inputLocked}
+                  isMuted={(card) => isMutedBy(activeBoss(run), card)}
+                  onMove={onMovePick}
+                  hint={cue.line}
                   justSettledSlots={aftermathFeedback?.settled}
                 />
               )}
@@ -1998,6 +2020,7 @@ function GameTable({
                 <div className="table-hand-tools selection-tools">
                   <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><span>해제</span></button>
                   <output>{selectedIds.length}/5</output>
+                  {orderHint && !cue.line && <small className="rp-order-hint">위 칸의 카드를 끌면 내는 순서가 바뀝니다</small>}
                 </div>
               </div>
               <HandView cards={displayHand} selectedIds={selectedIds} discardingIds={discardPlayback?.cardIds} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} onSwapCards={onSwapCards} onDeal={onDealCard} />
@@ -2025,6 +2048,15 @@ function SortControl({ value, disabled, onChange }: { value: HandSort | null; di
   );
 }
 
+function postRank(run: RunState, playerId: string): Promise<Response> {
+  return fetch("/api/leaderboard", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...playerHeader(playerId) },
+    body: JSON.stringify({ snapshot: run }),
+  });
+}
+
 function ConflictModal({ conflict, onTakeRemote, onKeepLocal, onLater }: {
   conflict: CloudConflict;
   onTakeRemote: () => void;
@@ -2034,7 +2066,7 @@ function ConflictModal({ conflict, onTakeRemote, onKeepLocal, onLater }: {
   const { local, remote } = conflict;
   const facts = (run: RunState) => (
     <>
-      <b>{run.mode === "endless" ? "무한 · " : ""}STAGE {run.ante} · {ROUND_LABEL[run.round]}</b>
+      <b>{isEndless(run) ? "무한 · " : ""}STAGE {run.ante} · {ROUND_LABEL[run.round]}</b>
       <small>누적 출력 {run.stats.totalScore.toLocaleString()}</small>
     </>
   );
@@ -2062,7 +2094,7 @@ function ResultView({
   onRank,
   firstClear,
   onRestart,
-  onNextDeck,
+  onEndless,
   onLobby,
 }: {
   run: RunState;
@@ -2071,7 +2103,7 @@ function ResultView({
   onRank: () => void;
   firstClear: boolean;
   onRestart: (heat: number) => void;
-  onNextDeck: (deckId: DeckId) => void;
+  onEndless: () => void;
   onLobby: () => void;
 }) {
   const won = run.phase === "won";
@@ -2230,7 +2262,7 @@ function ResultView({
         {notice && <div className="status-strip">{notice}</div>}
         <div className="result-actions">
           <button type="button" className="secondary-button" onClick={onLobby}>로비로</button>
-          <button type="button" className="primary-button" onClick={nextDeck ? () => onNextDeck(nextDeck.id) : () => onRestart(nextHeat ?? heat)}>{nextDeck ? "다음 덱 도전" : nextHeat ? `위험 ${nextHeat} 도전` : "다시 도전"}</button>
+          <button type="button" className="primary-button" onClick={won ? onEndless : () => onRestart(heat)}>{won ? "무한 모드" : "다시 도전"}</button>
           <button type="button" className="secondary-button" onClick={onRank}>{signedIn ? "랭킹에 기록 올리기" : "로그인하고 기록 올리기"}</button>
         </div>
       </section>

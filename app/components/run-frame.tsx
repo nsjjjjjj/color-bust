@@ -47,6 +47,7 @@ export interface RunFrameProps {
   readonly onCoreColor?: (color: CardColor) => void;
   readonly onUseCatalyst: (id: CatalystId) => void;
   readonly onSellCore: (instanceId: string) => void;
+  readonly onSellCatalyst: (id: CatalystId) => void;
   readonly onOpenGuide: () => void;
   readonly onOpenDeck: () => void;
   readonly onOpenSettings: () => void;
@@ -163,6 +164,7 @@ export function RunFrame({
   onCoreColor,
   onUseCatalyst,
   onSellCore,
+  onSellCatalyst,
   onOpenGuide,
   onOpenDeck,
   onOpenSettings,
@@ -302,7 +304,8 @@ export function RunFrame({
             canUseCatalysts={isPlaying}
             onUseCatalyst={onUseCatalyst}
             onCoreColor={isPlaying ? onCoreColor : undefined}
-            onSellCore={phase === "shop" ? onSellCore : undefined}
+            onSellCore={onSellCore}
+            onSellCatalyst={onSellCatalyst}
             className="deck-modifier-rail"
           />
 

@@ -13,6 +13,7 @@ import {
   playHand,
   rerollShop,
   sellJoker,
+  sellCatalyst,
   startRound,
   takePackChoices,
 } from "../lib/game/engine";
@@ -126,4 +127,17 @@ test("stacked discounts round once and a discounted core never sells for a profi
   const owned = buyJoker(cheap, "cheap");
   assert.equal(owned.coins, cheap.coins - 3);
   assert.equal(sellJoker(owned, owned.jokers.at(-1)!.instanceId).coins, cheap.coins);
+});
+
+test("cores and catalysts can be sold in any phase until the run ends", () => {
+  const base = { ...createRun({ seed: "sell-anywhere" }), coins: 5, catalysts: ["low-pulse", "final-spark"] as const, jokers: [{ instanceId: "c1", jokerId: "hot-swap" as const, acquiredRound: 0 }] };
+  for (const phase of ["select", "playing", "reward", "shop"] as const) {
+    const soldCore = sellJoker({ ...base, phase }, "c1");
+    assert.deepEqual([soldCore.jokers.length, soldCore.coins], [0, 9]);
+    const soldCatalyst = sellCatalyst(soldCore, "final-spark");
+    assert.deepEqual([[...soldCatalyst.catalysts], soldCatalyst.coins], [["low-pulse"], 13]);
+    assert.throws(() => sellCatalyst(soldCatalyst, "final-spark"));
+  }
+  assert.throws(() => sellJoker({ ...base, phase: "lost" }, "c1"));
+  assert.throws(() => sellCatalyst({ ...base, phase: "won" }, "low-pulse"));
 });

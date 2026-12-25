@@ -12,6 +12,9 @@ import {
   playHand,
   rerollShop,
   sellJoker,
+  sellCatalyst,
+  goEndless,
+  isEndless,
   setHotSwapColor,
   skipRound,
   startRound,
@@ -65,6 +68,8 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
       if (!CATALYST_IDS.includes(id)) throw new RunReplayError("Unknown catalyst.");
       return spendCatalyst(run, id, texts(payload, "cardIds"));
     }
+    case "sell-catalyst":
+      return sellCatalyst(run, text(payload, "catalystId") as CatalystId);
     case "discard":
       return discardCards(run, texts(payload, "cardIds"));
     case "buy-joker":
@@ -84,6 +89,8 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
       return claimRoundReward(run, payload.bossChoice === "none" ? "none" : "trophy", typeof payload.dropTrophy === "number" ? payload.dropTrophy : 0);
     case "set-hot-swap":
       return setHotSwapColor(run, color(text(payload, "color")), text(payload, "instanceId"));
+    case "go-endless":
+      return goEndless(run);
     case "leave-shop":
       return leaveShop(run);
     case "start-round":
@@ -149,5 +156,5 @@ export interface VerifiedResult {
 export function verifyFinishedRun(saved: unknown): VerifiedResult {
   const run = replayRun(saved);
   if (run.phase !== "won" && run.phase !== "lost") throw new RunReplayError("The run is not finished.");
-  return { mode: run.mode, score: run.stats.totalScore, ante: run.ante };
+  return { mode: isEndless(run) ? "endless" : "standard", score: run.stats.totalScore, ante: run.ante };
 }
