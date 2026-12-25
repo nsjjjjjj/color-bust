@@ -3416,6 +3416,7 @@ def make_contact_sheet(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--batch", type=int, default=0, help="1..5, or 0 for all")
+    parser.add_argument("--only", type=str, default="", help="Comma-separated card IDs to generate")
     parser.add_argument("--sheet", type=str, default="", help="Optional contact sheet output path")
     parser.add_argument("--card-w", type=int, default=160)
     parser.add_argument("--cols", type=int, default=9)
@@ -3424,7 +3425,10 @@ def main() -> None:
     args = parser.parse_args()
 
     selected = CARDS
-    if args.batch > 0:
+    if args.only:
+        wanted = {s.strip() for s in args.only.split(",") if s.strip()}
+        selected = [c for c in CARDS if c[0] in wanted]
+    elif args.batch > 0:
         start = (args.batch - 1) * 9
         end = start + 9
         selected = CARDS[start:end]

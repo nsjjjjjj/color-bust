@@ -7,7 +7,21 @@ import type {
   GameCard,
   HandType,
   JokerInstance,
+  ReactionId,
 } from "./types";
+
+/** What the elements did in this hand. */
+export interface ReactionContext {
+  readonly kinds: readonly ReactionId[];
+  readonly chain: number;
+  readonly onResidue: number;
+  /** Hardened elements on the table before this hand. */
+  readonly settled: number;
+  /** Kinds seen this round, this hand included. */
+  readonly seenKinds: number;
+}
+
+const NO_REACTIONS: ReactionContext = { kinds: [], chain: 0, onResidue: 0, settled: 0, seenKinds: 0 };
 
 export interface ApplyJokersInput {
   readonly jokers: readonly JokerInstance[];
@@ -24,6 +38,8 @@ export interface ApplyJokersInput {
   readonly handTypeCounts?: Readonly<Partial<Record<HandType, number>>>;
   readonly cardsDiscarded?: number;
   readonly roundsCleared?: number;
+  readonly catalystsUsed?: number;
+  readonly reactions?: ReactionContext;
 }
 
 export interface JokerScoreResult {
@@ -62,6 +78,7 @@ function sumNumericChips(cards: readonly GameCard[], isMuted?: MuteTest): number
 }
 
 export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
+  const reactions = input.reactions ?? NO_REACTIONS;
   const splashActive = input.jokers.some(
     (joker) => joker.jokerId === "splash-mode",
   );
@@ -96,6 +113,21 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
   let multiplierBonus = 0;
   let xMultiplier = 1;
   let coinGain = 0;
+
+  const power = (joker: JokerInstance, description: string, chips: number) => {
+    if (chips <= 0) return;
+    jokerChipBonus += chips;
+    appliedEffects.push(applied(joker, description, { chips }));
+  };
+  const heat = (joker: JokerInstance, description: string, multiplier: number) => {
+    if (multiplier <= 0) return;
+    multiplierBonus += multiplier;
+    appliedEffects.push(applied(joker, description, { multiplier }));
+  };
+  const boost = (joker: JokerInstance, description: string, factor: number, cardId?: string) => {
+    xMultiplier *= factor;
+    appliedEffects.push(applied(joker, description, { xMultiplier: factor }, cardId));
+  };
 
   const updatedJokers = input.jokers.map((joker): JokerInstance => {
     switch (joker.jokerId) {
@@ -265,7 +297,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "pattern-archive": {
         const uses = (input.handTypeCounts?.[input.evaluatedHand.type] ?? 0) + 1;
-        const mult = Math.min(18, uses * 2);
+        const mult = Math.min(14, uses * 2);
         multiplierBonus += mult;
         appliedEffects.push(
           applied(joker, `패턴 누적 ${uses}회 기록`, { multiplier: mult }),
@@ -273,7 +305,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       }
       case "discard-furnace": {
-        const mult = Math.min(15, Math.floor((input.cardsDiscarded ?? 0) / 2));
+        const mult = Math.min(12, Math.floor((input.cardsDiscarded ?? 0) / 3));
         if (mult > 0) {
           multiplierBonus += mult;
           appliedEffects.push(
@@ -396,6 +428,68 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         }
         break;
       }
+      case "spark-hound":
+        power(joker, `원소 반응 ${reactions.kinds.length}번`, reactions.kinds.length * 15);
+        break;
+      case "coin-chemist":
+        if (reactions.chain >= 3) {
+          coinGain += 2;
+          appliedEffects.push(applied(joker, `${reactions.chain}연쇄 거래`, { coins: 2 }));
+        }
+        break;
+      case "acid-snail":
+        if (reactions.kinds.includes("acid-current")) heat(joker, "산성 전류", 4);
+        break;
+      case "chain-spider":
+        heat(joker, `${reactions.chain}연쇄`, Math.min(10, reactions.chain));
+        break;
+      case "thunder-bull":
+        if (reactions.kinds.includes("overcharge")) boost(joker, "과부하 돌진", 1.5);
+        break;
+      case "kettle-genie": {
+        const held = input.remainingHand?.length ?? 0;
+        power(joker, `손에 남은 카드 ${held}장`, held * 10);
+        break;
+      }
+      case "crystal-hedgehog":
+        heat(joker, `굳은 원소 ${reactions.settled}개`, reactions.settled * 4);
+        break;
+      case "reaction-glutton": {
+        const counter = Math.min(160, (joker.counter ?? 0) + reactions.kinds.length * 2);
+        power(joker, "먹어 치운 반응", counter);
+        return { ...joker, counter };
+      }
+      case "coat-smith": {
+        const coated = (input.deck ?? []).filter(({ coating }) => coating).length;
+        power(joker, `코팅 카드 ${coated}장`, Math.min(160, coated * 20));
+        break;
+      }
+      case "catalyst-ghost": {
+        const used = input.catalystsUsed ?? 0;
+        heat(joker, `쓴 촉매 ${used}개`, Math.min(16, used * 2));
+        break;
+      }
+      case "still-monk":
+        if (reactions.kinds.length === 0) boost(joker, "고요한 점화", 1.5);
+        break;
+      case "ash-golem":
+        if (reactions.onResidue > 0) boost(joker, `남은 원소와 반응 ${reactions.onResidue}번`, 1.25 ** Math.min(3, reactions.onResidue));
+        break;
+      case "chain-dragon":
+        if (reactions.chain >= 5) boost(joker, `${reactions.chain}연쇄`, 2);
+        break;
+      case "prism-moth":
+        if (reactions.seenKinds > 0) boost(joker, `반응 ${reactions.seenKinds}종`, 1 + reactions.seenKinds * 0.2);
+        break;
+      case "wax-fairy":
+        for (const card of input.scoringCards.filter((item) => item.coating && !input.isMuted?.(item)).slice(0, 3)) {
+          boost(joker, "코팅 연소", 1.25, card.id);
+        }
+        break;
+      // Their effects live in the reactions themselves.
+      case "plague-rat":
+      case "storm-eel":
+        break;
     }
 
     return joker;

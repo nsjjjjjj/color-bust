@@ -850,10 +850,11 @@ html.is-compact-landscape .rp-table {
 
 html.is-compact-landscape .rp-summary {
   position: absolute !important;
-  top: calc(100% + 1px) !important;
+  /* Along the head of the slots: raised hand cards cover everything below them. */
+  top: 0 !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  z-index: 6 !important;
+  z-index: 10 !important;
   white-space: nowrap !important;
   min-height: 0 !important;
   padding: 1px 6px !important;

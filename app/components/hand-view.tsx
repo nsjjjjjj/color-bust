@@ -171,6 +171,7 @@ export function HandView({
   reactiveIds,
   discardingIds = [],
   resolving,
+  scoreEvent = null,
   isMuted,
   cue,
   onToggleCard,
@@ -180,6 +181,7 @@ export function HandView({
   reactiveIds?: ReadonlySet<string>;
   discardingIds?: readonly string[];
   resolving: boolean;
+  scoreEvent?: ScoreEvent | null;
   isMuted?: (card: GameCard) => boolean;
   cue?: GuideCue;
   onToggleCard: (id: string) => void;
@@ -189,6 +191,7 @@ export function HandView({
     () => layoutStyle(cards.length, width, "hand", viewportHeight, desktopCardHeight),
     [cards.length, width, viewportHeight, desktopCardHeight],
   );
+  const heldFeedback = cardFeedback(scoreEvent);
 
   return (
     <div
@@ -203,17 +206,19 @@ export function HandView({
         const selected = orderIndex >= 0;
         const reactive = !selected && !resolving && Boolean(reactiveIds?.has(card.id));
         const discarding = discardingIds.includes(card.id);
+        const isHeldSource = Boolean(scoreEvent?.sourceCardId === card.id);
         const slot = layout.cards[index];
         if (!slot) return null;
         const cardStyle = handLayoutManager.cardVariables(slot) as CSSProperties;
 
         return (
           <div
-            className={`deck-hand-card${reactive ? " is-reactive" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
+            className={`deck-hand-card${reactive ? " is-reactive" : ""}${isHeldSource ? " is-held-source" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
             data-selected={selected || undefined}
             data-select-order={selected ? orderIndex + 1 : undefined}
             data-reactive={reactive || undefined}
             data-discarding={discarding || undefined}
+            data-held-source={isHeldSource || undefined}
             data-card-id={card.id}
             key={card.id}
             style={cardStyle}
@@ -226,11 +231,30 @@ export function HandView({
             <ColorCard
               card={{ ...card, value: card.rank }}
               selected={selected}
+              resolving={isHeldSource}
               shortcut={shortcutFor(index)}
               muted={isMuted?.(card)}
               disabled={resolving || (!selected && selectedIds.length >= 5)}
               onClick={() => onToggleCard(card.id)}
             />
+            {isHeldSource && (
+              <span
+                className={`dm-card-hit-ring is-${heldFeedback?.tone ?? "coins"}`}
+                key={`held-ring-${scoreEvent?.id ?? card.id}`}
+                aria-hidden="true"
+              />
+            )}
+            {isHeldSource && scoreEvent && heldFeedback && (
+              <output
+                className={`deck-card-score-popup deck-card-score-popup-${heldFeedback.kind} score-pop-${heldFeedback.tone} is-fresh`}
+                data-feedback-kind={heldFeedback.kind}
+                data-score-tone={heldFeedback.tone}
+                key={scoreEvent.id}
+              >
+                <b>{heldFeedback.value}</b>
+                <small>{heldFeedback.unit}</small>
+              </output>
+            )}
           </div>
         );
       })}

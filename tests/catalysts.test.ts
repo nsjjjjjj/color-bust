@@ -12,7 +12,7 @@ const ids = (run: RunState, count: number) => run.hand.slice(0, count).map(({ id
 const everyCard = ({ hand, drawPile, discardPile }: RunState) => [...hand, ...drawPile, ...discardPile].map(({ id }) => id).sort();
 
 test("every catalyst has art, a name and one effect, and is gone once used", () => {
-  assert.equal(CATALYST_IDS.length, 8);
+  assert.equal(CATALYST_IDS.length, 20);
   for (const id of CATALYST_IDS) {
     assert.ok(existsSync(new URL(`../public/art/catalysts/${id}.png`, import.meta.url)), id);
     const run = { ...holding(id), handsLeft: CATALYSTS[id].lastHandOnly ? 1 : 4 };

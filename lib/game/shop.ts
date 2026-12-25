@@ -31,7 +31,7 @@ const RARITY_WEIGHT: Readonly<Record<JokerRarity, number>> = {
 };
 
 /** How often the special cell holds a catalyst instead of deck work. */
-const CATALYST_SHARE = 0.4;
+const CATALYST_SHARE = 0.55;
 
 const PACK_KIND_WEIGHTS: readonly {
   readonly kind: Exclude<CardPackKind, "supply" | "glitch">;
@@ -44,7 +44,7 @@ const PACK_KIND_WEIGHTS: readonly {
   { kind: "upgrade", weight: 11 },
   { kind: "pattern", weight: 18 },
   { kind: "pattern-large", weight: 8 },
-  { kind: "catalyst", weight: 6 },
+  { kind: "catalyst", weight: 16 },
 ];
 
 function choosePackKind(

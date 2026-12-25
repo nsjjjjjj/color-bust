@@ -36,3 +36,4 @@ yarn-error.log*
 /outputs/
 /work/
 /server-dist/
+__pycache__/

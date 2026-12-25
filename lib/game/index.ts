@@ -35,13 +35,14 @@ export {
 
 export {
   CHAIN_BONUS,
+  POISON_PER_STAGE,
+  chainLength,
   OVERFLOW_CAP,
   REACTIONS,
   reactionBetween,
   reactionEffectText,
   reactionsFor,
   type ReactionDefinition,
-  type ReactionId,
   type TriggeredReaction,
 } from "./reactions";
 export { VOUCHER_CATALOG, VOUCHER_IDS, VOUCHER_PRICE, rulesOf, voucherForStage, type TableRules, type VoucherDefinition } from "./vouchers";
@@ -60,6 +61,7 @@ export {
 } from "./hands";
 export { calculateHandScore } from "./scoring";
 export { applyJokers } from "./jokers";
+export { COATINGS, COATING_IDS, COATING_MOMENTS, type CoatingDefinition, type CoatingMoment } from "./coatings";
 export { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, catalystBlock, type CatalystDefinition } from "./catalysts";
 export { upgradeRun } from "./upgrade-run";
 export { hashSeed, nextRandom, randomInt, shuffle } from "./rng";

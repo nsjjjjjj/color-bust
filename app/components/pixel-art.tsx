@@ -5,6 +5,7 @@ import type {
   CardEnhancement,
   CardPackKind,
   CatalystId,
+  CoatingId,
   DeckWorkKind,
   HandType,
   JokerId,
@@ -14,6 +15,10 @@ import type {
 
 export function catalystArtPath(id: CatalystId): string {
   return `/art/catalysts/${id}.png`;
+}
+
+export function coatingArtPath(coating: CoatingId): string {
+  return `/art/coatings/${coating}.png`;
 }
 
 export function cardFramePath(color: CardColor): string {

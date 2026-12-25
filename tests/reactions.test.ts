@@ -222,7 +222,8 @@ test("the chain forecast counts plays that use a kicker to reach a residue", () 
   ).scoringCardIds);
   const hand = [card("k", 1, "red"), card("a", 6, "red"), card("b", 6, "blue"), card("c", 8, "green"), card("d", 8, "yellow")];
   const residues = [{ slot: 3, color: "red" }, { slot: 4, color: "blue" }] as const;
-  assert.equal(bestChainLength(hand, scoring, residues), 5);
+  // Five reactions, two of them chain bolts that count twice.
+  assert.equal(bestChainLength(hand, scoring, residues), 7);
   assert.equal(bestChainLength(hand.slice(0, 1), scoring), 0);
 });
 

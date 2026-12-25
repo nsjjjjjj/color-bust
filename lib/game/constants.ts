@@ -9,7 +9,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 6;
+export const RULESET_VERSION = 7;
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
@@ -123,9 +123,9 @@ export const ROUND_TARGETS: Readonly<
 > = {
   1: { small: 300, surge: 400, big: 520, boss: 700 },
   2: { small: 1050, surge: 1450, big: 1950, boss: 2600 },
-  3: { small: 3200, surge: 4200, big: 5400, boss: 6900 },
-  4: { small: 7200, surge: 9100, big: 11300, boss: 13800 },
-  5: { small: 15300, surge: 19000, big: 23500, boss: 29500 },
+  3: { small: 3300, surge: 4350, big: 5600, boss: 7200 },
+  4: { small: 8200, surge: 10400, big: 12900, boss: 15900 },
+  5: { small: 19000, surge: 23800, big: 29500, boss: 36500 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */
@@ -336,14 +336,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "pattern-archive": {
     id: "pattern-archive",
     name: "고대 마도서",
-    description: "이번 런에서 현재 패턴을 낸 누적 횟수당 온도 +2 (최대 +18)",
+    description: "이번 런에서 현재 패턴을 낸 누적 횟수당 온도 +2 (최대 +14)",
     rarity: "uncommon",
     price: 5,
   },
   "discard-furnace": {
     id: "discard-furnace",
     name: "폐기물 포식자",
-    description: "이번 런 누적 배출한 카드 2장마다 온도 +1 (최대 +15)",
+    description: "이번 런 누적 배출한 카드 3장마다 온도 +1 (최대 +12)",
     rarity: "uncommon",
     price: 6,
   },
@@ -445,6 +445,125 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
     rarity: "rare",
     price: 9,
   },
+  "spark-hound": {
+    id: "spark-hound",
+    name: "번개 사냥개",
+    description: "원소 반응 1번마다 연료 +15",
+    rarity: "common",
+    price: 4,
+  },
+  "coin-chemist": {
+    id: "coin-chemist",
+    name: "연금술 상인",
+    description: "3연쇄 이상이면 +2¢",
+    rarity: "common",
+    price: 5,
+  },
+  "acid-snail": {
+    id: "acid-snail",
+    name: "산성 달팽이",
+    description: "산성 전류가 일어나면 온도 +4, 배출 회복에 제한이 없음",
+    rarity: "common",
+    price: 5,
+  },
+  "chain-spider": {
+    id: "chain-spider",
+    name: "연쇄 거미",
+    description: "연쇄 1마다 온도 +1 (최대 +10)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "thunder-bull": {
+    id: "thunder-bull",
+    name: "과부하 황소",
+    description: "과부하가 일어나면 온도 ×1.5",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "plague-rat": {
+    id: "plague-rat",
+    name: "역병 쥐",
+    description: "맹독 폭발의 독이 3배로 쌓임",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "kettle-genie": {
+    id: "kettle-genie",
+    name: "주전자 정령",
+    description: "증기 폭풍이 카드를 1장 더 뽑고, 점화 후 손에 남은 카드마다 연료 +10",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "storm-eel": {
+    id: "storm-eel",
+    name: "폭풍 장어",
+    description: "연쇄 번개를 연쇄 5번으로 계산",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "crystal-hedgehog": {
+    id: "crystal-hedgehog",
+    name: "수정 고슴도치",
+    description: "테이블에 굳은 원소마다 온도 +4",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "reaction-glutton": {
+    id: "reaction-glutton",
+    name: "반응 먹보",
+    description: "원소 반응이 일어날 때마다 이 코어의 연료가 2씩 계속 커짐 (최대 +160)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "coat-smith": {
+    id: "coat-smith",
+    name: "도금 장인",
+    description: "덱의 코팅 카드마다 연료 +20 (최대 +160)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "catalyst-ghost": {
+    id: "catalyst-ghost",
+    name: "촉매 유령",
+    description: "이번 런에 쓴 촉매마다 온도 +2 (최대 +16)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "still-monk": {
+    id: "still-monk",
+    name: "고요한 수도승",
+    description: "원소 반응이 없는 점화에 온도 ×1.5",
+    rarity: "uncommon",
+    price: 7,
+  },
+  "ash-golem": {
+    id: "ash-golem",
+    name: "잿더미 골렘",
+    description: "남은 원소와 반응할 때마다 온도 ×1.25 (최대 3번)",
+    rarity: "rare",
+    price: 8,
+  },
+  "chain-dragon": {
+    id: "chain-dragon",
+    name: "연쇄 용",
+    description: "5연쇄 이상이면 온도 ×2.0",
+    rarity: "rare",
+    price: 8,
+  },
+  "prism-moth": {
+    id: "prism-moth",
+    name: "만화경 나비",
+    description: "이번 라운드에 일으킨 반응 종류마다 온도 배율 +0.2 (최대 ×2.2)",
+    rarity: "rare",
+    price: 8,
+  },
+  "wax-fairy": {
+    id: "wax-fairy",
+    name: "밀랍 요정",
+    description: "코팅한 카드가 연소할 때마다 온도 ×1.25 (최대 3장)",
+    rarity: "rare",
+    price: 8,
+  },
 };
 
 export const JOKER_IDS = Object.freeze(
@@ -460,7 +579,7 @@ export interface StarterModMeta {
 const STARTER_ARCHETYPE_POOLS: readonly (readonly JokerId[])[] = [
   ["redline", "blue-buffer", "yellow-ticket"],
   ["green-loop", "zero-day", "odd-signal", "even-signal"],
-  ["version-control", "cache-hit", "spare-battery"],
+  ["version-control", "cache-hit", "spark-hound", "spare-battery"],
 ];
 
 export const STARTER_MOD_META: Readonly<Partial<Record<JokerId, StarterModMeta>>> = {
@@ -503,6 +622,11 @@ export const STARTER_MOD_META: Readonly<Partial<Record<JokerId, StarterModMeta>>
     archetype: "운영 · 변주",
     headline: "매번 다른 패턴 사용",
     goal: "직전과 다른 패턴을 번갈아 내며 연료 +60 보너스를 챙기세요.",
+  },
+  "spark-hound": {
+    archetype: "운영 · 변주",
+    headline: "원소 반응 연타",
+    goal: "서로 다른 원소를 나란히 놓아 반응마다 연료 +15를 챙기세요.",
   },
   "cache-hit": {
     archetype: "운영 · 변주",

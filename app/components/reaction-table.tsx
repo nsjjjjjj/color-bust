@@ -6,8 +6,9 @@ import { activeBoss, isMutedBy } from "../../lib/game/bosses";
 import { SUIT_INFO } from "../../lib/game/constants";
 import { previewHand } from "../../lib/game/engine";
 import { reactionBetween } from "../../lib/game/reactions";
-import type { AppliedEffect, CardColor, GameCard, RunState } from "../../lib/game/types";
-import { SuitPixelIcon } from "./pixel-art";
+import type { AppliedEffect, CardColor, GameCard, RunState, ScoreBreakdown } from "../../lib/game/types";
+import { coatingSummary } from "./card-info";
+import { coatingArtPath, SuitPixelIcon } from "./pixel-art";
 
 const SLOT_COUNT = 5;
 
@@ -67,6 +68,19 @@ function ResiduePixelVisual({ color }: { readonly color: CardColor }) {
   }
 }
 
+function SettledCrystalIcon() {
+  return (
+    <svg viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true" className="rp-settled-svg">
+      <rect x="4" y="0" width="2" height="1" fill="#e8fff6" />
+      <rect x="3" y="1" width="4" height="2" fill="#9af5dc" />
+      <rect x="2" y="3" width="6" height="4" fill="#4fd0e0" />
+      <rect x="3" y="3" width="3" height="2" fill="#e8fff6" />
+      <rect x="3" y="7" width="4" height="2" fill="#2185b0" />
+      <rect x="4" y="9" width="2" height="1" fill="#17484f" />
+    </svg>
+  );
+}
+
 function formatMultiplier(value: number): string {
   return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
 }
@@ -103,6 +117,8 @@ export interface ReactionTableProps {
   readonly selectedCards: readonly GameCard[];
   /** One short line a first run shows while nothing reacts. */
   readonly hint?: string;
+  /** Slots that just hardened after the previous hand. */
+  readonly justSettledSlots?: readonly number[];
 }
 
 export function ReactionTable({
@@ -110,19 +126,25 @@ export function ReactionTable({
   selectedIds,
   selectedCards,
   hint,
+  justSettledSlots,
 }: ReactionTableProps) {
   const residues = run.residues ?? [];
 
-  const appliedReactions: readonly AppliedEffect[] = useMemo(() => {
-    if (run.phase !== "playing" || selectedIds.length === 0) return [];
+  const preview: ScoreBreakdown | null = useMemo(() => {
+    if (run.phase !== "playing" || selectedIds.length === 0) return null;
     try {
-      return previewHand(run, selectedIds).appliedReactions ?? [];
+      return previewHand(run, selectedIds);
     } catch {
-      return [];
+      return null;
     }
   }, [run, selectedIds]);
 
-  const { reactions, chainBurst } = useMemo(() => {
+  const appliedReactions: readonly AppliedEffect[] = useMemo(
+    () => preview?.appliedReactions ?? [],
+    [preview],
+  );
+
+  const { reactions, chainBurst, chainCount } = useMemo(() => {
     const list: AppliedEffect[] = [];
     let burst: AppliedEffect | null = null;
     for (const effect of appliedReactions) {
@@ -132,8 +154,22 @@ export function ReactionTable({
         list.push(effect);
       }
     }
-    return { reactions: list, chainBurst: burst };
+    const lastChain = appliedReactions.length > 0
+      ? (appliedReactions[appliedReactions.length - 1]?.chain ?? list.length)
+      : 0;
+    return { reactions: list, chainBurst: burst, chainCount: lastChain };
   }, [appliedReactions]);
+
+  const aftermathChips = useMemo(() => {
+    const after = preview?.aftermath;
+    if (!after) return [];
+    const chips: Array<{ readonly tone: "draw" | "discard" | "poison" | "settled"; readonly label: string }> = [];
+    if (after.draws > 0) chips.push({ tone: "draw", label: `카드 +${after.draws}` });
+    if (after.discards > 0) chips.push({ tone: "discard", label: `배출 +${after.discards}` });
+    if (after.poison > 0) chips.push({ tone: "poison", label: `독 +${after.poison}` });
+    if (after.settled.length > 0) chips.push({ tone: "settled", label: "원소 굳음" });
+    return chips;
+  }, [preview]);
 
   const residueReactionsBySlot = useMemo(() => {
     const map = new Map<number, AppliedEffect>();
@@ -161,11 +197,13 @@ export function ReactionTable({
   const nextFreeSlot = selectedCards.length < SLOT_COUNT ? selectedCards.length : -1;
   const boss = activeBoss(run);
 
+  const hasSummary = chainCount > 0 || aftermathChips.length > 0;
+
   return (
     <div
       className="rp-table"
       data-selected-count={selectedCards.length}
-      data-chain-count={reactions.length}
+      data-chain-count={chainCount}
       aria-label="원소 반응 슬롯"
     >
       <div className="rp-slots" role="list">
@@ -178,6 +216,9 @@ export function ReactionTable({
             : null;
           const isNext = slotIndex === nextFreeSlot;
           const isMuted = Boolean(card && isMutedBy(boss, card));
+          const isSettled = Boolean(residue?.settled);
+          const isJustSettled = Boolean(justSettledSlots?.includes(slotIndex));
+          const cardCoating = card ? coatingSummary(card) : null;
 
           return (
             <div className="rp-slot-unit" role="listitem" key={slotIndex}>
@@ -201,13 +242,34 @@ export function ReactionTable({
                   "rp-slot",
                   card ? `has-card is-${card.color}` : "is-empty",
                   residue ? `has-residue is-res-${residue.color}` : "",
+                  isSettled ? "is-settled" : "",
+                  isJustSettled ? "is-just-settled" : "",
                   isNext ? "is-next" : "",
                   residueReaction ? "is-residue-hit" : "",
                   isMuted ? "is-muted" : "",
                 ].filter(Boolean).join(" ")}
                 data-slot={slotIndex}
+                title={cardCoating ?? (isSettled ? `굳은 ${RESIDUE_INFO[residue!.color].name} · 라운드 끝까지 유지` : undefined)}
               >
                 <span className="rp-slot-index" aria-hidden="true">{slotIndex + 1}</span>
+                {isSettled && (
+                  <span
+                    className="rp-slot-settled-mark"
+                    title="굳은 원소 (라운드 끝까지 유지)"
+                    aria-label="굳은 원소"
+                  >
+                    <SettledCrystalIcon />
+                  </span>
+                )}
+                {card?.coating && (
+                  <img
+                    src={coatingArtPath(card.coating)}
+                    alt=""
+                    className="rp-slot-coating"
+                    draggable={false}
+                    aria-hidden="true"
+                  />
+                )}
 
                 {card ? (
                   <div className="rp-slot-card">
@@ -218,7 +280,7 @@ export function ReactionTable({
                     <small className="rp-slot-suit-name">{SUIT_INFO[card.color].name}</small>
                   </div>
                 ) : residue ? (
-                  <div className={`rp-slot-residue is-${residue.color}`}>
+                  <div className={`rp-slot-residue is-${residue.color}${isSettled ? " is-settled" : ""}`}>
                     <ResiduePixelVisual color={residue.color} />
                     <span className="rp-slot-residue-name">{RESIDUE_INFO[residue.color].name}</span>
                   </div>
@@ -228,8 +290,8 @@ export function ReactionTable({
 
                 {residue && card && (
                   <span
-                    className={`rp-slot-residue-tag is-${residue.color}${residueReaction ? " is-hit" : ""}`}
-                    title={residueReaction ? residueReaction.description : `잔류 ${RESIDUE_INFO[residue.color].name}`}
+                    className={`rp-slot-residue-tag is-${residue.color}${residueReaction ? " is-hit" : ""}${isSettled ? " is-settled" : ""}`}
+                    title={residueReaction ? residueReaction.description : `${isSettled ? "굳은 " : "잔류 "}${RESIDUE_INFO[residue.color].name}`}
                   >
                     {residueReaction ? `⚡${residueReaction.sourceName}` : RESIDUE_INFO[residue.color].short}
                   </span>
@@ -240,17 +302,32 @@ export function ReactionTable({
         })}
       </div>
 
-      <div className={`rp-summary${chainBurst ? " is-burst" : reactions.length > 0 ? " is-active" : hint ? "" : " is-idle"}`} aria-live="polite">
-        {reactions.length > 0 ? (
+      <div className={`rp-summary${chainBurst ? " is-burst" : hasSummary ? " is-active" : hint ? "" : " is-idle"}`} aria-live="polite">
+        {hasSummary ? (
           <>
-            <span className="rp-summary-chain">
-              <b>{reactions.length}연쇄</b>
-              <i aria-hidden="true">·</i>
-              <span>{reactions.map((effect) => effect.sourceName).join(" → ")}</span>
-            </span>
+            {chainCount > 0 && (
+              <span className="rp-summary-chain">
+                <b>{chainCount}연쇄</b>
+                {reactions.length > 0 && (
+                  <>
+                    <i aria-hidden="true">·</i>
+                    <span className="rp-summary-names">{reactions.map((effect) => effect.sourceName).join(" → ")}</span>
+                  </>
+                )}
+              </span>
+            )}
+            {aftermathChips.length > 0 && (
+              <span className="rp-summary-chips">
+                {aftermathChips.map((chip) => (
+                  <span className={`rp-aftermath-chip is-${chip.tone}`} key={chip.tone}>
+                    {chip.label}
+                  </span>
+                ))}
+              </span>
+            )}
             {chainBurst && (
               <strong className="rp-summary-burst">
-                {reactions.length}연쇄 폭주 ×{formatMultiplier(chainBurst.xMultiplier ?? 1.1)}
+                {chainCount}연쇄 폭주 ×{formatMultiplier(chainBurst.xMultiplier ?? 1.1)}
               </strong>
             )}
           </>

@@ -1,17 +1,19 @@
-import { activeBoss, bossHandFactor, isMutedBy } from "./bosses";
+import { activeBoss, bossHandFactor, isMutedBy, type MuteTest } from "./bosses";
 import { HAND_RULES } from "./constants";
-import { boostEffects } from "./catalysts";
+import { CATALYSTS, HAND_OVERFLOW, boostEffects } from "./catalysts";
+import { burnEffects, heldEffects } from "./coatings";
 import { rulesOf } from "./vouchers";
-import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
 import { evaluateHand } from "./hands";
 import { applyJokers } from "./jokers";
-import { reactionEffects, reactionsFor, residuesAfter } from "./reactions";
+import { aftermathOf, chainLength, reactionEffects, reactionsFor, residuesAfter, type ReactionTuning } from "./reactions";
 import { trophyEffects } from "./trophies";
 import type {
   AppliedEffect,
   CardColor,
   GameCard,
+  JokerId,
   JokerInstance,
+  ReactionId,
   Residue,
   RunState,
   ScoreBreakdown,
@@ -21,11 +23,20 @@ export interface CalculatedHandScore {
   readonly breakdown: ScoreBreakdown;
   readonly updatedJokers: readonly JokerInstance[];
   readonly residues: readonly Residue[];
+  readonly seenReactions: readonly ReactionId[];
+  readonly acidSpent: boolean;
 }
 
-const sumChips = (effects: readonly AppliedEffect[]) => effects.reduce((sum, effect) => sum + (effect.chips ?? 0), 0);
-const sumHype = (effects: readonly AppliedEffect[]) => effects.reduce((sum, effect) => sum + (effect.multiplier ?? 0), 0);
-const boostOf = (effects: readonly AppliedEffect[]) => effects.reduce((factor, effect) => factor * (effect.xMultiplier ?? 1), 1);
+const sumOf = (effects: readonly AppliedEffect[], key: "chips" | "multiplier" | "coins") =>
+  effects.reduce((sum, effect) => sum + (effect[key] ?? 0), 0);
+
+/** How this run's cores and waiting catalysts lengthen its next chain. */
+export function reactionTuning({ jokers, charged = [] }: Pick<RunState, "jokers" | "charged">): ReactionTuning {
+  return {
+    ...(jokers.some(({ jokerId }) => jokerId === "storm-eel") ? { boltLinks: 5 } : {}),
+    extraLinks: charged.reduce((links, id) => links + (CATALYSTS[id].boost?.links ?? 0), 0),
+  };
+}
 
 export function calculateHandScore(
   state: RunState,
@@ -56,108 +67,91 @@ export function calculateHandScore(
     ? Math.max(1, Math.ceil(rawBaseMultiplier / 2))
     : rawBaseMultiplier;
 
-  const sharedJokerContext = {
-    jokers: state.jokers,
-    selectedCards,
-    scoringCards,
-    evaluatedHand: evaluated,
-    handHistory: state.handHistory,
-    handsLeftBeforePlay: state.handsLeft,
-    discardsLeft: state.discardsLeft,
-    remainingHand,
-    coins: state.coins,
-    deck: fullDeck,
-    handTypeCounts: state.stats.handTypeCounts,
-    cardsDiscarded: state.stats.cardsDiscarded,
-    roundsCleared: state.stats.roundsCleared,
-  };
-
-  const jokerResult = applyJokers({
-    ...sharedJokerContext,
-    isMuted,
-  });
-
-  let cardChipBonus = 0;
-  let cardMultiplierBonus = 0;
-  let cardCoinGain = 0;
-  const appliedCardEffects = scoringCards.flatMap((card) => {
-    if (!card.enhancement) return [];
-    if (isMuted(card)) return [];
-    const enhancement = CARD_ENHANCEMENT_CONFIG[card.enhancement];
-    cardChipBonus += enhancement.power ?? 0;
-    cardMultiplierBonus += enhancement.hype ?? 0;
-    cardCoinGain += enhancement.coins ?? 0;
-    return [{
-      sourceId: `enhancement-${card.enhancement}`,
-      sourceName: enhancement.name,
-      description: enhancement.description,
-      ...(enhancement.power ? { chips: enhancement.power } : {}),
-      ...(enhancement.hype ? { multiplier: enhancement.hype } : {}),
-      ...(enhancement.coins ? { coins: enhancement.coins } : {}),
-      sourceCardId: card.id,
-      sourceKind: "card" as const,
-    }];
-  });
-
-  const reactionInput = { playedCards: selectedCards, scoringIds, residues: state.residues };
-  const canReact = !bossDebuff?.blocksReactions;
-  const appliedReactions = canReact
-    ? reactionEffects(reactionsFor({ ...reactionInput, isMuted }), state.ante, deck.reactionPower)
-    : [];
-  const trophyContext = {
-    scoringCards,
-    cardCount: selectedCards.length,
-    handType: evaluated.type,
-    handHistory: state.handHistory,
-    handsLeft: state.handsLeft,
-  };
-  const appliedTrophies = trophyEffects(state.trophies ?? [], { ...trophyContext, reacted: appliedReactions.length > 0 });
+  const { handSize } = rulesOf(state);
+  const has = (id: JokerId) => state.jokers.some((joker) => joker.jokerId === id);
+  const tuning = reactionTuning(state);
+  const residues = state.residues ?? [];
   const appliedCatalysts = boostEffects(state.charged);
-  const extraChips = sumChips(appliedReactions) + sumChips(appliedTrophies) + sumChips(appliedCatalysts);
-  const extraHype = sumHype(appliedTrophies);
-  const extraBoost = boostOf(appliedReactions) * boostOf(appliedTrophies) * boostOf(appliedCatalysts);
+  const appliedTable: readonly AppliedEffect[] = state.poison
+    ? [{ sourceId: "poison", sourceName: "맹독", description: "이번 라운드에 쌓인 독", chips: state.poison, sourceKind: "table" }]
+    : [];
 
-  const bossFactor = bossHandFactor(bossDebuff, evaluated.type, state.handHistory, selectedCards.length);
-  const chips =
-    baseChips + jokerResult.numericChips + cardChipBonus + jokerResult.jokerChipBonus + extraChips;
-  const multiplier =
-    baseMultiplier + cardMultiplierBonus + jokerResult.multiplierBonus + extraHype;
-  const effectiveXMultiplier = jokerResult.xMultiplier * extraBoost * deck.scoreFactor * bossFactor;
-  const total = Math.max(
-    1,
-    Math.floor(chips * multiplier * effectiveXMultiplier),
-  );
+  /** The whole hand, with the boss silencing cards or as it would have been without it. */
+  const score = (muted?: MuteTest, reacts = true) => {
+    const reactionInput = { playedCards: selectedCards, scoringIds, residues, isMuted: muted };
+    const triggered = reacts ? reactionsFor(reactionInput) : [];
+    const chain = reacts ? chainLength(triggered, tuning) : 0;
+    const kinds = triggered.map(({ reaction }) => reaction.id);
+    const seenReactions = [...new Set([...(state.seenReactions ?? []), ...kinds])];
+    const jokers = applyJokers({
+      jokers: state.jokers,
+      selectedCards,
+      scoringCards,
+      evaluatedHand: evaluated,
+      handHistory: state.handHistory,
+      handsLeftBeforePlay: state.handsLeft,
+      discardsLeft: state.discardsLeft,
+      remainingHand,
+      coins: state.coins,
+      deck: fullDeck,
+      handTypeCounts: state.stats.handTypeCounts,
+      cardsDiscarded: state.stats.cardsDiscarded,
+      roundsCleared: state.stats.roundsCleared,
+      catalystsUsed: state.stats.catalystsUsed,
+      isMuted: muted,
+      reactions: {
+        kinds,
+        chain,
+        onResidue: triggered.filter(({ slot }) => slot !== undefined).length,
+        settled: residues.filter(({ settled }) => settled).length,
+        seenKinds: seenReactions.length,
+      },
+    });
+    const audible = (cards: readonly GameCard[]) => cards.filter((card) => !muted?.(card));
+    const cardEffects = [...burnEffects(audible(scoringCards)), ...heldEffects(audible(remainingHand))];
+    const reactionList = reacts ? reactionEffects(triggered, selectedCards, state.ante, deck.reactionPower, tuning) : [];
+    const trophies = trophyEffects(state.trophies ?? [], {
+      scoringCards,
+      cardCount: selectedCards.length,
+      handType: evaluated.type,
+      handHistory: state.handHistory,
+      handsLeft: state.handsLeft,
+      reacted: triggered.length > 0,
+    });
+    const extras = [...cardEffects, ...reactionList, ...trophies, ...appliedCatalysts, ...appliedTable];
+    return {
+      reactionInput, triggered, seenReactions, jokers, cardEffects, reactionList, trophies,
+      chips: baseChips + jokers.numericChips + jokers.jokerChipBonus + sumOf(extras, "chips"),
+      heat: jokers.multiplierBonus + sumOf(extras, "multiplier"),
+      boost: jokers.xMultiplier * extras.reduce((factor, effect) => factor * (effect.xMultiplier ?? 1), 1) * deck.scoreFactor,
+      coins: jokers.coinGain + sumOf(extras, "coins"),
+    };
+  };
+
+  const canReact = !bossDebuff?.blocksReactions;
+  const played = score(isMuted, canReact);
+  const { jokers: jokerResult, cardEffects: appliedCardEffects, reactionList: appliedReactions, trophies: appliedTrophies, chips } = played;
+  const multiplier = baseMultiplier + played.heat;
+  const effectiveXMultiplier = played.boost * bossHandFactor(bossDebuff, evaluated.type, state.handHistory, selectedCards.length);
+  const total = Math.max(1, Math.floor(chips * multiplier * effectiveXMultiplier));
 
   // Compute exact score lost due to the active Boss Blind debuff (if any).
   let bossScoreLost = 0;
   if (bossDebuff) {
-    const unmutedJokerResult = applyJokers(sharedJokerContext);
-    let unmutedCardChipBonus = 0;
-    let unmutedCardMultiplierBonus = 0;
-    for (const card of scoringCards) {
-      if (!card.enhancement) continue;
-      const enhancement = CARD_ENHANCEMENT_CONFIG[card.enhancement];
-      unmutedCardChipBonus += enhancement.power ?? 0;
-      unmutedCardMultiplierBonus += enhancement.hype ?? 0;
-    }
-    const unmutedReactions = reactionEffects(reactionsFor(reactionInput), state.ante, deck.reactionPower);
-    const unmutedTrophies = trophyEffects(state.trophies ?? [], { ...trophyContext, reacted: unmutedReactions.length > 0 });
-    const unmitigatedChips =
-      baseChips +
-      unmutedJokerResult.numericChips +
-      unmutedCardChipBonus +
-      unmutedJokerResult.jokerChipBonus +
-      sumChips(unmutedReactions) +
-      sumChips(unmutedTrophies) +
-      sumChips(appliedCatalysts);
-    const unmitigatedMult =
-      rawBaseMultiplier + unmutedCardMultiplierBonus + unmutedJokerResult.multiplierBonus + extraHype;
-    const unmitigatedScore = Math.max(
-      1,
-      Math.floor(unmitigatedChips * unmitigatedMult * unmutedJokerResult.xMultiplier * deck.scoreFactor * boostOf(unmutedReactions) * boostOf(unmutedTrophies) * boostOf(appliedCatalysts)),
-    );
-    bossScoreLost = Math.max(0, unmitigatedScore - total);
+    const free = score();
+    bossScoreLost = Math.max(0, Math.floor(free.chips * (rawBaseMultiplier + free.heat) * free.boost) - total);
   }
+
+  const residuesLeft = canReact ? residuesAfter(played.reactionInput, played.triggered) : [];
+  const aftermath = aftermathOf(played.triggered, residuesLeft, residues, {
+    stage: state.ante,
+    power: deck.reactionPower,
+    acidSpent: state.acidSpent ?? false,
+    freeAcid: has("acid-snail"),
+    poisonFactor: has("plague-rat") ? 3 : 1,
+    extraDraws: has("kettle-genie") ? 1 : 0,
+    drawRoom: handSize + HAND_OVERFLOW - Math.max(handSize, remainingHand.length),
+  });
 
   // Build concise combo recipe explaining WHY the score popped.
   const colorLabelMap: Readonly<Record<CardColor, string>> = {
@@ -178,7 +172,7 @@ export function calculateHandScore(
     recipe.push(handRule.name);
   }
   if (appliedCardEffects.length > 0) {
-    recipe.push(`강화 카드 ×${appliedCardEffects.length}`);
+    recipe.push(`강화·코팅 ×${appliedCardEffects.length}`);
   }
   const seenModNames = new Set<string>();
   for (const effect of jokerResult.appliedEffects) {
@@ -209,17 +203,21 @@ export function calculateHandScore(
       chips,
       multiplier,
       total,
-      coinGain: jokerResult.coinGain + cardCoinGain,
+      coinGain: played.coins,
       roundReward: 0,
       appliedJokers: jokerResult.appliedEffects,
       appliedCardEffects,
       ...(appliedReactions.length ? { appliedReactions } : {}),
       ...(appliedTrophies.length ? { appliedTrophies } : {}),
       ...(appliedCatalysts.length ? { appliedCatalysts } : {}),
+      ...(appliedTable.length ? { appliedTable } : {}),
+      aftermath,
       ...(bossScoreLost > 0 ? { bossScoreLost } : {}),
       comboRecipe: recipe,
     },
     updatedJokers: jokerResult.updatedJokers,
-    residues: canReact ? residuesAfter({ ...reactionInput, isMuted }) : [],
+    residues: residuesLeft,
+    seenReactions: played.seenReactions,
+    acidSpent: state.acidSpent || played.triggered.some(({ reaction }) => reaction.id === "acid-current"),
   };
 }

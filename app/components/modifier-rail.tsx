@@ -36,6 +36,7 @@ function safeId(value: string): string {
 
 function coreNote(core: JokerInstance): string | undefined {
   if (core.selectedColor) return `선택 색상: ${COLOR_LABELS[core.selectedColor]}`;
+  if (core.jokerId === "reaction-glutton") return `누적 연료: +${core.counter ?? 0}`;
   return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
 }
 

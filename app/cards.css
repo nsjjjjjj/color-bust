@@ -34,6 +34,7 @@
 .number-card .card-shortcut,
 .number-card .card-chip-value,
 .number-card .card-enhancement-badge,
+.number-card .card-coating-stamp,
 .number-card .card-muted-badge {
   z-index: 4;
   pointer-events: none;
@@ -279,6 +280,38 @@
 .number-card.enhancement-overclocked .card-enhancement-badge {
   background: #b84eff;
   color: #fff7ff;
+}
+
+/* ── Permanent Coating Stamp (bottom-left corner, crisp pixel seal) ────── */
+
+@keyframes card-coating-stamp-in {
+  0% { transform: scale(1.65) rotate(-10deg); opacity: 0.2; }
+  65% { transform: scale(0.92) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.number-card .card-coating-stamp {
+  position: absolute;
+  left: 10%;
+  bottom: 20.5%;
+  z-index: 5;
+  width: 22%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: drop-shadow(1px 1px 0 #0b0e14);
+  animation: card-coating-stamp-in 260ms steps(4, end) both;
+}
+
+.app-shell.reduced-motion .number-card .card-coating-stamp {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .number-card .card-coating-stamp {
+    animation: none !important;
+  }
 }
 
 /* ── Boss-muted ("간섭") badge & state ─────────────────────────────────── */

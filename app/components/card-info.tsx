@@ -1,6 +1,7 @@
 import { CATALYSTS } from "../../lib/game/catalysts";
+import { COATINGS, VOLATILE_USES, burnEffects } from "../../lib/game/coatings";
 import { JOKER_CATALOG } from "../../lib/game/constants";
-import type { CardRarity, CatalystId, JokerId } from "../../lib/game/types";
+import type { CardRarity, CatalystId, GameCard, JokerId } from "../../lib/game/types";
 import { catalystArtPath, modArtPath } from "./pixel-art";
 
 const RARITY_LABELS: Readonly<Record<CardRarity, string>> = {
@@ -26,8 +27,34 @@ export function coreInfo(jokerId: JokerId): CardInfo {
 }
 
 export function catalystInfo(id: CatalystId): CardInfo {
-  const { name, description } = CATALYSTS[id];
-  return { art: catalystArtPath(id), name, kind: "촉매 · 한 번 쓰면 사라짐", effect: description };
+  const { name, description, coating } = CATALYSTS[id];
+  return {
+    art: catalystArtPath(id),
+    name,
+    kind: coating ? "촉매 · 카드에 바르는 코팅" : "촉매 · 한 번 쓰면 사라짐",
+    effect: description,
+  };
+}
+
+/** Progress text for counting coatings ("연료 +12", "2번 남음"), or null. */
+export function coatingProgress(card: Pick<GameCard, "coating" | "coatingUses">): string | null {
+  if (card.coating === "growth") {
+    const nextChips = burnEffects([{ id: "", color: "red", rank: 0, coating: "growth", coatingUses: card.coatingUses }])[0]?.chips;
+    return nextChips ? `연료 +${nextChips}` : null;
+  }
+  if (card.coating === "volatile") {
+    const left = Math.max(0, VOLATILE_USES - (card.coatingUses ?? 0));
+    return `${left}번 남음`;
+  }
+  return null;
+}
+
+/** Short plain label for tooltips and aria-label on coated cards. */
+export function coatingSummary(card: Pick<GameCard, "coating" | "coatingUses">): string | null {
+  if (!card.coating) return null;
+  const { name, description } = COATINGS[card.coating];
+  const progress = coatingProgress(card);
+  return `${name} · ${description}${progress ? ` (${progress})` : ""}`;
 }
 
 /** Colours the numbers the way the rail does: fuel blue, temperature red, coins gold. */
