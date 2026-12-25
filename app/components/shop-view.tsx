@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { bossForStage } from "../../lib/game/bosses";
 import { CATALYST_SLOTS } from "../../lib/game/catalysts";
@@ -9,16 +10,13 @@ import {
   ROUND_INFO,
   SUIT_INFO,
   roundAfter,
-  roundsUntilBoss,
 } from "../../lib/game/constants";
-import { sellValue } from "../../lib/game/engine";
-import { deckOf, targetFor } from "../../lib/game/decks";
+import { deckOf } from "../../lib/game/decks";
 import {
   CARD_ENHANCEMENT_CONFIG,
   CARD_PACK_CONFIG,
   DECK_WORK_CONFIG,
   MINIMUM_RUN_DECK_SIZE,
-  RESERVE_BONUS_STEP,
 } from "../../lib/game/garage-config";
 import { PACK_DEFINITIONS } from "../../lib/game/packs";
 import type {
@@ -29,6 +27,7 @@ import type {
   PackOpening,
   RunState,
   ShopOffer,
+  ShopState,
 } from "../../lib/game/types";
 import { VOUCHER_CATALOG, rulesOf } from "../../lib/game/vouchers";
 import { InfoCopy, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
@@ -49,18 +48,17 @@ const COLOR_ORDER = ["red", "yellow", "green", "blue"] as const;
 
 export interface ShopViewProps {
   readonly run: RunState;
-  readonly notice?: string;
+  readonly shopOverride?: ShopState | null;
+  readonly disabled?: boolean;
+  readonly overlayHost?: HTMLDivElement | null;
   readonly onBuy: (offer: ShopOffer) => void;
   readonly onReroll: () => void;
-  readonly onSell: (instanceId: string) => void;
   readonly onNext: () => void;
   readonly onSelectDeckTarget: (offer: DeckWorkShopOffer, card: GameCard) => void;
   /** An empty list closes the pack without taking anything. */
   readonly onTakePack: (choiceIds: readonly string[], targetCardId?: string) => void;
   readonly onPackOpen: () => void;
   readonly onPackReveal: (index: number) => void;
-  readonly onOpenHands: () => void;
-  readonly onOpenDeck: () => void;
 }
 
 function runDeck(run: RunState): readonly GameCard[] {
@@ -382,48 +380,45 @@ const PANEL_GAP = 8;
 
 export function ShopView({
   run,
-  notice = "",
+  shopOverride,
+  disabled = false,
+  overlayHost = null,
   onBuy,
   onReroll,
-  onSell,
   onNext,
   onSelectDeckTarget,
   onTakePack,
   onPackOpen,
   onPackReveal,
-  onOpenHands,
-  onOpenDeck,
 }: ShopViewProps) {
-  const rules = rulesOf(run);
-  const offers = run.shop?.offers ?? NO_OFFERS;
-  const sold = new Set(run.shop?.soldOfferIds ?? []);
+  const shop = run.shop ?? shopOverride ?? null;
+  const offers = shop?.offers ?? NO_OFFERS;
+  const sold = new Set(shop?.soldOfferIds ?? []);
   const rack = offers.filter(({ kind }) => kind !== "card-pack" && kind !== "voucher");
   const packs = offers.filter(({ kind }) => kind === "card-pack");
   const voucher = offers.find(({ kind }) => kind === "voucher");
-  const rerollCost = run.shop?.rerollCost ?? 0;
+  const rerollCost = shop?.rerollCost ?? 0;
 
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [targetOffer, setTargetOffer] = useState<DeckWorkShopOffer | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: "hidden" });
-  const rootRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef(0);
   const buyTimer = useRef(0);
 
   const activeId = selected ?? hovered;
   const offer = offers.find(({ id }) => id === activeId && !sold.has(id));
-  const core = run.jokers.find(({ instanceId }) => instanceId === activeId);
-  const catalyst = run.catalysts.find((id) => id === activeId);
-  const info = offer ? offerInfo(offer, run) : core ? coreInfo(core.jokerId) : catalyst ? catalystInfo(catalyst) : null;
+  const info = offer ? offerInfo(offer, run) : null;
   const blocked = offer ? blockedReason(offer, run) : null;
   const side: PanelSide = offer && (offer.kind === "card-pack" || offer.kind === "voucher") ? "above" : "below";
 
   const next = useMemo(() => {
     const { round, newStage } = roundAfter(run.round);
     const ante = run.ante + Number(newStage);
-    return { round, ante, target: targetFor(run, ante, round), boss: bossForStage(run, ante), left: roundsUntilBoss(round) };
+    return { round, ante, boss: bossForStage(run, ante) };
   }, [run]);
   const nextLabel = next.round === "boss" ? next.boss.bossName : ROUND_INFO[next.round].name;
 
@@ -481,7 +476,7 @@ export function ShopView({
   }
 
   function buy(wanted: ShopOffer) {
-    if (busyId) return;
+    if (busyId || disabled) return;
     clearActive();
     if (wanted.kind === "deck-work") {
       setTargetOffer(wanted);
@@ -494,155 +489,24 @@ export function ShopView({
     }, 200);
   }
 
-  const cell = (id: string, cellInfo: CardInfo, wanted?: ShopOffer): ReactNode => (
+  const offerCell = (wanted: ShopOffer): ReactNode => (
     <CardCell
-      key={id}
-      id={id}
-      info={cellInfo}
-      price={wanted && { value: wanted.price, short: run.coins < wanted.price }}
-      sold={sold.has(id)}
-      busy={busyId === id}
-      active={activeId === id}
+      key={wanted.id}
+      id={wanted.id}
+      info={offerInfo(wanted, run)}
+      price={{ value: wanted.price, short: run.coins < wanted.price }}
+      sold={sold.has(wanted.id)}
+      busy={busyId === wanted.id}
+      active={activeId === wanted.id}
       onHover={hover}
       onToggle={(cellId) => setSelected((current) => (current === cellId ? null : cellId))}
     />
   );
-  const offerCell = (wanted: ShopOffer) => cell(wanted.id, offerInfo(wanted, run), wanted);
-  const emptySlots = (count: number, label: string) =>
-    Array.from({ length: Math.max(0, count) }, (_, index) => <div className="sx-slot" key={`${label}-${index}`} aria-hidden="true"><span>{label}</span></div>);
 
-  return (
-    <main className="sx-shop" ref={rootRef} aria-labelledby="sx-title">
-      <aside className="sx-rail">
-        <div className="sx-sign">
-          <h1 id="sx-title">연료 보급소</h1>
-          <small>노심을 강화하세요</small>
-        </div>
+  const installedVouchers = run.vouchers ?? [];
 
-        <section className="sx-next" data-boss={next.round === "boss" || undefined} aria-label="다음 라운드">
-          <small>다음 · STAGE {next.ante}</small>
-          <strong>{nextLabel}</strong>
-          <span>목표 출력 <b>{next.target.toLocaleString()}</b></span>
-          <p>
-            <em>{next.left === 0 ? "보스전" : `${next.left}라운드 뒤 ${next.boss.bossName}`}</em>
-            {next.boss.description}
-          </p>
-        </section>
-
-        <section className="sx-wallet" aria-label="보유 코인">
-          <strong key={run.coins}>{run.coins}¢</strong>
-          <small>이자 +{Math.min(rules.reserveCap, Math.floor(run.coins / RESERVE_BONUS_STEP))}¢ (최대 {rules.reserveCap}¢)</small>
-        </section>
-
-        <button type="button" className="sx-btn is-hands" onClick={onOpenHands}>패턴 레벨</button>
-
-        {(run.vouchers?.length ?? 0) > 0 && (
-          <section className="sx-installed">
-            <small>설치한 설비</small>
-            <ul>
-              {run.vouchers!.map((id) => (
-                <li key={id} title={`${VOUCHER_CATALOG[id].name} · ${VOUCHER_CATALOG[id].description}`}>
-                  <img src={voucherArtPath(id)} alt={`${VOUCHER_CATALOG[id].name}, ${VOUCHER_CATALOG[id].description}`} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <p className="sx-notice" role="status" aria-live="polite">{notice}</p>
-      </aside>
-
-      <div className="sx-main">
-        <section className="sx-owned" aria-label="보유 카드">
-          <div className="sx-tray">
-            <div className="sx-row">
-              {run.jokers.map((joker) => cell(joker.instanceId, coreInfo(joker.jokerId)))}
-              {emptySlots(rules.coreSlots - run.jokers.length, "코어")}
-            </div>
-            <small>코어 {run.jokers.length}/{rules.coreSlots}</small>
-          </div>
-          <div className="sx-tray is-catalyst">
-            <div className="sx-row">
-              {run.catalysts.map((id) => cell(id, catalystInfo(id)))}
-              {emptySlots(CATALYST_SLOTS - run.catalysts.length, "촉매")}
-            </div>
-            <small>촉매 {run.catalysts.length}/{CATALYST_SLOTS}</small>
-          </div>
-        </section>
-
-        <div className="sx-stand">
-          <div className="sx-counter">
-            <div className="sx-actions">
-              <button
-                type="button"
-                className="sx-next-btn"
-                data-boss={next.round === "boss" || undefined}
-                disabled={Boolean(run.packOpening || busyId)}
-                onClick={onNext}
-              >
-                <span className="sx-act__head">
-                  <ReactorCoreIcon className="sx-act__icon" />
-                  <span className="sx-act__title">노심 재가동</span>
-                </span>
-                <span className="sx-act__sub">다음: {nextLabel}</span>
-              </button>
-              <button
-                type="button"
-                className="sx-reroll-btn"
-                disabled={!run.shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
-                onClick={() => { clearActive(); onReroll(); }}
-              >
-                <span className="sx-act__head">
-                  <SupplyHatchIcon className="sx-act__icon" />
-                  <span className="sx-act__title">재보급</span>
-                </span>
-                <span className="sx-coin-plate">{rerollCost}¢</span>
-              </button>
-            </div>
-            <section className="sx-row sx-rack" aria-label="진열대">{rack.map(offerCell)}</section>
-            <section className="sx-box is-voucher" aria-label="노심 설비">
-              <h2>노심 설비</h2>
-              <div className="sx-row">
-                {voucher ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
-              </div>
-            </section>
-            <section className="sx-box is-packs" aria-label="카드팩">
-              <h2>카드팩</h2>
-              <div className="sx-row">
-                {packs.length > 0 ? packs.map(offerCell) : <p className="sx-empty">곧 입고됩니다</p>}
-              </div>
-            </section>
-          </div>
-
-          <button type="button" className="sx-deck" onClick={onOpenDeck} aria-label={`덱 보기, ${runDeck(run).length}장`}>
-            <img src={`/art/backs/${deckOf(run).id}.png`} alt="" />
-            <span>덱 {runDeck(run).length}장</span>
-          </button>
-        </div>
-      </div>
-
-      {info && !run.packOpening && (
-        <div
-          className="sx-panel sx-info"
-          ref={panelRef}
-          style={panelStyle}
-          onPointerEnter={() => activeId && hover(activeId)}
-          onPointerLeave={(event) => event.pointerType === "mouse" && hover(null)}
-        >
-          <InfoCopy info={info} />
-          {offer && (
-            <button type="button" className="sx-btn is-go" disabled={Boolean(blocked)} onClick={() => buy(offer)}>
-              {blocked ?? `${offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "카드 고르기" : "구매"} ${offer.price}¢`}
-            </button>
-          )}
-          {core && (
-            <button type="button" className="sx-btn is-sell" onClick={() => { clearActive(); onSell(core.instanceId); }}>
-              판매 +{sellValue(core)}¢
-            </button>
-          )}
-        </div>
-      )}
-
+  const overlays = (
+    <>
       {targetOffer && (
         <div className="sx-overlay" role="dialog" aria-modal="true" aria-labelledby="sx-target-title">
           <section className="sx-pack">
@@ -670,6 +534,88 @@ export function ShopView({
           onTake={onTakePack}
         />
       )}
-    </main>
+    </>
+  );
+
+  return (
+    <div className="sx-shop rf-shop" ref={rootRef} aria-label="연료 보급소 진열대">
+      <div className="sx-counter">
+        <div className="sx-actions">
+          <button
+            type="button"
+            className="sx-next-btn"
+            data-boss={next.round === "boss" || undefined}
+            disabled={disabled || Boolean(run.packOpening || busyId)}
+            onClick={onNext}
+          >
+            <span className="sx-act__head">
+              <ReactorCoreIcon className="sx-act__icon" />
+              <span className="sx-act__title">노심 재가동</span>
+            </span>
+            <span className="sx-act__sub">다음: {nextLabel}</span>
+          </button>
+          <button
+            type="button"
+            className="sx-reroll-btn"
+            disabled={disabled || !shop || run.coins < rerollCost || Boolean(run.packOpening || busyId)}
+            onClick={() => { clearActive(); onReroll(); }}
+          >
+            <span className="sx-act__head">
+              <SupplyHatchIcon className="sx-act__icon" />
+              <span className="sx-act__title">재보급</span>
+            </span>
+            <span className="sx-coin-plate">{rerollCost}¢</span>
+          </button>
+        </div>
+
+        <section className="sx-row sx-rack" data-count={rack.length} aria-label="진열대">
+          {rack.map(offerCell)}
+        </section>
+
+        <section className="sx-box is-voucher" aria-label="노심 설비">
+          <h2>노심 설비</h2>
+          <div className="sx-voucher-body">
+            <div className="sx-row">
+              {voucher ? offerCell(voucher) : <p className="sx-empty">다음 스테이지에<br />새 설비 입고</p>}
+            </div>
+            {installedVouchers.length > 0 && (
+              <ul className="sx-installed-inline" aria-label="설치한 설비">
+                {installedVouchers.map((id) => (
+                  <li key={id} title={`${VOUCHER_CATALOG[id].name} · ${VOUCHER_CATALOG[id].description}`}>
+                    <img src={voucherArtPath(id)} alt={`${VOUCHER_CATALOG[id].name}, ${VOUCHER_CATALOG[id].description}`} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="sx-box is-packs" aria-label="카드팩">
+          <h2>카드팩</h2>
+          <div className="sx-row">
+            {packs.length > 0 ? packs.map(offerCell) : <p className="sx-empty">곧 입고됩니다</p>}
+          </div>
+        </section>
+      </div>
+
+      {info && !run.packOpening && (
+        <div
+          className="sx-panel sx-info"
+          ref={panelRef}
+          style={panelStyle}
+          onPointerEnter={() => activeId && hover(activeId)}
+          onPointerLeave={(event) => event.pointerType === "mouse" && hover(null)}
+        >
+          <InfoCopy info={info} />
+          {offer && (
+            <button type="button" className="sx-btn is-go" disabled={disabled || Boolean(blocked)} onClick={() => buy(offer)}>
+              {blocked ?? `${offer.kind === "card-pack" ? "열기" : offer.kind === "deck-work" ? "카드 고르기" : "구매"} ${offer.price}¢`}
+            </button>
+          )}
+        </div>
+      )}
+
+      {overlayHost ? createPortal(overlays, overlayHost) : overlays}
+    </div>
   );
 }

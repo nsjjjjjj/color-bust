@@ -225,7 +225,7 @@ export class ParticleField {
       return;
     }
     const ctx = this.ctx!;
-    const elapsed = (now - this.last) / 1000;
+    const elapsed = Math.max(0, now - this.last) / 1000;
     const dt = Math.min(0.05, elapsed);
     this.last = now;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);

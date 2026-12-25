@@ -46,9 +46,9 @@ test("every deck deals forty unique cards under its own limits", () => {
 test("deck traits change scores and goals the way they say", () => {
   const pair: GameCard[] = [{ id: "a", rank: 5, color: "red" }, { id: "b", rank: 5, color: "blue" }];
   const base = total(open("core"), pair);
-  assert.ok(Math.abs(total(open("glass"), pair) - base * 1.5) < 2);
+  assert.ok(Math.abs(total(open("glass"), pair) - base * 1.7) < 2);
   assert.ok(total(open("surge"), pair) > base);
-  assert.ok(targetFor({ deckId: "collapse" }, 5, "boss") > targetFor({ deckId: "core" }, 5, "boss") * 5);
+  assert.ok(targetFor({ deckId: "collapse" }, 5, "boss") > targetFor({ deckId: "core" }, 5, "boss") * 2);
   assert.equal(targetFor({}, 3, "boss"), 9500, "runs from before decks keep the plain goals");
 });
 

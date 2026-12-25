@@ -584,7 +584,6 @@
     height: 44px;
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-suit-name,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-residue-name,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-slot-residue-tag,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-connector-pill {
@@ -640,12 +639,6 @@
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .card-shortcut {
     font-size: max(13px, calc(var(--card-h) * 0.072));
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-type-label,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-game-view .number-card .card-type-label,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .deck-hand-stage .deck-hand-card .card-type-label {
-    font-size: max(13px, calc(var(--card-h) * 0.075));
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .number-card .card-corner-rank {
@@ -1041,194 +1034,9 @@
     }
 
   /* ========================================================================
-     6. ROUTE SCREEN (dm-route) — supports 3 or 4 equal columns, content-fitted
+     6. BOSS TROPHY CHOICE (rp-trophy-choice)
      ======================================================================== */
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route {
-    justify-content: center;
-    gap: 12px;
-    padding: 14px 20px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__header,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__subbar,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__cards,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stages {
-    width: min(1240px, 100%);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__cards {
-    flex: 0 1 auto;
-    height: auto;
-    max-height: none;
-    margin-block: 0;
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 14px;
-    padding: 4px 0;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__card {
-    gap: 10px;
-    padding: 14px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__card-hero {
-    gap: 9px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame {
-    width: 120px;
-    height: 120px;
-    padding: 8px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame.is-boss {
-    width: 128px;
-    height: 128px;
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__start-btn {
-    min-height: 48px;
-    padding: 8px 14px;
-    font-size: var(--pc-btn);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__skip-btn {
-    min-height: 40px;
-    padding: 6px 12px;
-  }
-
-  @media (min-width: 1800px) and (min-height: 900px) {
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__header,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__subbar,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__cards,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stages {
-      width: min(1320px, 100%);
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame {
-      width: 148px;
-      height: 148px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame.is-boss {
-      width: 156px;
-      height: 156px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__start-btn {
-      min-height: 52px;
-    }
-  }
-
-  @media (min-width: 2300px) and (min-height: 1150px) {
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__header,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__subbar,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__cards,
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stages {
-      width: min(1640px, 100%);
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame {
-      width: 184px;
-      height: 184px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame.is-boss {
-      width: 196px;
-      height: 196px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__start-btn {
-      min-height: 60px;
-    }
-  }
-
-  @media (max-height: 759px) {
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route {
-      gap: 7px;
-      padding: 8px 16px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__card {
-      gap: 6px;
-      padding: 10px 12px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__card-hero {
-      gap: 6px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame {
-      width: 88px;
-      height: 88px;
-      padding: 6px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__art-frame.is-boss {
-      width: 96px;
-      height: 96px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__start-btn {
-      min-height: 42px;
-      padding: 6px 12px;
-    }
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__wallet-label,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__nav-btn,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__notice,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-label,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-chip,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-chip strong,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__held-chip em,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__countdown,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__status-pill,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stat dt,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__muted-suit,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__boss-debuff-desc,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__boss-tip,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-kicker,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__timing-chip,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-copy p,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-warn,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__no-skip,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-row strong,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-done,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-boss,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__stage-target,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__deck strong,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__deck small {
-    font-size: var(--pc-sub);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__key-hint {
-    font-size: var(--pc-kbd);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__card-kicker,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__boss-debuff-top strong,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route__skip-copy strong,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-route .dm-route__skip-btn {
-    font-size: var(--pc-label);
-  }
-
-  /* ========================================================================
-     7. REWARD & BOSS REWARD SCREEN (dm-reward / rp-trophy-choice)
-     ======================================================================== */
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__header-copy > span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__header p,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__wallets span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__line-copy b,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__line-copy small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__total span,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__total small,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__notice,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-choice__head span,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-choice__head small,
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__tag,
@@ -1238,18 +1046,8 @@
     font-size: var(--pc-sub);
   }
 
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__copy strong,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__line-icon,
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__claim span {
+  html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__copy strong {
     font-size: var(--pc-label);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__card {
-    width: min(680px, 94vw);
-  }
-
-  html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-reward__card.has-trophy {
-    width: min(780px, 94vw);
   }
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rp-trophy-option__art {

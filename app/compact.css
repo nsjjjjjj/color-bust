@@ -930,11 +930,6 @@ html.is-compact-landscape .deck-game-view .number-card .card-corner-suit {
   height: calc(var(--card-h) * 0.115) !important;
 }
 
-html.is-compact-landscape .deck-game-view .number-card .card-type-label {
-  font-size: 10px !important;
-  letter-spacing: -0.04em !important;
-}
-
 /* Resolve zone */
 html.is-compact-landscape .deck-resolve-zone {
   min-height: 0 !important;
@@ -1229,7 +1224,6 @@ html.is-compact-landscape main.dm-reward :is(
   .dm-reward__line-icon,
   .dm-reward__wallet-arrow
 ) { font-size: 10px !important; }
-html.is-compact-landscape .deck-hand-card .card-type-label { font-size: 10px !important; }
 html.is-compact-landscape :is(.deck-pile-button-label, .deck-hand-meta span) { font-size: 10px !important; }
 
 html.is-compact-landscape main.dm-reward :is(.dm-reward__wallets, .dm-reward__total) :is(span, small) { font-size: 10px !important; }

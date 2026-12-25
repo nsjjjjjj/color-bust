@@ -277,7 +277,6 @@ export function ReactionTable({
                       <SuitPixelIcon color={card.color} className="rp-slot-suit" />
                       <strong className="rp-slot-rank">{card.rank}</strong>
                     </span>
-                    <small className="rp-slot-suit-name">{SUIT_INFO[card.color].name}</small>
                   </div>
                 ) : residue ? (
                   <div className={`rp-slot-residue is-${residue.color}${isSettled ? " is-settled" : ""}`}>
