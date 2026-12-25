@@ -30,6 +30,7 @@ import {
   type CardColor,
   type GameCard,
   type RunState,
+  type ShopOffer,
 } from "../lib/game";
 import { bestChainLength, overflowPairs, reactionsFor, residuesAfter } from "../lib/game/reactions";
 import { buildScoreEvents } from "../lib/game/score-events";
@@ -106,9 +107,9 @@ test("three linked reactions add a chain bonus to the score", () => {
 
 test("overflow pairs only reacting cards and is capped", () => {
   const left = [card("a", 1, "red"), card("b", 1, "red"), card("c", 1, "blue"), card("d", 1, "green"), card("e", 1, "yellow"), card("f", 1, "blue"), card("g", 1, "red"), card("h", 1, "blue")];
-  assert.equal(overflowPairs(left, 100, 100).length, 1);
-  assert.equal(overflowPairs(left, 150, 100).length, 2);
-  assert.equal(overflowPairs(left, 10_000, 100).length, 3);
+  assert.equal(overflowPairs(left, 149, 100).length, 0);
+  assert.equal(overflowPairs(left, 150, 100).length, 1);
+  assert.equal(overflowPairs(left, 10_000, 100).length, 2);
   assert.equal(overflowPairs(left.slice(0, 2), 10_000, 100).length, 0);
   const used = overflowPairs(left, 10_000, 100).flat();
   assert.equal(new Set(used).size, used.length);
@@ -116,7 +117,7 @@ test("overflow pairs only reacting cards and is capped", () => {
 
 test("overflow makes every pair it can, whatever order the hand is in", () => {
   const colors: readonly CardColor[] = ["blue", "blue", "green", "green", "yellow", "yellow"];
-  assert.equal(overflowPairs(colors.map((color, index) => card(`c${index}`, 1, color)), 1000, 100).length, 3);
+  assert.equal(overflowPairs(colors.map((color, index) => card(`c${index}`, 1, color)), 1000, 100).length, 2);
 });
 
 test("five cards of one rank score as four of a kind, all five of them", () => {
@@ -174,7 +175,9 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
     } else if (run.phase === "reward") {
       run = claimRoundReward(run, turn % 2 ? "none" : "trophy");
     } else if (run.phase === "shop") {
-      for (const offer of run.shop!.offers) {
+      // Core packs first: with little money the cheaper things would always crowd them out.
+      const corePack = (offer: ShopOffer) => Number(offer.kind === "card-pack" && offer.packKind === "modifier");
+      for (const offer of [...run.shop!.offers].sort((a, b) => corePack(b) - corePack(a))) {
         if (offer.price > run.coins) continue;
         if ((offer.kind === "joker" || (offer.kind === "card-pack" && offer.packKind === "modifier")) && run.jokers.length >= JOKER_SLOT_LIMIT) run = sellJoker(run, run.jokers[0].instanceId);
         if (offer.kind === "catalyst" && run.catalysts.length >= CATALYST_SLOTS) continue;

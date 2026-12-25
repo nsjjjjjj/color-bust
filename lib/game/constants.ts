@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 11;
+export const RULESET_VERSION = 12;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 
@@ -33,9 +33,9 @@ export const ROUND_ORDER: readonly RoundType[] = ["small", "surge", "big", "boss
 
 export const ROUND_REWARDS: Readonly<Record<RoundType, number>> = {
   small: 3,
-  surge: 4,
-  big: 5,
-  boss: 8,
+  surge: 3,
+  big: 4,
+  boss: 6,
 };
 
 export const CARD_COLORS: readonly CardColor[] = [
@@ -129,15 +129,15 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
   },
 };
 
-/** Balatro-inspired smooth exponential target curve for Stage 1-5 (and Endless scaling). */
+/** Smooth exponential target curve for Stage 1-5 (and Endless scaling). */
 export const ROUND_TARGETS: Readonly<
   Record<number, Readonly<Record<RoundType, number>>>
 > = {
   1: { small: 300, surge: 420, big: 560, boss: 800 },
   2: { small: 1200, surge: 1700, big: 2300, boss: 3200 },
   3: { small: 4000, surge: 5400, big: 7000, boss: 9500 },
-  4: { small: 10000, surge: 12500, big: 15500, boss: 19500 },
-  5: { small: 26000, surge: 33000, big: 42000, boss: 55000 },
+  4: { small: 9500, surge: 11500, big: 14000, boss: 17500 },
+  5: { small: 23000, surge: 29000, big: 37000, boss: 48000 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */

@@ -25,7 +25,7 @@ function dropElement(x: number, y: number, held: HTMLElement): HTMLElement | nul
     };
     return [...row.querySelectorAll<HTMLElement>("[data-slot]")].reduce((best, node) => (distance(node) < distance(best) ? node : best));
   }
-  return find(".deck-hand-card:not([data-selected])") ?? find(".deck-hand-stage");
+  return find(".deck-hand-card") ?? find(".deck-hand-stage");
 }
 
 /** Drags the cards marked with `data-<idKey>` inside the element that gets these handlers. A short press stays a click. */

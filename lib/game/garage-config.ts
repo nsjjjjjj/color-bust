@@ -179,5 +179,5 @@ export const CARD_PACK_CONFIG: Readonly<
 // immediately run dry now that discarded cards never recycle mid-round.
 export const MINIMUM_RUN_DECK_SIZE = 20;
 export const RESERVE_BONUS_STEP = 5;
-export const RESERVE_BONUS_CAP = 5;
-export const UNUSED_HAND_BONUS_CAP = 3;
+export const RESERVE_BONUS_CAP = 3;
+export const UNUSED_HAND_BONUS_CAP = 2;

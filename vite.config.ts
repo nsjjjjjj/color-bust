@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -65,7 +67,16 @@ function localApi(): Plugin {
   };
 }
 
+/** One short name for the present set of sounds; it changes when any of them does. */
+function audioVersion(): string {
+  const folder = resolve(import.meta.dirname, "public/audio");
+  const hash = createHash("sha256");
+  for (const file of readdirSync(folder).filter((name) => /\.(wav|m4a)$/.test(name)).sort()) hash.update(file).update(readFileSync(resolve(folder, file)));
+  return hash.digest("hex").slice(0, 8);
+}
+
 export default defineConfig({
+  define: { __AUDIO_VERSION__: JSON.stringify(audioVersion()) },
   root: resolve(import.meta.dirname, "pages-site"),
   publicDir: resolve(import.meta.dirname, "public"),
   base: "/",

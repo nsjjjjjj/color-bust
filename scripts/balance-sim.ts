@@ -232,6 +232,8 @@ function coatOne(run: RunState): RunState | null {
 interface Log {
   byStage: Record<number, [number, number]>;
   hands: Partial<Record<HandType, number>>;
+  /** Per stage: rounds paid, then the sums of each source and what was held before and after the counter. */
+  money: Record<number, Record<string, number>>;
 }
 
 /** `watch` sees every table right before a hand is played. */
@@ -244,11 +246,19 @@ export function playRun(seed: string, bot: Bot, log: Log, watch?: (run: RunState
       continue;
     }
     if (run.phase === "reward") {
+      const { baseCoins, handBonus, reserveBonus, modIncome, overflow, total } = run.pendingReward!;
+      const seen = (log.money[run.ante] ??= {});
+      const paid = { rounds: 1, base: baseCoins, hands: handBonus, reserve: reserveBonus, cores: modIncome, overflow: overflow?.length ?? 0, total };
+      for (const [key, value] of Object.entries(paid)) seen[key] = (seen[key] ?? 0) + value;
       run = G.claimRoundReward(run, process.env.NO_TROPHY ? "none" : "trophy");
+      seen.held = (seen.held ?? 0) + run.coins;
       continue;
     }
     if (run.phase === "shop") {
-      run = G.nextRound(shop(run, bot, random));
+      const { ante } = run;
+      run = shop(run, bot, random);
+      log.money[ante].left = (log.money[ante].left ?? 0) + run.coins;
+      run = G.nextRound(run);
       continue;
     }
     const coated = "COATINGS" in G ? coatOne(run) : null;
@@ -293,7 +303,7 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
   const first = Number(process.argv[3] ?? 0);
   const bots = (process.env.BOT ? [process.env.BOT] : ["skilled", "casual"]) as Bot[];
   for (const bot of bots) {
-    const log: Log = { byStage: {}, hands: {} };
+    const log: Log = { byStage: {}, hands: {}, money: {} };
     const ends: Record<string, number> = {};
     const cores: Record<string, [number, number]> = {};
     const bosses: Record<string, [number, number]> = {};
@@ -322,6 +332,7 @@ if (process.argv[1]?.endsWith("balance-sim.ts")) {
       bossLossPct: Object.fromEntries(Object.entries(bosses).map(([id, [lost, met]]) => [id, `${Math.round((lost / Math.max(1, met)) * 100)}/${met}`])),
       lostAt: Object.fromEntries(Object.entries(ends).sort()),
       hands: Object.fromEntries(Object.entries(log.hands).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round((v / played) * 100)])),
+      ...(process.env.MONEY ? { perRound: Object.fromEntries(Object.entries(log.money).map(([stage, { rounds, ...sums }]) => [stage, Object.fromEntries(Object.entries(sums).map(([key, sum]) => [key, +(sum / rounds).toFixed(1)]))])) } : {}),
       ...(process.env.CORES ? { cores } : {}),
       ...(process.env.TALLY ? { tally } : {}),
       ...(Object.keys(log.byStage).length ? { reactionPct: Object.fromEntries(Object.entries(log.byStage).map(([k, [r, t]]) => [k, +((r / t) * 100).toFixed(1)])) } : {}),

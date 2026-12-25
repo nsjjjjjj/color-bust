@@ -360,11 +360,6 @@ html.is-compact-landscape .deck-hand-card {
   --hand-card-scale: 1 !important;
 }
 
-html.is-compact-landscape .deck-hand-card[data-selected="true"] {
-  --hand-card-lift: -10px !important;
-  --hand-card-scale: 1 !important;
-}
-
 html.is-compact-landscape .deck-game-view .number-card .card-number {
   font-size: calc(var(--card-h) * 0.4) !important;
 }

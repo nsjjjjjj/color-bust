@@ -78,7 +78,7 @@ test("each voucher changes exactly the rule it names", () => {
   assert.equal(after("spare-discard").discards, base.discards + 1);
   assert.equal(after("wide-hand").handSize, base.handSize + 1);
   assert.equal(after("core-socket").coreSlots, base.coreSlots + 1);
-  assert.equal(after("interest").reserveCap, 10);
+  assert.equal(after("interest").reserveCap, base.reserveCap * 2);
   assert.equal(after("reactor-amp").reactionPower, base.reactionPower * 1.5);
 
   const next = startRound(leaveShop(install(install(install(shop, "spare-hand"), "spare-discard"), "wide-hand")));
