@@ -18,11 +18,13 @@ import type {
   GetRunResponse,
   ListLeaderboardResponse,
   MeResponse,
+  NicknameResponse,
   UpsertRunResponse,
 } from "./contracts";
 import {
   createReview,
   getRun,
+  isNicknameFree,
   listRankings,
   listReviews,
   readProgress,
@@ -31,7 +33,7 @@ import {
   writeProgress,
 } from "./data";
 import { Session, type Player } from "./session";
-import { callerAddress, throttle } from "./throttle";
+import { callerAddress, forgetOldCounters, throttle } from "./throttle";
 
 const MODES = ["standard", "endless"] as const;
 const STATUSES = ["active", "won", "lost", "abandoned"] as const;
@@ -43,6 +45,21 @@ type Route = (request: Request, session: Session) => Promise<Response>;
 
 const ROUTES: Record<string, Route> = {
   "GET /api/me": async (_request, session) => me(await session.player()),
+
+  "GET /api/nickname": async (request) => {
+    const name = strictSearchParams(request, ["name"]).get("name") ?? "";
+    const problem = nicknameProblem(name);
+    if (problem) invalid(problem);
+    await throttle(["nickname", callerAddress(request)], 120, 10 * MINUTE);
+    return json<NicknameResponse>({ free: await isNicknameFree(nicknameKey(name)) });
+  },
+
+  // Vercel calls this once a day (vercel.json). The query also counts as use,
+  // and Supabase pauses a free database after a week without any.
+  "GET /api/upkeep": async () => {
+    await forgetOldCounters();
+    return json({ ok: true });
+  },
 
   "POST /api/auth/signup": async (request, session) => {
     const { nickname, password } = await credentials(request);

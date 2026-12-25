@@ -821,13 +821,13 @@ html.is-compact-landscape .deck-play-table .rp-trophy-grid[data-cols="1"] {
 
 /*
  * Tight play tables: every slot may give up width while its card keeps its size,
- * so the row fans out evenly. The last card of a group always shows in full.
+ * so the row fans out evenly. The last card and the opened one show in full.
  */
 html.is-compact-landscape .deck-play-table .modifier-rail-slots > .modifier-rail-slot {
   flex: 0 1 var(--card-w) !important;
   min-width: 0 !important;
 }
-html.is-compact-landscape .deck-play-table .modifier-rail-slots > .modifier-rail-slot:last-child {
+html.is-compact-landscape .deck-play-table .modifier-rail-slots > .modifier-rail-slot:is(:last-child, .modifier-rail-slot-open) {
   flex-shrink: 0 !important;
 }
 @container (max-width: 500px) {

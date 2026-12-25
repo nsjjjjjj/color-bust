@@ -28,6 +28,7 @@ export type ApiErrorResponse = {
 export type UserProfile = { id: string; displayName: string };
 /** Unlocks travel with the account; the client checks and merges them. */
 export type MeResponse = { user: UserProfile | null; progress: JsonValue };
+export type NicknameResponse = { free: boolean };
 export type AccountRequest = { nickname: string; password: string };
 
 export type CloudRun = {
