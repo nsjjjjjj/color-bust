@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
 import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
@@ -13,6 +13,7 @@ import { TROPHY_SLOTS, trophyInfo } from "../../lib/game/trophies";
 import { rulesOf } from "../../lib/game/vouchers";
 import { boxOf, flyCopy, flyToken, offscreen, type Box } from "../fx/flights";
 import { EffectText, InfoCopy, catalystInfo, coreInfo, type CardInfo } from "./card-info";
+import { useCoreDrag } from "./core-drag";
 import { BossPortrait } from "./route-art";
 
 const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
@@ -33,7 +34,8 @@ export interface ModifierRailProps {
   cueCatalyst: boolean;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
-  onMoveCore: (instanceId: string, step: -1 | 1) => void;
+  /** Moves a core `step` places along its row; cores work from left to right. */
+  onMoveCore: (instanceId: string, step: number) => void;
   onSellCatalyst: (id: CatalystId) => void;
   /** Set during a round: a colour core may be tuned at any time in it. */
   onCoreColor?: (color: CardColor) => void;
@@ -62,17 +64,6 @@ function coreNote(cores: readonly JokerInstance[], index: number): string | unde
   const { plating } = cores[index];
   const metal = plating && `${PLATINGS[plating].name}: ${PLATINGS[plating].description}`;
   return [metal, workNote(cores, index)].filter(Boolean).join(" · ") || undefined;
-}
-
-/** Cores work from left to right, and some care about their neighbour. */
-function MoveButtons({ first, last, disabled, onMove }: { readonly first: boolean; readonly last: boolean; readonly disabled: boolean; readonly onMove: (step: -1 | 1) => void }) {
-  return (
-    <div className="core-move" role="group" aria-label="코어 자리 바꾸기">
-      <button type="button" className="sx-btn" disabled={disabled || first} aria-label="왼쪽으로" onClick={() => onMove(-1)}>◀</button>
-      <span>자리</span>
-      <button type="button" className="sx-btn" disabled={disabled || last} aria-label="오른쪽으로" onClick={() => onMove(1)}>▶</button>
-    </div>
-  );
 }
 
 function SellButton({ coins, disabled, onSell }: { readonly coins: number; readonly disabled: boolean; readonly onSell: () => void }) {
@@ -313,11 +304,22 @@ export function ModifierRail({
     if (pointerType !== "mouse" || isForcedLandscape()) return;
     const resting = type === "pointerenter";
     hoveredRef.current = resting ? key : null;
-    if (resting) setOpenTooltip(key);
+    // The core just let go lies under the pointer; its description waits for the next visit.
+    if (resting && !rootRef.current?.querySelector("[data-sorting], [data-dragging]")) setOpenTooltip(key);
     else hideTooltip(key);
   };
   /** A mouse opens a card by resting on it, so its click must not close it again; a tap turns it on and off. */
   const pressTooltip = (key: string) => setOpenTooltip((current) => (current === key && hoveredRef.current !== key ? null : key));
+
+  const coreDrag = useCoreDrag(locked || run.jokers.length < 2, () => setOpenTooltip(null), onMoveCore);
+  /** The arrow keys do for the keyboard what dragging does for the pointer. */
+  const nudgeCore = (event: KeyboardEvent, instanceId: string) => {
+    const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    const to = run.jokers.findIndex((core) => core.instanceId === instanceId) + step;
+    if (step === 0 || locked || !run.jokers[to]) return;
+    event.preventDefault();
+    onMoveCore(instanceId, step);
+  };
 
   /** The sold card leaves at once and its coins fly to the wallet. */
   const flySale = (slotEl: HTMLElement | null | undefined, coins: number) => {
@@ -380,11 +382,14 @@ export function ModifierRail({
           aria-label={`${info.name}, ${info.kind}`}
           aria-describedby={panelId}
           aria-expanded={isOpen}
-          onKeyDown={(event) => event.key === "Escape" && hideTooltip(key)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") hideTooltip(key);
+            else if (coreId) nudgeCore(event, coreId);
+          }}
           onClick={() => pressTooltip(key)}
         >
           <span className="modifier-rail-slot-icon" aria-hidden="true">
-            <img src={info.art} alt="" className="modifier-rail-slot-sprite" />
+            <img src={info.art} alt="" className="modifier-rail-slot-sprite" draggable={false} />
           </span>
         </button>
         {extra}
@@ -405,7 +410,7 @@ export function ModifierRail({
           <h2 id={`${reactId}-cores-title`}>코어</h2>
           <span>{run.jokers.length}/{coreSlots}</span>
         </header>
-        <div className="modifier-rail-slots">
+        <div className="modifier-rail-slots is-cores" data-sortable={!locked && run.jokers.length > 1 ? "" : undefined} {...coreDrag}>
           {run.jokers.map((core, index) => {
             const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
             const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
@@ -413,7 +418,6 @@ export function ModifierRail({
             const action = (
               <>
                 {tunable && <ColorPicker value={core.selectedColor ?? "red"} disabled={locked} onChange={tunable} />}
-                {run.jokers.length > 1 && <MoveButtons first={index === 0} last={index === run.jokers.length - 1} disabled={locked} onMove={(step) => onMoveCore(core.instanceId, step)} />}
                 <SellButton coins={sellValue(core)} disabled={locked} onSell={() => handleSellCore(core)} />
               </>
             );

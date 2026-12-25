@@ -85,7 +85,7 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
     case "sell-joker":
       return sellJoker(run, text(payload, "instanceId"));
     case "move-core":
-      return moveCore(run, text(payload, "instanceId"), payload.step === -1 ? -1 : 1);
+      return moveCore(run, text(payload, "instanceId"), Number(payload.step));
     case "reroll-shop":
       return rerollShop(run);
     case "claim-reward":
