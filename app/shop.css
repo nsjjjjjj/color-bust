@@ -35,6 +35,14 @@
 /* ── Cards ───────────────────────────────────────────────────────────────── */
 .sx-row { display: flex; align-items: flex-start; justify-content: center; gap: calc(var(--sx-gap) * 1.1); min-width: 0; }
 .sx-cell { position: relative; flex: 0 1 auto; display: grid; justify-items: center; min-width: 0; }
+.sx-cell.is-dealing {
+  animation: sx-deal-drop 220ms cubic-bezier(0.2, 1.18, 0.35, 1) var(--deal-delay, 0ms) both;
+}
+@keyframes sx-deal-drop {
+  0% { opacity: 0; transform: translateY(-24px) scale(0.92); }
+  72% { opacity: 1; transform: translateY(3px) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 .sx-card { position: relative; width: var(--card-w); height: var(--card-h); padding: 0; border: 0; background: none; box-shadow: none !important; transition: transform 120ms ease-out; }
 .sx-card img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(4px 5px 0 rgb(4 7 11 / 0.7)); }
 .sx-cell[data-active] { z-index: 5; }
@@ -240,6 +248,7 @@
 .sx-choice__card > img { object-fit: contain; }
 .sx-choice__card > :not(.sx-choice__back) { opacity: 0; }
 .sx-choice[data-shown] .sx-choice__back { opacity: 0; }
+.sx-choice__card[data-shown] > :not(.sx-choice__back) { opacity: 1; }
 .sx-choice[data-shown] .sx-choice__card > :not(.sx-choice__back) { opacity: 1; animation: sx-flip 240ms ease-out; }
 @keyframes sx-flip { from { transform: scaleX(0); filter: brightness(2.4); } }
 .sx-choice .sx-info { display: grid; gap: 0.25em; visibility: hidden; }
@@ -254,9 +263,9 @@
 .sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 1.7); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-pack__sealed img, .sx-choice[data-shown] .sx-choice__card > * { animation: none; }
+  .sx-pack__sealed img, .sx-choice[data-shown] .sx-choice__card > *, .sx-cell.is-dealing { animation: none; }
 }
-.reduced-motion :is(.sx-pack__sealed img, .sx-choice__card > *) { animation: none !important; }
+.reduced-motion :is(.sx-pack__sealed img, .sx-choice__card > *, .sx-cell.is-dealing) { animation: none !important; }
 
 /* ── Phones: compact shop counter ────────────────────────────────────────── */
 html.is-compact-landscape .sx-counter { grid-template-columns: calc(var(--card-w) * 1.35) minmax(0, 0.9fr) minmax(0, 1.1fr); }

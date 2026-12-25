@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { CATALYST_SLOTS, catalystBlock } from "../../lib/game/catalysts";
+import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
+import { JOKER_CATALOG } from "../../lib/game/constants";
 import { sellValue } from "../../lib/game/engine";
-import type { CardColor, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
+import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import { trophyInfo } from "../../lib/game/trophies";
 import { rulesOf } from "../../lib/game/vouchers";
+import { boxOf, flyCopy, flyToken, offscreen, type Box } from "../fx/flights";
 import { EffectText, InfoCopy, catalystInfo, coreInfo, type CardInfo } from "./card-info";
 import { BossPortrait } from "./route-art";
 
@@ -64,6 +66,24 @@ function emptySlots(count: number, label: string): ReactNode {
   ));
 }
 
+function shrinkOutSnapshot(snapshot: { readonly box: Box; readonly clone: HTMLElement }): void {
+  const host = document.querySelector<HTMLElement>(".app-shell");
+  if (!host || snapshot.box.width <= 0 || snapshot.box.height <= 0) return;
+  const ghost = snapshot.clone.cloneNode(true) as HTMLElement;
+  Object.assign(ghost.style, {
+    position: "absolute",
+    left: `${snapshot.box.x}px`,
+    top: `${snapshot.box.y}px`,
+    width: `${snapshot.box.width}px`,
+    height: `${snapshot.box.height}px`,
+    margin: "0",
+    pointerEvents: "none",
+  });
+  host.append(ghost);
+  flyCopy(ghost, snapshot.box, { scale: 0.2, fade: true, duration: 240 });
+  ghost.remove();
+}
+
 export function ModifierRail({
   run,
   breakdown,
@@ -77,7 +97,15 @@ export function ModifierRail({
   className,
 }: ModifierRailProps) {
   const reactId = safeId(useId());
+  const rootRef = useRef<HTMLElement>(null);
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
+  const arrivalTimersRef = useRef<Map<string, number>>(new Map());
+  const prevRunIdRef = useRef<string>(run.runId);
+  const prevCoreIdsRef = useRef<readonly string[] | null>(null);
+  const prevCatalystIdsRef = useRef<readonly CatalystId[] | null>(null);
+  const coreSnapshotsRef = useRef<Map<string, { readonly box: Box; readonly clone: HTMLElement }>>(new Map());
+  const soldCoreIdsRef = useRef<Set<string>>(new Set());
+
   const appliedTrophyEffects = breakdown?.appliedTrophies ?? [];
   const trophies = run.trophies ?? [];
   const { coreSlots } = rulesOf(run);
@@ -89,6 +117,89 @@ export function ModifierRail({
     trophies.length > 0 ? "has-trophies" : "",
     className,
   ].filter(Boolean).join(" ");
+
+  // Clean up arrival timers on unmount.
+  useEffect(() => () => {
+    arrivalTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    arrivalTimersRef.current.clear();
+  }, []);
+
+  // Track core & catalyst arrivals and core-only departures between renders (skipping first mount & run switches).
+  useLayoutEffect(() => {
+    const currentCoreIds = run.jokers.map((core) => core.instanceId);
+    const currentCatalystIds = run.catalysts;
+
+    const isSameRun = prevRunIdRef.current === run.runId;
+    const prevCores = prevCoreIdsRef.current;
+    const prevCatalysts = prevCatalystIdsRef.current;
+
+    if (isSameRun && prevCores !== null && prevCatalysts !== null) {
+      const prevCoreSet = new Set(prevCores);
+      const prevCatSet = new Set(prevCatalysts);
+      const currentCoreSet = new Set(currentCoreIds);
+
+      const newlyArrived: string[] = [];
+      for (const id of currentCoreIds) {
+        if (!prevCoreSet.has(id)) newlyArrived.push(id);
+      }
+      for (const id of currentCatalystIds) {
+        if (!prevCatSet.has(id)) newlyArrived.push(id);
+      }
+
+      if (newlyArrived.length > 0 && rootRef.current) {
+        const root = rootRef.current;
+        for (const key of newlyArrived) {
+          const el = root.querySelector<HTMLElement>(
+            `[data-core-id="${CSS.escape(key)}"], [data-catalyst="${CSS.escape(key)}"]`,
+          );
+          if (!el) continue;
+          el.classList.remove("is-arriving");
+          void el.offsetWidth;
+          el.classList.add("is-arriving");
+          const existing = arrivalTimersRef.current.get(key);
+          if (existing) window.clearTimeout(existing);
+          const timer = window.setTimeout(() => {
+            arrivalTimersRef.current.delete(key);
+            el.classList.remove("is-arriving");
+          }, 440);
+          arrivalTimersRef.current.set(key, timer);
+        }
+      }
+
+      // Departures: cores only (catalyst burn is handled by game-app).
+      for (const oldId of prevCores) {
+        if (!currentCoreSet.has(oldId)) {
+          if (soldCoreIdsRef.current.has(oldId)) {
+            soldCoreIdsRef.current.delete(oldId);
+          } else {
+            const snapshot = coreSnapshotsRef.current.get(oldId);
+            if (snapshot) shrinkOutSnapshot(snapshot);
+          }
+          coreSnapshotsRef.current.delete(oldId);
+        }
+      }
+    } else if (!isSameRun) {
+      coreSnapshotsRef.current.clear();
+      soldCoreIdsRef.current.clear();
+    }
+
+    prevRunIdRef.current = run.runId;
+    prevCoreIdsRef.current = currentCoreIds;
+    prevCatalystIdsRef.current = currentCatalystIds;
+
+    // Cache live core snapshots for any future removal.
+    const root = rootRef.current;
+    if (root) {
+      for (const core of run.jokers) {
+        const el = root.querySelector<HTMLElement>(`[data-core-id="${CSS.escape(core.instanceId)}"]`);
+        if (el) {
+          const clone = el.cloneNode(true) as HTMLElement;
+          clone.querySelector(".modifier-rail-panel")?.remove();
+          coreSnapshotsRef.current.set(core.instanceId, { box: boxOf(el), clone });
+        }
+      }
+    }
+  }, [run.runId, run.jokers, run.catalysts]);
 
   useEffect(() => {
     if (openTooltip === null) return;
@@ -110,15 +221,50 @@ export function ModifierRail({
     setOpenTooltip((current) => (current === key ? null : key));
   };
 
+  const handleSellCore = (core: JokerInstance) => {
+    setOpenTooltip(null);
+    const slotEl = rootRef.current?.querySelector<HTMLElement>(`[data-core-id="${CSS.escape(core.instanceId)}"]`);
+    const walletEl = document.querySelector(".mobile-run-rail-wallet");
+    if (slotEl) {
+      soldCoreIdsRef.current.add(core.instanceId);
+      flyCopy(slotEl, offscreen(boxOf(slotEl), "top"), {
+        duration: 280,
+        spin: 24,
+        scale: 0.72,
+        fade: true,
+      });
+      if (walletEl) {
+        const coins = sellValue(core);
+        flyToken(`+${coins}¢`, "coins", slotEl, walletEl, { duration: 280, arc: 24 });
+        const pips = Math.min(3, Math.max(1, Math.floor(coins / 2)));
+        for (let i = 0; i < pips; i += 1) {
+          flyToken("¢", "coins", slotEl, walletEl, { delay: 50 + i * 45, duration: 260, arc: 18 + i * 8 });
+        }
+      }
+    }
+    onSellCore?.(core.instanceId);
+  };
+
   /** One held card: its art, and the same detail panel the shop shows. */
-  const slot = (key: string, info: CardInfo, state: string, extra?: ReactNode, action?: ReactNode, catalystId?: CatalystId) => {
+  const slot = (
+    key: string,
+    info: CardInfo,
+    state: string,
+    rarity: CardRarity | undefined,
+    extra?: ReactNode,
+    action?: ReactNode,
+    catalystId?: CatalystId,
+    coreId?: string,
+  ) => {
     const isOpen = openTooltip === key;
     const panelId = `${reactId}-${safeId(key)}`;
     return (
       <article
         className={`modifier-rail-slot${state}${isOpen ? " modifier-rail-slot-open" : ""}`}
         key={key}
+        data-rarity={rarity}
         data-catalyst={catalystId}
+        data-core-id={coreId}
         onMouseEnter={() => isFineHoverPointer() && showTooltip(key)}
         onMouseLeave={() => isFineHoverPointer() && hideTooltip(key)}
       >
@@ -147,7 +293,7 @@ export function ModifierRail({
   };
 
   return (
-    <aside className={outerClassName} aria-label="보유한 코어와 촉매">
+    <aside ref={rootRef} className={outerClassName} aria-label="보유한 코어와 촉매">
       <section className="modifier-rail-section" aria-labelledby={`${reactId}-cores-title`}>
         <header className="modifier-rail-section-header">
           <h2 id={`${reactId}-cores-title`}>코어</h2>
@@ -162,7 +308,7 @@ export function ModifierRail({
                 type="button"
                 className="sx-btn is-sell"
                 disabled={locked}
-                onClick={() => { setOpenTooltip(null); onSellCore(core.instanceId); }}
+                onClick={() => handleSellCore(core)}
               >
                 판매 +{sellValue(core)}¢
               </button>
@@ -171,8 +317,11 @@ export function ModifierRail({
               core.instanceId,
               { ...coreInfo(core.jokerId), note: coreNote(core) },
               `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}`,
+              JOKER_CATALOG[core.jokerId].rarity,
               isCurrent && scoreEvent && <span className="modifier-rail-fire-pop" aria-hidden="true">{firedValue(scoreEvent)}</span>,
               sellAction,
+              undefined,
+              core.instanceId,
             );
           })}
           {emptySlots(coreSlots - run.jokers.length, "코어")}
@@ -191,6 +340,7 @@ export function ModifierRail({
               id,
               catalystInfo(id),
               canUseCatalysts && !blocked ? " is-usable" : "",
+              CATALYSTS[id].rarity,
               null,
               canUseCatalysts ? (
                 <button
