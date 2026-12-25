@@ -42,6 +42,7 @@ const expectedEffects = {
   "card-select": "/audio/card-select.wav",
   "card-play": "/audio/card-play.wav",
   "card-draw": "/audio/card-draw.wav",
+  "card-mute": "/audio/fx-forge.wav",
   "deck-setup": "/audio/deck-setup.wav",
   score: "/audio/score-chip.wav",
   "score-mult": "/audio/score-mult.wav",

@@ -147,7 +147,7 @@
   line-height: 1;
 }
 
-/* ── Boss-muted ("간섭") badge & state ─────────────────────────────────── */
+/* ── Boss-muted ("무력화") badge & state ─────────────────────────────────── */
 
 .number-card.is-boss-muted {
   filter: saturate(0.32) brightness(0.72);
@@ -170,6 +170,33 @@
   letter-spacing: 0.06em;
   box-shadow: 2px 2px 0 #0b0e14;
 }
+
+/* On the table the word lands on the card when its turn comes, and stays there. */
+.deck-played-card .is-boss-muted :is(.card-muted-badge, .card-chip-value) { display: none; }
+.deck-played-card .number-card.is-boss-muted { filter: saturate(.3) brightness(.68) !important; }
+.played-mute-badge {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  rotate: -8deg;
+  padding: .3em .5em .22em;
+  border: 2px solid #ff7466;
+  background: #2a0a0c;
+  color: #ffd9d4;
+  font: 700 calc(var(--card-h) * .115)/1 "Galmuri11", monospace;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 #0b0e14;
+  pointer-events: none;
+  animation: mute-slam 300ms cubic-bezier(.3, 0, .4, 1) both;
+}
+@keyframes mute-slam {
+  0% { opacity: 0; scale: 2.4; rotate: 10deg; }
+  45% { opacity: 1; scale: .86; rotate: -11deg; }
+  70% { scale: 1.08; }
+}
+.reduced-motion .played-mute-badge { animation: none; }
 
 /* ── Lobby title fan cards ─────────────────────────────────────────────── */
 

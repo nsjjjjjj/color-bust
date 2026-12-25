@@ -264,7 +264,7 @@ export function buildScoreEvents(
         type: "card-score",
         label: `${COLOR_NAMES[card.color]} ${card.rank}`,
         description: muted
-          ? "보스 능력으로 침묵"
+          ? "무력화 · 연료 없음"
           : card.rank === 0
             ? "0 카드 특성으로 10칩 획득"
             : `숫자 카드 ${card.rank}에서 ${chips}칩 획득`,

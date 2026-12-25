@@ -239,7 +239,7 @@ export function ColorCard({
         <span className="card-corner-rank">{card.value}</span>
         <SuitPixelIcon color={card.color} className="card-corner-suit" />
       </span>
-      {muted && <span className="card-muted-badge" aria-hidden="true">간섭</span>}
+      {muted && <span className="card-muted-badge" aria-hidden="true">무력화</span>}
       {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">+{resolvedChipValue}</span>}
       <span ref={tooltipRef} id={tooltipId} className="card-hover-info" role="tooltip">
         <span className="card-info-head">
@@ -265,7 +265,7 @@ export function ColorCard({
           )}
           {muted && (
             <span className="card-info-line is-muted">
-              <span className="card-info-tag">보스 간섭</span> — 연료·강화 무효
+              <span className="card-info-tag">무력화</span> — 연료·강화 무효
             </span>
           )}
           {!scoreDetailsVisible && !enhancement && !coating && !muted && (
