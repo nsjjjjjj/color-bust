@@ -392,8 +392,6 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 .number-card.is-kicker::before { content: "KICKER"; position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg); padding: 5px 7px; border: 2px solid rgba(255,255,255,.8); color: white; background: rgba(8,10,15,.78); font: 900 8px/1 ui-monospace, monospace; letter-spacing: .08em; }
 .number-card:disabled:not(.is-selected) { filter: grayscale(.5) brightness(.65); opacity: .62; }
 .selection-order { position: absolute; z-index: 7; top: -1px; left: 50%; width: 25px; height: 25px; display: grid; place-items: center; border: 2px solid #111; border-radius: 50%; transform: translate(-50%, -38%); color: #111; background: var(--yellow); font: 950 10px/1 ui-monospace, monospace; }
-.card-chip-value { position: absolute; z-index: 6; left: 7px; bottom: 7px; padding: 3px 5px; border-radius: 4px; color: white; background: rgba(8,10,15,.72); font: 850 8px/1 ui-monospace, monospace; }
-.card-yellow .card-chip-value { color: white; }
 .game-controls { position: relative; }
 .game-controls .primary-button { min-width: 150px; }
 .game-controls kbd { margin-right: 5px; color: inherit; border-color: rgba(255,255,255,.25); background: rgba(0,0,0,.18); }
@@ -818,7 +816,7 @@ html.is-compact-landscape .setting-choice button { min-height: 30px; padding: 4p
 
   .table-center-status { top:23%; }.table-center-status span { font-size:6px; }.table-center-status strong { font-size:13px; }.table-center-status b { font-size:10px; }
   .table-hand-stage { left:5px;right:67px;bottom:max(4px,env(safe-area-inset-bottom));grid-template-rows:26px 112px 43px; }.table-hand-tools { gap:2px;padding:2px;border-width:1px; }.table-hand-tools button { min-height:21px;padding:2px 4px;border-width:1px;font-size:5px; }.table-hand-tools output { min-width:23px;font-size:7px; }
-  .mobile-table-hand.hand-zone { gap:3px;padding:14px 2px 1px; }.mobile-table-hand .number-card { width:clamp(46px,7.1vw,59px);border-width:3px;box-shadow:3px 3px 0 var(--pixel-edge); }.mobile-table-hand .number-card.is-selected { transform:translateY(-10px);box-shadow:0 0 0 2px #ffe052,3px 6px 0 var(--pixel-edge); }.mobile-table-hand .card-number { font-size:28px; }.mobile-table-hand .card-corner { font-size:10px; }.mobile-table-hand .card-chip-value { display:none; }.mobile-table-hand .selection-order { width:18px;height:18px;border-width:1px;font-size:7px; }
+  .mobile-table-hand.hand-zone { gap:3px;padding:14px 2px 1px; }.mobile-table-hand .number-card { width:clamp(46px,7.1vw,59px);border-width:3px;box-shadow:3px 3px 0 var(--pixel-edge); }.mobile-table-hand .number-card.is-selected { transform:translateY(-10px);box-shadow:0 0 0 2px #ffe052,3px 6px 0 var(--pixel-edge); }.mobile-table-hand .card-number { font-size:28px; }.mobile-table-hand .card-corner { font-size:10px; }.mobile-table-hand .selection-order { width:18px;height:18px;border-width:1px;font-size:7px; }
   .table-action-dock { min-width:270px;grid-template-columns:76px 62px 110px;gap:4px;padding-top:3px; }.table-action { min-height:39px;padding:3px;border-width:2px;box-shadow:inset 0 -3px rgba(0,0,0,.23),2px 2px rgba(0,0,0,.58);font-size:8px; }.table-action-state b { font-size:6px; }.table-action-state span { font-size:9px; }
 
   .shop-pixel-sign { min-height:47px;grid-template-columns:25px 1fr;padding:4px;border-width:2px; }.shop-pixel-sign > span { font-size:17px; }.shop-pixel-sign strong { font-size:16px; }.shop-pixel-sign small { font-size:4px; }

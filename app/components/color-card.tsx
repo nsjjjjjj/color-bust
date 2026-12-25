@@ -55,7 +55,6 @@ function clampHorizontalToViewport(el: HTMLElement, margin = 8): void {
 export function ColorCard({
   card,
   selected = false,
-  chipValue,
   scoring,
   resolving = false,
   displayOnly = false,
@@ -66,7 +65,6 @@ export function ColorCard({
 }: {
   card: DisplayNumberCard;
   selected?: boolean;
-  chipValue?: number;
   scoring?: boolean;
   resolving?: boolean;
   displayOnly?: boolean;
@@ -84,7 +82,7 @@ export function ColorCard({
   const tooltipRef = useRef<HTMLSpanElement | null>(null);
   const tooltipId = useId();
   const suit = SUIT_INFO[card.color];
-  const resolvedChipValue = chipValue ?? rankChipValue(card.value);
+  const chipValue = rankChipValue(card.value);
   const scoreDetailsVisible = revealScoreDetails ?? displayOnly;
   const enhancement = card.enhancement ? CARD_ENHANCEMENT_CONFIG[card.enhancement] : null;
   const coating = card.coating ? COATINGS[card.coating] : null;
@@ -181,7 +179,7 @@ export function ColorCard({
       className={`number-card card-${card.color}${card.enhancement ? ` enhancement-${card.enhancement}` : ""}${card.coating ? ` has-coating coating-${card.coating}` : ""}${selected ? " is-selected" : ""}${disabled ? " is-disabled" : ""}${scoreDetailsVisible && scoring === true ? " is-scoring" : ""}${scoreDetailsVisible && scoring === false ? " is-kicker" : ""}${resolving ? " is-resolving" : ""}${muted ? " is-boss-muted" : ""}${infoOpen ? " is-info-open" : ""}${displayOnly ? " is-display-only" : ""}`}
       aria-pressed={selected}
       aria-disabled={disabled || undefined}
-      aria-label={`${suit.name} ${suit.colorName} ${card.value} 카드${enhancementLabel ? `, ${enhancementLabel}` : ""}${coatingLabel ? `, ${coatingLabel}` : ""}${muted ? ", 보스 디버프로 무력화됨" : ""}${scoreDetailsVisible ? `, 연료 ${resolvedChipValue}` : ""}${selected ? ", 선택됨" : ""}${scoreDetailsVisible && scoring === false ? ", 패턴 비기여 카드" : ""}`}
+      aria-label={`${suit.name} ${suit.colorName} ${card.value} 카드${enhancementLabel ? `, ${enhancementLabel}` : ""}${coatingLabel ? `, ${coatingLabel}` : ""}${muted ? ", 보스 디버프로 무력화됨" : ""}${scoreDetailsVisible ? `, 연료 ${chipValue}` : ""}${selected ? ", 선택됨" : ""}${scoreDetailsVisible && scoring === false ? ", 패턴 비기여 카드" : ""}`}
       aria-describedby={hasInfo ? tooltipId : undefined}
       tabIndex={displayOnly ? -1 : undefined}
       onPointerDown={handlePointerDown}
@@ -242,7 +240,6 @@ export function ColorCard({
         <SuitPixelIcon color={card.color} className="card-corner-suit" />
       </span>
       {muted && <span className="card-muted-badge" aria-hidden="true">무력화</span>}
-      {scoreDetailsVisible && <span className="card-chip-value" aria-hidden="true">+{resolvedChipValue}</span>}
       {hasInfo && (
         <span ref={tooltipRef} id={tooltipId} className="card-hover-info" role="tooltip">
           <span className="card-info-head">
@@ -252,7 +249,7 @@ export function ColorCard({
           <span className="card-info-list">
             {scoreDetailsVisible && (
               <span className="card-info-line is-fuel">
-                <span className="card-info-tag">기본 연료</span> — <EffectText text={`연료 +${resolvedChipValue}`} />
+                <span className="card-info-tag">기본 연료</span> — <EffectText text={`연료 +${chipValue}`} />
               </span>
             )}
             {enhancement && card.enhancement && (

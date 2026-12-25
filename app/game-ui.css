@@ -286,18 +286,6 @@
   display: block;
 }
 
-.deck-game-view .card-chip-value {
-  left: auto;
-  right: 8px;
-  top: 8px;
-  bottom: auto;
-  padding: 3px 4px;
-  border: 1px solid rgba(255,255,255,.38);
-  border-radius: 0;
-  font-size: clamp(6px, .5vw, 8px);
-}
-
-
 .deck-game-view .number-card.is-kicker::before {
   content: "비득점";
   border-radius: 0;
@@ -749,7 +737,6 @@
   .deck-game-view .card-corner.top { left: 5px; top: 5px; font-size: 8px; }
   .deck-game-view .card-number { font-size: 23px; }
   .card-mini-suit { width: 5px; height: 5px; }
-  .deck-game-view .card-chip-value { right: 4px; top: 4px; padding: 1px 2px; border-width: 1px; font-size: 4px; }
   .deck-game-view .selection-order { width: 16px; height: 16px; border-width: 1px; font-size: 6px; }
   .deck-hand-stage .table-action-dock { width: 270px; min-width: 270px; grid-template-columns: 75px 67px 112px; gap: 3px; padding-top: 3px; }
   .deck-hand-stage .table-action { min-height: 37px; border-width: 2px; font-size: 7px; }
@@ -1520,10 +1507,6 @@
   font-size: clamp(11px, 1.1vw, 19px);
 }
 
-.deck-hand-stage .deck-hand-card .card-chip-value {
-  font-size: clamp(6px, .5vw, 9px);
-}
-
 .deck-hand-card:focus-within { --hand-card-active-z: 110; }
 
 @media (orientation: landscape) and (min-width: 1601px) and (min-height: 760px) {
@@ -1894,10 +1877,6 @@
   line-height: 1.5;
 }
 
-.deck-hand-stage .deck-hand-card .card-chip-value {
-  font-size: clamp(8px, .6vw, 10px);
-}
-
 @media (orientation: landscape) and (min-width: 1367px) {
   .deck-game-view .deck-stage-header span,
   .deck-game-view .modifier-rail-section-header span,
@@ -1964,8 +1943,7 @@
 }
 
 .number-card .card-number,
-.number-card .card-corner,
-.number-card .card-chip-value {
+.number-card .card-corner {
   z-index: 4;
 }
 
