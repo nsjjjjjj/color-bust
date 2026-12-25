@@ -228,7 +228,7 @@ function playThrough(seed: string, packs = new Set<string>()): RunState {
       const copies = (c: GameCard) => run.hand.filter(({ rank }) => rank === c.rank).length;
       const best = [...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank);
       for (const id of run.catalysts) {
-        const targets = best.slice(0, CATALYSTS[id].targets?.min ?? 0).map((card) => card.id);
+        const targets = run.hand.slice(0, CATALYSTS[id].targets?.min ?? 0).map((card) => card.id);
         if (!catalystBlock(run, id, targets.length)) run = spendCatalyst(run, id, targets);
       }
       best.splice(0, best.length, ...[...run.hand].sort((a, b) => copies(b) - copies(a) || b.rank - a.rank));

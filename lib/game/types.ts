@@ -28,7 +28,8 @@ export type CoatingId =
   | "trigger"
   | "conductive"
   | "salvage"
-  | "settling";
+  | "settling"
+  | "lucky";
 export type CardRarity = "common" | "uncommon" | "rare" | "legendary";
 
 export type ReactionId = "toxic-blast" | "overcharge" | "steam-burst" | "chain-bolt" | "acid-current" | "crystallize";
@@ -157,7 +158,25 @@ export type JokerId =
   | "scrap-shark"
   | "perpetual-engine"
   | "venom-brewer"
-  | "night-owl";
+  | "night-owl"
+  | "ash-collector"
+  | "cell-vat"
+  | "medicine-rack"
+  | "distiller"
+  | "eternal-flask"
+  | "catalyst-scholar"
+  | "frost-emperor"
+  | "jackpot-gauge"
+  | "loaded-gear"
+  | "demolition-hammer"
+  | "cell-doubler"
+  | "twin-mirror"
+  | "critical-break"
+  | "cracked-boiler"
+  | "pattern-professor";
+
+/** A metal poured over a core. It works on top of what the core does. */
+export type CorePlating = "brass" | "redhot" | "prism";
 
 export interface JokerDefinition {
   readonly id: JokerId;
@@ -173,6 +192,7 @@ export interface JokerInstance {
   readonly acquiredRound: number;
   readonly selectedColor?: CardColor;
   readonly counter?: number;
+  readonly plating?: CorePlating;
   /** What the shop charged. Selling never pays back more. */
   readonly paid?: number;
 }
@@ -188,6 +208,23 @@ export type CatalystId =
   | "final-spark"
   | "chain-fuse"
   | "venom-vial"
+  | "furnace-door"
+  | "pressure-valve"
+  | "mold-press"
+  | "fuel-spray"
+  | "heat-spray"
+  | "mint-spray"
+  | "critical-spray"
+  | "element-bath"
+  | "purge-bomb"
+  | "twin-crucible"
+  | "echo-flask"
+  | "core-seed"
+  | "gold-press"
+  | "pattern-blueprint"
+  | "black-sun"
+  | "plating-forge"
+  | "core-mold"
   | `coat-${CoatingId}`;
 
 export type BossId =
@@ -546,6 +583,10 @@ export interface RunState {
   readonly catalysts: readonly CatalystId[];
   /** Used boosts waiting for the next hand. */
   readonly charged?: readonly CatalystId[];
+  /** The catalyst an echo flask would bring back. */
+  readonly lastCatalyst?: CatalystId;
+  /** The distiller has already paid out this round. */
+  readonly distilled?: boolean;
   readonly handLevels: Readonly<Record<HandType, number>>;
   readonly handHistory: readonly HandType[];
   readonly shop: ShopState | null;

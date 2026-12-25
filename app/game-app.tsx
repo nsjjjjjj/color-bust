@@ -39,6 +39,7 @@ import {
   JOKER_IDS,
   skipTagForRound,
 } from "../lib/game/constants";
+import { PLATINGS } from "../lib/game/jokers";
 import { BLAST_CHAIN, REACTIONS } from "../lib/game/reactions";
 import { buildScoreEvents, isBlast, type ScoreEvent } from "../lib/game/score-events";
 import { HAND_TYPES } from "../lib/game/types";
@@ -119,6 +120,8 @@ type ScorePlayback = {
   /** The place of each card on the table. */
   readonly slots: readonly number[];
   readonly handBefore: readonly GameCard[];
+  /** The rack as it was when the hand was played. */
+  readonly heldBefore: Pick<RunState, "jokers" | "catalysts" | "handLevels">;
   readonly drawPileBefore: readonly GameCard[];
   readonly discardPileBefore: readonly GameCard[];
   readonly events: readonly ScoreEvent[];
@@ -449,6 +452,65 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
 
 /** A card the boss switched off: it belongs to the pattern but brings nothing. */
 const isMutedStep = (event: ScoreEvent) => event.type === "card-score" && event.value === 0;
+
+const coreSlot = (instanceId: string) => shellQuery(`[data-core-id="${CSS.escape(instanceId)}"]`);
+
+/** Everything a catalyst changed for good answers where it stands: cards, cores, levels, money. */
+function showForged(before: RunState, after: RunState): void {
+  after.hand.forEach((card, index) => {
+    const was = before.hand.find(({ id }) => id === card.id);
+    if (!was || (was.rank === card.rank && was.color === card.color && was.enhancement === card.enhancement && was.coating === card.coating)) return;
+    window.setTimeout(() => {
+      const element = handCardElement(card.id);
+      stretch(element?.querySelector(".number-card") ?? element, 0.9);
+      fx.hit({ shake: 0, surge: 0.1, theme: SUIT_FX[card.color], from: element, power: 0.9 });
+    }, index * 55);
+  });
+  for (const core of after.jokers) {
+    const was = before.jokers.find(({ instanceId }) => instanceId === core.instanceId);
+    if (was && was.plating === core.plating && (was.counter ?? 0) >= (core.counter ?? 0)) continue;
+    const slot = coreSlot(core.instanceId);
+    const plated = was?.plating !== core.plating;
+    stretch(slot?.querySelector(".modifier-rail-slot-sprite"), plated || !was ? 1.1 : 0.6);
+    fx.hit({ shake: 0, surge: 0.2, theme: core.plating === "redhot" ? "fire" : core.plating === "brass" || !was ? "gold" : MOD_FX[core.jokerId][0], from: slot, power: plated || !was ? 2 : 0.8 });
+    if (was && plated) {
+      const { chips, multiplier, xMultiplier } = PLATINGS[core.plating!];
+      if (slot) stamp(slot, [chips ? [`+${chips}`, "chips"] : multiplier ? [`+${multiplier}`, "mult"] : [`×${xMultiplier}`, "xmult"]], { duration: 1200, size: 1.4 });
+    }
+  }
+  const raised = HAND_TYPES.filter((type) => after.handLevels[type] > before.handLevels[type]);
+  const board = shellQuery(".rg-mix");
+  if (raised.length && board) {
+    const gain = after.handLevels[raised[0]] - before.handLevels[raised[0]];
+    stamp(board, [[raised.length > 1 ? `모든 패턴 Lv+${gain}` : `${HAND_RULES[raised[0]].name} Lv+${gain}`, "coins"]], { duration: 1300, size: 0.72 });
+    fx.flare(board, "gold", raised.length > 1 ? 1.4 : 0.8);
+  }
+}
+
+/** A core hands something over: sparks run from it to what it gave. */
+function showGift(run: RunState, giver: JokerId, catalyst: CatalystId | undefined): void {
+  const core = run.jokers.find(({ jokerId }) => jokerId === giver);
+  const slot = core && coreSlot(core.instanceId);
+  if (!slot || !catalyst) return;
+  const gift = shellQuery(`[data-catalyst="${catalyst}"]`);
+  stretch(slot.querySelector(".modifier-rail-slot-sprite"), 0.9);
+  fx.send(slot, gift, MOD_FX[giver][0], 14);
+  stretch(gift?.querySelector(".modifier-rail-slot-sprite"), 0.8);
+}
+
+/** What a hand did to the run itself, shown once its score has settled. */
+function showHandAfter(before: ScorePlayback["heldBefore"], after: RunState, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
+  if (before.jokers.some(({ jokerId, instanceId }) => jokerId === "cracked-boiler" && !after.jokers.some((core) => core.instanceId === instanceId))) {
+    const from = shellQuery(".modifier-rail-section");
+    playEffect("chain-burst", { gain: 0.8, maxVoices: 1 });
+    fx.hit({ shake: 0.6, surge: 1, theme: "fire", from, power: 2.4 });
+  }
+  // The rail has to show the new cards before anything can point at them.
+  requestAnimationFrame(() => {
+    showForged({ ...after, ...before }, after);
+    showGift(after, "distiller", after.catalysts.find((id) => !before.catalysts.includes(id)));
+  });
+}
 
 /** How long a scoring step stays before the next one, at normal speed. */
 function scoreEventHold(events: readonly ScoreEvent[], index: number, target: number): number {
@@ -1025,6 +1087,7 @@ export function GameApp() {
               }
             }
           }
+          if (latestRunRef.current) showHandAfter(scorePlayback.heldBefore, latestRunRef.current, playEffect);
           setNotice(scorePlayback.breakdown.roundReward > 0
             ? `목표 달성 · ${scorePlayback.breakdown.roundReward}¢ 정산 준비`
             : `${scorePlayback.breakdown.handName} · 출력 ${scorePlayback.breakdown.total.toLocaleString()}`);
@@ -1296,6 +1359,7 @@ export function GameApp() {
         slots,
         handBefore: run.hand,
         drawPileBefore: run.drawPile,
+        heldBefore: { jokers: run.jokers, catalysts: run.catalysts, handLevels: run.handLevels },
         discardPileBefore: run.discardPile,
         events: scoreEvents,
         roundScoreBefore: run.score,
@@ -1325,6 +1389,7 @@ export function GameApp() {
       setNotice(cause instanceof Error ? cause.message : "행동을 처리할 수 없습니다.");
       return;
     }
+    const theme = CATALYST_FX[id];
     const source = document.querySelector<HTMLElement>(`.deck-game-shell [data-catalyst="${id}"]`);
     const target = catalyst.targets ? handCardElement(selectedIds[0]) : null;
     if (source) {
@@ -1339,9 +1404,9 @@ export function GameApp() {
         duration: 240,
         easing: "cubic-bezier(.2, .8, .3, 1)",
         onLand: () => {
-          const theme = CATALYST_FX[id];
           burnAway(over, catalystArtPath(id), FX_THEMES[theme].colors);
-          fx.hit({ shake: 0.2, theme, from: target ?? shellQuery(".deck-resolve-zone"), power: 1.4 });
+          if (catalyst.rarity === "legendary") fx.cast(theme, FIELD_MS, 0.8);
+          else fx.hit({ shake: 0.2, theme, from: target ?? shellQuery(".deck-resolve-zone") ?? source, power: 1.4 });
           audio.playEffect(FX_THEMES[theme].sound, { gain: 0.9, maxVoices: 1 });
         },
       });
@@ -1353,12 +1418,20 @@ export function GameApp() {
         if (element) flyCopy(element, offscreen(boxOf(element)), { delay: step * 25, spin: 160, arc: 60 });
       });
       setPicks(NO_PICKS);
-    } else if (id === "echo-chamber") {
-      for (const card of next.hand) if (!run.hand.some((held) => held.id === card.id)) leaveFrom(card.id, target);
+    } else {
+      const lost = run.hand.filter((card) => !next.hand.some((held) => held.id === card.id));
+      lost.forEach((card, step) => {
+        const element = handCardElement(card.id);
+        if (element) burnAway(element, capsulePath(card.color, card.rank), FX_THEMES.fire.colors, { duration: 620 + step * 110 });
+      });
+      if (lost.length) setPicks(picks.map((picked) => (lost.some((card) => card.id === picked) ? null : picked)));
+      if (id === "echo-chamber") for (const card of next.hand) if (!run.hand.some((held) => held.id === card.id)) leaveFrom(card.id, target);
     }
     audio.playEffect("catalyst", { maxVoices: 1 });
     setRun(next);
     setNotice(`${catalyst.name}: ${catalyst.description}`);
+    window.setTimeout(() => showForged(run, next), reducedMotion ? 0 : 260);
+    if (next.catalysts.includes(id)) window.setTimeout(() => showGift(next, "eternal-flask", id), reducedMotion ? 0 : 520);
   }
 
   function handleDiscard() {
@@ -1928,9 +2001,11 @@ function GameTable({
     if (liveTotal >= run.target * 0.35 || liveTotal >= 200) return "great";
     return "normal";
   })();
+  // Until its score has run out, a hand leaves the rack as it was played.
+  const shownRun = useMemo(() => (scorePlayback ? { ...run, ...scorePlayback.heldBefore } : run), [run, scorePlayback]);
   return (
     <RunFrame
-      run={run}
+      run={shownRun}
       phase={framePhase}
       notice={notice}
       selectedCount={selectedIds.length}

@@ -25,7 +25,7 @@ import { nextRandom, randomInt } from "./rng";
 import { VOUCHER_PRICE, rulesOf, spareVouchers, voucherOffer, type TableRules } from "./vouchers";
 
 /** How often the special cell holds a catalyst instead of deck work. */
-const CATALYST_SHARE = 0.55;
+const CATALYST_SHARE = 0.65;
 
 /** How often a reroll fills the empty place for core equipment. */
 export const VOUCHER_REROLL_CHANCE = 0.25;
@@ -41,7 +41,7 @@ const PACK_KIND_WEIGHTS: readonly {
   { kind: "upgrade", weight: 11 },
   { kind: "pattern", weight: 18 },
   { kind: "pattern-large", weight: 8 },
-  { kind: "catalyst", weight: 16 },
+  { kind: "catalyst", weight: 22 },
 ];
 
 function choosePackKind(

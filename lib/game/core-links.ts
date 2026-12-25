@@ -8,7 +8,7 @@ type Topic =
   /** Sends cards back to burn once more, and gives something for every burn. */
   | "sends-back" | "each-burn"
   | "reaction" | "chain" | "overcharge" | "poison" | "steam" | "acid" | "leftover"
-  | "held" | "finish" | "coins" | "discards" | "last-hand" | "catalysts";
+  | "held" | "finish" | "coins" | "discards" | "last-hand" | "catalysts" | "thins" | "grows" | "opening" | "chance";
 
 const TOPICS: Readonly<Record<JokerId, readonly Topic[]>> = {
   "zero-day": ["zero", "low", "each-burn"],
@@ -33,7 +33,7 @@ const TOPICS: Readonly<Record<JokerId, readonly Topic[]>> = {
   "null-pointer": ["zero"],
   "pattern-archive": ["repeated"],
   "discard-furnace": ["discards", "acid"],
-  "deck-sculptor": [],
+  "deck-sculptor": ["thins"],
   "growth-ledger": [],
   "gold-bullion": ["coins"],
   "mint-press": ["coins"],
@@ -81,6 +81,21 @@ const TOPICS: Readonly<Record<JokerId, readonly Topic[]>> = {
   "perpetual-engine": ["chain"],
   "venom-brewer": ["poison"],
   "night-owl": ["held"],
+  "ash-collector": ["thins"],
+  "cell-vat": ["grows"],
+  "medicine-rack": ["catalysts"],
+  distiller: ["catalysts", "chain"],
+  "eternal-flask": ["catalysts", "chance"],
+  "catalyst-scholar": ["catalysts"],
+  "frost-emperor": ["held", "blue"],
+  "jackpot-gauge": ["yellow", "each-burn", "chance"],
+  "loaded-gear": ["chance"],
+  "demolition-hammer": ["thins", "opening"],
+  "cell-doubler": ["grows", "opening"],
+  "twin-mirror": [],
+  "critical-break": ["opening"],
+  "cracked-boiler": [],
+  "pattern-professor": ["chance", "repeated"],
 };
 
 /** Both sides of a pair: one gives what the other needs. */
@@ -89,7 +104,7 @@ const PAIRS: readonly (readonly [Topic, Topic])[] = [["sends-back", "each-burn"]
 function feeds(from: JokerId, to: JokerId): boolean {
   if (from === "ringleader") return JOKER_CATALOG[to].rarity === "common";
   // A mirror is worth the more the stronger its neighbour.
-  return from === "mirror-cog" && (JOKER_CATALOG[to].rarity === "rare" || JOKER_CATALOG[to].rarity === "legendary");
+  return (from === "mirror-cog" || from === "twin-mirror") && (JOKER_CATALOG[to].rarity === "rare" || JOKER_CATALOG[to].rarity === "legendary");
 }
 
 export function coresLink(a: JokerId, b: JokerId): boolean {

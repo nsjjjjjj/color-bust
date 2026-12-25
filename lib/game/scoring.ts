@@ -3,6 +3,7 @@ import { HAND_RULES } from "./constants";
 import { CATALYSTS, HAND_OVERFLOW, boostEffects } from "./catalysts";
 import { burnEffects, heldEffects } from "./coatings";
 import { rulesOf } from "./vouchers";
+import { luckOf } from "./luck";
 import { evaluateHand } from "./hands";
 import { applyJokers, heldTimes } from "./jokers";
 import { aftermathOf, chainLength, reactionEffects, reactionsFor, residuesAfter, type ReactionTuning } from "./reactions";
@@ -72,7 +73,8 @@ export function calculateHandScore(
   const has = (id: JokerId) => state.jokers.some((joker) => joker.jokerId === id);
   const tuning = reactionTuning(state);
   const residues = state.residues ?? [];
-  const appliedCatalysts = boostEffects(state.charged);
+  const appliedCatalysts = boostEffects(state.charged, state.ante);
+  const luck = luckOf(state);
   const appliedTable: readonly AppliedEffect[] = state.poison
     ? [{ sourceId: "poison", sourceName: "맹독", description: "이번 라운드에 쌓인 독", chips: state.poison, sourceKind: "table" }]
     : [];
@@ -91,6 +93,7 @@ export function calculateHandScore(
     const jokers = applyJokers({
       extraBurns,
       poison: state.poison,
+      luck,
       jokers: state.jokers,
       selectedCards,
       scoringCards,
@@ -116,8 +119,8 @@ export function calculateHandScore(
       },
     });
     const audible = (cards: readonly GameCard[]) => cards.filter((card) => !muted?.(card));
-    const cardEffects = [...burnEffects(audible(scoringCards)), ...Array.from({ length: heldTimes(state.jokers) }, () => heldEffects(audible(remainingHand))).flat()];
-    const reactionList = reacts ? reactionEffects(triggered, selectedCards, state.ante, deck.reactionPower, tuning) : [];
+    const cardEffects = [...burnEffects(audible(scoringCards), luck), ...Array.from({ length: heldTimes(state.jokers) }, () => heldEffects(audible(remainingHand))).flat()];
+    const reactionList = reacts ? reactionEffects(triggered, selectedCards, state.ante, deck.reactionPower, tuning, luck) : [];
     const trophies = trophyEffects(state.trophies ?? [], {
       scoringCards,
       handType: evaluated.type,

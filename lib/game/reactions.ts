@@ -1,3 +1,4 @@
+import type { Luck } from "./luck";
 import type { MuteTest } from "./bosses";
 import { TRIGGER_FACTOR, reburn } from "./coatings";
 import type { Aftermath, AppliedEffect, CardColor, GameCard, ReactionId, Residue } from "./types";
@@ -157,6 +158,7 @@ export function reactionEffects(
   stage: number,
   deckPower = 1,
   tuning: ReactionTuning = {},
+  luck?: Luck,
 ): readonly AppliedEffect[] {
   let chain = tuning.extraLinks ?? 0;
   const cardOf = (id: string | null) => cards.find((card) => card.id === id);
@@ -169,7 +171,7 @@ export function reactionEffects(
     let again: ReturnType<typeof reburn> = {};
     if (reaction.id === "overcharge" && card) {
       const burned = burns.get(card.id) ?? 1;
-      again = reburn(card, burned);
+      again = reburn(card, burned, luck);
       burns.set(card.id, burned + 1);
     }
     const chips = reaction.powerPerStage * stage * power + (again.chips ?? 0);

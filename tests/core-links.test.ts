@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { coresLink, createPlayableRun, linkedCores, moveCore, playHand, sellJoker, startRound, JOKER_IDS, type CardColor, type GameCard, type JokerId, type RunState } from "../lib/game";
+import { luckOf } from "../lib/game/luck";
 import { calculateHandScore } from "../lib/game/scoring";
 import { buildScoreEvents } from "../lib/game/score-events";
 
@@ -84,4 +85,52 @@ test("a growing card that burns again grows for it", () => {
 test("links run both ways and name real partners", () => {
   for (const a of JOKER_IDS) for (const b of JOKER_IDS) assert.equal(coresLink(a, b), coresLink(b, a), `${a} ${b}`);
   assert.deepEqual(linkedCores("imp-stoker", ["redline", "gold-bullion", "zero-day"]), ["redline", "zero-day"]);
+});
+
+test("a round opened with one card copies or smashes it", () => {
+  const one = card("red", 5);
+  const run = (ids: readonly JokerId[], more: Partial<RunState> = {}) => {
+    const held = holding(ids, [one], { target: 1e6, ...more });
+    return { ...held, deck: [...held.deck!, ...held.hand] };
+  };
+  const doubled = run(["cell-doubler", "cell-vat"]);
+  const after = playHand(doubled, [one.id]).state;
+  assert.equal(after.deck!.length, doubled.deck.length + 1);
+  assert.ok(after.hand.some(({ id, color, rank }) => id !== one.id && color === "red" && rank === 5));
+  assert.equal(after.jokers[1].counter, 1);
+  const smash = run(["demolition-hammer", "ash-collector"]);
+  const smashed = playHand(smash, [one.id]).state;
+  assert.ok(!smashed.deck!.some(({ id }) => id === one.id));
+  assert.equal(smashed.roundIncome, 2);
+  assert.equal(smashed.jokers[1].counter, 1);
+  assert.equal(playHand({ ...smash, handHistory: ["pair"] }, [one.id]).state.deck!.length, smash.deck.length, "only the first hand");
+});
+
+test("the twin mirror looks at the leftmost core, even through the mirror cog", () => {
+  assert.equal(from(["redline", "maestro", "twin-mirror"], reds, "twin-mirror").length, 2);
+  assert.equal(from(["twin-mirror", "redline"], reds, "twin-mirror").length, 0);
+  assert.equal(from(["mirror-cog", "redline", "twin-mirror"], reds, "twin-mirror").length, 2);
+  assert.equal(from(["redline", "mirror-cog", "twin-mirror"], reds, "mirror-cog").length, 2);
+});
+
+test("cold cards left in the hand multiply, twice with the owl", () => {
+  const more = { hand: [...reds, card("blue", 1), card("blue", 2)] };
+  assert.equal(from(["frost-emperor"], reds, "frost-emperor", more).length, 2);
+  assert.equal(from(["frost-emperor", "night-owl"], reds, "frost-emperor", more).length, 4);
+});
+
+test("luck comes at the promised odds, twice as often with the loaded gear", () => {
+  const share = (jokers: readonly JokerId[]) => Array.from({ length: 900 }, (_, index) =>
+    Number(luckOf({ seed: `s${index}`, actionLog: [], jokers: holding(jokers, reds).jokers })("roll", 3))).reduce((a, b) => a + b) / 900;
+  assert.ok(Math.abs(share([]) - 1 / 3) < 0.05);
+  assert.ok(Math.abs(share(["loaded-gear"]) - 2 / 3) < 0.05);
+});
+
+test("cores that hand out catalysts, grow on a one-hand round, or burst", () => {
+  const won = (seed: string, ids: readonly JokerId[]) => playHand({ ...holding(ids, reds, { target: 1 }), seed }, reds.map(({ id }) => id)).state;
+  assert.equal(won("a", ["critical-break"]).jokers[0].counter, 1);
+  const burst = Array.from({ length: 300 }, (_, index) => won(`b${index}`, ["cracked-boiler"]).jokers.length).filter((left) => left === 0).length;
+  assert.ok(burst > 25 && burst < 80, `${burst}`);
+  const select = { ...createPlayableRun("standard", "rack"), catalysts: [], starterModChoices: [], jokers: holding(["medicine-rack"], reds).jokers };
+  assert.equal(startRound(select).catalysts.length, 1);
 });

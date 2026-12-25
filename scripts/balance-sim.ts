@@ -217,11 +217,28 @@ function spendOne(run: RunState, play: Play): RunState | null {
   return null;
 }
 
+/** Cards for a catalyst that changes the run for good, or null when it should wait. */
+function forgeTargets(run: RunState, id: Game.CatalystId): readonly GameCard[] | null {
+  const byRank = [...run.hand].sort((a, b) => b.rank - a.rank);
+  const suits = G.CARD_COLORS.map((color) => run.hand.filter((card) => card.color === color)).sort((a, b) => b.length - a.length);
+  const { enhancement, anywhere, targets } = G.CATALYSTS[id];
+  if (enhancement) return byRank.filter((card) => !card.enhancement).slice(0, targets!.max);
+  if (id === "gold-press") return run.coins >= 8 ? [] : null;
+  if (anywhere || id === "purge-bomb") return [];
+  if (id === "furnace-door") return byRank.filter(({ rank }) => rank > 0).slice(-2);
+  if (id === "pressure-valve") return byRank.filter(({ rank }) => rank < 9).slice(0, 2);
+  if (id === "mold-press") return [byRank[0], byRank[byRank.length - 1]];
+  if (id === "element-bath") return run.coins < 8 ? [suits[0][0]] : null;
+  return null;
+}
+
 /** Paints a held coating onto a sensible hand card as soon as the round allows. */
 function coatOne(run: RunState): RunState | null {
   const order = [...run.hand].filter((card) => !card.coating).sort((a, b) => b.rank - a.rank);
   for (const id of run.catalysts) {
     const { coating } = G.CATALYSTS[id];
+    const cards = forgeTargets(run, id);
+    if (cards && !G.catalystBlock(run, id, cards.length)) return G.spendCatalyst(run, id, cards.map((card) => card.id));
     if (!coating) continue;
     const target = G.COATINGS[coating].moment === "burn" || G.COATINGS[coating].moment === "play" ? order[0] : order.at(-1);
     if (target) return G.spendCatalyst(run, id, [target.id]);

@@ -23,7 +23,8 @@ import {
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
 import { GUIDED_OPENS, guidedOrder } from "./guided";
 import { overflowPairs } from "./reactions";
-import { hashSeed, shuffle } from "./rng";
+import { hashSeed, nextRandom, shuffle } from "./rng";
+import { ODDS, luckOf } from "./luck";
 import { calculateHandScore } from "./scoring";
 import { generateShop, rerollCost } from "./shop";
 import { TROPHY_SLOTS, countTrophies, trophyFromBoss } from "./trophies";
@@ -40,6 +41,7 @@ import {
   type JokerInstance,
   type CatalystId,
   type CoatingId,
+  type CorePlating,
   type PlayHandResult,
   type PackChoice,
   type RunActionRecord,
@@ -49,12 +51,17 @@ import {
   type ScoreBreakdown,
   type SkipTagId,
 } from "./types";
-import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock, catalystPrice } from "./catalysts";
+import { BLUEPRINT_LEVELS, CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, CRUCIBLE_CATALYSTS, HAND_OVERFLOW, PRESS_COINS, PURGE_CARDS, PURGE_COINS, VIAL_POISON, catalystBlock, catalystPrice } from "./catalysts";
 import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
 import { linkWeight } from "./core-links";
-import { SCRAP_MAX } from "./jokers";
-import { coreRarity, drawByRarity } from "./packs";
+import { SCRAP_MAX, grow } from "./jokers";
+import { catalystRarity, coreRarity, drawByRarity } from "./packs";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
+
+/** What the demolition hammer pays for a smashed card. */
+const HAMMER_COINS = 2;
+/** The chain a distiller needs. */
+const DISTIL_CHAIN = 5;
 
 export type BossRewardChoice = "trophy" | "none";
 
@@ -130,6 +137,52 @@ function removeCardEverywhere(
   };
 }
 
+/** Takes cards out of the run for good, which some cores feed on. */
+function destroyCards(state: RunState, cardIds: readonly string[]): RunState {
+  const next = cardIds.reduce<RunState>((run, id) => ({ ...run, ...removeCardEverywhere(run, id) }), state);
+  return { ...next, jokers: grow(state.jokers, "ash-collector", cardIds.length) };
+}
+
+/** Adds cards to the run for good, which some cores feed on. */
+const addToDeck = (state: RunState, cards: readonly GameCard[]): RunState =>
+  ({ ...state, deck: [...persistentDeck(state), ...cards], jokers: grow(state.jokers, "cell-vat", cards.length) });
+
+const cloneOf = (state: RunState, card: GameCard): GameCard => ({ ...card, id: `clone-${state.runId}-${state.actionLog.length + 1}-${card.id}` });
+
+const holds = (state: RunState, id: JokerId): boolean => state.jokers.some(({ jokerId }) => jokerId === id);
+
+/** Fills empty catalyst slots with random ones, as far as they go. */
+function giveCatalysts(state: RunState, count: number): RunState {
+  const room = Math.min(count, CATALYST_SLOTS - state.catalysts.length);
+  if (room <= 0) return state;
+  const { drawn, rngState } = drawByRarity(CATALYST_IDS.filter((id) => !state.catalysts.includes(id)), room, catalystRarity, state.rngState);
+  return { ...state, rngState, catalysts: [...state.catalysts, ...drawn.map(({ item }) => item)] };
+}
+
+/** Mounts a random core that is not held yet, or null without a free slot. */
+function giveCore(state: RunState, from: string): RunState | null {
+  const held = state.jokers.map(({ jokerId }) => jokerId);
+  const pool = JOKER_IDS.filter((id) => !held.includes(id));
+  if (held.length >= rulesOf(state).coreSlots || pool.length === 0) return null;
+  const { drawn: [{ item: jokerId }], rngState } = drawByRarity(pool, 1, coreRarity, state.rngState, undefined, linkWeight(held));
+  return {
+    ...state,
+    rngState,
+    jokers: [...state.jokers, {
+      instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-${from}-${jokerId}`,
+      jokerId,
+      acquiredRound: state.roundNumber,
+      ...(jokerId === "combo-compiler" ? { counter: 0 } : {}),
+      ...(jokerId === "hot-swap" ? { selectedColor: "red" as const } : {}),
+    }],
+  };
+}
+
+const raiseHand = (state: RunState, handType: HandType, levels: number): RunState["handLevels"] =>
+  ({ ...state.handLevels, [handType]: state.handLevels[handType] + levels });
+
+const PLATING_ODDS: readonly (readonly [CorePlating, number])[] = [["brass", 0.5], ["redhot", 0.85], ["prism", 1]];
+
 function roundRewardFor(
   state: RunState,
   handsLeft: number,
@@ -201,7 +254,8 @@ function replaceSelectedCards(
   const selectedIds = new Set(selectedCards.map((card) => card.id));
   const remainingHand = state.hand.filter((card) => !selectedIds.has(card.id));
   const { handSize } = rulesOf(state);
-  const refill = Math.max(0, Math.min(selectedCards.length, handSize - remainingHand.length));
+  // A catalyst may have burned cards out of the hand, so it fills up again rather than trading one for one.
+  const refill = Math.max(0, handSize - remainingHand.length);
   const draw = drawCards(
     state.drawPile,
     [...state.discardPile, ...selectedCards.filter(({ id }) => !usedUp.includes(id))],
@@ -358,7 +412,7 @@ export function chooseStarterMod(
 }
 
 /** Elements, poison, and round limits all end with the round. */
-const CLEAR_TABLE = { residues: [], poison: 0, acidSpent: false, seenReactions: [] } as const;
+const CLEAR_TABLE = { residues: [], poison: 0, acidSpent: false, distilled: false, seenReactions: [] } as const;
 
 /** Counting coatings grow or run out on the cards that burned; an overcharge and some cores burn a card again. */
 function wearCards(state: RunState, { scoringCardIds, mutedCardIds = [], appliedReactions = [], appliedJokers }: ScoreBreakdown): RunState {
@@ -369,8 +423,7 @@ function wearCards(state: RunState, { scoringCardIds, mutedCardIds = [], applied
       + appliedJokers.filter(({ again, sourceCardId }) => again && sourceCardId === held.id).length;
     const worn = wearCoating(held, burns);
     if (worn === held) continue;
-    // Each copy keeps its own colour: a catalyst recolours the held one only until the round ends.
-    next = { ...next, ...(worn ? updateCardEverywhere(next, held.id, (card) => ({ ...card, coatingUses: worn.coatingUses })) : removeCardEverywhere(next, held.id)) };
+    next = { ...next, ...(worn ? updateCardEverywhere(next, held.id, (card) => ({ ...card, coatingUses: worn.coatingUses })) : destroyCards(next, [held.id])) };
   }
   return next;
 }
@@ -398,7 +451,13 @@ export function playHand(
   }
   const calculated = calculateHandScore(state, selectedCards, slots);
   const { aftermath } = calculated.breakdown;
-  const worn = wearCards(state, calculated.breakdown);
+  // Cores that answer to a round opened with a single card.
+  const alone = state.handHistory.length === 0 && selectedCards.length === 1 ? selectedCards[0] : null;
+  const clone = alone && holds(state, "cell-doubler") ? cloneOf(state, alone) : null;
+  const smashed = alone && holds(state, "demolition-hammer") && persistentDeck(state).length > MINIMUM_RUN_DECK_SIZE;
+  let worn = wearCards({ ...state, jokers: calculated.updatedJokers }, calculated.breakdown);
+  if (clone) worn = addToDeck(worn, [clone]);
+  if (smashed && worn.hand.some(({ id }) => id === alone.id)) worn = destroyCards(worn, [alone.id]);
   const kept = new Map(worn.hand.map((card) => [card.id, card]));
   const replacement = replaceSelectedCards(worn, selectedCards.map((card) => kept.get(card.id) ?? card), {
     extraDraws: aftermath?.draws,
@@ -412,7 +471,8 @@ export function playHand(
   const mintPressBonus =
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 3;
   const bounty = roundCleared ? coated(state, selectedCards, "bounty") * BOUNTY_COINS : 0;
-  const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain + bounty;
+  const scrapped = smashed ? HAMMER_COINS : 0;
+  const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain + bounty + scrapped;
   const pendingReward = roundCleared
     ? roundRewardFor(
         state,
@@ -446,10 +506,19 @@ export function playHand(
   const bossScoreLost = (state.stats.bossScoreLost ?? 0) + lostThisHand;
   const roundBossScoreLost = (state.stats.roundBossScoreLost ?? 0) + lostThisHand;
 
+  const luck = luckOf(state);
+  const chain = calculated.breakdown.appliedReactions?.at(-1)?.chain ?? 0;
+  const distils = !roundCleared && !state.distilled && chain >= DISTIL_CHAIN && holds(state, "distiller");
+  const jokers = grow(worn.jokers, "critical-break", Number(roundCleared && state.handHistory.length === 0))
+    .filter(({ jokerId, instanceId }) => jokerId !== "cracked-boiler" || !roundCleared || !luck(`boiler:${instanceId}`, ODDS.boiler));
+  const taught = state.jokers.filter(({ jokerId, instanceId }) => jokerId === "pattern-professor" && luck(`professor:${instanceId}`, ODDS.professor)).length;
+
   let nextState: RunState = {
     ...state,
     deck: worn.deck,
     ...replacement,
+    ...(clone && !roundCleared ? { hand: [...replacement.hand, clone] } : {}),
+    ...(taught ? { handLevels: raiseHand(state, handType, taught) } : {}),
     phase: roundCleared
       ? "reward"
       : handsLeft === 0
@@ -459,13 +528,14 @@ export function playHand(
     handsLeft,
     coins: state.coins,
     roundIncome: roundCleared ? 0 : roundIncome,
-    jokers: calculated.updatedJokers,
+    jokers,
     discardsLeft: state.discardsLeft + (roundCleared ? 0 : aftermath?.discards ?? 0),
     ...(roundCleared ? CLEAR_TABLE : {
       residues: calculated.residues,
       poison: (state.poison ?? 0) + (aftermath?.poison ?? 0),
       acidSpent: calculated.acidSpent,
       seenReactions: calculated.seenReactions,
+      ...(distils ? { distilled: true } : {}),
     }),
     starterModChoices: [],
     charged: [],
@@ -489,6 +559,7 @@ export function playHand(
     },
   };
 
+  if (distils) nextState = giveCatalysts(nextState, 1);
   nextState = addAction(nextState, "play-hand", {
     cardIds: [...cardIds],
     ...(slots?.some((slot, index) => slot !== index) ? { slots: [...slots] } : {}),
@@ -703,39 +774,83 @@ export function spendCatalyst(state: RunState, catalystId: CatalystId, cardIds: 
   if (!state.catalysts.includes(catalystId)) {
     throw new GameRuleError("CATALYST_NOT_OWNED", "가지고 있지 않은 촉매입니다.");
   }
-  const { targets, boost, coating, adds = 0 } = CATALYSTS[catalystId];
+  const { targets, boost, coating, enhancement, adds = 0 } = CATALYSTS[catalystId];
   const blocked = catalystBlock(state, catalystId, cardIds.length);
   if (blocked) throw new GameRuleError("CATALYST_BLOCKED", blocked);
   const cards = targets ? selectedCardsFromHand(state, cardIds) : [];
 
+  const kept = holds(state, "eternal-flask") && luckOf(state)("flask", ODDS.flask);
+  // What it brings needs the slot it leaves.
+  const spent: RunState = kept ? state : { ...state, catalysts: state.catalysts.filter((id) => id !== catalystId) };
+  const change = (ids: readonly string[], update: (card: GameCard) => GameCard): RunState =>
+    ids.reduce<RunState>((run, id) => ({ ...run, ...updateCardEverywhere(run, id, update) }), spent);
+
   const draw = (hand: readonly GameCard[], discardPile: readonly GameCard[], count: number) => {
     const { drawn, ...piles } = drawCards(state.drawPile, discardPile, count, state.rngState);
-    return { hand: [...hand, ...drawn], ...piles };
+    return { ...spent, hand: [...hand, ...drawn], ...piles };
   };
-  const effect = (): Partial<RunState> => {
-    if (boost) return { charged: [...(state.charged ?? []), catalystId] };
-    if (coating) return updateCardEverywhere(state, cards[0].id, (card) => ({ ...card, coating, coatingUses: 0 }));
+  const effect = (): RunState => {
+    if (boost) return { ...spent, charged: [...(state.charged ?? []), catalystId] };
+    if (coating) return change(cardIds, (card) => ({ ...card, coating, coatingUses: 0 }));
+    if (enhancement) return change(cardIds, (card) => ({ ...card, enhancement }));
     switch (catalystId) {
       case "first-signal":
-        return { handsLeft: state.handsLeft + 1 };
+        return { ...spent, handsLeft: state.handsLeft + 1 };
       case "venom-vial":
-        return { poison: (state.poison ?? 0) + VIAL_POISON * state.ante };
+        return { ...spent, poison: (state.poison ?? 0) + VIAL_POISON * state.ante };
       case "low-pulse":
         return draw(state.hand, state.discardPile, adds);
       case "prism-surge":
         return draw([], [...state.discardPile, ...state.hand], state.hand.length);
-      case "echo-chamber":
-        return { hand: [...state.hand, { ...cards[0], id: `${cards[0].id}-echo-${state.actionLog.length + 1}` }] };
+      case "echo-chamber": {
+        const copy = cloneOf(state, cards[0]);
+        return { ...addToDeck(spent, [copy]), hand: [...state.hand, copy] };
+      }
+      case "color-overdrive":
+        return change(cardIds, (card) => ({ ...card, color: cards[0].color }));
+      case "element-bath":
+        return { ...change(state.hand.map(({ id }) => id), (card) => ({ ...card, color: cards[0].color })), coins: 0 };
+      case "furnace-door":
+        return destroyCards(spent, cardIds);
+      case "pressure-valve":
+        return change(cardIds, (card) => ({ ...card, rank: ((card.rank + 1) % 10) as CardRank }));
+      case "mold-press":
+        return change([cardIds[1]], ({ id }) => ({ ...cards[0], id }));
+      case "purge-bomb": {
+        const { values, nextState: rngState } = shuffle(state.hand, state.rngState);
+        return { ...destroyCards(spent, values.slice(0, PURGE_CARDS).map(({ id }) => id)), rngState, coins: state.coins + PURGE_COINS };
+      }
+      case "twin-crucible":
+        return giveCatalysts(spent, CRUCIBLE_CATALYSTS);
+      case "echo-flask":
+        return { ...spent, catalysts: spent.catalysts.length < CATALYST_SLOTS ? [...spent.catalysts, state.lastCatalyst!] : spent.catalysts };
+      case "core-seed":
+        return giveCore(spent, "seed") ?? spent;
+      case "gold-press":
+        return { ...spent, coins: state.coins + Math.min(PRESS_COINS, state.coins) };
+      case "pattern-blueprint":
+        return { ...spent, handLevels: raiseHand(state, mostPlayedHand(state), BLUEPRINT_LEVELS) };
+      case "black-sun":
+        return { ...spent, handLevels: HAND_TYPES.reduce((levels, type) => ({ ...levels, [type]: levels[type] + 1 }), state.handLevels) };
+      case "plating-forge": {
+        const { values: [target], nextState } = shuffle(state.jokers.filter(({ plating }) => !plating), state.rngState);
+        const metal = nextRandom(nextState);
+        const [plating] = PLATING_ODDS.find(([, upTo]) => metal.value < upTo)!;
+        return { ...spent, rngState: metal.nextState, jokers: state.jokers.map((core) => (core === target ? { ...core, plating } : core)) };
+      }
+      case "core-mold":
+        return { ...spent, jokers: [...state.jokers, { ...state.jokers[0], instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-mold`, paid: 0 }] };
       default:
-        // The run deck keeps the old elements; only this round's cards change.
-        return { hand: state.hand.map((card) => (cardIds.includes(card.id) ? { ...card, color: cards[0].color } : card)) };
+        throw new GameRuleError("CATALYST_BLOCKED", "쓸 수 없는 촉매입니다.");
     }
   };
+  const after = effect();
   return addAction(
     {
-      ...state,
-      ...effect(),
-      catalysts: state.catalysts.filter((id) => id !== catalystId),
+      ...after,
+      jokers: grow(after.jokers, "catalyst-scholar", 1),
+      // A flask that brings another one back would never end.
+      ...(catalystId === "echo-flask" ? {} : { lastCatalyst: catalystId }),
       stats: { ...state.stats, catalystsUsed: state.stats.catalystsUsed + 1 },
     },
     "use-catalyst",
@@ -818,7 +933,7 @@ export function buyDeckWork(
   }
   const target = deckCardOrThrow(state, targetCardId);
   const deck = persistentDeck(state);
-  let changes: Pick<RunState, "deck" | "hand" | "drawPile" | "discardPile">;
+  let changes: Partial<RunState>;
 
   switch (offer.work) {
     case "remove":
@@ -828,21 +943,11 @@ export function buyDeckWork(
           `런 덱은 최소 ${MINIMUM_RUN_DECK_SIZE}장을 유지해야 합니다.`,
         );
       }
-      changes = removeCardEverywhere(state, target.id);
+      changes = destroyCards(state, [target.id]);
       break;
-    case "clone": {
-      const clone: GameCard = {
-        ...target,
-        id: `clone-${state.runId}-${state.actionLog.length + 1}-${target.id}`,
-      };
-      changes = {
-        deck: [...deck, clone],
-        hand: state.hand,
-        drawPile: state.drawPile,
-        discardPile: state.discardPile,
-      };
+    case "clone":
+      changes = addToDeck(state, [cloneOf(state, target)]);
       break;
-    }
     case "recolor":
       if (!offer.targetColor) {
         throw new GameRuleError("RECOLOR_TARGET_MISSING", "변경할 색이 지정되지 않았습니다.");
@@ -889,7 +994,7 @@ export function buyDeckWork(
 
   const purchase = payAndMarkSold(state, offer);
   return addAction(
-    { ...state, ...purchase, ...changes },
+    { ...state, ...changes, ...purchase },
     "buy-deck-work",
     {
       offerId,
@@ -1014,6 +1119,7 @@ export function takePackChoices(
       throw new GameRuleError("DUPLICATE_CARD_ID", "이미 런 덱에 있는 카드입니다.");
     }
     nextDeck = [...deck, ...cards];
+    nextJokers = grow(state.jokers, "cell-vat", cards.length);
   } else if (choices.every((choice) => choice.kind === "modifier")) {
     if (state.jokers.length + choices.length > rulesOf(state).coreSlots) {
       throw new GameRuleError("JOKER_SLOTS_FULL", "코어 슬롯이 부족합니다.");
@@ -1288,7 +1394,7 @@ function dealRound(state: RunState): RunState {
   const extraHands = tags.filter((tag) => tag === "extra-hand").length;
   const extraDiscards = tags.filter((tag) => tag === "extra-discard").length * 2;
 
-  return {
+  const dealt: RunState = {
     ...state,
     rngState: draw.rngState,
     phase: "playing",
@@ -1317,6 +1423,7 @@ function dealRound(state: RunState): RunState {
       roundBossScoreLost: 0,
     },
   };
+  return holds(state, "medicine-rack") ? giveCatalysts(dealt, 1) : dealt;
 }
 
 /** Closes the shop and opens the route screen for the upcoming round. */
@@ -1360,27 +1467,8 @@ function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
         handLevels: { ...state.handLevels, [handType]: state.handLevels[handType] + 2 },
       };
     }
-    case "black-market": {
-      const owned = new Set(state.jokers.map((joker) => joker.jokerId));
-      const pool = JOKER_IDS.filter((id) => !owned.has(id));
-      if (state.jokers.length >= rulesOf(state).coreSlots || pool.length === 0) {
-        return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
-      }
-      const { drawn: [{ item: jokerId }], rngState } = drawByRarity(pool, 1, coreRarity, state.rngState, undefined, linkWeight([...owned]));
-      return {
-        ...state,
-        rngState,
-        jokers: [
-          ...state.jokers,
-          {
-            instanceId: `joker-${state.runId}-${state.actionLog.length + 1}-skip-${jokerId}`,
-            jokerId,
-            acquiredRound: state.roundNumber,
-            ...(jokerId === "combo-compiler" ? { counter: 0 } : {}),
-          },
-        ],
-      };
-    }
+    case "black-market":
+      return giveCore(state, "skip") ?? { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
     case "deck-surge": {
       const kinds: readonly CardEnhancement[] = ["charged", "amplified", "minted"];
       const deck = persistentDeck(state);
