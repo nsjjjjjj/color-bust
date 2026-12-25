@@ -1,4 +1,5 @@
 import { rankChipValue } from "./constants";
+import { BLAST_CHAIN } from "./reactions";
 import type { AppliedEffect, GameCard, ScoreBreakdown } from "./types";
 
 export type ScoreEventType =
@@ -448,4 +449,11 @@ export function buildScoreEvents(
   });
 
   return events;
+}
+
+/** Whether a step explodes: the bonus of one of the longest chains, and the reaction that leads into it. */
+export function isBlast(events: readonly ScoreEvent[], index: number): boolean {
+  if (events[index]?.type !== "reaction-effect") return false;
+  const bonus = [events[index], events[index + 1]].find((event) => event?.sourceEffectId === "chain-burst");
+  return (bonus?.chain ?? 0) >= BLAST_CHAIN;
 }

@@ -34,7 +34,7 @@ export interface FxDetonation {
   readonly others: readonly Element[];
   /** Elements of the card and of what it met. */
   readonly themes: readonly [FxThemeId, FxThemeId];
-  /** 1 for a first reaction, more along a chain. */
+  /** Grows with the chain that ends in it. */
   readonly power: number;
 }
 
@@ -48,8 +48,6 @@ const SMALL_POWER = 0.7;
 const LEAN = 0.011;
 /** And how far a long run of steps pulls it in, whatever the steps are worth. */
 const RUN_LEAN = 0.026;
-/** From the third reaction of a chain on, the screen feels it. */
-const BIG_CHAIN_POWER = 2.2;
 const MAX_OFFSET_PX = 15;
 const MAX_TILT_DEG = 1.1;
 
@@ -145,7 +143,6 @@ class FxDirector {
       this.finale?.stop();
       this.finale = null;
       this.screen.stop();
-      this.setChain(0);
       this.setRun(0);
       this.setRage(0);
       window.clearTimeout(this.hitStopTimer);
@@ -293,13 +290,6 @@ class FxDirector {
     this.screen.leanIn(this.calm ? 0 : Math.max(this.rage * LEAN, share * RUN_LEAN));
   }
 
-  /** Tells the stylesheet how far the current chain has climbed; 0 ends it. */
-  setChain(length: number): void {
-    const root = document.documentElement;
-    if (length > 0) root.dataset.chain = String(Math.min(9, length));
-    else delete root.dataset.chain;
-  }
-
   /**
    * Two elements rush together and explode between their cards. `boom` runs at
    * the moment of detonation, for the sound.
@@ -323,12 +313,9 @@ class FxDirector {
     });
     this.blastTimers.add(window.setTimeout(() => {
       boom();
-      const big = power >= BIG_CHAIN_POWER;
-      this.arena?.hit(big ? 0.8 : 0.3, flash);
-      if (big) {
-        this.screen.add(BIG_SHAKE);
-        navigator.vibrate?.(Math.round(20 + power * 10));
-      }
+      this.arena?.hit(0.8, flash);
+      this.screen.add(BIG_SHAKE);
+      navigator.vibrate?.(Math.round(20 + power * 10));
       for (const element of [card, partner]) {
         element?.querySelector(".number-card")?.animate(
           [{ filter: "brightness(2)" }, { filter: "brightness(1.4)", offset: 0.4 }, { filter: "none" }],
