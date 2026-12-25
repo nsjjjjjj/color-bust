@@ -19,6 +19,15 @@ import {
   playHand,
   previewHand,
   rerollShop,
+  setHotSwapColor,
+  goEndless,
+  isEndless,
+  sellJoker,
+  startRound,
+  chooseStarterMod,
+  createPlayableRun,
+  replayRun,
+  verifyFinishedRun,
   takePackChoices,
   PackGenerator,
   PACK_DEFINITIONS,
@@ -410,4 +419,45 @@ test("supports new scaling, economy, x-mult, and rule-breaker 코어 mechanics",
   assert.equal(res.breakdown.jokerXMultiplier, 1.5); // ace-of-zeros (1 held zero)
   assert.equal(res.roundCleared, true);
   assert.equal(res.state.pendingReward?.modIncome, 4); // mint-press +4c
+});
+
+test("the chameleon core takes a new colour at any time of the round", () => {
+  let run = createRun({ seed: "chameleon" });
+  run = { ...run, target: 999_999, jokers: [{ instanceId: "c1", jokerId: "hot-swap", acquiredRound: 0, selectedColor: "red" }] };
+  run = setHotSwapColor(run, "blue");
+  run = playHand(run, [run.hand[0].id]).state;
+  run = setHotSwapColor(run, "green");
+  assert.equal(run.jokers[0].selectedColor, "green");
+  assert.equal(setHotSwapColor(run, "yellow").jokers[0].selectedColor, "yellow");
+});
+
+test("a won standard run can go on as an endless one", () => {
+  let run = createRun({ seed: "go-on", mode: "standard" });
+  const clearRound = (state: RunState) => {
+    const cleared = claimRoundReward(playHand({ ...state, target: 1 }, [state.hand[0].id]).state);
+    return cleared.phase === "shop" ? nextRound(cleared) : cleared;
+  };
+  assert.throws(() => goEndless(run));
+  while (run.phase !== "won") run = clearRound(run);
+  const { coins, trophies, runId } = run;
+  run = goEndless(run);
+  assert.deepEqual([run.phase, run.mode, run.wentEndless, run.coins, run.runId], ["shop", "standard", true, coins, runId]);
+  assert.deepEqual(run.trophies, trophies);
+  assert.ok(run.shop!.offers.length > 0);
+  run = nextRound(run);
+  assert.deepEqual([run.phase, run.ante, run.round], ["playing", 6, "small"]);
+  for (let round = 0; round < 4; round += 1) run = clearRound(run);
+  assert.deepEqual([run.phase, run.ante], ["playing", 7]);
+});
+
+test("a run that went on replays move by move and ranks as endless", () => {
+  // Real plays only: the replay sees no edited target, so the bot must earn each stage or lose.
+  let run = createPlayableRun("standard", "replay-sells", { deckId: "core" });
+  run = startRound(chooseStarterMod(run, run.starterModChoices![0]));
+  run = sellJoker(run, run.jokers[0].instanceId);
+  while (run.phase === "playing") run = playHand(run, run.hand.slice(0, 5).map(({ id }) => id)).state;
+  const replayed = replayRun(JSON.parse(JSON.stringify(run)));
+  assert.deepEqual([replayed.phase, replayed.coins, replayed.jokers.length], [run.phase, run.coins, 0]);
+  if (run.phase === "lost") assert.equal(verifyFinishedRun(run).mode, "standard");
+  assert.equal(isEndless({ mode: "standard", wentEndless: true }), true);
 });

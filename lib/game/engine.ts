@@ -49,7 +49,7 @@ import {
   type ScoreBreakdown,
   type SkipTagId,
 } from "./types";
-import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock } from "./catalysts";
+import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock, catalystPrice } from "./catalysts";
 import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
 import { coreRarity, drawByRarity } from "./packs";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
@@ -514,7 +514,7 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
     throw new GameRuleError("TROPHY_NOT_FOUND", "버릴 전리품을 찾을 수 없습니다.");
   }
 
-  let nextState = addAction(
+  const nextState = addAction(
     {
       ...state,
       phase: reward.nextPhase,
@@ -540,17 +540,21 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
     },
   );
 
-  if (nextState.phase === "shop") {
-    const coupon = (nextState.tags ?? []).indexOf("half-price");
-    const generated = generateShop(nextState, 0, coupon >= 0 ? 0.5 : 1);
-    nextState = {
-      ...nextState,
-      tags: nextState.tags?.filter((_, index) => index !== coupon),
-      rngState: generated.rngState,
-      shop: generated.shop,
-    };
-  }
-  return nextState;
+  return nextState.phase === "shop" ? stockShop(nextState) : nextState;
+}
+
+function stockShop(state: RunState): RunState {
+  const coupon = (state.tags ?? []).indexOf("half-price");
+  const { rngState, shop } = generateShop(state, 0, coupon >= 0 ? 0.5 : 1);
+  return { ...state, tags: state.tags?.filter((_, index) => index !== coupon), rngState, shop };
+}
+
+export const isEndless = (run: Pick<RunState, "mode" | "wentEndless">): boolean => run.mode === "endless" || Boolean(run.wentEndless);
+
+/** After the last boss of a standard run: on to the shop and stage 6, with everything held. */
+export function goEndless(state: RunState): RunState {
+  ensurePhase(state, "won");
+  return stockShop(addAction({ ...state, phase: "shop", wentEndless: true }, "go-endless", {}));
 }
 
 /**
@@ -1099,8 +1103,14 @@ export function sellValue({ jokerId, paid = Infinity }: JokerInstance): number {
   return Math.min(paid, Math.max(1, Math.floor(JOKER_CATALOG[jokerId].price / 2)));
 }
 
+function assertRunGoesOn(state: RunState): void {
+  if (state.phase === "won" || state.phase === "lost") {
+    throw new GameRuleError("RUN_OVER", "끝난 런에서는 판매할 수 없습니다.");
+  }
+}
+
 export function sellJoker(state: RunState, instanceId: string): RunState {
-  ensurePhase(state, "shop");
+  assertRunGoesOn(state);
   const joker = state.jokers.find(
     (candidate) => candidate.instanceId === instanceId,
   );
@@ -1119,6 +1129,25 @@ export function sellJoker(state: RunState, instanceId: string): RunState {
     },
     "sell-joker",
     { instanceId, jokerId: joker.jokerId, refund },
+  );
+}
+
+export const catalystSellValue = (catalystId: CatalystId): number => Math.floor(catalystPrice(catalystId) / 2);
+
+export function sellCatalyst(state: RunState, catalystId: CatalystId): RunState {
+  assertRunGoesOn(state);
+  if (!state.catalysts.includes(catalystId)) {
+    throw new GameRuleError("CATALYST_NOT_FOUND", "판매할 촉매를 찾을 수 없습니다.");
+  }
+  const refund = catalystSellValue(catalystId);
+  return addAction(
+    {
+      ...state,
+      coins: state.coins + refund,
+      catalysts: state.catalysts.filter((id) => id !== catalystId),
+    },
+    "sell-catalyst",
+    { catalystId, refund },
   );
 }
 
@@ -1160,12 +1189,6 @@ export function setHotSwapColor(
   ensurePhase(state, "playing");
   if (!CARD_COLORS.includes(color)) {
     throw new GameRuleError("INVALID_COLOR", "유효하지 않은 색입니다.");
-  }
-  if (state.handHistory.length > 0) {
-    throw new GameRuleError(
-      "HOT_SWAP_ALREADY_LOCKED",
-      "원소 카멜레온 색은 라운드의 첫 점화 전에만 바꿀 수 있습니다.",
-    );
   }
 
   const target = state.jokers.find(

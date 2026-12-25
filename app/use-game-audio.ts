@@ -132,7 +132,7 @@ export const AUDIO_EFFECTS = {
   "card-select": { src: "/audio/card-select.wav", gain: 0.48 },
   "card-play": { src: "/audio/card-play.wav", gain: 0.72, duck: 0.7 },
   "card-draw": { src: "/audio/card-draw.wav", gain: 0.62 },
-  "card-mute": { src: "/audio/fx-forge.wav", gain: 0.7 },
+  "card-mute": { src: "/audio/card-mute.wav", gain: 0.7 },
   "deck-setup": { src: "/audio/deck-setup.wav", gain: 0.74 },
   score: { src: "/audio/score-chip.wav", gain: 0.48, duck: 0.55 },
   "score-mult": { src: "/audio/score-mult.wav", gain: 0.54, duck: 0.5 },

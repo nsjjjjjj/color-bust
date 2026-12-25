@@ -586,7 +586,7 @@ html.is-compact-landscape .col-detail__effect {
 
 /* ── Computers: scale site topbar & collection view with --u ────────────── */
 
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) {
     --topbar-h: max(60px, calc(66 * var(--u)));
   }

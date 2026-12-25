@@ -2,6 +2,7 @@
 
 import { bossForStage } from "../../lib/game/bosses";
 import { targetFor } from "../../lib/game/decks";
+import { isEndless } from "../../lib/game/engine";
 import {
   ROUND_INFO,
   ROUND_ORDER,
@@ -44,7 +45,7 @@ export function RouteTrack({
   const stageBoss = bossForStage(run, run.ante);
   const stageBossTarget = targetFor(run, run.ante, "boss");
   const roundsUntilBoss = countRounds(run.round);
-  const stageLabel = `STAGE ${run.ante}${run.mode === "standard" ? "/5" : "/∞"}`;
+  const stageLabel = `STAGE ${run.ante}${isEndless(run) ? "/∞" : "/5"}`;
   const bossCountdown = roundsUntilBoss === 0 ? "보스전!" : `보스까지 ${roundsUntilBoss}라운드`;
 
   return (

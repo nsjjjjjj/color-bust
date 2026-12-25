@@ -700,7 +700,7 @@ html.is-compact-landscape .dm-lobby__btn--small {
 }
 
 /* Computers: scale the whole title screen smoothly with --ui-scale so it fills the window. */
-@media (min-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+@media (min-width: 1001px) and (min-height: 600px) {
   html:not(.is-compact-landscape):not(.is-forced-landscape) .dm-lobby {
     padding: calc(16 * var(--u)) calc(24 * var(--u));
   }

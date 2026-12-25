@@ -457,13 +457,15 @@ export type RunActionType =
   | "take-pack-choices"
   | "upgrade-hand"
   | "sell-joker"
+  | "sell-catalyst"
   | "reroll-shop"
   | "claim-reward"
   | "set-hot-swap"
   | "leave-shop"
   | "start-round"
   | "skip-round"
-  | "next-round";
+  | "next-round"
+  | "go-endless";
 
 export interface RunActionRecord {
   readonly sequence: number;
@@ -478,6 +480,8 @@ export interface RunState {
   readonly rngState: number;
   readonly phase: RunPhase;
   readonly mode: RunMode;
+  /** A won standard run that plays on; it stays in the standard save but ranks as endless. */
+  readonly wentEndless?: boolean;
   readonly ante: number;
   readonly round: RoundType;
   /** One-based number across the whole run. */
