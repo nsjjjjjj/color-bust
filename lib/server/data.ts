@@ -5,11 +5,9 @@ import { ApiProblem } from "./api";
 import type {
   CloudRun,
   GameMode,
-  GuestbookEntry,
   JsonRecord,
   JsonValue,
   LeaderboardEntry,
-  ListGuestbookResponse,
   SubmitLeaderboardResponse,
   UpsertRunRequest,
 } from "./contracts";
@@ -84,48 +82,6 @@ export async function saveRun(playerId: string, mode: GameMode, input: UpsertRun
     mode,
     currentRevision: current?.revision ?? 0,
   });
-}
-
-export async function listReviews(limit: number): Promise<ListGuestbookResponse> {
-  const [entries, [summary]] = await Promise.all([
-    sql()<ReviewRow[]>`
-      select r.id, p.nickname, r.message, r.rating, r.created_at
-      from game.reviews r join game.players p on p.id = r.player_id
-      order by r.created_at desc, r.id limit ${limit}`,
-    sql()<{ total: number; average: number | null }[]>`
-      select count(*)::int as total, avg(rating)::float8 as average from game.reviews`,
-  ]);
-  return { entries: entries.map(toReview), total: summary.total, average: summary.average };
-}
-
-type ReviewRow = { id: string; nickname: string; message: string; rating: number; created_at: Date };
-
-function toReview(row: ReviewRow): GuestbookEntry {
-  return {
-    id: row.id,
-    authorName: row.nickname,
-    message: row.message,
-    rating: row.rating,
-    createdAt: row.created_at.toISOString(),
-  };
-}
-
-export async function createReview(
-  playerId: string,
-  operationId: string,
-  message: string,
-  rating: number,
-): Promise<GuestbookEntry> {
-  const [row] = await sql()<ReviewRow[]>`
-    with saved as (
-      insert into game.reviews (player_id, operation_id, message, rating)
-      values (${playerId}, ${operationId}, ${message}, ${rating})
-      on conflict (player_id, operation_id) do update set message = excluded.message, rating = excluded.rating
-      returning *
-    )
-    select s.id, p.nickname, s.message, s.rating, s.created_at
-    from saved s join game.players p on p.id = s.player_id`;
-  return toReview(row);
 }
 
 /** Standard runs rank by score; endless runs by the stage reached, then score. */

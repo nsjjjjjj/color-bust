@@ -19,6 +19,7 @@ import "../app/pc.css";
 import "../app/shop.css";
 import "../app/held.css";
 import "../app/account.css";
+import "../app/collection.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");

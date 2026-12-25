@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DECKS, deckAfter, isDeckOpen, type DeckDefinition } from "../../lib/game/decks";
+import { DECKS, HEAT_LEVELS, MAX_HEAT, deckAfter, isDeckOpen, type DeckDefinition } from "../../lib/game/decks";
 import type { DeckId } from "../../lib/game/types";
+import { openHeat } from "../../lib/ui/progress";
 
 export interface DeckSelectProps {
   readonly cleared: readonly DeckId[];
+  readonly heat: Readonly<Partial<Record<DeckId, number>>>;
   readonly initialDeck: DeckId;
   readonly initialMode: "standard" | "endless";
-  readonly onStart: (deckId: DeckId, mode: "standard" | "endless") => void;
+  readonly onStart: (deckId: DeckId, mode: "standard" | "endless", heat: number) => void;
   readonly onClose: () => void;
 }
 
@@ -75,8 +77,36 @@ function PixelClearedStamp({ className }: { readonly className: string }) {
   );
 }
 
+function PixelHeatFlame({ className }: { readonly className: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 10 12"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      <rect x="4" y="0" width="2" height="1" fill="#0b0d10" />
+      <rect x="3" y="1" width="4" height="1" fill="#0b0d10" />
+      <rect x="2" y="2" width="6" height="2" fill="#0b0d10" />
+      <rect x="1" y="4" width="8" height="5" fill="#0b0d10" />
+      <rect x="2" y="9" width="6" height="2" fill="#0b0d10" />
+      <rect x="3" y="11" width="4" height="1" fill="#0b0d10" />
+      <rect x="4" y="1" width="2" height="2" fill="#ff6a1f" />
+      <rect x="3" y="3" width="4" height="2" fill="#ff6a1f" />
+      <rect x="2" y="5" width="6" height="4" fill="#ff6a1f" />
+      <rect x="3" y="9" width="4" height="1" fill="#dc4b15" />
+      <rect x="4" y="4" width="2" height="2" fill="#ffd36b" />
+      <rect x="3" y="6" width="4" height="3" fill="#ffd36b" />
+      <rect x="4" y="7" width="2" height="2" fill="#fff5c2" />
+    </svg>
+  );
+}
+
+const HEAT_OPTIONS = Array.from({ length: MAX_HEAT + 1 }, (_, level) => level);
+
 export function DeckSelect({
   cleared,
+  heat,
   initialDeck,
   initialMode,
   onStart,
@@ -84,6 +114,7 @@ export function DeckSelect({
 }: DeckSelectProps) {
   const [selectedId, setSelectedId] = useState<DeckId>(initialDeck);
   const [mode, setMode] = useState<"standard" | "endless">(initialMode);
+  const [selectedHeat, setSelectedHeat] = useState(0);
 
   const selectedIndex = Math.max(
     0,
@@ -92,7 +123,15 @@ export function DeckSelect({
   const selectedDeck = DECKS[selectedIndex] ?? DECKS[0];
   const selectedOpen = isDeckOpen(selectedDeck.id, cleared);
   const selectedCleared = cleared.includes(selectedDeck.id);
+  const selectedBeatenHeat = heat[selectedDeck.id] ?? 0;
+  const maxSelectableHeat = openHeat({ cleared, heat }, selectedDeck.id);
+  const chosenHeat = selectedCleared ? Math.min(selectedHeat, maxSelectableHeat) : 0;
   const requiredDeck = selectedOpen ? null : prerequisiteDeck(selectedDeck.id);
+
+  const selectDeck = (id: DeckId) => {
+    setSelectedId(id);
+    setSelectedHeat(0);
+  };
 
   const highestOpenIndex = DECKS.reduce(
     (highest, deck, idx) => (isDeckOpen(deck.id, cleared) ? idx : highest),
@@ -107,13 +146,13 @@ export function DeckSelect({
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         const prev = DECKS[Math.max(0, selectedIndex - 1)];
-        if (prev) setSelectedId(prev.id);
+        if (prev) selectDeck(prev.id);
         return;
       }
       if (event.key === "ArrowRight") {
         event.preventDefault();
         const next = DECKS[Math.min(DECKS.length - 1, selectedIndex + 1)];
-        if (next) setSelectedId(next.id);
+        if (next) selectDeck(next.id);
         return;
       }
       if (event.key === "Escape") {
@@ -129,7 +168,7 @@ export function DeckSelect({
         if (!isNonLadderButton) {
           event.preventDefault();
           if (selectedOpen) {
-            onStart(selectedDeck.id, mode);
+            onStart(selectedDeck.id, mode, chosenHeat);
           }
         }
       }
@@ -137,7 +176,7 @@ export function DeckSelect({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, onClose, onStart, selectedDeck.id, selectedIndex, selectedOpen]);
+  }, [chosenHeat, mode, onClose, onStart, selectedDeck.id, selectedIndex, selectedOpen]);
 
   const startLabel = selectedOpen
     ? "시작"
@@ -186,6 +225,15 @@ export function DeckSelect({
                     <PixelClearedStamp className="deck-select__stamp-icon" />
                   </span>
                 )}
+                {selectedBeatenHeat > 0 && (
+                  <span
+                    className="deck-select__heat-badge deck-select__heat-badge--hero"
+                    aria-label={`최고 과열 ${selectedBeatenHeat} 클리어`}
+                  >
+                    <PixelHeatFlame className="deck-select__flame-icon" />
+                    <span>{selectedBeatenHeat}</span>
+                  </span>
+                )}
               </span>
             </div>
           </div>
@@ -215,6 +263,43 @@ export function DeckSelect({
                 <p className="deck-select__trait deck-select__trait--neutral">
                   균형 잡힌 기본 덱
                 </p>
+              )}
+            </div>
+
+            <div className="deck-select__heat">
+              {selectedCleared ? (
+                <>
+                  <div className="deck-select__heat-pips" role="group" aria-label="과열 단계">
+                    {HEAT_OPTIONS.map((level) => {
+                      const locked = level > maxSelectableHeat;
+                      const pressed = chosenHeat === level;
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          className={`deck-select__heat-pip${locked ? " is-locked" : ""}`}
+                          disabled={locked}
+                          aria-pressed={pressed}
+                          aria-label={level === 0 ? "기본 난이도" : `과열 ${level}${locked ? " (잠김)" : ""}`}
+                          onClick={() => setSelectedHeat(level)}
+                        >
+                          {level === 0 ? "기본" : String(level)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {chosenHeat > 0 && (
+                    <ul className="deck-select__heat-rules" aria-label="적용 중인 과열 규칙">
+                      {HEAT_LEVELS.slice(0, chosenHeat).map((rule, index) => (
+                        <li key={index} className="deck-select__heat-rule">
+                          <span>과열 {index + 1}:</span> {rule.description}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <p className="deck-select__heat-locked">이 덱을 깨면 과열 1이 열립니다</p>
               )}
             </div>
 
@@ -255,7 +340,7 @@ export function DeckSelect({
                 aria-label={startLabel}
                 onClick={() => {
                   if (selectedOpen) {
-                    onStart(selectedDeck.id, mode);
+                    onStart(selectedDeck.id, mode, chosenHeat);
                   }
                 }}
               >
@@ -277,8 +362,15 @@ export function DeckSelect({
           {DECKS.map((deck) => {
             const open = isDeckOpen(deck.id, cleared);
             const isCleared = cleared.includes(deck.id);
+            const beatenHeat = heat[deck.id] ?? 0;
             const isSelected = deck.id === selectedDeck.id;
-            const statusText = isCleared ? "클리어됨" : open ? "해금됨" : "잠김";
+            const statusText = isCleared
+              ? beatenHeat > 0
+                ? `클리어됨, 과열 ${beatenHeat}`
+                : "클리어됨"
+              : open
+                ? "해금됨"
+                : "잠김";
 
             return (
               <button
@@ -287,7 +379,7 @@ export function DeckSelect({
                 className={`deck-select__node${open ? "" : " is-locked"}${isCleared ? " is-cleared" : ""}${isSelected ? " is-selected" : ""}`}
                 aria-pressed={isSelected}
                 aria-label={`${deck.name} (${statusText})`}
-                onClick={() => setSelectedId(deck.id)}
+                onClick={() => selectDeck(deck.id)}
               >
                 <span className="deck-select__node-frame">
                   <img
@@ -303,6 +395,12 @@ export function DeckSelect({
                   {isCleared && (
                     <span className="deck-select__stamp deck-select__stamp--mini" aria-hidden="true">
                       <PixelClearedStamp className="deck-select__stamp-icon" />
+                    </span>
+                  )}
+                  {beatenHeat > 0 && (
+                    <span className="deck-select__heat-badge deck-select__heat-badge--mini" aria-hidden="true">
+                      <PixelHeatFlame className="deck-select__flame-icon" />
+                      <span>{beatenHeat}</span>
                     </span>
                   )}
                 </span>

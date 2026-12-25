@@ -14,7 +14,6 @@ import {
   strictSearchParams,
 } from "./api";
 import type {
-  CreateGuestbookResponse,
   GetRunResponse,
   ListLeaderboardResponse,
   MeResponse,
@@ -22,11 +21,9 @@ import type {
   UpsertRunResponse,
 } from "./contracts";
 import {
-  createReview,
   getRun,
   isNicknameFree,
   listRankings,
-  listReviews,
   readProgress,
   saveRun,
   submitRanking,
@@ -107,30 +104,6 @@ const ROUTES: Record<string, Route> = {
     const body = await readJsonObject(request);
     assertOnlyKeys(body, ["snapshot"]);
     return json(await submitRanking(player.id, requiredRecord(body.snapshot, "snapshot")));
-  },
-
-  "GET /api/guestbook": async (request) => {
-    const params = strictSearchParams(request, ["limit"]);
-    return json(await listReviews(parseLimit(params.get("limit"))));
-  },
-
-  "POST /api/guestbook": async (request, session) => {
-    const player = await session.require();
-    await throttle(["review", player.id], 10, HOUR);
-    const body = await readJsonObject(request);
-    assertOnlyKeys(body, ["message", "rating"]);
-    const operationId = requiredString(
-      request.headers.get("idempotency-key") ?? crypto.randomUUID(),
-      "Idempotency-Key",
-      { max: 128, pattern: OPERATION_ID },
-    );
-    const entry = await createReview(
-      player.id,
-      operationId,
-      requiredString(body.message, "message", { min: 2, max: 300 }),
-      requiredInteger(body.rating, "rating", 1, 5),
-    );
-    return json<CreateGuestbookResponse>({ entry }, { status: 201 });
   },
 };
 

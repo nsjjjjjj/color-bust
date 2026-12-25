@@ -71,6 +71,7 @@ import { NEW_PROGRESS, mergeProgress, progressAfter, readProgress, type Progress
 import { useFullscreen, type FullscreenState } from "../lib/ui/use-fullscreen";
 import { AccountModal } from "./components/account-modal";
 import { EffectText } from "./components/card-info";
+import { CollectionView } from "./components/collection-view";
 import { DeckSelect, deckBackPath } from "./components/deck-select";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { ShopView } from "./components/shop-view";
@@ -84,7 +85,7 @@ import { cardFramePath, catalystArtPath, coatingArtPath, modArtPath, packArtPath
 import { ReactionTable, reactiveCardIdsForNextSlot } from "./components/reaction-table";
 import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
-import { GuestbookView, LeaderboardView } from "./components/social-views";
+import { LeaderboardView } from "./components/social-views";
 import { StarterDraftModal } from "./components/starter-draft-modal";
 import { BossIntro } from "./components/boss-intro";
 import { BossPortrait } from "./components/route-art";
@@ -99,8 +100,8 @@ import {
   type SoundEffect,
 } from "./use-game-audio";
 
-type View = "lobby" | "decks" | "game" | "leaderboard" | "guestbook";
-type StartChoice = { readonly mode: RunState["mode"]; readonly deckId: DeckId };
+type View = "lobby" | "decks" | "game" | "leaderboard" | "collection";
+type StartChoice = { readonly mode: RunState["mode"]; readonly deckId: DeckId; readonly heat?: number };
 type UtilityModal = "hands" | "deck" | "shortcuts" | null;
 type ScorePlayback = {
   readonly key: number;
@@ -1045,9 +1046,9 @@ export function GameApp() {
   }
 
 
-  function startRun({ mode, deckId }: StartChoice) {
-    const guided = mode === "standard" && deckId === "core" && !progress.guideDone;
-    const created = createPlayableRun(mode, crypto.randomUUID(), { deckId, guided });
+  function startRun({ mode, deckId, heat = 0 }: StartChoice) {
+    const guided = mode === "standard" && deckId === "core" && heat === 0 && !progress.guideDone;
+    const created = createPlayableRun(mode, crypto.randomUUID(), { deckId, heat, guided });
     setProgress((current) => ({ ...current, lastDeck: deckId }));
     replaceRun(created);
     setView("game");
@@ -1254,7 +1255,7 @@ export function GameApp() {
     { id: "lobby", label: "홈", icon: "⌂" },
     { id: "game", label: "플레이", icon: "◇" },
     { id: "leaderboard", label: "랭킹", icon: "#" },
-    { id: "guestbook", label: "평가", icon: "★" },
+    { id: "collection", label: "컬렉션", icon: "▦" },
   ];
   const immersiveView = view === "lobby" || view === "decks" || view === "game";
   const deckBack = { "--deck-back": `url("${deckBackPath(run ? deckOf(run).id : "core")}")` } as CSSProperties;
@@ -1285,19 +1286,20 @@ export function GameApp() {
         </div>
       </header>
 
-      {view === "lobby" && <Lobby savedRun={summary} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => setView("game")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "lobby" && <Lobby savedRun={summary} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => setView("game")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenCollection={() => setView("collection")} />}
       {view === "decks" && !loadingSave && (
         <DeckSelect
           cleared={progress.cleared}
+          heat={progress.heat}
           initialDeck={progress.lastDeck}
           initialMode={startMode}
-          onStart={(deckId, mode) => requestStartRun({ deckId, mode })}
+          onStart={(deckId, mode, heat) => requestStartRun({ deckId, mode, heat })}
           onClose={() => setView("lobby")}
         />
       )}
       {view === "leaderboard" && <LeaderboardView initialMode={rankingMode} />}
-      {view === "guestbook" && <GuestbookView playerId={account?.id ?? null} onSignIn={() => setAccountOpen(true)} />}
-      {view === "game" && !run && <Lobby savedRun={null} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "collection" && <CollectionView collected={progress.collected} />}
+      {view === "game" && !run && <Lobby savedRun={null} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenCollection={() => setView("collection")} />}
       {view === "game" && run && (run.phase === "playing" || scorePlayback) && (
         <>
           <GameTable
@@ -1449,7 +1451,7 @@ export function GameApp() {
           notice={notice}
           signedIn={signedIn}
           onRank={submitRank}
-          onRestart={() => startRun({ mode: run.mode, deckId: deckOf(run).id })}
+          onRestart={() => startRun({ mode: run.mode, deckId: deckOf(run).id, heat: run.heat ?? 0 })}
           firstClear={progress.unlockedBy === run.runId}
           onNextDeck={(deckId) => openDecks("standard", deckId)}
           onLobby={() => setView("lobby")}
@@ -2051,5 +2053,5 @@ function ResultView({
 }
 
 function SettingsModal({ user, onAccount, online, audio, fullscreen, highContrast, reducedMotion, autoLandscape, guideDone, onReplayGuide, onHighContrast, onReducedMotion, onAutoLandscape, onClose }: { user: UserProfile | null; onAccount: () => void; online: boolean; audio: ReturnType<typeof useGameAudio>; fullscreen: FullscreenState; highContrast: boolean; reducedMotion: boolean; autoLandscape: boolean; guideDone: boolean; onReplayGuide: () => void; onHighContrast: (value: boolean) => void; onReducedMotion: (value: boolean) => void; onAutoLandscape: (value: boolean) => void; onClose: () => void }) {
-  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user ? "진행이 계정에 저장됩니다." : "진행이 이 기기에만 저장됩니다."}</small></div><button type="button" onClick={onAccount}>{user ? "계정" : "로그인"}</button></div><p className="settings-help">{user ? "다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있습니다." : "로그인하면 다른 기기에서 이어 하고, 랭킹과 평가에 참여할 수 있습니다."}</p></section><section><span className="kicker">접근성 · 화면</span>{fullscreen.available && <div className="setting-row"><span><b>전체화면</b><small>{fullscreen.active ? "전체화면 모드를 종료합니다." : "주소창을 숨기고 전체화면으로 플레이합니다."}</small></span><button type="button" className="secondary-button" onClick={fullscreen.toggle}>{fullscreen.active ? "전체화면 끄기" : "전체화면"}</button></div>}<div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>출력 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div><div className="setting-row"><span><b>첫 판 안내</b><small>{guideDone ? "표준 노심 첫 스테이지의 안내를 다시 켭니다." : "다음 표준 노심 새 게임에서 나옵니다."}</small></span><button type="button" className="secondary-button" disabled={!guideDone} onClick={onReplayGuide}>다시 보기</button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 출력, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
+  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user ? "진행이 계정에 저장됩니다." : "진행이 이 기기에만 저장됩니다."}</small></div><button type="button" onClick={onAccount}>{user ? "계정" : "로그인"}</button></div><p className="settings-help">{user ? "다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있습니다." : "로그인하면 다른 기기에서 이어 하고, 랭킹에 참여할 수 있습니다."}</p></section><section><span className="kicker">접근성 · 화면</span>{fullscreen.available && <div className="setting-row"><span><b>전체화면</b><small>{fullscreen.active ? "전체화면 모드를 종료합니다." : "주소창을 숨기고 전체화면으로 플레이합니다."}</small></span><button type="button" className="secondary-button" onClick={fullscreen.toggle}>{fullscreen.active ? "전체화면 끄기" : "전체화면"}</button></div>}<div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>출력 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div><div className="setting-row"><span><b>첫 판 안내</b><small>{guideDone ? "표준 노심 첫 스테이지의 안내를 다시 켭니다." : "다음 표준 노심 새 게임에서 나옵니다."}</small></span><button type="button" className="secondary-button" disabled={!guideDone} onClick={onReplayGuide}>다시 보기</button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 출력, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
 }
