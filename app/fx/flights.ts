@@ -255,115 +255,21 @@ export function jolt(element: Element | null | undefined, strength: number, colo
   element.animate([...frames, { translate: "0 0", rotate: "0deg", filter: "brightness(1)", boxShadow: `0 0 0 0 ${color}00` }], { duration: 240 + strength * 260, easing: "linear" });
 }
 
-const DIGIT_STEP_MS = 85;
-const DIGIT_FALL_MS = 150;
-const READ_MS = 620;
-
-/** How long the last digit keeps a great hand waiting, and how much longer its number stays, by tier. */
-const SUSPENSE_MS = [0, 0, 70, 260, 380, 520];
-const AWE_MS = [0, 0, 60, 320, 620, 1050];
-
-/** How long a hand's total takes to land and be read, at normal speed. */
-export const tallyTime = (total: number, tier: number) => String(total).length * DIGIT_STEP_MS + DIGIT_FALL_MS + READ_MS + SUSPENSE_MS[tier] + AWE_MS[tier];
-
-export interface TallyOptions {
-  /** 0 for a small hand, 3 for one that covers the whole goal by itself, up to 5 for many times the goal. */
-  readonly tier: number;
-  readonly pace: number;
-  /** Where the digits end up. */
-  readonly to: Element | null;
-  /** Each digit hitting the table; `last` closes the number. */
-  readonly onDigit: (index: number, last: boolean) => void;
-  readonly onArrive: (index: number, last: boolean) => void;
-}
-
-/** A hand's total falls onto the table digit by digit, then flies into the round's output. Bigger totals fall harder. Returns what takes it off early. */
-export function tally(total: number, on: Element, { tier, pace, to, onDigit, onArrive }: TallyOptions): () => void {
-  const host = flightLayer(true);
-  if (!host) return () => undefined;
-  const number = document.createElement("div");
-  number.className = `fx-tally is-tier-${tier}`;
-  const glyphs = [...total.toLocaleString()].map((text) => {
-    const glyph = document.createElement("b");
-    glyph.textContent = text;
-    number.append(glyph);
-    return glyph;
-  });
-  const digits = glyphs.filter((glyph) => /\d/.test(glyph.textContent ?? ""));
-  host.append(number);
-  const room = (host.clientWidth * 0.72) / number.offsetWidth;
-  if (room < 1) number.style.fontSize = `calc(var(--size) * ${room})`;
-  const box = boxOf(on);
-  const x = box.x + (box.width - number.offsetWidth) / 2;
-  Object.assign(number.style, {
-    left: `${Math.max(4, Math.min(host.clientWidth - number.offsetWidth - 4, x))}px`,
-    top: `${Math.max(4, box.y + (box.height - number.offsetHeight) / 2)}px`,
-  });
-  const hold = tallyTime(total, tier) * pace;
-  const timers: number[] = [];
-  const later = (run: () => void, delay: number) => timers.push(window.setTimeout(run, delay));
-  let gone = false;
-  const cancel = () => {
-    gone = true;
-    timers.forEach((timer) => window.clearTimeout(timer));
-    number.remove();
-  };
-  if (isCalm()) {
-    onDigit(digits.length - 1, true);
-    later(() => number.remove(), hold);
-    return cancel;
-  }
-
-  let landed = -1;
-  glyphs.forEach((glyph) => {
-    const isDigit = digits.includes(glyph);
-    if (isDigit) landed += 1;
-    const index = Math.max(0, landed);
-    const last = isDigit && index === digits.length - 1;
-    const wait = (index * DIGIT_STEP_MS + (last ? SUSPENSE_MS[tier] : 0)) * pace;
-    const grown = last ? 4 + tier : 2.6 + tier * 0.4;
-    glyph.animate([
-      { opacity: 0, scale: String(grown), translate: `0 ${-40 - tier * 16}px`, rotate: `${(Math.random() - 0.5) * 30}deg` },
-      { opacity: 1, scale: String((1 + grown) / 2), offset: 0.4, easing: "ease-in" },
-      { opacity: 1, scale: "1.28 .7", translate: "0 6px", rotate: "0deg", offset: 0.62 },
-      { scale: ".94 1.1", translate: "0 -4px", offset: 0.8 },
-      { scale: "1", translate: "0 0" },
-    ], { duration: DIGIT_FALL_MS * 1.6, delay: wait, fill: "backwards", easing: "ease-in" });
-    if (!isDigit) return;
-    later(() => {
-      onDigit(index, last);
-      if (!last) return;
-      number.classList.add("is-down");
-      // Great hands bring shock waves of their own.
-      for (let wave = 0; wave <= tier && tier < 3; wave += 1) {
-        const ring = document.createElement("i");
-        ring.style.animationDelay = `${wave * 90}ms`;
-        number.prepend(ring);
-      }
-      number.animate([{ scale: "1" }, { scale: String(1.12 + tier * 0.1), offset: 0.2 }, { scale: "1" }], { duration: 300 + tier * 60, easing: "ease-out" });
-    }, wait + DIGIT_FALL_MS);
-  });
-
-  later(() => {
-    number.classList.add("is-leaving");
-    const [tx, ty] = to ? centre(boxOf(to)) : [0, 0];
-    glyphs.forEach((glyph, order) => {
-      const index = digits.indexOf(glyph);
-      const [gx, gy] = centre(boxOf(glyph));
-      const flight = glyph.animate([
-        { translate: "0 0", scale: "1", opacity: 1 },
-        { translate: `${(tx - gx) * 0.3}px ${(ty - gy) * 0.3 - 46}px`, scale: ".85", opacity: 1, offset: 0.4 },
-        { translate: `${tx - gx}px ${ty - gy}px`, scale: ".3", opacity: index < 0 ? 0 : 0.9 },
-      ], { duration: 330 * pace, delay: order * 38 * pace, easing: "cubic-bezier(.5, 0, .85, .5)", fill: "forwards" });
-      flight.onfinish = () => {
-        if (gone) return;
-        glyph.style.visibility = "hidden";
-        if (index >= 0) onArrive(index, index === digits.length - 1);
-        if (order === glyphs.length - 1) number.remove();
-      };
-    });
-  }, hold);
-  return cancel;
+/** A number takes in what was just added: it is squashed, wrung, and springs back. 0.2 is a nudge, 1.2 a great blow. */
+export function stretch(element: Element | null | undefined, strength: number, duration = 260 + strength * 220): void {
+  if (!element || isCalm()) return;
+  const s = Math.min(1.3, strength);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const pose = (x: number, y: number, turn: number, lean: number, offset: number): Keyframe =>
+    ({ scale: `${1 + x * s} ${1 + y * s}`, rotate: `${side * turn * s}deg`, transform: `skewX(${-side * lean * s}deg)`, offset });
+  element.animate([
+    pose(0, 0, 0, 0, 0),
+    pose(0.5, -0.3, 5, 14, 0.13),
+    pose(-0.2, 0.46, -4, -12, 0.34),
+    pose(0.2, -0.12, 2, 6, 0.56),
+    pose(-0.06, 0.08, -1, -2, 0.78),
+    pose(0, 0, 0, 0, 1),
+  ], { duration, easing: "ease-out" });
 }
 
 export type ScoreTone = "chips" | "mult" | "xmult" | "coins";

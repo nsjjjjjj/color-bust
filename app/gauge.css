@@ -90,8 +90,16 @@
 .rg-hand strong { display: grid; min-width: 0; color: #f6eedc; font-size: calc(17 * var(--g)); overflow: hidden; text-overflow: ellipsis; }
 .rg-hand strong small { color: #a7b8bd; font-size: var(--rg-s); }
 .rg-total { flex: none; color: #b5a992; font-size: var(--rg-s); }
-.rg-total b { display: inline-block; padding: .1em .4em; border: 1px solid #9e742b; background: #261c0d; color: #ffd36b; font-size: calc(18 * var(--g)); }
-.app-shell:not(.reduced-motion) .rg-total.is-final b { animation: rg-pop 240ms cubic-bezier(.2, 1.6, .4, 1); }
+/* The hand's running sum: it climbs with every tag on the cards, then runs out into the output above. */
+.rg-total b { display: block; transform-origin: 78% 50%; color: #ffd36b; font-size: calc(31 * var(--g)); line-height: 1; text-shadow: 2px 2px 0 #4a2308; }
+.rg-total b[data-long="1"] { font-size: calc(26 * var(--g)); }
+.rg-total b[data-long="2"] { font-size: calc(20 * var(--g)); }
+.rg-total b[data-heat="1"] { color: #ffc04a; }
+.rg-total b[data-heat="2"] { color: #ff9a3d; text-shadow: 2px 2px 0 #5c1608; }
+.rg-total b:is([data-heat="3"], [data-heat="4"], [data-heat="5"]) { color: #fff6d8; text-shadow: 0 0 calc(10 * var(--g)) #ff6a1f, 2px 2px 0 #b3240c; }
+.app-shell:not(.reduced-motion) .rg-total.is-final b:is([data-heat="4"], [data-heat="5"]) { animation: rg-molten 420ms steps(4) infinite alternate; }
+@keyframes rg-molten { to { color: #ff9a3d; } }
+.rg-readout strong { transform-origin: 40% 60%; }
 @keyframes rg-pop { from { scale: 1.6; } }
 .rg-pipes { display: block; width: 100%; height: auto; margin: calc(4 * var(--g)) 0 calc(5 * var(--g)); }
 .rg-level { transition: y 160ms steps(5), height 160ms steps(5); }
@@ -197,7 +205,10 @@ html.is-compact-landscape .rg-pipes { display: none; }
 html.is-compact-landscape .rg-hand { min-height: 0; }
 html.is-compact-landscape .rg-hand strong { display: block; font-size: 13px; }
 html.is-compact-landscape .rg-hand strong small { display: none; }
-html.is-compact-landscape .rg-total b { font-size: 14px; }
+html.is-compact-landscape .rg-hand { min-height: 21px; }
+html.is-compact-landscape .rg-total b { font-size: 20px; }
+html.is-compact-landscape .rg-total b[data-long="1"] { font-size: 17px; }
+html.is-compact-landscape .rg-total b[data-long="2"] { font-size: 13px; }
 html.is-compact-landscape .rg-pair { margin-top: 3px; }
 html.is-compact-landscape .rg-pair strong { font-size: 18px; }
 html.is-compact-landscape .rg-pair > b { font-size: 13px; }

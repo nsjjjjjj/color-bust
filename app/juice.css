@@ -311,34 +311,3 @@ html[data-chain] { --fx-chain-lift: 4px; --fx-chain-scale: 1.08; }
 html[data-chain="2"] { --fx-chain-lift: 6px; --fx-chain-scale: 1.12; }
 html[data-chain="3"] { --fx-chain-lift: 9px; --fx-chain-scale: 1.17; }
 html:is([data-chain="4"], [data-chain="5"], [data-chain="6"], [data-chain="7"], [data-chain="8"], [data-chain="9"]) { --fx-chain-lift: 12px; --fx-chain-scale: 1.22; }
-
-/* The chain bonus stamps its multiplier over the table. */
-.fx-slam {
-  position: fixed;
-  z-index: 71;
-  left: calc(50% + 9vw);
-  top: 46%;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 10px 26px 12px;
-  background: #120b08;
-  border-block: 4px solid #ff6a1f;
-  box-shadow: 0 6px 0 #000;
-  font-family: "Galmuri11", monospace;
-  white-space: nowrap;
-  pointer-events: none;
-  translate: -50% -50%;
-  animation: fx-slam 640ms steps(18, end) both;
-}
-.fx-slam span { color: #f1ead9; font-size: 18px; }
-.fx-slam b { color: #ffd36b; font-size: 56px; line-height: 1; text-shadow: 0 4px 0 #ff6a1f, 0 8px 0 #7a2408; }
-html.is-compact-landscape .fx-slam { padding: 6px 16px 8px; }
-html.is-compact-landscape .fx-slam span { font-size: 12px; }
-html.is-compact-landscape .fx-slam b { font-size: 34px; }
-@keyframes fx-slam {
-  0% { opacity: 0; scale: 2.6; rotate: -5deg; }
-  16% { opacity: 1; scale: .92; rotate: -2deg; }
-  28%, 70% { opacity: 1; scale: 1; rotate: -2deg; }
-  100% { opacity: 0; scale: 1.04; rotate: -2deg; }
-}

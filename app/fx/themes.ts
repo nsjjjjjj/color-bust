@@ -39,6 +39,19 @@ export const SUIT_FX: Readonly<Record<CardColor, FxThemeId>> = {
   blue: "frost",
 };
 
+/** What a card's special finish looks and sounds like when it adds its bonus, so the ear tells it from a plain card. */
+export const FINISH_FX: Readonly<Record<string, readonly [theme: FxThemeId, sound: SoundEffect]>> = {
+  "enhancement-charged": ["volt", "fx-volt"],
+  "enhancement-amplified": ["fire", "fx-fire"],
+  "enhancement-minted": ["gold", "fx-gold"],
+  "enhancement-overclocked": ["forge", "fx-forge"],
+  "coating-rekindle": ["fire", "fx-prism"],
+  "coating-growth": ["venom", "fx-venom"],
+  "coating-volatile": ["void", "fx-void"],
+  "coating-heatsink": ["frost", "fx-frost"],
+  "coating-gilt": ["gold", "fx-gold"],
+};
+
 /** Theme plus a pitch offset in the soundtrack's scale, so no two core sound alike. */
 export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semitones: number]>> = {
   "zero-day": ["fire", 3],
