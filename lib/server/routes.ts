@@ -88,7 +88,7 @@ const ROUTES: Record<string, Route> = {
     const body = await readJsonObject(request);
     assertOnlyKeys(body, ["progress"]);
     const progress = requiredRecord(body.progress, "progress");
-    if (JSON.stringify(progress).length > 4_000) invalid("progress is too large.");
+    if (JSON.stringify(progress).length > 8_000) invalid("progress is too large.");
     await writeProgress(player.id, progress);
     return json({ ok: true });
   },

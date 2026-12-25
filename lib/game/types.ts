@@ -69,7 +69,6 @@ export type VoucherId =
   | "reroll-valve"
   | "interest"
   | "reactor-amp";
-export type JokerRarity = "common" | "uncommon" | "rare";
 
 export interface HandRule {
   readonly type: HandType;
@@ -147,7 +146,7 @@ export interface JokerDefinition {
   readonly id: JokerId;
   readonly name: string;
   readonly description: string;
-  readonly rarity: JokerRarity;
+  readonly rarity: CardRarity;
   readonly price: number;
 }
 
@@ -414,6 +413,8 @@ export interface RoundReward {
   /** Offered by a beaten boss. The player takes it or `trophyCoins` instead. */
   readonly trophy?: BossTrophy;
   readonly trophyCoins?: number;
+  /** Coins the deck keeps back, already taken out of `total`. */
+  readonly incomeCut?: number;
   /** Card pairs left in hand that collided into crystals, one coin each. */
   readonly overflow?: readonly (readonly [string, string])[];
   readonly total: number;
@@ -513,6 +514,8 @@ export interface RunState {
   readonly rules?: number;
   /** Missing on runs from before decks existed, which play as "core". */
   readonly deckId?: DeckId;
+  /** Heat level the deck is played at; see `HEAT_LEVELS`. */
+  readonly heat?: number;
   /** A first run: stage 1 deals set hands and opens one system at a time. */
   readonly guided?: boolean;
   readonly catalysts: readonly CatalystId[];
@@ -535,6 +538,8 @@ export interface CreateRunOptions {
   /** The UI opens on the route screen; simulations may start in the round. */
   readonly openOnRoute?: boolean;
   readonly deckId?: DeckId;
+  /** Heat level the deck is played at; see `HEAT_LEVELS`. */
+  readonly heat?: number;
   readonly guided?: boolean;
 }
 
