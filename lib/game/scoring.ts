@@ -1,6 +1,6 @@
 import { activeBoss, bossHandFactor, isMutedBy, type MuteTest } from "./bosses";
 import { HAND_RULES } from "./constants";
-import { CATALYSTS, boostEffects } from "./catalysts";
+import { CATALYSTS, HAND_OVERFLOW, boostEffects } from "./catalysts";
 import { burnEffects, heldEffects } from "./coatings";
 import { rulesOf } from "./vouchers";
 import { evaluateHand } from "./hands";
@@ -67,6 +67,7 @@ export function calculateHandScore(
     ? Math.max(1, Math.ceil(rawBaseMultiplier / 2))
     : rawBaseMultiplier;
 
+  const { handSize } = rulesOf(state);
   const has = (id: JokerId) => state.jokers.some((joker) => joker.jokerId === id);
   const tuning = reactionTuning(state);
   const residues = state.residues ?? [];
@@ -149,6 +150,7 @@ export function calculateHandScore(
     freeAcid: has("acid-snail"),
     poisonFactor: has("plague-rat") ? 3 : 1,
     extraDraws: has("kettle-genie") ? 1 : 0,
+    drawRoom: handSize + HAND_OVERFLOW - Math.max(handSize, remainingHand.length),
   });
 
   // Build concise combo recipe explaining WHY the score popped.

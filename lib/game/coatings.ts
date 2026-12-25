@@ -54,12 +54,13 @@ function enhancementValues({ enhancement }: GameCard): Values {
 /** What the coating itself adds each time the card burns. */
 function coatingValues({ coating, coatingUses = 0 }: GameCard): Values {
   if (coating === "growth") return { chips: GROWTH_POWER * (coatingUses + 1) };
-  if (coating === "volatile") return { xMultiplier: VOLATILE_BOOST };
+  if (coating === "volatile" && coatingUses < VOLATILE_USES) return { xMultiplier: VOLATILE_BOOST };
   return {};
 }
 
-/** Everything one more burn of this card is worth: its number, enhancement, and coating. */
-export function reburn(card: GameCard): Values {
+/** What one more burn of this card is worth, after `burned` earlier ones in the same hand. */
+export function reburn(held: GameCard, burned = 0): Values {
+  const card = { ...held, coatingUses: (held.coatingUses ?? 0) + burned };
   const enhanced = enhancementValues(card);
   const coated = coatingValues(card);
   return { ...enhanced, ...coated, chips: rankChipValue(card.rank) + (enhanced.chips ?? 0) + (coated.chips ?? 0) };
@@ -96,9 +97,9 @@ function coatingEffect(card: GameCard, id: CoatingId, values: Values): AppliedEf
   return { sourceId: `coating-${id}`, sourceName: `${COATINGS[id].name} 코팅`, description: COATINGS[id].description, ...values, sourceCardId: card.id, sourceKind: "card" };
 }
 
-/** The card after burning in a hand, or null once its coating has used it up. */
-export function wearCoating(card: GameCard): GameCard | null {
+/** The card after burning so many times in a hand, or null once its coating has used it up. */
+export function wearCoating(card: GameCard, burns: number): GameCard | null {
   if (card.coating !== "growth" && card.coating !== "volatile") return card;
-  const coatingUses = (card.coatingUses ?? 0) + 1;
+  const coatingUses = (card.coatingUses ?? 0) + burns;
   return card.coating === "volatile" && coatingUses >= VOLATILE_USES ? null : { ...card, coatingUses };
 }

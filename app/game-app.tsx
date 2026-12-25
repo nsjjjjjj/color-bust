@@ -21,7 +21,7 @@ import {
 } from "../lib/game/engine";
 import { deckAfter, deckOf } from "../lib/game/decks";
 import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
-import { COATING_IDS, VOLATILE_USES } from "../lib/game/coatings";
+import { COATING_IDS } from "../lib/game/coatings";
 import { evaluateHand } from "../lib/game/hands";
 import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
@@ -805,6 +805,7 @@ export function GameApp() {
     });
   }, [playEffect]);
 
+  const runDeck = run?.deck;
   const overflowPairCount = run?.pendingReward?.overflow?.length ?? 0;
   useEffect(() => {
     if (!scorePlayback) return;
@@ -840,14 +841,7 @@ export function GameApp() {
       const discardTimer = window.setTimeout(
         () => {
           const after = scorePlayback.breakdown.aftermath;
-          const scoringSet = new Set(scorePlayback.breakdown.scoringCardIds);
-          const mutedSet = new Set(scorePlayback.breakdown.mutedCardIds ?? []);
-          const volatileBroken = scorePlayback.cards.filter(
-            (card) => card.coating === "volatile"
-              && scoringSet.has(card.id)
-              && !mutedSet.has(card.id)
-              && (card.coatingUses ?? 0) + 1 >= VOLATILE_USES,
-          ).length;
+          const volatileBroken = scorePlayback.cards.filter(({ id, coating }) => coating === "volatile" && !runDeck?.some((card) => card.id === id)).length;
           if (run?.phase === "playing") {
             playEffect("card-draw");
             if (after && (after.draws > 0 || after.discards > 0 || after.poison > 0 || after.settled.length > 0 || volatileBroken > 0)) {
@@ -896,7 +890,7 @@ export function GameApp() {
       });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [overflowPairCount, playEffect, reducedMotion, run?.phase, scorePlayback]);
+  }, [overflowPairCount, playEffect, reducedMotion, run?.phase, runDeck, scorePlayback]);
 
   useEffect(() => {
     if (!aftermathFeedback) return;

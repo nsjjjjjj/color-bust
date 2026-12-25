@@ -1,4 +1,4 @@
-import { BOSSES_TO_WIN, activeBoss } from "./bosses";
+import { BOSSES_TO_WIN, activeBoss, isMutedBy } from "./bosses";
 import {
   BLACK_MARKET_FALLBACK_COINS,
   BOSS_BOUNTY_COINS,
@@ -39,6 +39,7 @@ import {
   type JokerId,
   type JokerInstance,
   type CatalystId,
+  type CoatingId,
   type PlayHandResult,
   type PackChoice,
   type RunActionRecord,
@@ -350,15 +351,24 @@ export function chooseStarterMod(
 /** Elements, poison, and round limits all end with the round. */
 const CLEAR_TABLE = { residues: [], poison: 0, acidSpent: false, seenReactions: [] } as const;
 
-/** Counting coatings grow or run out on the cards that burned. */
-function wearCards(state: RunState, burned: readonly string[]): RunState {
+/** Counting coatings grow or run out on the cards that burned; an overcharge burns its card again. */
+function wearCards(state: RunState, { scoringCardIds, mutedCardIds = [], appliedReactions = [] }: ScoreBreakdown): RunState {
   let next = state;
-  for (const { id, coating } of state.hand) {
-    if (!burned.includes(id) || (coating !== "growth" && coating !== "volatile")) continue;
-    const card = wearCoating(next.hand.find((item) => item.id === id)!);
-    next = { ...next, ...(card ? updateCardEverywhere(next, id, () => card) : removeCardEverywhere(next, id)) };
+  for (const held of state.hand) {
+    if (!scoringCardIds.includes(held.id) || mutedCardIds.includes(held.id)) continue;
+    const burns = 1 + appliedReactions.filter(({ sourceId, sourceCardId }) => sourceId === "overcharge" && sourceCardId === held.id).length;
+    const worn = wearCoating(held, burns);
+    if (worn === held) continue;
+    // Each copy keeps its own colour: a catalyst recolours the held one only until the round ends.
+    next = { ...next, ...(worn ? updateCardEverywhere(next, held.id, (card) => ({ ...card, coatingUses: worn.coatingUses })) : removeCardEverywhere(next, held.id)) };
   }
   return next;
+}
+
+/** Cards with this coating that the boss does not silence. */
+function coated(state: RunState, cards: readonly GameCard[], coating: CoatingId): number {
+  const boss = activeBoss(state);
+  return cards.filter((card) => card.coating === coating && !isMutedBy(boss, card)).length;
 }
 
 export function playHand(
@@ -372,9 +382,8 @@ export function playHand(
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
   const calculated = calculateHandScore(state, selectedCards);
-  const { aftermath, scoringCardIds, mutedCardIds = [] } = calculated.breakdown;
-  const burned = scoringCardIds.filter((id) => !mutedCardIds.includes(id));
-  const worn = wearCards(state, burned);
+  const { aftermath } = calculated.breakdown;
+  const worn = wearCards(state, calculated.breakdown);
   const kept = new Map(worn.hand.map((card) => [card.id, card]));
   const replacement = replaceSelectedCards(worn, selectedCards.map((card) => kept.get(card.id) ?? card), {
     extraDraws: aftermath?.draws,
@@ -387,7 +396,7 @@ export function playHand(
     state.mode === "standard" && state.ante === BOSSES_TO_WIN && state.round === "boss";
   const mintPressBonus =
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
-  const bounty = roundCleared ? selectedCards.filter(({ coating }) => coating === "bounty").length * BOUNTY_COINS : 0;
+  const bounty = roundCleared ? coated(state, selectedCards, "bounty") * BOUNTY_COINS : 0;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain + bounty;
   const pendingReward = roundCleared
     ? roundRewardFor(
@@ -555,7 +564,7 @@ export function discardCards(
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
   const replacement = replaceSelectedCards(state, selectedCards);
-  const salvaged = selectedCards.filter(({ coating }) => coating === "salvage").length * SALVAGE_COINS;
+  const salvaged = coated(state, selectedCards, "salvage") * SALVAGE_COINS;
   return addAction(
     {
       ...state,
