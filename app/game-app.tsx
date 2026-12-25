@@ -38,9 +38,8 @@ import {
   JOKER_IDS,
   skipTagForRound,
 } from "../lib/game/constants";
-import { REACTIONS, bestChainLength } from "../lib/game/reactions";
+import { REACTIONS } from "../lib/game/reactions";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
-import { reactionTuning } from "../lib/game/scoring";
 import { HAND_TYPES } from "../lib/game/types";
 import { upgradeRun } from "../lib/game/upgrade-run";
 import { rulesOf, VOUCHER_IDS } from "../lib/game/vouchers";
@@ -211,9 +210,6 @@ const FIELD_MS = 1050;
 const OVERFLOW_STEP_MS = 230;
 /** Cards move about 50ms apart; one sound for every third runs on as a single sweep instead of a stutter. */
 const CARDS_PER_SOUND = 3;
-/** A draw that can reach this chain gets announced. */
-const CRITICAL_CHAIN = 6;
-
 /** Highest chain step used for pitch and tempo; later hits hold the peak. */
 const CHAIN_PEAK = 12;
 
@@ -684,36 +680,6 @@ export function GameApp() {
     ]);
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [clearedPlaybackKey, playEffect]);
-
-  // After a scoring hand, a draw that can chain into the residues is announced
-  // like a slot machine's last reel, without saying which cards do it.
-  const drawKey = view === "game" && run && !scorePlayback && run.phase === "playing" && run.residues?.length
-    ? `${run.runId}:${run.actionLog.length}`
-    : null;
-  useEffect(() => {
-    if (!drawKey) return;
-    const timer = window.setTimeout(() => {
-      const current = latestRunRef.current;
-      if (!current) return;
-      const hasMod = (id: JokerId) => current.jokers.some((joker) => joker.jokerId === id);
-      const boss = activeBoss(current);
-      if (boss?.blocksReactions) return;
-      const handOptions = { allowShortcut: hasMod("shortcut-bridge"), mergeColorPairs: hasMod("chromatic-lens") };
-      const chain = bestChainLength(
-        current.hand,
-        (cards) => new Set(evaluateHand(cards, handOptions).scoringCardIds),
-        current.residues,
-        (card) => isMutedBy(boss, card),
-        reactionTuning(current),
-      );
-      if (chain < CRITICAL_CHAIN) return;
-      playEffect("critical-sign", { semitoneOffset: chain - CRITICAL_CHAIN, maxVoices: 1 });
-      fx.hit({ shake: 0.12, surge: 0.8, color: "#ff6a1f" });
-      fx.slam(`${chain}연쇄 가능`, "임계 징후");
-      setNotice(`임계 징후! 이 손패로 ${chain}연쇄가 가능합니다.`);
-    }, 320);
-    return () => window.clearTimeout(timer);
-  }, [drawKey, playEffect]);
 
   const lastHandKey = view === "game" && run && !scorePlayback && run.phase === "playing" && run.handsLeft === 1 && run.stats.handsPlayed > 0
     ? `${run.runId}:${run.roundNumber}`
