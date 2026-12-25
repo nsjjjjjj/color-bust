@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     "dist-vercel/**",
     "out/**",
     "build/**",
+    "server-dist/**",
     "next-env.d.ts",
   ]),
   eslint.configs.recommended,

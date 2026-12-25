@@ -17,6 +17,8 @@ export type LocalRunRecord<T = unknown> = {
 
 export type SyncOperation = {
   operationId: string;
+  /** Who wrote it; nobody else's session may send it. */
+  playerId: string;
   url: string;
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -134,26 +136,28 @@ export async function listSyncQueue(): Promise<SyncOperation[]> {
   return records.sort((a, b) => a.createdAt - b.createdAt);
 }
 
-export async function flushSyncQueue(fetcher: typeof fetch = fetch): Promise<SyncResult> {
+export async function flushSyncQueue(playerId: string, fetcher: typeof fetch = fetch): Promise<SyncResult> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return { synced: 0, pending: (await listSyncQueue()).length, needsSignIn: false };
   }
 
   let synced = 0;
   let needsSignIn = false;
-  const operations = await listSyncQueue();
+  const operations = (await listSyncQueue()).filter((operation) => operation.playerId === playerId);
   for (const operation of operations) {
     try {
       const response = await fetcher(operation.url, {
         method: operation.method,
-        credentials: "include",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key": operation.operationId,
+          "X-Player": playerId,
         },
         body: operation.body === undefined ? undefined : JSON.stringify(operation.body),
       });
-      if (response.ok) {
+      // The server will never take a request it calls malformed, so that one goes too.
+      if (response.ok || response.status === 400) {
         await deleteValue(STORES.outbox, operation.operationId);
         synced += 1;
         continue;

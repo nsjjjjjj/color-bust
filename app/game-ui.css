@@ -5561,7 +5561,7 @@
     height: 100dvh !important;
     min-height: 100dvh !important;
     padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important;
-    background: #04080b;
+    background: transparent;
     box-sizing: border-box;
     overflow: hidden !important;
   }
@@ -5684,7 +5684,7 @@
 @media (orientation: portrait) and (max-width: 760px) {
   .deck-game-view {
     min-height: 100dvh;
-    background: #04080b;
+    background: transparent;
   }
   .rotate-hint {
     padding: calc(var(--safe-top) + 6px) max(12px, var(--safe-right)) 6px max(12px, var(--safe-left)) !important;
@@ -5769,7 +5769,7 @@ html.is-forced-landscape .deck-game-view {
   height: 100% !important;
   min-height: 0 !important;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important;
-  background: #04080b !important;
+  background: transparent !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
 }

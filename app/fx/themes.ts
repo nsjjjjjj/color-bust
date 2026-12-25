@@ -83,23 +83,44 @@ export const MOD_FX: Readonly<Record<JokerId, readonly [theme: FxThemeId, semito
 export type ArenaPalette = readonly [deep: string, main: string, accent: string];
 
 export const ARENA_PALETTES = {
-  menu: ["#0b0d10", "#7a2408", "#ff7a1f"],
-  route: ["#0a0e11", "#263840", "#4fd0e0"],
-  run: ["#0a0e11", "#234048", "#c9641f"],
-  breakpoint: ["#120b08", "#6b2a10", "#f2b61c"],
-  shop: ["#120d08", "#5c3a14", "#d9a24a"],
-  reward: ["#0c0f0d", "#5a4312", "#ffd36b"],
-  defeat: ["#08090b", "#23272b", "#5a1f14"],
-  "mute-queen": ["#0b0d12", "#3a3f52", "#b9c4d8"],
-  "loop-crusher": ["#140a05", "#8a3410", "#ffb03a"],
-  "freeze-warden": ["#06121a", "#1c5a78", "#a6ecff"],
-  "drain-lord": ["#0a0d08", "#3d1518", "#5fd06a"],
-  "mayhem-king": ["#160604", "#b02c0c", "#ffe08a"],
-  "null-knight": ["#0a0b10", "#2b3348", "#7d8cff"],
-  "hour-reaper": ["#0c0a06", "#4a3a1c", "#ffd98a"],
-  "gravity-titan": ["#0b0714", "#3b1f63", "#c08cff"],
-  "fog-widow": ["#0b1011", "#3d4c4f", "#d6e6df"],
-  "pack-hydra": ["#07120b", "#1f5a34", "#b6f24a"],
+  menu: ["#26130c", "#7a2408", "#ff7a1f"],
+  route: ["#142228", "#263840", "#4fd0e0"],
+  run: ["#132329", "#234048", "#c9641f"],
+  breakpoint: ["#29160d", "#6b2a10", "#f2b61c"],
+  shop: ["#261b10", "#5c3a14", "#d9a24a"],
+  reward: ["#241e0f", "#5a4312", "#ffd36b"],
+  defeat: ["#16181c", "#23272b", "#5a1f14"],
+  "mute-queen": ["#1a1d29", "#3a3f52", "#b9c4d8"],
+  "loop-crusher": ["#2b160b", "#8a3410", "#ffb03a"],
+  "freeze-warden": ["#0f2433", "#1c5a78", "#a6ecff"],
+  "drain-lord": ["#182114", "#3d1518", "#5fd06a"],
+  "mayhem-king": ["#2e100b", "#b02c0c", "#ffe08a"],
+  "null-knight": ["#161926", "#2b3348", "#7d8cff"],
+  "hour-reaper": ["#241e12", "#4a3a1c", "#ffd98a"],
+  "gravity-titan": ["#1c122e", "#3b1f63", "#c08cff"],
+  "fog-widow": ["#1a2426", "#3d4c4f", "#d6e6df"],
+  "pack-hydra": ["#112618", "#1f5a34", "#b6f24a"],
 } as const satisfies Readonly<Record<string, ArenaPalette>> & Readonly<Record<BossId, ArenaPalette>>;
 
 export type ArenaScene = keyof typeof ARENA_PALETTES;
+
+function parseHex(hex: string): readonly [number, number, number] {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function toHex(r: number, g: number, b: number): string {
+  const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${byte(r)}${byte(g)}${byte(b)}`;
+}
+
+/** Mid-tone tint per scene for browser chrome, safe-area fills, and theme-color. */
+export function sceneEdgeColor(scene: ArenaScene): string {
+  const [deep, main] = ARENA_PALETTES[scene];
+  const [dr, dg, db] = parseHex(deep);
+  const [mr, mg, mb] = parseHex(main);
+  const t = 0.45;
+  return toHex(dr + (mr - dr) * t, dg + (mg - dg) * t, db + (mb - db) * t);
+}
+
+export const MENU_EDGE_COLOR = sceneEdgeColor("menu");

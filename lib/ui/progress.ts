@@ -45,3 +45,15 @@ export function progressAfter(progress: Progress, run: RunState): Progress {
     ...(learned ? { guideDone: true, taughtBy: run.runId } : {}),
   };
 }
+
+/** Unlocks from this device and from the account together; nothing opened is ever lost. */
+export function mergeProgress(local: Progress, remote: Progress): Progress {
+  const cleared = DECK_IDS.filter((id) => local.cleared.includes(id) || remote.cleared.includes(id));
+  if (cleared.length === local.cleared.length && (local.guideDone || !remote.guideDone)) return local;
+  return {
+    ...local,
+    cleared,
+    lastDeck: local.lastDeck === NEW_PROGRESS.lastDeck ? remote.lastDeck : local.lastDeck,
+    guideDone: local.guideDone || remote.guideDone,
+  };
+}

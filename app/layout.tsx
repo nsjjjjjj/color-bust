@@ -18,7 +18,9 @@ import "./piles.css";
 import "./pc.css";
 import "./shop.css";
 import "./held.css";
+import "./account.css";
 import { PwaRegister } from "./pwa-register";
+import { MENU_EDGE_COLOR } from "./fx/themes";
 
 const description =
   "네 가지 색의 숫자 카드로 패턴을 만들고, 촉매로 한 수를 뒤집는 로그라이크 카드 게임.";
@@ -27,7 +29,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0d10",
+  themeColor: MENU_EDGE_COLOR,
 };
 
 export async function generateMetadata(): Promise<Metadata> {

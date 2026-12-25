@@ -17,7 +17,8 @@ npm run dev
 - 프로덕션 빌드: `npm run build`
 - 전체 자동 테스트: `npm test`
 - 정적 검사: `npm run lint`
-- DB 마이그레이션 생성: `npm run db:generate`
+- 서버까지 로컬에서 실행: `npm run build:vercel && npx vercel env run -- node scripts/serve.mjs` (실제 DB에 연결됨)
+- DB 마이그레이션 적용: `npm run db:migrate`
 
 ## 완성된 기능
 
@@ -55,16 +56,15 @@ npm run dev
 app/
   game-app.tsx                 전체 앱과 게임 화면
   components/                  카드, 로비, 라우트, 상점, 랭킹, 방명록 UI
-  api/                         클라우드 저장·평가·랭킹 API
   lobby.css                    로비 타이틀 화면 스타일
   globals.css                  공통 디자인과 반응형 스타일
 
 lib/game/                      UI와 분리된 결정론적 게임 엔진
 lib/offline/                   IndexedDB 저장과 동기화 대기열
-lib/server/                    API 계약, 검증, D1 쿼리
+lib/server/                    로그인·클라우드 저장·평가·랭킹 서버
+api/index.mjs                  Vercel이 모든 /api 요청에 실행하는 입구
 
-db/schema.ts                   Drizzle DB 스키마
-drizzle/0000_color_bust.sql    초기 마이그레이션
+supabase/migrations/           DB 표 정의
 public/audio/                  교체할 음악·효과음
 public/icons/                  PWA 아이콘
 public/og.png                  링크 공유 이미지
@@ -109,18 +109,17 @@ PWA 아이콘은 `public/icons/`, 링크 공유 이미지는 `public/og.png`를 
 
 ## 로그인과 저장
 
-배포 환경에서는 Sign in with ChatGPT가 사용자를 식별합니다. 로그인하지 않아도 게스트로 오프라인 플레이할 수 있습니다.
+로그인은 Supabase Auth를 쓰고, 플레이어는 닉네임과 비밀번호만 입력합니다. 이메일은 받지 않으므로 비밀번호를 되찾을 수 없습니다. 로그인하지 않아도 게스트로 플레이할 수 있습니다.
 
 - 게스트: IndexedDB에 기기 로컬 저장
-- 로그인: 로컬 저장 + D1 클라우드 저장
-- 네트워크 끊김: 런과 작성 내용을 기기에 저장
-- 재연결: 대기 중인 방명록·런 동기화 요청 자동 전송
-- 다른 기기 로그인: 서버의 최신 런 불러오기
+- 로그인: 로컬 저장 + 계정 저장. 열린 덱도 함께 저장
+- 네트워크 끊김: 런과 작성한 평가를 기기에 두었다가 연결되면 전송
+- 다른 기기 로그인: 계정의 런을 이어서 진행. 두 기기의 런이 서로 다르면 플레이어가 고름
 
-클라우드 런은 `revision`과 `operationId`로 중복 저장 및 오래된 덮어쓰기를 막습니다.
+로그인 토큰은 화면의 스크립트가 읽을 수 없는 쿠키에만 둡니다. 저장은 `revision`과 `operationId`로 중복과 오래된 덮어쓰기를 막습니다.
 
 ## 데이터베이스
 
-`.openai/hosting.json`의 D1 binding 이름은 `DB`입니다. 서버는 첫 요청 시 테이블과 실제 조회에 필요한 인덱스를 안전하게 초기화합니다. 저장된 마이그레이션은 `drizzle/0000_color_bust.sql`에 있습니다.
+Supabase Postgres를 Vercel 연동으로 연결했습니다. 접속 정보는 Vercel 환경 변수에만 있고 저장소와 파일에는 두지 않습니다. 로컬에서는 `vercel env run`이 실행 중에만 값을 넘겨줍니다.
 
-핵심 테이블은 사용자, 런, 처리된 작업, 방명록, 랭킹으로 구성됩니다(기존 호환성을 위해 스키마의 레거시 커뮤니티 테이블은 유지).
+표는 `game` 스키마에 있으며 Supabase 공개 API로는 열리지 않습니다. 브라우저는 `/api`만 부르고, DB에는 서버만 접속합니다.

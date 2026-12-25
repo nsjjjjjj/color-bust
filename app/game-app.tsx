@@ -48,11 +48,9 @@ import type {
   RunState,
   ScoreBreakdown,
 } from "../lib/game/types";
-import type {
-  CloudRun,
-  UpsertRunResponse,
-  UserProfile,
-} from "../lib/server/contracts";
+import type { SubmitLeaderboardResponse, UserProfile } from "../lib/server/contracts";
+import { loadAccount, logOut, playerHeader, type Account } from "../lib/ui/account";
+import { CloudConflict, CloudRuns, SignedOut, continues, isOver, reconcile, stateKey } from "../lib/ui/cloud-run";
 import {
   flushSyncQueue,
   getLocalSetting,
@@ -67,7 +65,9 @@ import {
   type HandSort,
 } from "../lib/ui/hand-order";
 import { guideCue } from "../lib/ui/guide-cue";
-import { NEW_PROGRESS, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
+import { NEW_PROGRESS, mergeProgress, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
+import { useFullscreen, type FullscreenState } from "../lib/ui/use-fullscreen";
+import { AccountModal } from "./components/account-modal";
 import { EffectText } from "./components/card-info";
 import { DeckSelect, deckBackPath } from "./components/deck-select";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
@@ -100,13 +100,6 @@ import {
 type View = "lobby" | "decks" | "game" | "leaderboard" | "guestbook";
 type StartChoice = { readonly mode: RunState["mode"]; readonly deckId: DeckId };
 type UtilityModal = "hands" | "deck" | "shortcuts" | null;
-type InitialUser = Pick<UserProfile, "displayName" | "email"> & { userId?: string };
-type SyncConflict = {
-  local: RunState;
-  remote: RunState;
-  remoteRevision: number;
-  remoteUpdatedAt: string;
-};
 type ScorePlayback = {
   readonly key: number;
   readonly breakdown: ScoreBreakdown;
@@ -145,10 +138,9 @@ function isRunState(value: unknown): value is RunState {
   return run.version === 1 && typeof run.runId === "string" && Array.isArray(run.hand) && typeof run.phase === "string";
 }
 
-function runStatus(run: RunState): "active" | "won" | "lost" {
-  if (run.phase === "won") return "won";
-  if (run.phase === "lost") return "lost";
-  return "active";
+/** Notes the state this device and the account last agreed on. */
+function rememberShared(playerId: string, run: RunState): void {
+  setLocalSetting("cloudRun", `${playerId}:${stateKey(run)}`).catch(() => undefined);
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -329,7 +321,7 @@ function scoreTransferDuration(total: number): number {
   return 780;
 }
 
-export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
+export function GameApp() {
   const [view, setView] = useState<View>("lobby");
   const [run, setRun] = useState<RunState | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -346,14 +338,22 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
   const [startMode, setStartMode] = useState<RunState["mode"]>("standard");
   const [progress, setProgress] = useState<Progress>(NEW_PROGRESS);
   const [bossIntroKey, setBossIntroKey] = useState<string | null>(null);
-  const [syncConflict, setSyncConflict] = useState<SyncConflict | null>(null);
+  const [account, setAccount] = useState<UserProfile | null>(null);
+  const [rankingMode, setRankingMode] = useState<RunState["mode"]>("standard");
+  const [accountOpen, setAccountOpen] = useState(false);
+  /** False until the runs on this device and in the account were compared. */
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudRetry, setCloudRetry] = useState(0);
+  const [syncConflict, setSyncConflict] = useState<CloudConflict | null>(null);
   const [scorePlayback, setScorePlayback] = useState<ScorePlayback | null>(null);
   const [discardPlayback, setDiscardPlayback] = useState<DiscardPlayback | null>(null);
   const [displayRoundScore, setDisplayRoundScore] = useState(0);
   const [notice, setNotice] = useState("");
   const [loadingSave, setLoadingSave] = useState(true);
   const [progressLoaded, setProgressLoaded] = useState(false);
-  const cloudRevision = useRef<Record<"standard" | "endless", number>>({ standard: 0, endless: 0 });
+  const cloudRef = useRef<CloudRuns | null>(null);
+  /** The run state last written to this device. */
+  const storedRef = useRef<RunState | null>(null);
   const latestRunRef = useRef<RunState | null>(null);
   const lastScoreSoundEventRef = useRef<string | null>(null);
   const lastResultSoundRef = useRef<string | null>(null);
@@ -431,10 +431,11 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           ? run.round === "boss" && stageBossId ? stageBossId : "route"
           : run.phase === "lost" ? "defeat" : "reward";
   const audio = useGameAudio(audioScene);
+  const fullscreen = useFullscreen();
   const playEffect = audio.playEffect;
   const playScoreEvent = audio.playScoreEvent;
   const prepareScoreSequence = audio.prepareScoreSequence;
-  const signedIn = Boolean(initialUser);
+  const signedIn = account !== null;
   const currentScoreSoundEvent = scorePlayback?.phase === "scoring"
     ? scorePlayback.events[scorePlayback.eventIndex]
     : null;
@@ -630,89 +631,128 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         readProgress(savedProgress),
       ));
       setProgressLoaded(true);
-      const local = localRuns.find((record) => isRunState(record.data) && record.data.phase !== "won" && record.data.phase !== "lost");
-      if (local) replaceRun(local.data);
-
-      if (signedIn && navigator.onLine) {
-        const remoteRuns = await Promise.all(["standard", "endless"].map(async (mode) => {
-          try {
-            const response = await fetch(`/api/runs/${mode}`, { credentials: "include" });
-            if (!response.ok) return null;
-            const data = (await response.json()) as { run: CloudRun | null };
-            if (data.run) cloudRevision.current[data.run.mode] = data.run.revision;
-            return data.run;
-          } catch {
-            return null;
-          }
-        }));
-        const latestRemote = remoteRuns.filter(Boolean).sort((a, b) => Date.parse(b!.updatedAt) - Date.parse(a!.updatedAt))[0];
-        const localUpdated = local?.updatedAt ?? 0;
-        if (latestRemote && Date.parse(latestRemote.updatedAt) > localUpdated && isRunState(latestRemote.snapshot)) {
-          replaceRun(latestRemote.snapshot);
-          setNotice("다른 기기의 최신 진행을 불러왔습니다.");
-        }
+      const local = localRuns.find((record) => isRunState(record.data) && !isOver(record.data));
+      if (local) {
+        replaceRun(local.data);
+        storedRef.current = local.data;
       }
       setLoadingSave(false);
     }
     restore();
     return () => { cancelled = true; };
-  }, [replaceRun, signedIn]);
+  }, [replaceRun]);
 
-  const syncCloudRun = useCallback(async (state: RunState): Promise<number> => {
-    if (!signedIn || !navigator.onLine) return cloudRevision.current[state.mode];
-    const send = async (expectedRevision: number) => fetch(`/api/runs/${state.mode}`, {
-      method: "PUT",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        expectedRevision,
-        operationId: crypto.randomUUID(),
-        snapshot: state,
-        score: state.stats.totalScore,
-        ante: state.ante,
-        status: runStatus(state),
-        rulesetVersion: state.rules ?? state.version,
-      }),
-    });
+  const leaveAccount = useCallback((message: string) => {
+    cloudRef.current = null;
+    setCloudReady(false);
+    setSyncConflict(null);
+    setAccount(null);
+    setNotice(message);
+  }, []);
 
-    const response = await send(cloudRevision.current[state.mode]);
-    if (response.status === 409) {
-      const latest = await fetch(`/api/runs/${state.mode}`, { credentials: "include" }).then((value) => value.json()).catch(() => null) as { run?: CloudRun } | null;
-      if (latest?.run && isRunState(latest.run.snapshot)) {
-        cloudRevision.current[state.mode] = latest.run.revision;
-        setSyncConflict({
-          local: state,
-          remote: latest.run.snapshot,
-          remoteRevision: latest.run.revision,
-          remoteUpdatedAt: latest.run.updatedAt,
-        });
-        throw new Error("다른 기기의 최신 진행과 충돌했습니다.");
+  /** Connects a signed-in player: unlocks, the run to go on with, and reviews written offline. */
+  const enterAccount = useCallback(async ({ user, progress: stored }: Account) => {
+    const cloud = new CloudRuns(user.id, isRunState);
+    cloudRef.current = cloud;
+    setAccount(user);
+    setProgress((current) => mergeProgress(current, readProgress(stored)));
+    flushSyncQueue(user.id).catch(() => undefined);
+    try {
+      const [remote, shared] = await Promise.all([
+        cloud.latest(),
+        getLocalSetting<string>("cloudRun", "").catch(() => ""),
+      ]);
+      if (cloudRef.current !== cloud) return;
+      const local = latestRunRef.current;
+      const choice = reconcile(local, remote, shared.startsWith(`${user.id}:`) ? shared.slice(user.id.length + 1) : null);
+      if (choice === "ask") {
+        setSyncConflict(new CloudConflict(local!, remote!));
+        return;
       }
+      if (choice === "take-remote") {
+        replaceRun(remote!.run);
+        cloud.adopt(remote!.run);
+        rememberShared(user.id, remote!.run);
+        setNotice("이어하던 런을 불러왔습니다.");
+      } else if (local && remote && isOver(local) && !continues(local, remote.run)) {
+        cloud.skip(local);
+      }
+      setCloudReady(true);
+    } catch {
+      if (cloudRef.current !== cloud) return;
+      cloudRef.current = null;
+      setNotice("클라우드에서 진행을 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.");
+      window.setTimeout(() => setCloudRetry((count) => count + 1), 20_000);
     }
-    if (!response.ok) throw new Error("클라우드 저장에 실패했습니다.");
-    const data = (await response.json()) as UpsertRunResponse;
-    cloudRevision.current[state.mode] = data.run.revision;
-    return data.run.revision;
-  }, [signedIn]);
+  }, [replaceRun]);
+
+  const saveToCloud = useCallback(async (state: RunState, replacing?: string) => {
+    const cloud = cloudRef.current;
+    if (!cloud || !account || !navigator.onLine) return;
+    try {
+      await cloud.save(state, replacing);
+      rememberShared(account.id, state);
+    } catch (cause) {
+      if (cloudRef.current !== cloud) return;
+      if (cause instanceof CloudConflict) {
+        setCloudReady(false);
+        setSyncConflict(cause);
+      } else if (cause instanceof SignedOut) leaveAccount(cause.message);
+      else setNotice("기기에 저장됨 · 연결되면 다시 동기화합니다");
+    }
+  }, [account, leaveAccount]);
 
   useEffect(() => {
-    if (!run) return;
+    if (!run || storedRef.current === run) return;
     const timer = window.setTimeout(() => {
+      storedRef.current = run;
       saveLocalRun({ id: run.runId, revision: run.actionLog.length, updatedAt: Date.now(), data: run }).catch(() => undefined);
-      if (signedIn && navigator.onLine) {
-        syncCloudRun(run).then(() => setNotice("클라우드에 저장됨")).catch(() => setNotice("기기에 저장됨 · 연결되면 다시 동기화합니다"));
-      }
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [run, signedIn, syncCloudRun]);
+  }, [run]);
 
-  useEffect(() => subscribeConnectivity((connected) => {
-    setOnline(connected);
-    if (connected) {
-      flushSyncQueue().catch(() => undefined);
-      if (latestRunRef.current && signedIn) syncCloudRun(latestRunRef.current).catch(() => undefined);
-    }
-  }), [signedIn, syncCloudRun]);
+  useEffect(() => {
+    if (!run || !cloudReady) return;
+    const timer = window.setTimeout(() => saveToCloud(run), 1_500);
+    const saveBeforeLeaving = () => {
+      if (document.visibilityState === "hidden") saveToCloud(run);
+    };
+    document.addEventListener("visibilitychange", saveBeforeLeaving);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", saveBeforeLeaving);
+    };
+  }, [run, cloudReady, saveToCloud]);
+
+  useEffect(() => {
+    if (!account || !progressLoaded) return;
+    const timer = window.setTimeout(() => {
+      fetch("/api/progress", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...playerHeader(account.id) },
+        body: JSON.stringify({ progress }),
+      }).catch(() => undefined);
+    }, 1_000);
+    return () => window.clearTimeout(timer);
+  }, [account, progress, progressLoaded]);
+
+  // Picks up an earlier sign-in, at the start and whenever the connection returns.
+  useEffect(() => {
+    if (loadingSave) return;
+    return subscribeConnectivity((connected) => {
+      setOnline(connected);
+      if (!connected) return;
+      if (cloudRef.current) {
+        if (account) flushSyncQueue(account.id).catch(() => undefined);
+        if (latestRunRef.current && cloudReady) saveToCloud(latestRunRef.current);
+        return;
+      }
+      loadAccount().then((found) => {
+        if (found && !cloudRef.current) return enterAccount(found);
+      }).catch(() => undefined);
+    });
+  }, [loadingSave, account, cloudReady, cloudRetry, enterAccount, saveToCloud]);
 
   const skipScorePlayback = useCallback(() => {
     setScorePlayback((current) => {
@@ -943,7 +983,6 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     const guided = mode === "standard" && deckId === "core" && !progress.guideDone;
     const created = createPlayableRun(mode, crypto.randomUUID(), { deckId, guided });
     setProgress((current) => ({ ...current, lastDeck: deckId }));
-    cloudRevision.current[mode] = cloudRevision.current[mode] ?? 0;
     replaceRun(created);
     setView("game");
     audio.playEffect("deck-setup");
@@ -1044,7 +1083,7 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingSellId || pendingStart || syncConflict) return;
+      if (isTypingTarget(event.target) || settingsOpen || utilityModal || pendingSellId || pendingStart || accountOpen || syncConflict) return;
       if (event.key === "?") {
         event.preventDefault();
         setUtilityModal("shortcuts");
@@ -1099,11 +1138,16 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handOrder, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handOrder, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
 
   async function submitRank() {
-    if (!run || !signedIn || !navigator.onLine) {
-      setNotice("공식 기록 제출은 로그인과 온라인 연결이 필요합니다.");
+    if (!run) return;
+    if (!account) {
+      setAccountOpen(true);
+      return;
+    }
+    if (!navigator.onLine) {
+      setNotice("인터넷에 연결되면 기록을 올릴 수 있습니다.");
       return;
     }
     if (run.rules !== RULESET_VERSION) {
@@ -1111,16 +1155,21 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       return;
     }
     try {
-      const revision = await syncCloudRun(run);
       const response = await fetch("/api/leaderboard", {
         method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: run.mode, score: run.stats.totalScore, ante: run.ante, runRevision: revision }),
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...playerHeader(account.id) },
+        body: JSON.stringify({ snapshot: run }),
       });
+      if (response.status === 401) {
+        leaveAccount("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+        return;
+      }
       if (response.status === 422) throw new Error("플레이 기록과 출력 기록이 맞지 않아 랭킹에 올리지 못했습니다.");
       if (!response.ok) throw new Error("기록 제출에 실패했습니다. 잠시 뒤 다시 시도하세요.");
-      setNotice("공식 랭킹에 기록을 제출했습니다.");
+      const { mode, rank, improved } = (await response.json()) as SubmitLeaderboardResponse;
+      setNotice(improved ? `랭킹 ${rank}위에 올랐습니다!` : `내 최고 기록은 ${rank}위로 그대로입니다.`);
+      setRankingMode(mode);
       setView("leaderboard");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "기록 제출에 실패했습니다.");
@@ -1166,11 +1215,11 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
             {audio.musicEnabled ? "♪" : "♩"}
           </button>
           <button type="button" className="icon-button" aria-label="키보드 단축키" onClick={() => setUtilityModal("shortcuts")}>?</button>
-          <button type="button" className="icon-button profile-button" onClick={() => setSettingsOpen(true)}><i>{initialUser?.displayName.slice(0, 1) ?? "게"}</i><span>{initialUser?.displayName ?? "게스트"}</span></button>
+          <button type="button" className="icon-button profile-button" onClick={() => setSettingsOpen(true)}><i>{account?.displayName.slice(0, 1) ?? "게"}</i><span>{account?.displayName ?? "게스트"}</span></button>
         </div>
       </header>
 
-      {view === "lobby" && <Lobby savedRun={summary} signedIn={signedIn} onContinue={() => setView("game")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "lobby" && <Lobby savedRun={summary} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => setView("game")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
       {view === "decks" && !loadingSave && (
         <DeckSelect
           cleared={progress.cleared}
@@ -1180,9 +1229,9 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
           onClose={() => setView("lobby")}
         />
       )}
-      {view === "leaderboard" && <LeaderboardView />}
-      {view === "guestbook" && <GuestbookView signedIn={signedIn} />}
-      {view === "game" && !run && <Lobby savedRun={null} signedIn={signedIn} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
+      {view === "leaderboard" && <LeaderboardView initialMode={rankingMode} />}
+      {view === "guestbook" && <GuestbookView playerId={account?.id ?? null} onSignIn={() => setAccountOpen(true)} />}
+      {view === "game" && !run && <Lobby savedRun={null} accountName={account?.displayName ?? null} onOpenAccount={() => setAccountOpen(true)} fullscreen={fullscreen} onContinue={() => openDecks("standard")} onStart={openDecks} onOpenGuide={() => setUtilityModal("hands")} onOpenSettings={() => setSettingsOpen(true)} onOpenLeaderboard={() => setView("leaderboard")} onOpenGuestbook={() => setView("guestbook")} />}
       {view === "game" && run && (run.phase === "playing" || scorePlayback) && (
         <>
           <GameTable
@@ -1343,7 +1392,8 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
       <nav className="mobile-nav" aria-label="모바일 메뉴">{navItems.map((item) => <button type="button" key={item.id} className={view === item.id ? "active" : ""} onClick={() => item.id !== "game" || run ? setView(item.id) : openDecks("standard")}><b>{item.icon}</b>{item.label}</button>)}</nav>
       {notice && view !== "game" && <div className="global-notice" role="status">{notice}</div>}
       {loadingSave && <div className="loading-save" role="status">저장된 런 확인 중…</div>}
-      {settingsOpen && <SettingsModal user={initialUser} online={online} audio={audio} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} guideDone={progress.guideDone} onReplayGuide={() => { setProgress((current) => ({ ...current, guideDone: false })); setNotice("다음 표준 노심 새 게임부터 첫 판 안내가 다시 나옵니다."); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsModal user={account} onAccount={() => { setSettingsOpen(false); setAccountOpen(true); }} online={online} audio={audio} fullscreen={fullscreen} highContrast={highContrast} reducedMotion={reducedMotion} autoLandscape={autoLandscape} onHighContrast={(value) => { setHighContrast(value); setLocalSetting("highContrast", value).catch(() => undefined); }} onReducedMotion={(value) => { setReducedMotion(value); setLocalSetting("reducedMotion", value).catch(() => undefined); }} guideDone={progress.guideDone} onReplayGuide={() => { setProgress((current) => ({ ...current, guideDone: false })); setNotice("다음 표준 노심 새 게임부터 첫 판 안내가 다시 나옵니다."); }} onAutoLandscape={(value) => { setAutoLandscape(value); setLocalSetting("autoLandscape", value).catch(() => undefined); }} onClose={() => setSettingsOpen(false)} />}
+      {fullscreen.hintOpen && <Modal title="전체화면 안내" onClose={fullscreen.closeHint}><div className="confirm-body"><p>공유 버튼 → 홈 화면에 추가로 설치하면 주소창 없이 전체화면으로 할 수 있어요.</p><div className="confirm-actions"><button type="button" className="primary-button" onClick={fullscreen.closeHint}>확인</button></div></div></Modal>}
       {utilityModal === "hands" && <HandGuide handLevels={run?.handLevels ?? BASE_HAND_LEVELS} stage={run?.ante ?? 1} reactionPower={run ? deckOf(run).reactionPower : 1} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "deck" && run && <DeckInspector drawPile={run.phase === "shop" && run.deck ? run.deck : run.drawPile} discardPile={run.phase === "shop" ? [] : run.discardPile} hand={run.phase === "shop" ? [] : run.hand} onClose={() => setUtilityModal(null)} />}
       {utilityModal === "shortcuts" && <ShortcutGuide onClose={() => setUtilityModal(null)} />}
@@ -1355,7 +1405,46 @@ export function GameApp({ initialUser }: { initialUser: InitialUser | null }) {
         return <Modal title="코어 판매" onClose={() => setPendingSellId(null)}><div className="confirm-body"><div className="confirm-joker"><span><img src={modArtPath(owned.jokerId)} alt="" className="confirm-joker-sprite" /></span><div><b>{definition.name}</b><small>{definition.description}</small></div></div><p>이 코어를 판매하고 <strong>{refund}¢</strong>를 받을까요?</p><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingSellId(null)}>취소</button><button type="button" className="primary-button" onClick={() => { if (updateRun(() => sellJoker(run, pendingSellId))) audio.playEffect("buy"); setPendingSellId(null); }}>판매 +{refund}¢</button></div></div></Modal>;
       })()}
       {pendingStart && run && <Modal title="새 런 시작" onClose={() => setPendingStart(null)}><div className="confirm-body"><p>진행 중인 <strong>{deckOf(run).name}</strong> 런을 끝내고 새로 시작할까요?</p><div className="conflict-card"><span>현재 진행</span><b>STAGE {run.ante} · {ROUND_LABEL[run.round]}</b><small>{run.score.toLocaleString()} / {run.target.toLocaleString()}</small></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => setPendingStart(null)}>현재 런 계속</button><button type="button" className="primary-button" onClick={() => { const choice = pendingStart; setPendingStart(null); startRun(choice); }}>새 런 시작</button></div></div></Modal>}
-      {syncConflict && <Modal title="진행 상황 충돌" onClose={() => setSyncConflict(null)} wide><div className="confirm-body"><p>다른 기기에서 같은 모드의 런이 업데이트되었습니다. 자동으로 덮어쓰지 않고 선택을 기다립니다.</p><div className="conflict-grid"><div className="conflict-card"><span>이 기기</span><b>STAGE {syncConflict.local.ante} · {ROUND_LABEL[syncConflict.local.round]}</b><small>{syncConflict.local.stats.totalScore.toLocaleString()} 누적 출력</small></div><div className="conflict-card remote"><span>클라우드 · {new Date(syncConflict.remoteUpdatedAt).toLocaleString("ko-KR")}</span><b>STAGE {syncConflict.remote.ante} · {ROUND_LABEL[syncConflict.remote.round]}</b><small>{syncConflict.remote.stats.totalScore.toLocaleString()} 누적 출력</small></div></div><div className="confirm-actions"><button type="button" className="secondary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.remote.mode] = conflict.remoteRevision; replaceRun(conflict.remote); setSyncConflict(null); setNotice("클라우드 진행을 불러왔습니다."); }}>클라우드 불러오기</button><button type="button" className="primary-button" onClick={() => { const conflict = syncConflict; cloudRevision.current[conflict.local.mode] = conflict.remoteRevision; setSyncConflict(null); syncCloudRun(conflict.local).then(() => setNotice("이 기기의 진행으로 클라우드를 갱신했습니다.")).catch((cause) => setNotice(cause instanceof Error ? cause.message : "동기화에 실패했습니다.")); }}>이 기기 진행 유지</button></div></div></Modal>}
+      {accountOpen && (
+        <AccountModal
+          user={account}
+          onEntered={(entered) => {
+            setAccountOpen(false);
+            setNotice(`${entered.user.displayName} 님, 어서 오세요!`);
+            enterAccount(entered);
+          }}
+          onSignOut={async () => {
+            if (run && cloudReady) await saveToCloud(run);
+            await logOut();
+            setAccountOpen(false);
+            leaveAccount("로그아웃했습니다. 진행은 이 기기에 저장됩니다.");
+          }}
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
+      {syncConflict && (
+        <ConflictModal
+          conflict={syncConflict}
+          onTakeRemote={() => {
+            const { run: remote } = syncConflict.remote;
+            replaceRun(remote);
+            cloudRef.current?.adopt(remote);
+            if (account) rememberShared(account.id, remote);
+            setSyncConflict(null);
+            setCloudReady(true);
+            setNotice("계정에 저장된 런을 불러왔습니다.");
+          }}
+          onKeepLocal={() => {
+            setSyncConflict(null);
+            setCloudReady(true);
+            saveToCloud(run ?? syncConflict.local, syncConflict.remote.run.runId);
+          }}
+          onLater={() => {
+            setSyncConflict(null);
+            setNotice("고를 때까지 진행은 이 기기에만 저장됩니다.");
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1668,6 +1757,36 @@ function ColorPicker({ value, disabled = false, onChange }: { value: CardColor; 
   );
 }
 
+function ConflictModal({ conflict, onTakeRemote, onKeepLocal, onLater }: {
+  conflict: CloudConflict;
+  onTakeRemote: () => void;
+  onKeepLocal: () => void;
+  onLater: () => void;
+}) {
+  const { local, remote } = conflict;
+  const facts = (run: RunState) => (
+    <>
+      <b>{run.mode === "endless" ? "무한 · " : ""}STAGE {run.ante} · {ROUND_LABEL[run.round]}</b>
+      <small>누적 출력 {run.stats.totalScore.toLocaleString()}</small>
+    </>
+  );
+  return (
+    <Modal title="어느 런을 이어 할까요?" onClose={onLater} wide>
+      <div className="confirm-body">
+        <p>이 기기와 계정에 서로 다른 런이 있습니다. 고른 쪽으로 이어집니다.</p>
+        <div className="conflict-grid">
+          <div className="conflict-card"><span>이 기기</span>{facts(local)}</div>
+          <div className="conflict-card remote"><span>계정 · {new Date(remote.updatedAt).toLocaleString("ko-KR")}</span>{facts(remote.run)}</div>
+        </div>
+        <div className="confirm-actions">
+          <button type="button" className="secondary-button" onClick={onTakeRemote}>계정의 런</button>
+          <button type="button" className="primary-button" onClick={onKeepLocal}>이 기기의 런</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function ResultView({
   run,
   notice,
@@ -1831,13 +1950,13 @@ function ResultView({
         <div className="result-actions">
           <button type="button" className="secondary-button" onClick={onLobby}>로비로</button>
           <button type="button" className="primary-button" onClick={nextDeck ? () => onNextDeck(nextDeck.id) : onRestart}>{nextDeck ? "다음 덱 도전" : "다시 도전"}</button>
-          <button type="button" className="secondary-button" disabled={!signedIn} onClick={onRank}>{signedIn ? "공식 기록 제출" : "로그인 후 기록 제출"}</button>
+          <button type="button" className="secondary-button" onClick={onRank}>{signedIn ? "랭킹에 기록 올리기" : "로그인하고 기록 올리기"}</button>
         </div>
       </section>
     </main>
   );
 }
 
-function SettingsModal({ user, online, audio, highContrast, reducedMotion, autoLandscape, guideDone, onReplayGuide, onHighContrast, onReducedMotion, onAutoLandscape, onClose }: { user: InitialUser | null; online: boolean; audio: ReturnType<typeof useGameAudio>; highContrast: boolean; reducedMotion: boolean; autoLandscape: boolean; guideDone: boolean; onReplayGuide: () => void; onHighContrast: (value: boolean) => void; onReducedMotion: (value: boolean) => void; onAutoLandscape: (value: boolean) => void; onClose: () => void }) {
-  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user?.email ?? "기기 안에만 진행 상황을 저장합니다."}</small></div><a href={user ? "/signout-with-chatgpt?return_to=%2F" : "/signin-with-chatgpt?return_to=%2F"}>{user ? "로그아웃" : "로그인"}</a></div><p className="settings-help">{user ? "클라우드 저장이 활성화되어 다른 기기에서 로그인해 이어할 수 있습니다." : "로그인하면 런, 방명록과 랭킹 기록을 계정에 연결합니다."}</p></section><section><span className="kicker">접근성 · 화면</span><div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>출력 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div><div className="setting-row"><span><b>첫 판 안내</b><small>{guideDone ? "표준 노심 첫 스테이지의 안내를 다시 켭니다." : "다음 표준 노심 새 게임에서 나옵니다."}</small></span><button type="button" className="secondary-button" disabled={!guideDone} onClick={onReplayGuide}>다시 보기</button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 출력, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
+function SettingsModal({ user, onAccount, online, audio, fullscreen, highContrast, reducedMotion, autoLandscape, guideDone, onReplayGuide, onHighContrast, onReducedMotion, onAutoLandscape, onClose }: { user: UserProfile | null; onAccount: () => void; online: boolean; audio: ReturnType<typeof useGameAudio>; fullscreen: FullscreenState; highContrast: boolean; reducedMotion: boolean; autoLandscape: boolean; guideDone: boolean; onReplayGuide: () => void; onHighContrast: (value: boolean) => void; onReducedMotion: (value: boolean) => void; onAutoLandscape: (value: boolean) => void; onClose: () => void }) {
+  return <Modal title="설정과 계정" onClose={onClose}><div className="settings-body"><section><span className="kicker">계정</span><div className="account-card"><i>{user?.displayName.slice(0,1) ?? "게"}</i><div><b>{user?.displayName ?? "게스트 플레이어"}</b><small>{user ? "진행이 계정에 저장됩니다." : "진행이 이 기기에만 저장됩니다."}</small></div><button type="button" onClick={onAccount}>{user ? "계정" : "로그인"}</button></div><p className="settings-help">{user ? "다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있습니다." : "로그인하면 다른 기기에서 이어 하고, 랭킹과 평가에 참여할 수 있습니다."}</p></section><section><span className="kicker">접근성 · 화면</span>{fullscreen.available && <div className="setting-row"><span><b>전체화면</b><small>{fullscreen.active ? "전체화면 모드를 종료합니다." : "주소창을 숨기고 전체화면으로 플레이합니다."}</small></span><button type="button" className="secondary-button" onClick={fullscreen.toggle}>{fullscreen.active ? "전체화면 끄기" : "전체화면"}</button></div>}<div className="setting-row"><span><b>모바일 자동 가로 화면</b><small>세로로 들고 있어도 회전 잠금을 풀지 않고 가로 모드로 표시합니다.</small></span><button type="button" role="switch" aria-checked={autoLandscape} aria-label="모바일 자동 가로 화면" className={`toggle${autoLandscape ? " on" : ""}`} onClick={() => onAutoLandscape(!autoLandscape)}><i /></button></div><div className="setting-row"><span><b>고대비 모드</b><small>패널과 텍스트의 대비를 높입니다.</small></span><button type="button" role="switch" aria-checked={highContrast} aria-label="고대비 모드" className={`toggle${highContrast ? " on" : ""}`} onClick={() => onHighContrast(!highContrast)}><i /></button></div><div className="setting-row"><span><b>모션 줄이기</b><small>출력 팝업과 카드 이동 애니메이션을 줄입니다.</small></span><button type="button" role="switch" aria-checked={reducedMotion} aria-label="모션 줄이기" className={`toggle${reducedMotion ? " on" : ""}`} onClick={() => onReducedMotion(!reducedMotion)}><i /></button></div><div className="setting-row"><span><b>첫 판 안내</b><small>{guideDone ? "표준 노심 첫 스테이지의 안내를 다시 켭니다." : "다음 표준 노심 새 게임에서 나옵니다."}</small></span><button type="button" className="secondary-button" disabled={!guideDone} onClick={onReplayGuide}>다시 보기</button></div></section><section><span className="kicker">오디오</span><div className="setting-row"><span><b>배경 음악</b><small>런과 보스 장면별 배경음</small></span><button type="button" role="switch" aria-checked={audio.musicEnabled} aria-label="배경 음악" className={`toggle${audio.musicEnabled ? " on" : ""}`} onClick={audio.toggleMusic}><i /></button></div><label className="range-label" htmlFor="music-volume">배경 음악 볼륨</label><input id="music-volume" type="range" min="0" max="1" step="0.05" value={audio.musicVolume} onChange={(event) => audio.setMusicVolume(Number(event.target.value))} /><div className="setting-row"><span><b>효과음</b><small>카드, 출력, 상점 효과</small></span><button type="button" role="switch" aria-checked={audio.effectsEnabled} aria-label="효과음" className={`toggle${audio.effectsEnabled ? " on" : ""}`} onClick={audio.toggleEffects}><i /></button></div><label className="range-label" htmlFor="effects-volume">효과음 볼륨</label><input id="effects-volume" type="range" min="0" max="1" step="0.05" value={audio.effectsVolume} onChange={(event) => audio.setEffectsVolume(Number(event.target.value))} /></section><section><span className="kicker">동기화</span><div className="setting-row"><span><b>{online ? "온라인 연결됨" : "오프라인 플레이 중"}</b><small>{online ? "대기 중인 작업을 자동으로 전송합니다." : "진행 기록을 기기에 안전하게 보관합니다."}</small></span><i className={online ? "sync-light on" : "sync-light"} /></div></section></div></Modal>;
 }

@@ -1,0 +1,34 @@
+/* Sign-in window and the account button on the lobby. */
+.account-form { display: grid; gap: 14px; padding: 20px 24px 24px; }
+.account-form p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.account-form .account-form__name { color: #ffd36b; font-size: 20px; }
+.account-form .account-form__problem { color: #ff8a7a; }
+.account-form label { display: grid; gap: 6px; color: #dfe4e4; font-size: 13px; }
+/* 16px keeps iPhones from zooming into the field. */
+.account-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 2px solid #3b474c;
+  border-radius: 0;
+  background: #0d1217;
+  color: #f0eadc;
+  font: inherit;
+  font-size: 16px;
+}
+.account-form input:focus { border-color: #ffd36b; outline: none; }
+.account-form__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.account-form__tabs button { min-height: 38px; border: 2px solid #3b474c; background: #171d22; color: #9aa4aa; font-size: 14px; }
+.account-form__tabs button.is-on { border-color: #ff7a2f; background: #3a1c0f; color: #ffd9a8; }
+.account-form > .primary-button,
+.account-form > .secondary-button { min-height: 44px; }
+html.is-compact-landscape .account-form { gap: 8px; padding: 10px 16px 14px; }
+html.is-compact-landscape .account-form input { min-height: 36px; padding: 4px 10px; }
+html.is-compact-landscape .account-form p { font-size: 11px; }
+html.is-compact-landscape form.account-form { grid-template-columns: 1fr 1fr; }
+html.is-compact-landscape form.account-form > :not(label) { grid-column: 1 / -1; }
+
+/* Ranking and reviews without entries, and the player's own rank. */
+.social-empty { margin: 0; padding: 28px 18px; color: var(--muted); font-size: 14px; text-align: center; }
+.leaderboard-row.is-mine { background: rgba(255, 122, 47, 0.16); }
+.leaderboard-row.is-mine small { margin-left: 8px; color: #ffd36b; }

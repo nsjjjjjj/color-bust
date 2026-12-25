@@ -1,4 +1,4 @@
-const CACHE_VERSION = "meltdown-v4";
+const CACHE_VERSION = "meltdown-v5";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -64,7 +64,6 @@ const AUDIO_ASSETS = [
   "/audio/win.wav",
   "/audio/lose.wav",
 ];
-const CACHEABLE_API = ["/api/guestbook", "/api/leaderboard"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -88,18 +87,6 @@ self.addEventListener("activate", (event) => {
   );
   self.clients.claim();
 });
-
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE_VERSION);
-  const cached = await cache.match(request);
-  const network = fetch(request)
-    .then((response) => {
-      if (response.ok) cache.put(request, response.clone());
-      return response;
-    })
-    .catch(() => cached);
-  return cached || network;
-}
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_VERSION);
@@ -241,10 +228,6 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/audio/")) {
     event.respondWith(audioResponse(request));
-    return;
-  }
-  if (CACHEABLE_API.some((path) => url.pathname.startsWith(path))) {
-    event.respondWith(staleWhileRevalidate(request));
     return;
   }
   if (url.pathname.startsWith("/api/")) return;
