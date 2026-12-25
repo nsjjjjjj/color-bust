@@ -3,7 +3,7 @@ export * from "./types";
 export * from "./constants";
 export * from "./garage-config";
 export { BOSSES_TO_WIN, BOSS_IDS, activeBoss, bossForStage, hasBossRule, isMutedBy, type BossDebuffInfo } from "./bosses";
-export { DECKS, DECK_IDS, deckAfter, deckOf, isDeckOpen, startingCards, targetFor, type DeckDefinition } from "./decks";
+export { DECKS, DECK_IDS, HEAT_LEVELS, MAX_HEAT, deckAfter, deckOf, isDeckOpen, startingCards, targetFor, type DeckDefinition } from "./decks";
 
 export {
   createRun,
@@ -49,7 +49,7 @@ export { VOUCHER_CATALOG, VOUCHER_IDS, VOUCHER_PRICE, rulesOf, voucherForStage, 
 export { TROPHY_COINS, trophyFromBoss, trophyInfo, type TrophyInfo } from "./trophies";
 export { replayRun, RunReplayError, verifyFinishedRun, type VerifiedResult } from "./replay";
 
-export { PACK_DEFINITIONS, PackGenerator, RARITY_ORDER } from "./packs";
+export { PACK_DEFINITIONS, PackGenerator } from "./packs";
 
 export { createNumberDeck, drawCards, shuffledDeck } from "./deck";
 export {

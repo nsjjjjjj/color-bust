@@ -1,4 +1,4 @@
-import { BOSSES_TO_WIN, activeBoss } from "./bosses";
+import { BOSSES_TO_WIN, activeBoss, isMutedBy } from "./bosses";
 import {
   BLACK_MARKET_FALLBACK_COINS,
   BOSS_BOUNTY_COINS,
@@ -23,10 +23,10 @@ import {
 import { PACK_DEFINITIONS, PackGenerator } from "./packs";
 import { GUIDED_OPENS, guidedOrder } from "./guided";
 import { overflowPairs } from "./reactions";
-import { hashSeed, randomInt, shuffle } from "./rng";
+import { hashSeed, shuffle } from "./rng";
 import { calculateHandScore } from "./scoring";
 import { generateShop, rerollCost } from "./shop";
-import { TROPHY_COINS, countTrophies, trophyFromBoss } from "./trophies";
+import { TROPHY_COINS, TROPHY_SLOTS, countTrophies, trophyFromBoss } from "./trophies";
 import {
   HAND_TYPES,
   GameRuleError,
@@ -39,6 +39,7 @@ import {
   type JokerId,
   type JokerInstance,
   type CatalystId,
+  type CoatingId,
   type PlayHandResult,
   type PackChoice,
   type RunActionRecord,
@@ -50,6 +51,7 @@ import {
 } from "./types";
 import { CATALYSTS, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, VIAL_POISON, catalystBlock } from "./catalysts";
 import { BOUNTY_COINS, SALVAGE_COINS, wearCoating } from "./coatings";
+import { coreRarity, drawByRarity } from "./packs";
 import { WHOLESALE_FACTOR, rulesOf } from "./vouchers";
 
 export type BossRewardChoice = "trophy" | "coins";
@@ -144,15 +146,19 @@ function roundRewardFor(
     : 0;
   const tagBonus = bounties * BOSS_BOUNTY_COINS;
   const trophy = finalBoss ? null : trophyFromBoss(state);
+  const { incomeFactor } = rulesOf(state);
+  const earned = baseCoins + handBonus + reserveBonus + modIncome + tagBonus + overflow.length;
+  const total = Math.ceil(earned * incomeFactor);
   return {
     baseCoins,
     handBonus,
     reserveBonus,
     modIncome,
     ...(tagBonus > 0 ? { tagBonus } : {}),
-    ...(trophy ? { trophy, trophyCoins: TROPHY_COINS } : {}),
+    ...(trophy ? { trophy, trophyCoins: Math.ceil(TROPHY_COINS * incomeFactor) } : {}),
     ...(overflow.length ? { overflow } : {}),
-    total: baseCoins + handBonus + reserveBonus + modIncome + tagBonus + overflow.length,
+    ...(total < earned ? { incomeCut: earned - total } : {}),
+    total,
     nextPhase: finalBoss ? "won" : "shop",
   };
 }
@@ -227,6 +233,7 @@ export function createRun(options: CreateRunOptions = {}): RunState {
     runId: `cb-${hashSeed(`${seed}:${options.mode ?? "standard"}`).toString(36)}`,
     seed,
     deckId: deck.id,
+    ...(options.heat ? { heat: options.heat } : {}),
     ...(options.guided ? { guided: true } : {}),
     rngState: firstDraw.rngState,
     phase: options.openOnRoute ? "select" : "playing",
@@ -275,12 +282,13 @@ const STARTER_CATALYST: CatalystId = "low-pulse";
 export function createPlayableRun(
   mode: RunState["mode"],
   seed: string,
-  { deckId, guided }: Pick<CreateRunOptions, "deckId" | "guided"> = {},
+  { deckId, heat, guided }: Pick<CreateRunOptions, "deckId" | "heat" | "guided"> = {},
 ): RunState {
   return createRun({
     seed,
     mode,
     deckId,
+    heat,
     guided,
     openOnRoute: true,
     ...(guided ? {} : { catalysts: [STARTER_CATALYST] }),
@@ -350,15 +358,24 @@ export function chooseStarterMod(
 /** Elements, poison, and round limits all end with the round. */
 const CLEAR_TABLE = { residues: [], poison: 0, acidSpent: false, seenReactions: [] } as const;
 
-/** Counting coatings grow or run out on the cards that burned. */
-function wearCards(state: RunState, burned: readonly string[]): RunState {
+/** Counting coatings grow or run out on the cards that burned; an overcharge burns its card again. */
+function wearCards(state: RunState, { scoringCardIds, mutedCardIds = [], appliedReactions = [] }: ScoreBreakdown): RunState {
   let next = state;
-  for (const { id, coating } of state.hand) {
-    if (!burned.includes(id) || (coating !== "growth" && coating !== "volatile")) continue;
-    const card = wearCoating(next.hand.find((item) => item.id === id)!);
-    next = { ...next, ...(card ? updateCardEverywhere(next, id, () => card) : removeCardEverywhere(next, id)) };
+  for (const held of state.hand) {
+    if (!scoringCardIds.includes(held.id) || mutedCardIds.includes(held.id)) continue;
+    const burns = 1 + appliedReactions.filter(({ sourceId, sourceCardId }) => sourceId === "overcharge" && sourceCardId === held.id).length;
+    const worn = wearCoating(held, burns);
+    if (worn === held) continue;
+    // Each copy keeps its own colour: a catalyst recolours the held one only until the round ends.
+    next = { ...next, ...(worn ? updateCardEverywhere(next, held.id, (card) => ({ ...card, coatingUses: worn.coatingUses })) : removeCardEverywhere(next, held.id)) };
   }
   return next;
+}
+
+/** Cards with this coating that the boss does not silence. */
+function coated(state: RunState, cards: readonly GameCard[], coating: CoatingId): number {
+  const boss = activeBoss(state);
+  return cards.filter((card) => card.coating === coating && !isMutedBy(boss, card)).length;
 }
 
 export function playHand(
@@ -372,9 +389,8 @@ export function playHand(
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
   const calculated = calculateHandScore(state, selectedCards);
-  const { aftermath, scoringCardIds, mutedCardIds = [] } = calculated.breakdown;
-  const burned = scoringCardIds.filter((id) => !mutedCardIds.includes(id));
-  const worn = wearCards(state, burned);
+  const { aftermath } = calculated.breakdown;
+  const worn = wearCards(state, calculated.breakdown);
   const kept = new Map(worn.hand.map((card) => [card.id, card]));
   const replacement = replaceSelectedCards(worn, selectedCards.map((card) => kept.get(card.id) ?? card), {
     extraDraws: aftermath?.draws,
@@ -387,7 +403,7 @@ export function playHand(
     state.mode === "standard" && state.ante === BOSSES_TO_WIN && state.round === "boss";
   const mintPressBonus =
     state.jokers.filter((joker) => joker.jokerId === "mint-press").length * 4;
-  const bounty = roundCleared ? selectedCards.filter(({ coating }) => coating === "bounty").length * BOUNTY_COINS : 0;
+  const bounty = roundCleared ? coated(state, selectedCards, "bounty") * BOUNTY_COINS : 0;
   const roundIncome = (state.roundIncome ?? 0) + calculated.breakdown.coinGain + bounty;
   const pendingReward = roundCleared
     ? roundRewardFor(
@@ -482,6 +498,7 @@ export function playHand(
 /**
  * Pays a saved reward receipt exactly once, then opens the Garage or win view.
  * A boss receipt also hands over its trophy, or coins when the player prefers.
+ * A full shelf drops its oldest trophy for the new one.
  */
 export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice = "trophy"): RunState {
   ensurePhase(state, "reward");
@@ -498,7 +515,7 @@ export function claimRoundReward(state: RunState, bossChoice: BossRewardChoice =
       ...state,
       phase: reward.nextPhase,
       coins: state.coins + paid,
-      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy] } : {}),
+      ...(reward.trophy && !takesCoins ? { trophies: [...(state.trophies ?? []), reward.trophy].slice(-TROPHY_SLOTS) } : {}),
       roundIncome: 0,
       pendingReward: null,
       packOpening: null,
@@ -555,7 +572,7 @@ export function discardCards(
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
   const replacement = replaceSelectedCards(state, selectedCards);
-  const salvaged = selectedCards.filter(({ coating }) => coating === "salvage").length * SALVAGE_COINS;
+  const salvaged = coated(state, selectedCards, "salvage") * SALVAGE_COINS;
   return addAction(
     {
       ...state,
@@ -1299,11 +1316,10 @@ function grantSkipTag(state: RunState, tag: SkipTagId): RunState {
       if (state.jokers.length >= rulesOf(state).coreSlots || pool.length === 0) {
         return { ...state, coins: state.coins + BLACK_MARKET_FALLBACK_COINS };
       }
-      const roll = randomInt(state.rngState, 0, pool.length);
-      const jokerId = pool[roll.value];
+      const { drawn: [{ item: jokerId }], rngState } = drawByRarity(pool, 1, coreRarity, state.rngState);
       return {
         ...state,
-        rngState: roll.nextState,
+        rngState,
         jokers: [
           ...state.jokers,
           {

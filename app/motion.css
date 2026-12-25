@@ -1,0 +1,64 @@
+/* Things on the move: cards in flight, burning cards, and tags on numbers. */
+
+.fx-flights {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-flights > * { will-change: translate, rotate, scale, opacity; }
+.fx-burn { image-rendering: pixelated; filter: drop-shadow(0 0 10px rgb(255 120 30 / .8)); }
+
+.fx-token {
+  display: grid;
+  place-items: center;
+  font: 700 18px/1 var(--dm-pixel-font, inherit);
+  text-shadow: 2px 2px 0 #0b0d10, -1px 0 0 #0b0d10, 0 -1px 0 #0b0d10;
+  white-space: nowrap;
+}
+.fx-token.is-chips { color: #7fe4ff; }
+.fx-token.is-mult { color: #ff9a5c; }
+.fx-token.is-xmult { color: #ffd36b; }
+.fx-token.is-coins { color: #ffe08a; }
+
+.counter { position: relative; display: inline-block; }
+.counter__value { display: inline-block; }
+.counter__value.is-changed { animation: counter-hop 320ms cubic-bezier(.2, 1.5, .4, 1); }
+
+.counter__tag {
+  position: absolute;
+  z-index: 5;
+  right: -.55em;
+  bottom: 72%;
+  padding: 3px 6px;
+  border: 2px solid #0b0d10;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: counter-tag 1250ms cubic-bezier(.2, .9, .3, 1) both;
+}
+.counter__tag.is-spent { background: #e2402f; color: #fff; }
+.counter__tag.is-gained { background: #46c46a; color: #07210f; }
+
+@keyframes counter-hop {
+  40% { scale: 1.32; }
+}
+@keyframes counter-tag {
+  0% { opacity: 0; translate: 0 10px; scale: .4; rotate: -14deg; }
+  16% { opacity: 1; translate: 0 -4px; scale: 1.18; rotate: 5deg; }
+  26%, 74% { opacity: 1; translate: 0 0; scale: 1; rotate: 3deg; }
+  100% { opacity: 0; translate: 0 -14px; scale: .9; rotate: 3deg; }
+}
+
+.reduced-motion .counter__value.is-changed { animation: none; }
+.reduced-motion .counter__tag { animation: counter-tag-still 1250ms steps(1) both; }
+@keyframes counter-tag-still {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}

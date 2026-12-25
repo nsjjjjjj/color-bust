@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
+import { activeBoss, isMutedBy } from "../lib/game/bosses";
 import { CATALYSTS, FUSE_LINKS, VIAL_POISON } from "../lib/game/catalysts";
 import { BOUNTY_COINS, COATING_IDS, SALVAGE_COINS, VOLATILE_USES } from "../lib/game/coatings";
 import { JOKER_IDS, claimRoundReward, createRun, discardCards, playHand, previewHand, spendCatalyst } from "../lib/game/index";
@@ -25,8 +26,8 @@ test("overcharge burns its second card again with everything on it", () => {
   const plain = previewHand(table(pair("red", "red")), ["a", "b"]);
   const run = table([card("a", 5, "red"), { ...card("b", 5, "yellow", "growth"), enhancement: "charged" }]);
   const hot = previewHand(run, ["a", "b"]);
-  // Number 6, enhancement 25, and growth 6, twice for the second card.
-  assert.equal(hot.chips, plain.chips + 25 + 6 + (6 + 25 + 6));
+  // Number 6, enhancement 25, and growth 6; the second burn has grown once more.
+  assert.equal(hot.chips, plain.chips + 25 + 6 + (6 + 25 + 12));
 });
 
 test("steam draws one card more, and never past the hand's limit", () => {
@@ -38,6 +39,8 @@ test("steam draws one card more, and never past the hand's limit", () => {
   assert.equal(playHand({ ...state, residues: [] }, state.hand.filter(({ color }) => color === "red").slice(0, 2).map(({ id }) => id)).state.hand.length, 8);
   const genie = play({ ...run, jokers: [core("kettle-genie")] });
   assert.equal(genie.state.hand.length, 10);
+  const full = previewHand({ ...run, hand: [...run.hand, ...["x", "y", "z"].map((id) => card(id, 8, "green"))], jokers: [core("kettle-genie")] }, ["a", "b"]);
+  assert.equal(full.aftermath?.draws, 2, "the preview promises only what fits");
 });
 
 test("acid gives a discard back once a round, and the snail lifts the limit", () => {
@@ -79,6 +82,9 @@ test("crystals and settling coats stay in their slot until the round ends", () =
   assert.deepEqual(settled(state.residues), [[1, "blue"]]);
   const next = play(state, ["c", "d"]).state;
   assert.deepEqual(settled(next.residues), [[1, "blue"]], "a later card does not wash it away");
+  assert.deepEqual(settled(play({ ...state, residues: [{ slot: 0, color: "red", settled: true }] }, ["c", "d"]).state.residues)[0], [0, "red"]);
+  const kept = play(table([...pair("red", "blue", "settling"), ...filler], { residues: [{ slot: 1, color: "green", settled: true }] })).state;
+  assert.deepEqual(settled(kept.residues), [[1, "green"]], "a hard slot takes no other colour");
   assert.deepEqual(play({ ...run, target: 1 }).state.residues, []);
   assert.deepEqual(settled(play(table([...pair("red", "red", "settling")])).state.residues), [[1, "red"]]);
 });
@@ -127,6 +133,35 @@ test("a coating stays on the card for the run, and counting ones wear", () => {
   assert.equal(grown.deck!.find(({ id }) => id === "b")!.coatingUses, 1);
   const cleared = claimRoundReward(play(table([...pair("red", "red", "growth")], { target: 1 })).state);
   assert.equal(cleared.deck!.find(({ id }) => id === "b")!.coating, "growth");
+});
+
+test("an overcharge wears its card as often as it burns it", () => {
+  const cards = (coating: CoatingId, coatingUses = 0) => [card("a", 5, "red"), { ...card("b", 5, "yellow", coating), coatingUses }, ...filler];
+  const grown = play(table(cards("growth")));
+  assert.equal(grown.state.deck!.find(({ id }) => id === "b")!.coatingUses, 2);
+  const fresh = previewHand(table(cards("volatile")), ["a", "b"]).total;
+  assert.ok(previewHand(table(cards("volatile", VOLATILE_USES - 1)), ["a", "b"]).total < fresh, "the last use cannot pay twice");
+  assert.ok(!play(table(cards("volatile", VOLATILE_USES - 2))).state.deck!.some(({ id }) => id === "b"));
+});
+
+test("a coat wearing keeps the deck card's own colour", () => {
+  const run = table([...pair("red", "red", "growth"), ...filler]);
+  const dyed = { ...run, hand: run.hand.map((item) => (item.id === "b" ? { ...item, color: "blue" as const } : item)) };
+  const after = play(dyed).state.deck!.find(({ id }) => id === "b")!;
+  assert.equal(after.color, "red");
+  assert.equal(after.coatingUses, 1);
+});
+
+test("a silenced card's coating pays nothing", () => {
+  const seed = Array.from({ length: 200 }, (_, index) => `mute-${index}`).find((item) => activeBoss({ seed: item, ante: 1, round: "boss" })?.bossId === "mute-queen")!;
+  const run = table([...pair("red", "red"), ...filler], { seed, ante: 1, round: "boss" });
+  const color = activeBoss(run)!.mutedColor!;
+  const salvage = card("s", 0, color, "salvage");
+  const bounty = card("s", 0, color, "bounty");
+  assert.ok(isMutedBy(activeBoss(run), salvage));
+  assert.equal(discardCards({ ...run, hand: [salvage, ...filler] }, ["s"]).roundIncome ?? 0, run.roundIncome ?? 0);
+  const won = (item: GameCard) => play({ ...run, target: 1, hand: [item, ...filler] }, ["s", "f6"]).state.pendingReward!.modIncome;
+  assert.equal(won(bounty), won({ ...bounty, coating: undefined }));
 });
 
 test("a vial poisons every hand left in the round", () => {

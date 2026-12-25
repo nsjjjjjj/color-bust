@@ -1,5 +1,6 @@
 import type {
   CardColor,
+  CardRarity,
   HandRule,
   HandType,
   JokerDefinition,
@@ -9,12 +10,23 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 7;
+export const RULESET_VERSION = 8;
+
+export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
+
+/** One table for every shelf: how often a rarity turns up in 100 offers. */
+export const RARITY_INFO: Readonly<
+  Record<CardRarity, { readonly name: string; readonly weight: number; readonly catalystPrice: number }>
+> = {
+  common: { name: "일반", weight: 56, catalystPrice: 3 },
+  uncommon: { name: "희귀", weight: 31, catalystPrice: 4 },
+  rare: { name: "에픽", weight: 11, catalystPrice: 6 },
+  legendary: { name: "전설", weight: 2, catalystPrice: 9 },
+};
 
 export const STARTING_HAND_SIZE = 8;
 export const MAX_PLAY_CARDS = 5;
 export const HANDS_PER_ROUND = 4;
-export const DISCARDS_PER_ROUND = 3;
 export const JOKER_SLOT_LIMIT = 4;
 
 export const ROUND_ORDER: readonly RoundType[] = ["small", "surge", "big", "boss"];
@@ -121,11 +133,11 @@ export const HAND_RULES: Readonly<Record<HandType, HandRule>> = {
 export const ROUND_TARGETS: Readonly<
   Record<number, Readonly<Record<RoundType, number>>>
 > = {
-  1: { small: 300, surge: 400, big: 520, boss: 700 },
-  2: { small: 1050, surge: 1450, big: 1950, boss: 2600 },
-  3: { small: 3300, surge: 4350, big: 5600, boss: 7200 },
-  4: { small: 8200, surge: 10400, big: 12900, boss: 15900 },
-  5: { small: 19000, surge: 23800, big: 29500, boss: 36500 },
+  1: { small: 300, surge: 420, big: 560, boss: 800 },
+  2: { small: 1200, surge: 1700, big: 2300, boss: 3200 },
+  3: { small: 4000, surge: 5400, big: 7000, boss: 9500 },
+  4: { small: 10500, surge: 13500, big: 17000, boss: 21000 },
+  5: { small: 28000, surge: 36000, big: 46000, boss: 60000 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */
@@ -308,30 +320,30 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "cmyk-core": {
     id: "cmyk-core",
     name: "사원소 왕관",
-    description: "4색이 모두 연소하면 온도 ×2.0",
-    rarity: "rare",
-    price: 8,
+    description: "4색이 모두 연소하면 온도 ×2.5",
+    rarity: "legendary",
+    price: 15,
   },
   "combo-compiler": {
     id: "combo-compiler",
     name: "연쇄 톱니마왕",
     description: "서로 다른 패턴 연속 사용마다 온도 배율 +0.25 (최대 ×2.25)",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "hot-swap": {
     id: "hot-swap",
     name: "원소 카멜레온",
     description: "선택한 색 카드가 연소하면 숫자 연료를 두 번 더 계산하고 2장 이상이면 온도 +4",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "null-pointer": {
     id: "null-pointer",
     name: "공허의 눈",
-    description: "0이 2장 이상 연소하면 온도 ×2.5",
-    rarity: "rare",
-    price: 8,
+    description: "0이 2장 이상 연소하면 온도 ×3.0",
+    rarity: "legendary",
+    price: 15,
   },
   "pattern-archive": {
     id: "pattern-archive",
@@ -352,7 +364,7 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
     name: "솎아내는 낫",
     description: "덱이 40장보다 1장 줄어들 때마다 온도 배율 +0.15",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "growth-ledger": {
     id: "growth-ledger",
@@ -385,30 +397,30 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "high-roller": {
     id: "high-roller",
     name: "악마 도박사",
-    description: "보유 20¢ 이상 온도 ×1.65 · 40¢ 이상 ×2.1",
-    rarity: "rare",
-    price: 8,
+    description: "보유 20¢ 이상 온도 ×1.8 · 40¢ 이상 ×2.5",
+    rarity: "legendary",
+    price: 15,
   },
   "crimson-prism": {
     id: "crimson-prism",
     name: "핏빛 프리즘",
     description: "동색 계열 패턴에 온도 ×2.0",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "straight-reactor": {
     id: "straight-reactor",
     name: "꿰뚫는 창",
     description: "직렬 계열 패턴에 온도 ×1.95",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "overload-forge": {
     id: "overload-forge",
     name: "거인의 대장간",
-    description: "덱의 강화 카드 1장마다 온도 배율 +0.2 (최대 ×2.6)",
-    rarity: "rare",
-    price: 8,
+    description: "덱의 강화 카드 1장마다 온도 배율 +0.25 (최대 ×3.0)",
+    rarity: "legendary",
+    price: 15,
   },
   "minimalist-blade": {
     id: "minimalist-blade",
@@ -422,28 +434,28 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
     name: "혼색 연금술사",
     description: "빨강·노랑 / 파랑·초록을 같은 색으로 판정 (동색 확장)",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "shortcut-bridge": {
     id: "shortcut-bridge",
     name: "도깨비 다리",
     description: "직렬 판정 시 숫자 1칸 건너뛰기 허용",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "pocket-baron": {
     id: "pocket-baron",
     name: "그림자 귀족",
     description: "점화 후 손패에 남은 7·8·9 카드마다 연료 +18, 온도 +3",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "ace-of-zeros": {
     id: "ace-of-zeros",
     name: "잠든 특이점",
-    description: "점화 후 손패에 남은 0 카드마다 온도 ×1.35 (최대 2장)",
-    rarity: "rare",
-    price: 9,
+    description: "점화 후 손패에 남은 0 카드마다 온도 ×1.5 (최대 2장)",
+    rarity: "legendary",
+    price: 15,
   },
   "spark-hound": {
     id: "spark-hound",
@@ -541,28 +553,28 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
     name: "잿더미 골렘",
     description: "남은 원소와 반응할 때마다 온도 ×1.25 (최대 3번)",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "chain-dragon": {
     id: "chain-dragon",
     name: "연쇄 용",
-    description: "5연쇄 이상이면 온도 ×2.0",
-    rarity: "rare",
-    price: 8,
+    description: "5연쇄 이상이면 온도 ×2.5",
+    rarity: "legendary",
+    price: 15,
   },
   "prism-moth": {
     id: "prism-moth",
     name: "만화경 나비",
     description: "이번 라운드에 일으킨 반응 종류마다 온도 배율 +0.2 (최대 ×2.2)",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
   "wax-fairy": {
     id: "wax-fairy",
     name: "밀랍 요정",
     description: "코팅한 카드가 연소할 때마다 온도 ×1.25 (최대 3장)",
     rarity: "rare",
-    price: 8,
+    price: 9,
   },
 };
 

@@ -112,6 +112,7 @@ export function residuesAfter(
   for (const residue of residues) if (residue.settled) table.set(residue.slot, residue);
   playedCards.forEach((card, slot) => {
     const settles = card.coating === "settling" && burned.some((item) => item.slot === slot);
+    if (table.get(slot)?.settled) return;
     if (settles || crystallized.has(card.id)) table.set(slot, { slot, color: card.color, settled: true });
   });
   return [...table.values()].sort((a, b) => a.slot - b.slot);
@@ -152,12 +153,18 @@ export function reactionEffects(
 ): readonly AppliedEffect[] {
   let chain = tuning.extraLinks ?? 0;
   const cardOf = (id: string | null) => cards.find((card) => card.id === id);
+  const burns = new Map<string, number>();
   const effects: AppliedEffect[] = triggered.map((item) => {
     const { reaction, cardId, partnerId, slot } = item;
     const card = cardOf(cardId);
     const triggers = card?.coating === "trigger" || cardOf(partnerId)?.coating === "trigger";
     const power = deckPower * (triggers ? TRIGGER_FACTOR : 1);
-    const again = reaction.id === "overcharge" && card ? reburn(card) : {};
+    let again: ReturnType<typeof reburn> = {};
+    if (reaction.id === "overcharge" && card) {
+      const burned = burns.get(card.id) ?? 1;
+      again = reburn(card, burned);
+      burns.set(card.id, burned + 1);
+    }
     const chips = reaction.powerPerStage * stage * power + (again.chips ?? 0);
     const boost = (1 + reaction.boost * power) * (again.xMultiplier ?? 1);
     chain += linksOf(item, tuning);
@@ -195,7 +202,7 @@ export function aftermathOf(
   triggered: readonly TriggeredReaction[],
   after: readonly Residue[],
   before: readonly Residue[],
-  { stage, power, acidSpent, freeAcid, poisonFactor, extraDraws }: {
+  { stage, power, acidSpent, freeAcid, poisonFactor, extraDraws, drawRoom }: {
     readonly stage: number;
     readonly power: number;
     readonly acidSpent: boolean;
@@ -204,12 +211,14 @@ export function aftermathOf(
     readonly poisonFactor: number;
     /** Added to each steam burst. */
     readonly extraDraws: number;
+    /** Cards the hand can still take after its usual refill. */
+    readonly drawRoom: number;
   },
 ): Aftermath {
   const count = (id: ReactionId) => triggered.filter(({ reaction }) => reaction.id === id).length;
   const acid = count("acid-current");
   return {
-    draws: count("steam-burst") * (1 + extraDraws),
+    draws: Math.min(count("steam-burst") * (1 + extraDraws), drawRoom),
     discards: freeAcid ? acid : Math.min(acid, acidSpent ? 0 : 1),
     poison: count("toxic-blast") * POISON_PER_STAGE * stage * power * poisonFactor,
     settled: after

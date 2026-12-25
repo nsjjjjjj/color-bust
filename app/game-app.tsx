@@ -22,7 +22,7 @@ import {
 } from "../lib/game/engine";
 import { deckAfter, deckOf } from "../lib/game/decks";
 import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
-import { COATING_IDS, VOLATILE_USES } from "../lib/game/coatings";
+import { COATING_IDS } from "../lib/game/coatings";
 import { evaluateHand } from "../lib/game/hands";
 import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
@@ -65,8 +65,8 @@ import {
   subscribeConnectivity,
 } from "../lib/offline";
 import {
-  orderHand,
-  sortHandOnce,
+  readHandSort,
+  sortHand,
   type HandSort,
 } from "../lib/ui/hand-order";
 import { guideCue } from "../lib/ui/guide-cue";
@@ -355,7 +355,7 @@ export function GameApp() {
   const [online, setOnline] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [utilityModal, setUtilityModal] = useState<UtilityModal>(null);
-  const [handOrder, setHandOrder] = useState<{ scope: string; ids: readonly string[] }>({ scope: "", ids: [] });
+  const [handSort, setHandSort] = useState<HandSort | null>(null);
   const [highContrast, setHighContrast] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [autoLandscape, setAutoLandscape] = useState(true);
@@ -386,7 +386,6 @@ export function GameApp() {
   const lastResultSoundRef = useRef<string | null>(null);
   const scoreCountUpFrameRef = useRef<number | null>(null);
   const displayRoundScoreRef = useRef(0);
-  const nextShortcutSortRef = useRef<HandSort>("rank");
 
   // Warm browser image cache immediately so cards, core, and packs render instantaneously.
   useEffect(() => {
@@ -417,10 +416,6 @@ export function GameApp() {
     setLastBreakdown(null);
     setScorePlayback(null);
     setDiscardPlayback(null);
-    setHandOrder({
-      scope: `${state.runId}:${state.roundNumber}`,
-      ids: state.hand.map((card) => card.id),
-    });
     displayRoundScoreRef.current = state.score;
     setDisplayRoundScore(state.score);
   }, []);
@@ -643,15 +638,17 @@ export function GameApp() {
   useEffect(() => {
     let cancelled = false;
     async function restore() {
-      const [localRuns, savedContrast, savedMotion, savedAutoLandscape, savedProgress] = await Promise.all([
+      const [localRuns, savedContrast, savedMotion, savedAutoLandscape, savedProgress, savedSort] = await Promise.all([
         listLocalRuns<RunState>().catch(() => []),
         getLocalSetting<boolean>("highContrast", false).catch(() => false),
         getLocalSetting<boolean>("reducedMotion", false).catch(() => false),
         getLocalSetting<boolean>("autoLandscape", true).catch(() => true),
         getLocalSetting<unknown>("progress", null).catch(() => null),
+        getLocalSetting<unknown>("handSort", null).catch(() => null),
       ]);
       if (cancelled) return;
       setHighContrast(savedContrast);
+      setHandSort(readHandSort(savedSort));
       setReducedMotion(savedMotion);
       setAutoLandscape(typeof savedAutoLandscape === "boolean" ? savedAutoLandscape : true);
       // Wins from before decks existed still count for the first one.
@@ -807,6 +804,7 @@ export function GameApp() {
     });
   }, [playEffect]);
 
+  const runDeck = run?.deck;
   const overflowPairCount = run?.pendingReward?.overflow?.length ?? 0;
   useEffect(() => {
     if (!scorePlayback) return;
@@ -842,14 +840,7 @@ export function GameApp() {
       const discardTimer = window.setTimeout(
         () => {
           const after = scorePlayback.breakdown.aftermath;
-          const scoringSet = new Set(scorePlayback.breakdown.scoringCardIds);
-          const mutedSet = new Set(scorePlayback.breakdown.mutedCardIds ?? []);
-          const volatileBroken = scorePlayback.cards.filter(
-            (card) => card.coating === "volatile"
-              && scoringSet.has(card.id)
-              && !mutedSet.has(card.id)
-              && (card.coatingUses ?? 0) + 1 >= VOLATILE_USES,
-          ).length;
+          const volatileBroken = scorePlayback.cards.filter(({ id, coating }) => coating === "volatile" && !runDeck?.some((card) => card.id === id)).length;
           if (run?.phase === "playing") {
             playEffect("card-draw");
             if (after && (after.draws > 0 || after.discards > 0 || after.poison > 0 || after.settled.length > 0 || volatileBroken > 0)) {
@@ -898,7 +889,7 @@ export function GameApp() {
       });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [overflowPairCount, playEffect, reducedMotion, run?.phase, scorePlayback]);
+  }, [overflowPairCount, playEffect, reducedMotion, run?.phase, runDeck, scorePlayback]);
 
   useEffect(() => {
     if (!aftermathFeedback) return;
@@ -1038,16 +1029,17 @@ export function GameApp() {
     }
   }
 
-  function changeSort(nextSort: HandSort) {
+  /** One key steps through number, colour, and deal order. */
+  const cycleSort = () => changeSort(handSort === "rank" ? "color" : handSort ?? "rank");
+
+  /** Choosing the sort in force again goes back to deal order. */
+  function changeSort(chosen: HandSort) {
     if (!run || run.phase !== "playing" || scorePlayback || discardPlayback) return;
-    const scope = `${run.runId}:${run.roundNumber}`;
-    setHandOrder((current) => ({
-      scope,
-      ids: sortHandOnce(run.hand, current.scope === scope ? current.ids : [], nextSort),
-    }));
-    nextShortcutSortRef.current = nextSort === "rank" ? "color" : "rank";
+    const next = chosen === handSort ? null : chosen;
+    setHandSort(next);
+    setLocalSetting("handSort", next).catch(() => undefined);
     audio.playEffect("card-draw", {
-      playbackRate: nextSort === "rank" ? 1.18 : 1.04,
+      playbackRate: chosen === "rank" ? 1.18 : 1.04,
       gain: 0.72,
       maxVoices: 2,
     });
@@ -1156,12 +1148,14 @@ export function GameApp() {
     toggleCard: handleToggleCard,
     play: handlePlay,
     discard: handleDiscard,
+    sort: cycleSort,
   });
   useLayoutEffect(() => {
     shortcutHandlersRef.current = {
       toggleCard: handleToggleCard,
       play: handlePlay,
       discard: handleDiscard,
+      sort: cycleSort,
     };
   });
 
@@ -1192,10 +1186,7 @@ export function GameApp() {
       }
       if (run.phase !== "playing" || scorePlayback || discardPlayback) return;
       if ((run.starterModChoices?.length ?? 0) > 0) return;
-      const activeHandOrder = handOrder.scope === `${run.runId}:${run.roundNumber}`
-        ? handOrder.ids
-        : [];
-      const displayHand = orderHand(run.hand, activeHandOrder);
+      const displayHand = sortHand(run.hand, handSort);
       if (/^[0-9]$/.test(event.key)) {
         const shortcutIndex = event.key === "0" ? 9 : Number(event.key) - 1;
         const card = displayHand[shortcutIndex];
@@ -1212,13 +1203,7 @@ export function GameApp() {
         shortcutHandlersRef.current.discard();
       } else if (lowerKey === "s") {
         event.preventDefault();
-        const next = nextShortcutSortRef.current;
-        const scope = `${run.runId}:${run.roundNumber}`;
-        setHandOrder((current) => ({
-          scope,
-          ids: sortHandOnce(run.hand, current.scope === scope ? current.ids : [], next),
-        }));
-        nextShortcutSortRef.current = next === "rank" ? "color" : "rank";
+        shortcutHandlersRef.current.sort();
       } else if (event.key === "Escape") {
         if (selectedIds.length > 0) {
           setSelectedIds([]);
@@ -1227,7 +1212,7 @@ export function GameApp() {
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [discardPlayback, handOrder, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
+  }, [discardPlayback, handSort, pendingSellId, pendingStart, run, scorePlayback, selectedIds.length, settingsOpen, skipScorePlayback, accountOpen, syncConflict, utilityModal, view]);
 
   async function submitRank() {
     if (!run) return;
@@ -1333,7 +1318,7 @@ export function GameApp() {
           displayRoundScore={displayRoundScore}
           transferRemainingScore={transferRemainingScore}
           notice={notice}
-          handOrderIds={handOrder.scope === `${run.runId}:${run.roundNumber}` ? handOrder.ids : []}
+          handSort={handSort}
           onToggleCard={handleToggleCard}
           onUseCatalyst={handleUseCatalyst}
           onSellCore={setPendingSellId}
@@ -1524,7 +1509,7 @@ function GameTable({
   displayRoundScore,
   transferRemainingScore,
   notice,
-  handOrderIds,
+  handSort,
   onToggleCard,
   onUseCatalyst,
   onSellCore,
@@ -1560,7 +1545,7 @@ function GameTable({
   displayRoundScore: number;
   transferRemainingScore?: number;
   notice: string;
-  handOrderIds: readonly string[];
+  handSort: HandSort | null;
   onToggleCard: (id: string) => void;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
@@ -1615,10 +1600,12 @@ function GameTable({
   const resolvingScore = Boolean(scorePlayback);
   const inputLocked = resolvingScore || Boolean(discardPlayback);
   const hotSwap = run.jokers.find((joker) => joker.jokerId === "hot-swap");
-  const cardsLeftInHand = scorePlayback
-    ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
-    : run.hand;
-  const displayHand = orderHand(cardsLeftInHand, handOrderIds);
+  const displayHand = useMemo(() => sortHand(
+    scorePlayback
+      ? scorePlayback.handBefore.filter((card) => !scorePlayback.cards.some((played) => played.id === card.id))
+      : run.hand,
+    handSort,
+  ), [handSort, run.hand, scorePlayback]);
   const cue = inputLocked ? {} : guideCue(run, selectedIds);
   const reactiveCardIds = useMemo(
     () => reactiveCardIdsForNextSlot(run, displayHand, selectedIds, inputLocked),
@@ -1855,7 +1842,7 @@ function GameTable({
               <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
               <div className="table-action-dock">
                 <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
-                <SortControl disabled={inputLocked} onChange={onSort} />
+                <SortControl value={handSort} disabled={inputLocked} onChange={onSort} />
                 <button id="discard-button" type="button" className={`table-action discard-action${cue.button === "discard" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length || run.discardsLeft < 1} onClick={onDiscard}><kbd>D</kbd><span>{discardPlayback ? "배출 중" : "배출"}</span></button>
               </div>
             </section>
@@ -1866,12 +1853,13 @@ function GameTable({
   );
 }
 
-function SortControl({ disabled, onChange }: { disabled: boolean; onChange: (sort: HandSort) => void }) {
+function SortControl({ value, disabled, onChange }: { value: HandSort | null; disabled: boolean; onChange: (sort: HandSort) => void }) {
   return (
     <div className="deck-sort-control deck-sort-control-two-way" role="group" aria-label="손패 정렬">
       <span>손패 정렬</span>
-      <button type="button" disabled={disabled} aria-label="현재 손패를 숫자순으로 한 번 정렬" onClick={() => onChange("rank")}>숫자</button>
-      <button type="button" disabled={disabled} aria-label="현재 손패를 색상순으로 한 번 정렬" onClick={() => onChange("color")}>색상</button>
+      {([["rank", "숫자"], ["color", "색상"]] as const).map(([sort, label]) => (
+        <button key={sort} type="button" className={value === sort ? "active" : undefined} disabled={disabled} aria-pressed={value === sort} aria-label={`손패를 항상 ${label}순으로 정렬`} onClick={() => onChange(sort)}>{label}</button>
+      ))}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { rankChipValue } from "./constants";
 import { CARD_ENHANCEMENT_CONFIG } from "./garage-config";
-import type { AppliedEffect, CoatingId, GameCard } from "./types";
+import type { CardRarity, AppliedEffect, CoatingId, GameCard } from "./types";
 
 const GILT_COINS = 1;
 export const BOUNTY_COINS = 4;
@@ -18,6 +18,7 @@ export interface CoatingDefinition {
   readonly id: CoatingId;
   readonly name: string;
   readonly description: string;
+  readonly rarity: CardRarity;
   readonly moment: CoatingMoment;
 }
 
@@ -30,16 +31,16 @@ export const COATING_MOMENTS: Readonly<Record<CoatingMoment, string>> = {
 
 /** Painted onto one card by a catalyst. The card keeps it for the rest of the run. */
 export const COATINGS: Readonly<Record<CoatingId, CoatingDefinition>> = {
-  gilt: { id: "gilt", name: "금박", moment: "hold", description: `점화할 때 손에 들고 있으면 +${GILT_COINS}¢` },
-  heatsink: { id: "heatsink", name: "축열", moment: "hold", description: `점화할 때 손에 들고 있으면 온도 ×${HEATSINK_BOOST}` },
-  bounty: { id: "bounty", name: "현상금", moment: "play", description: `이 카드를 내서 라운드를 끝내면 +${BOUNTY_COINS}¢` },
-  conductive: { id: "conductive", name: "전도", moment: "play", description: "연소하지 않아도 옆 카드와 반응" },
-  rekindle: { id: "rekindle", name: "재점화", moment: "burn", description: "연소하면 숫자와 강화를 한 번 더 계산" },
-  growth: { id: "growth", name: "성장", moment: "burn", description: `연소할 때마다 이 카드의 연료가 ${GROWTH_POWER}씩 계속 커짐` },
-  volatile: { id: "volatile", name: "휘발", moment: "burn", description: `연소하면 온도 ×${VOLATILE_BOOST}, ${VOLATILE_USES}번 연소하면 카드가 사라짐` },
-  trigger: { id: "trigger", name: "촉발", moment: "burn", description: `이 카드가 낀 반응의 위력 ${TRIGGER_FACTOR}배` },
-  settling: { id: "settling", name: "응고", moment: "burn", description: "연소하면 원소가 그 자리에 굳어 라운드 끝까지 남음" },
-  salvage: { id: "salvage", name: "회수", moment: "discard", description: `배출하면 +${SALVAGE_COINS}¢` },
+  gilt: { id: "gilt", name: "금박", rarity: "uncommon", moment: "hold", description: `점화할 때 손에 들고 있으면 +${GILT_COINS}¢` },
+  heatsink: { id: "heatsink", name: "축열", rarity: "uncommon", moment: "hold", description: `점화할 때 손에 들고 있으면 온도 ×${HEATSINK_BOOST}` },
+  bounty: { id: "bounty", name: "현상금", rarity: "common", moment: "play", description: `이 카드를 내서 라운드를 끝내면 +${BOUNTY_COINS}¢` },
+  conductive: { id: "conductive", name: "전도", rarity: "uncommon", moment: "play", description: "연소하지 않아도 옆 카드와 반응" },
+  rekindle: { id: "rekindle", name: "재점화", rarity: "rare", moment: "burn", description: "연소하면 숫자와 강화를 한 번 더 계산" },
+  growth: { id: "growth", name: "성장", rarity: "uncommon", moment: "burn", description: `연소할 때마다 이 카드의 연료가 ${GROWTH_POWER}씩 계속 커짐` },
+  volatile: { id: "volatile", name: "휘발", rarity: "legendary", moment: "burn", description: `연소하면 온도 ×${VOLATILE_BOOST}, ${VOLATILE_USES}번 연소하면 카드가 사라짐` },
+  trigger: { id: "trigger", name: "촉발", rarity: "rare", moment: "burn", description: `이 카드가 낀 반응의 위력 ${TRIGGER_FACTOR}배` },
+  settling: { id: "settling", name: "응고", rarity: "common", moment: "burn", description: "연소하면 원소가 그 자리에 굳어 라운드 끝까지 남음" },
+  salvage: { id: "salvage", name: "회수", rarity: "common", moment: "discard", description: `배출하면 +${SALVAGE_COINS}¢` },
 };
 
 export const COATING_IDS = Object.keys(COATINGS) as CoatingId[];
@@ -54,12 +55,13 @@ function enhancementValues({ enhancement }: GameCard): Values {
 /** What the coating itself adds each time the card burns. */
 function coatingValues({ coating, coatingUses = 0 }: GameCard): Values {
   if (coating === "growth") return { chips: GROWTH_POWER * (coatingUses + 1) };
-  if (coating === "volatile") return { xMultiplier: VOLATILE_BOOST };
+  if (coating === "volatile" && coatingUses < VOLATILE_USES) return { xMultiplier: VOLATILE_BOOST };
   return {};
 }
 
-/** Everything one more burn of this card is worth: its number, enhancement, and coating. */
-export function reburn(card: GameCard): Values {
+/** What one more burn of this card is worth, after `burned` earlier ones in the same hand. */
+export function reburn(held: GameCard, burned = 0): Values {
+  const card = { ...held, coatingUses: (held.coatingUses ?? 0) + burned };
   const enhanced = enhancementValues(card);
   const coated = coatingValues(card);
   return { ...enhanced, ...coated, chips: rankChipValue(card.rank) + (enhanced.chips ?? 0) + (coated.chips ?? 0) };
@@ -96,9 +98,9 @@ function coatingEffect(card: GameCard, id: CoatingId, values: Values): AppliedEf
   return { sourceId: `coating-${id}`, sourceName: `${COATINGS[id].name} 코팅`, description: COATINGS[id].description, ...values, sourceCardId: card.id, sourceKind: "card" };
 }
 
-/** The card after burning in a hand, or null once its coating has used it up. */
-export function wearCoating(card: GameCard): GameCard | null {
+/** The card after burning so many times in a hand, or null once its coating has used it up. */
+export function wearCoating(card: GameCard, burns: number): GameCard | null {
   if (card.coating !== "growth" && card.coating !== "volatile") return card;
-  const coatingUses = (card.coatingUses ?? 0) + 1;
+  const coatingUses = (card.coatingUses ?? 0) + burns;
   return card.coating === "volatile" && coatingUses >= VOLATILE_USES ? null : { ...card, coatingUses };
 }

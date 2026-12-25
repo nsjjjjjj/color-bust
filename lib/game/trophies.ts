@@ -2,6 +2,8 @@ import { bossForStage } from "./bosses";
 import { MAX_PLAY_CARDS, SUIT_INFO } from "./constants";
 import type { AppliedEffect, BossId, BossTrophy, GameCard, HandType, RunState } from "./types";
 
+/** Trophies held at once. The oldest makes room, so a run never piles them up. */
+export const TROPHY_SLOTS = 2;
 /** Coins paid instead when the player leaves the trophy behind. */
 export const TROPHY_COINS = 10;
 

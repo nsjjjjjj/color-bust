@@ -25,15 +25,15 @@ export async function isNicknameFree(key: string): Promise<boolean> {
   return rows.length === 0;
 }
 
-/** Two devices may each have opened a deck, so opened decks only ever add up. */
+/** Two devices may each have opened something, so unlocks only ever add up. */
 export async function writeProgress(playerId: string, value: JsonRecord): Promise<void> {
   const progress = parseProgress(value);
   await sql().begin(async (step) => {
     const [row] = await step<{ progress: JsonValue }[]>`
       select progress from game.players where id = ${playerId} for update`;
-    const { cleared } = mergeProgress(progress, parseProgress(row?.progress));
+    const { cleared, heat, collected } = mergeProgress(progress, parseProgress(row?.progress));
     await step`
-      update game.players set progress = ${JSON.stringify({ ...progress, cleared })}::text::json where id = ${playerId}`;
+      update game.players set progress = ${JSON.stringify({ ...progress, cleared, heat, collected })}::text::json where id = ${playerId}`;
   });
 }
 

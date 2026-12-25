@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   DECKS,
+  HEAT_LEVELS,
+  MAX_HEAT,
   RunReplayError,
   chooseStarterMod,
   claimRoundReward,
   createPlayableRun,
   deckAfter,
+  deckOf,
   discardCards,
   isDeckOpen,
   leaveShop,
@@ -20,7 +23,8 @@ import {
   type RunState,
 } from "../lib/game/index";
 import { guideCue } from "../lib/ui/guide-cue";
-import { NEW_PROGRESS, progressAfter, readProgress } from "../lib/ui/progress";
+import { ownedOf } from "../lib/ui/collection";
+import { NEW_PROGRESS, mergeProgress, openHeat, progressAfter, readProgress } from "../lib/ui/progress";
 
 const open = (deckId: DeckId, seed = "decks") => startRound(createPlayableRun("standard", seed, { deckId }));
 const total = (run: RunState, cards: readonly GameCard[]) =>
@@ -45,7 +49,7 @@ test("deck traits change scores and goals the way they say", () => {
   assert.ok(Math.abs(total(open("glass"), pair) - base * 1.5) < 2);
   assert.ok(total(open("surge"), pair) > base);
   assert.ok(targetFor({ deckId: "collapse" }, 5, "boss") > targetFor({ deckId: "core" }, 5, "boss") * 5);
-  assert.equal(targetFor({}, 3, "boss"), 7200, "runs from before decks keep the plain goals");
+  assert.equal(targetFor({}, 3, "boss"), 9500, "runs from before decks keep the plain goals");
 });
 
 test("each win opens the next deck and progress survives odd stored values", () => {
@@ -55,7 +59,9 @@ test("each win opens the next deck and progress survives odd stored values", () 
   assert.equal(deckAfter("collapse"), null);
 
   const run = open("core");
-  assert.equal(progressAfter(NEW_PROGRESS, run), NEW_PROGRESS);
+  const started = progressAfter(NEW_PROGRESS, run);
+  assert.deepEqual([started.collected, started.cleared], [["catalyst:low-pulse"], []]);
+  assert.equal(progressAfter(started, run), started);
   const won = progressAfter(NEW_PROGRESS, { ...run, phase: "won", ante: 5 });
   assert.deepEqual([won.cleared, won.unlockedBy], [["core"], run.runId]);
   assert.equal(progressAfter(won, { ...run, runId: "later", phase: "won", ante: 5 }), won, "a second win announces nothing");
@@ -67,6 +73,47 @@ test("each win opens the next deck and progress survives odd stored values", () 
   assert.equal(taught.guideDone, true);
   const again = { ...taught, guideDone: false };
   assert.equal(progressAfter(again, { ...run, guided: true, ante: 2 }), again, "the same run cannot end a replayed guide");
+});
+
+test("each heat level adds one rule, and beating it opens the next", () => {
+  const plain = deckOf({ deckId: "core" });
+  const hot = deckOf({ deckId: "core", heat: MAX_HEAT });
+  assert.deepEqual([hot.startingCoins, hot.discards, hot.priceFactor], [5, plain.discards - 1, 1.25]);
+  assert.ok(targetFor({ deckId: "core", heat: 5 }, 5, "boss") > targetFor({ deckId: "core", heat: 4 }, 5, "boss"));
+  assert.equal(HEAT_LEVELS.length, MAX_HEAT);
+
+  assert.equal(openHeat(NEW_PROGRESS, "core"), 0);
+  const run = startRound(createPlayableRun("standard", "heat", { deckId: "core", heat: 1 }));
+  assert.equal(run.coins, 5);
+  const first = progressAfter(NEW_PROGRESS, { ...run, heat: undefined, phase: "won", ante: 5 });
+  assert.equal(openHeat(first, "core"), 1);
+  const second = progressAfter(first, { ...run, runId: "hotter", phase: "won", ante: 5 });
+  assert.deepEqual([openHeat(second, "core"), second.unlockedBy], [2, "hotter"]);
+  assert.deepEqual(readProgress(JSON.parse(JSON.stringify(second))), second);
+  assert.deepEqual(mergeProgress(NEW_PROGRESS, second).heat, { core: 1 });
+  assert.deepEqual(readProgress({ heat: { core: 99, coolant: "x", nope: 2 } }).heat, { core: MAX_HEAT });
+});
+
+test("the collection keeps everything ever held, from every device", () => {
+  const run = open("core");
+  const held = { ...run, jokers: [{ instanceId: "a", jokerId: "chain-dragon" as const, acquiredRound: 1 }], catalysts: ["coat-gilt" as const], vouchers: ["interest" as const], trophies: [{ bossId: "fog-widow" as const }] };
+  const known = progressAfter(NEW_PROGRESS, held);
+  assert.deepEqual(ownedOf(known.collected, "core"), ["chain-dragon"]);
+  assert.deepEqual(ownedOf(known.collected, "coating"), ["coat-gilt"]);
+  assert.equal(known.collected.length, 4);
+  assert.equal(progressAfter(known, run).collected.length, 5, "a sold core stays known");
+  assert.equal(mergeProgress(known, progressAfter(NEW_PROGRESS, run)).collected.length, 5);
+  assert.deepEqual(readProgress({ collected: ["core:chain-dragon", "core:nope", 4] }).collected, ["core:chain-dragon"]);
+});
+
+test("the half-pay deck keeps back half of every receipt", () => {
+  const pay = (deckId: DeckId) => {
+    const run = { ...open(deckId), target: 1 };
+    return playHand(run, [run.hand[0].id]).state.pendingReward!;
+  };
+  const [full, half] = [pay("core"), pay("scrap")];
+  assert.equal(full.incomeCut, undefined);
+  assert.equal(half.total, Math.ceil((half.total + half.incomeCut!) / 2));
 });
 
 /** Follows only what the cues point at, as a new player would. */
@@ -120,6 +167,8 @@ test("replays need the deck and guide a run really used", () => {
     while (run.phase === "playing") run = playHand(run, [run.hand[0].id]).state;
     return run;
   };
+  const heated = startRound(chooseStarterMod(createPlayableRun("standard", "hot", { deckId: "core", heat: 3 }), null));
+  assert.throws(() => verifyFinishedRun({ ...heated, heat: 9 }), /Unknown heat/);
   for (const run of [...DECKS.map(({ id }) => lose(id, false)), lose("core", true)]) {
     assert.equal(run.phase, "lost");
     assert.equal(verifyFinishedRun(JSON.parse(JSON.stringify(run))).score, run.stats.totalScore);
