@@ -62,7 +62,7 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
       return chooseStarterMod(run, jokerId);
     }
     case "play-hand":
-      return playHand(run, texts(payload, "cardIds")).state;
+      return playHand(run, texts(payload, "cardIds"), Array.isArray(payload.slots) ? payload.slots : undefined).state;
     case "use-catalyst": {
       const id = text(payload, "catalystId") as CatalystId;
       if (!CATALYST_IDS.includes(id)) throw new RunReplayError("Unknown catalyst.");

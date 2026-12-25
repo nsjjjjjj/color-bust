@@ -41,6 +41,7 @@ export function reactionTuning({ jokers, charged = [] }: Pick<RunState, "jokers"
 export function calculateHandScore(
   state: RunState,
   selectedCards: readonly GameCard[],
+  slots?: readonly number[],
 ): CalculatedHandScore {
   const allowShortcut = state.jokers.some((joker) => joker.jokerId === "shortcut-bridge");
   const mergeColorPairs = state.jokers.some((joker) => joker.jokerId === "chromatic-lens");
@@ -78,7 +79,7 @@ export function calculateHandScore(
 
   /** The whole hand, with the boss silencing cards or as it would have been without it. */
   const score = (muted?: MuteTest, reacts = true) => {
-    const reactionInput = { playedCards: selectedCards, scoringIds, residues, isMuted: muted };
+    const reactionInput = { playedCards: selectedCards, slots, scoringIds, residues, isMuted: muted };
     const triggered = reacts ? reactionsFor(reactionInput) : [];
     const chain = reacts ? chainLength(triggered, tuning) : 0;
     const kinds = triggered.map(({ reaction }) => reaction.id);

@@ -470,7 +470,7 @@ export type RunActionType =
 export interface RunActionRecord {
   readonly sequence: number;
   readonly type: RunActionType;
-  readonly payload: Readonly<Record<string, string | number | boolean | readonly string[]>>;
+  readonly payload: Readonly<Record<string, string | number | boolean | readonly string[] | readonly number[]>>;
 }
 
 export interface RunState {

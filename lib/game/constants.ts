@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 10;
+export const RULESET_VERSION = 11;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 
@@ -677,8 +677,9 @@ export function roundsUntilBoss(round: RoundType): number {
   return ROUND_ORDER.length - 1 - ROUND_ORDER.indexOf(round);
 }
 
+/** Fuel of a number card: its own number, and 10 for the 0. */
 export function rankChipValue(rank: number): number {
-  return rank === 0 ? 10 : rank + 1;
+  return rank === 0 ? 10 : rank;
 }
 
 /** Round goal before the deck's own factor; screens use `targetFor`. */

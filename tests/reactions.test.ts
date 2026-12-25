@@ -72,6 +72,28 @@ test("the last scoring cards leave residues that react with the next card in tha
   assert.deepEqual(played.residues, residues);
 });
 
+test("a card burned past an empty place meets the residue of its own place", () => {
+  const hand = [card("a", 3, "red"), card("b", 3, "green"), card("c", 8, "blue")];
+  const run: RunState = { ...createRun({ seed: "gap" }), hand, target: 1_000_000, residues: [{ slot: 1, color: "blue", settled: true }, { slot: 4, color: "yellow", settled: true }] };
+  const close = playHand(run, ["a", "b"]).breakdown.appliedReactions!.map(({ sourceId }) => sourceId);
+  const apart = playHand(run, ["a", "b"], [0, 4]);
+  assert.ok(close.includes("crystallize"));
+  assert.ok(apart.breakdown.appliedReactions!.every(({ sourceId }) => sourceId !== "crystallize"), "place 2 was skipped");
+  assert.ok(apart.breakdown.appliedReactions!.length > 1, "the gap parts no neighbours, and place 5 reacts too");
+  assert.deepEqual(apart.state.residues!.map(({ slot }) => slot).sort(), [0, 1, 4], "the skipped residue stays");
+  assert.deepEqual(playHand(run, ["a", "b"], [0, 1]).breakdown, playHand(run, ["a", "b"]).breakdown);
+  for (const slots of [[0], [1, 0], [0, 0], [0, 5], [-1, 0], [0, 1.5]]) assert.throws(() => playHand(run, ["a", "b"], slots), GameRuleError);
+});
+
+test("a run with skipped places replays to the same score", () => {
+  let run = createPlayableRun("standard", "gaps", { deckId: "core" });
+  if (run.phase === "select") run = startRound(run);
+  while (run.phase === "playing") run = playHand(run, run.hand.slice(0, 2).map(({ id }) => id), [1, 4]).state;
+  assert.deepEqual(run.actionLog.filter(({ type }) => type === "play-hand").at(0)?.payload.slots, [1, 4]);
+  const again = replayRun(JSON.parse(JSON.stringify(run)));
+  assert.deepEqual([again.score, again.phase, again.residues], [run.score, run.phase, run.residues]);
+});
+
 test("three linked reactions add a chain bonus to the score", () => {
   const cards = [card("a", 5, "red"), card("b", 5, "blue"), card("c", 5, "green"), card("d", 5, "yellow")];
   const run: RunState = { ...createRun({ seed: "chain" }), hand: cards };

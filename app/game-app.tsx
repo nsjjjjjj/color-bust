@@ -81,12 +81,13 @@ import { DeckSelect, deckBackPath } from "./components/deck-select";
 import { DeckInspector, HandGuide, ShortcutGuide } from "./components/game-reference";
 import { ShopView } from "./components/shop-view";
 import type { RunFramePhase } from "./components/game-side-panels";
-import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, HandView, PlayedCardsView, SUBMIT_FLIGHT_MS, SUBMIT_STEP_MS } from "./components/hand-view";
+import { HandView, PlayedCardsView, SUBMIT_FLIGHT_MS, SUBMIT_STEP_MS } from "./components/hand-view";
 import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { RunFrame } from "./components/run-frame";
 import { cardFramePath, catalystArtPath, coatingArtPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
-import { ReactionTable } from "./components/reaction-table";
+import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, ReactionTable } from "./components/reaction-table";
+import { NO_PICKS, type Picks } from "./components/card-drag";
 import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
 import { LeaderboardView } from "./components/social-views";
@@ -113,6 +114,8 @@ type ScorePlayback = {
   readonly key: number;
   readonly breakdown: ScoreBreakdown;
   readonly cards: readonly GameCard[];
+  /** The place of each card on the table. */
+  readonly slots: readonly number[];
   readonly handBefore: readonly GameCard[];
   readonly drawPileBefore: readonly GameCard[];
   readonly discardPileBefore: readonly GameCard[];
@@ -215,8 +218,11 @@ function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
 }
 
+/** A picked card lies on the table; the hand only keeps its empty place. */
 function handCardElement(cardId: string): HTMLElement | null {
-  return document.querySelector(`.deck-game-shell .deck-hand-card[data-card-id="${CSS.escape(cardId)}"]`);
+  const id = CSS.escape(cardId);
+  return document.querySelector<HTMLElement>(`.deck-game-shell .rp-pick[data-pick-id="${id}"]`)
+    ?? document.querySelector<HTMLElement>(`.deck-game-shell .deck-hand-card[data-card-id="${id}"]`);
 }
 
 function playedCardElement(cardId: string): Element | null {
@@ -450,7 +456,9 @@ function scoreTransferDuration(total: number): number {
 export function GameApp() {
   const [view, setView] = useState<View>("lobby");
   const [run, setRun] = useState<RunState | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  /** The card picked for each of the five places; a place may stay empty between two cards. */
+  const [picks, setPicks] = useState<Picks>(NO_PICKS);
+  const selectedIds = useMemo(() => picks.filter((id): id is string => id !== null), [picks]);
   const [orderHint, setOrderHint] = useState(false);
   const [lastBreakdown, setLastBreakdown] = useState<ScoreBreakdown | null>(null);
   const [online, setOnline] = useState(true);
@@ -515,7 +523,7 @@ export function GameApp() {
   const replaceRun = useCallback((saved: RunState) => {
     const state = upgradeRun(saved);
     setRun(state);
-    setSelectedIds([]);
+    setPicks(NO_PICKS);
     setLastBreakdown(null);
     setScorePlayback(null);
     setDiscardPlayback(null);
@@ -1027,7 +1035,7 @@ export function GameApp() {
         return;
       }
       setRun(discardPlayback.nextState);
-      setSelectedIds([]);
+      setPicks(NO_PICKS);
       setNotice(`${discardPlayback.discardedCount}장 배출 · 이번 라운드에는 다시 나오지 않습니다.`);
       setDiscardPlayback(null);
     }, reducedMotion ? 70 : DISCARD_FLIGHT_MS + (discardPlayback.cardIds.length - 1) * DISCARD_STEP_MS);
@@ -1138,40 +1146,43 @@ export function GameApp() {
     }
   }
 
-  function handleSwapCards(from: string, to: string) {
-    const nextIds = selectedIds.map((id) => (id === from ? to : id === to ? from : id));
-    if (![from, to].every((id) => run?.hand.some((card) => card.id === id))) return;
-    if (!selectedIds.includes(from) && !selectedIds.includes(to)) return;
-    setSelectedIds(nextIds);
-    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 6) });
+  /** Remembers where the shown cards lie, so each one slides from there to its new place. */
+  function movePicks(next: Picks) {
+    for (const id of new Set([...picks, ...next])) if (id && picks.indexOf(id) !== next.indexOf(id)) leaveFrom(id, handCardElement(id));
+    setPicks(next);
   }
 
-  function handleMovePick(id: string, to: number) {
-    const from = selectedIds.indexOf(id);
-    const place = Math.min(to, selectedIds.length - 1);
-    if (from < 0 || from === place) return;
-    const nextIds = selectedIds.filter((value) => value !== id);
-    nextIds.splice(place, 0, id);
-    setSelectedIds(nextIds);
-    if (orderHint) {
+  /** Lays a card on a place. A card already there trades places with it, or goes back to the hand. */
+  function handlePlaceCard(id: string, slot: number) {
+    const from = picks.indexOf(id);
+    if (from === slot || !run?.hand.some((card) => card.id === id)) return;
+    const next = [...picks];
+    if (from >= 0) next[from] = picks[slot];
+    next[slot] = id;
+    movePicks(next);
+    if (orderHint && from >= 0) {
       setOrderHint(false);
       setLocalSetting("slotOrderHintDone", true).catch(() => undefined);
     }
-    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(place + 6) });
+    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(slot + 5) });
+  }
+
+  /** Back to the hand; dropped on a hand card, that one takes the place over. */
+  function handleReturnCard(id: string, instead: string | null = null) {
+    movePicks(picks.map((picked) => (picked === id ? instead : picked)));
+    audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(selectedIds.length + 2), gain: 0.7 });
   }
 
   function handleToggleCard(id: string) {
-    if (selectedIds.includes(id)) {
-      setSelectedIds(selectedIds.filter((value) => value !== id));
-      audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(selectedIds.length + 2), gain: 0.7 });
-      return;
-    }
+    if (picks.includes(id)) return handleReturnCard(id);
     if (selectedIds.length >= 5) {
       setNotice("한 번에 최대 5장까지 선택할 수 있습니다.");
       return;
     }
+    const free = picks.indexOf(null);
+    const next = picks.map((picked, slot) => (slot === free ? id : picked));
     const nextIds = [...selectedIds, id];
-    setSelectedIds(nextIds);
+    movePicks(next);
     setNotice("");
     audio.playEffect("card-select", { semitoneOffset: scoreScaleSemitones(nextIds.length + 4) });
     if (run) {
@@ -1245,7 +1256,8 @@ export function GameApp() {
       const playedCards = selectedIds
         .map((id) => run.hand.find((card) => card.id === id))
         .filter((card): card is GameCard => Boolean(card));
-      const result = playHand(run, selectedIds);
+      const slots = picks.flatMap((id, slot) => (id === null ? [] : [slot]));
+      const result = playHand(run, selectedIds, slots);
       const scoreEvents = buildScoreEvents(result.breakdown, playedCards);
       for (const id of selectedIds) leaveFrom(id, handCardElement(id));
       setRun(result.state);
@@ -1254,6 +1266,7 @@ export function GameApp() {
         key: Date.now(),
         breakdown: result.breakdown,
         cards: playedCards,
+        slots,
         handBefore: run.hand,
         drawPileBefore: run.drawPile,
         discardPileBefore: run.discardPile,
@@ -1262,7 +1275,7 @@ export function GameApp() {
         eventIndex: 0,
         phase: "moving",
       });
-      setSelectedIds([]);
+      setPicks(NO_PICKS);
       playedCards.forEach((_, step) => window.setTimeout(
         () => audio.playEffect("card-play", { semitoneOffset: step, gain: 0.7 + step * 0.05, maxVoices: 5 }),
         reducedMotion ? 0 : SUBMIT_FLIGHT_MS - 40 + step * SUBMIT_STEP_MS,
@@ -1311,7 +1324,7 @@ export function GameApp() {
         const element = handCardElement(card.id);
         if (element) flyCopy(element, offscreen(boxOf(element)), { delay: step * 25, spin: 160, arc: 60 });
       });
-      setSelectedIds([]);
+      setPicks(NO_PICKS);
     } else if (id === "echo-chamber") {
       for (const card of next.hand) if (!run.hand.some((held) => held.id === card.id)) leaveFrom(card.id, target);
     }
@@ -1406,7 +1419,7 @@ export function GameApp() {
         shortcutHandlersRef.current.sort();
       } else if (event.key === "Escape") {
         if (selectedIds.length > 0) {
-          setSelectedIds([]);
+          setPicks(NO_PICKS);
         }
       }
     }
@@ -1506,6 +1519,7 @@ export function GameApp() {
         <GameTable
           run={run}
           framePhase={scorePlayback ? "playing" : (run.phase as RunFramePhase)}
+          picks={picks}
           selectedIds={selectedIds}
           lastBreakdown={lastBreakdown}
           scorePlayback={scorePlayback}
@@ -1516,9 +1530,9 @@ export function GameApp() {
           notice={notice}
           handSort={handSort}
           onToggleCard={handleToggleCard}
-          onSwapCards={handleSwapCards}
-          onMovePick={handleMovePick}
-          orderHint={orderHint && selectedIds.length >= 2}
+          onPlaceCard={handlePlaceCard}
+          onReturnCard={handleReturnCard}
+          orderHint={orderHint && selectedIds.length >= 1}
           onDealCard={dealSound}
           onUseCatalyst={handleUseCatalyst}
           onSellCore={(instanceId) => {
@@ -1532,7 +1546,7 @@ export function GameApp() {
             if (selectedIds.length > 0) {
               audio.playEffect("card-select", { playbackRate: 0.88, gain: 0.58 });
             }
-            setSelectedIds([]);
+            movePicks(NO_PICKS);
           }}
           onOpenGuide={() => setUtilityModal("hands")}
           onOpenDeck={() => setUtilityModal("deck")}
@@ -1547,7 +1561,7 @@ export function GameApp() {
           onStartRound={() => {
             if (!updateRun(() => startRound(run))) return;
             setLastBreakdown(null);
-            setSelectedIds([]);
+            setPicks(NO_PICKS);
             if (run.round === "boss") {
               setBossIntroKey(`${run.runId}:${run.roundNumber}`);
               audio.playEffect("boss-intro", { maxVoices: 1 });
@@ -1607,7 +1621,7 @@ export function GameApp() {
           onLeaveShop={() => {
             if (updateRun(() => leaveShop(run))) audio.playEffect("card-select");
             setLastBreakdown(null);
-            setSelectedIds([]);
+            setPicks(NO_PICKS);
           }}
         />
       )}
@@ -1729,6 +1743,7 @@ export function GameApp() {
 function GameTable({
   run,
   framePhase,
+  picks,
   selectedIds,
   lastBreakdown,
   scorePlayback,
@@ -1739,8 +1754,8 @@ function GameTable({
   notice,
   handSort,
   onToggleCard,
-  onSwapCards,
-  onMovePick,
+  onPlaceCard,
+  onReturnCard,
   orderHint,
   onDealCard,
   onUseCatalyst,
@@ -1770,6 +1785,7 @@ function GameTable({
 }: {
   run: RunState;
   framePhase: RunFramePhase;
+  picks: Picks;
   selectedIds: string[];
   lastBreakdown: ScoreBreakdown | null;
   scorePlayback: ScorePlayback | null;
@@ -1780,8 +1796,8 @@ function GameTable({
   notice: string;
   handSort: HandSort | null;
   onToggleCard: (id: string) => void;
-  onSwapCards: (from: string, to: string) => void;
-  onMovePick: (id: string, to: number) => void;
+  onPlaceCard: (id: string, slot: number) => void;
+  onReturnCard: (id: string, instead?: string | null) => void;
   /** Until a card has been moved on the table once, the table says that it can be. */
   orderHint: boolean;
   onDealCard: (step: number) => void;
@@ -1838,8 +1854,8 @@ function GameTable({
   const resolvingScore = Boolean(scorePlayback);
   const inputLocked = resolvingScore || Boolean(discardPlayback);
   const pickedCards = useMemo(
-    () => selectedIds.flatMap((id) => run.hand.find((card) => card.id === id) ?? []),
-    [selectedIds, run.hand],
+    () => picks.map((id) => run.hand.find((card) => card.id === id) ?? null),
+    [picks, run.hand],
   );
   const displayHand = useMemo(() => sortHand(
     scorePlayback
@@ -1987,6 +2003,7 @@ function GameTable({
                 <>
                   <PlayedCardsView
                     cards={scorePlayback.cards}
+                    slots={scorePlayback.slots}
                     breakdown={scorePlayback.breakdown}
                     scoreEvents={scorePlayback.events}
                     scoreEvent={currentScoreEvent}
@@ -2002,7 +2019,9 @@ function GameTable({
                   picked={pickedCards}
                   locked={inputLocked}
                   isMuted={(card) => isMutedBy(activeBoss(run), card)}
-                  onMove={onMovePick}
+                  discardingIds={discardPlayback?.cardIds}
+                  onPlace={onPlaceCard}
+                  onReturn={onReturnCard}
                   hint={cue.line}
                   justSettledSlots={aftermathFeedback?.settled}
                 />
@@ -2020,10 +2039,10 @@ function GameTable({
                 <div className="table-hand-tools selection-tools">
                   <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><span>해제</span></button>
                   <output>{selectedIds.length}/5</output>
-                  {orderHint && !cue.line && <small className="rp-order-hint">위 칸의 카드를 끌면 내는 순서가 바뀝니다</small>}
+                  {orderHint && !cue.line && <small className="rp-order-hint">카드를 끌어 원하는 칸에 놓을 수 있습니다</small>}
                 </div>
               </div>
-              <HandView cards={displayHand} selectedIds={selectedIds} discardingIds={discardPlayback?.cardIds} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} onSwapCards={onSwapCards} onDeal={onDealCard} />
+              <HandView cards={displayHand} selectedIds={selectedIds} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} onPlaceCard={onPlaceCard} onDeal={onDealCard} />
               <div className="table-action-dock">
                 <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
                 <SortControl value={handSort} disabled={inputLocked} onChange={onSort} />

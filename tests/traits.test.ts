@@ -26,8 +26,8 @@ test("overcharge burns its second card again with everything on it", () => {
   const plain = previewHand(table(pair("red", "red")), ["a", "b"]);
   const run = table([card("a", 5, "red"), { ...card("b", 5, "yellow", "growth"), enhancement: "charged" }]);
   const hot = previewHand(run, ["a", "b"]);
-  // Number 6, enhancement 25, and growth 6; the second burn has grown once more.
-  assert.equal(hot.chips, plain.chips + 25 + 6 + (6 + 25 + 12));
+  // Number 5, enhancement 25, and growth 6; the second burn has grown once more.
+  assert.equal(hot.chips, plain.chips + 25 + 6 + (5 + 25 + 12));
 });
 
 test("steam draws one card more, and never past the hand's limit", () => {
@@ -101,7 +101,7 @@ test("each coating pays at its own moment", () => {
   assert.equal(previewHand(coat("a", "gilt"), ["a", "b"]).coinGain, 0);
   assert.equal(total(coat("f1", "heatsink")), Math.floor(base.total * 1.2));
   assert.equal(total(coat("a", "volatile")), Math.floor(base.total * 1.5));
-  assert.equal(previewHand(coat("a", "rekindle"), ["a", "b"]).chips, base.chips + 6);
+  assert.equal(previewHand(coat("a", "rekindle"), ["a", "b"]).chips, base.chips + 5);
 
   const bounty = { ...coat("a", "bounty"), target: 1 };
   assert.equal(play(bounty).state.pendingReward!.modIncome, play({ ...plain, target: 1 }).state.pendingReward!.modIncome + BOUNTY_COINS);
