@@ -9,12 +9,8 @@ import { ColorCard } from "./color-card";
 export const DISCARD_STEP_MS = 45;
 export const DISCARD_FLIGHT_MS = 300;
 
-const RESIDUE_INFO: Readonly<Record<CardColor, { readonly name: string }>> = {
-  red: { name: "잔불" },
-  yellow: { name: "전하" },
-  green: { name: "독웅덩이" },
-  blue: { name: "빙판" },
-};
+/** Read out only; on screen the shape says it. */
+const RESIDUE_NAMES: Readonly<Record<CardColor, string>> = { red: "잔불", yellow: "전하", green: "독웅덩이", blue: "빙판" };
 
 function ResiduePixelVisual({ color }: { readonly color: CardColor }) {
   switch (color) {
@@ -154,7 +150,9 @@ export function ReactionTable({ run, picked, locked, isMuted, discardingIds = NO
               )}
               <span className="rp-slot-tab">
                 <b>{slot + 1}</b>
-                {residue && <span>{residue.settled && <SettledCrystalIcon />}{RESIDUE_INFO[residue.color].name}</span>}
+                {/* Under a card only the sign on the tab still shows what lies there. */}
+                {residue && (card || residue.settled) && <span>{residue.settled && <SettledCrystalIcon />}{card && <ResiduePixelVisual color={residue.color} />}</span>}
+                {residue && <span className="dm-sr-only">{RESIDUE_NAMES[residue.color]}</span>}
               </span>
             </li>
           );

@@ -234,7 +234,7 @@ function playedCardElement(cardId: string): Element | null {
 function showChainBurst(event: ScoreEvent, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
   const chain = event.chain ?? 3;
   fx.hitStop(HIT_STOP_MS, () => {
-    fx.slam(event.label, `온도 ×${event.multiplier ?? 1}`);
+    fx.slam(`×${event.multiplier ?? 1}`);
     playEffect("chain-burst", { playbackRate: Math.max(0.82, 1.06 - chain * 0.03), maxVoices: 1 });
     const table = shellQuery(".deck-played-layout");
     fx.hit({ shake: Math.min(1, 0.6 + chain * 0.08), surge: 1, theme: "forge", from: table, power: 2 });
@@ -252,7 +252,6 @@ function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect:
   const met = reaction.colors.find((color) => color !== card.color) ?? card.color;
   fx.detonate({
     reaction: reaction.id,
-    name: reaction.name,
     card: source,
     partner,
     others: [...document.querySelectorAll(".deck-game-shell .deck-played-card")].filter((element) => element !== source && element !== partner),
@@ -716,7 +715,7 @@ export function GameApp() {
       if (chain < CRITICAL_CHAIN) return;
       playEffect("critical-sign", { semitoneOffset: chain - CRITICAL_CHAIN, maxVoices: 1 });
       fx.hit({ shake: 0.12, surge: 0.8, color: "#ff6a1f" });
-      fx.slam("임계 징후", `${chain}연쇄 가능`);
+      fx.slam(`${chain}연쇄 가능`, "임계 징후");
       setNotice(`임계 징후! 이 손패로 ${chain}연쇄가 가능합니다.`);
     }, 320);
     return () => window.clearTimeout(timer);

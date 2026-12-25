@@ -25,7 +25,6 @@ const BLAST_CARD_WIDTH = 116;
 
 export interface FxDetonation {
   readonly reaction: ReactionId;
-  readonly name: string;
   readonly card: Element | null;
   /** Null when the card met an element left on the table. */
   readonly partner: Element | null;
@@ -188,8 +187,8 @@ class FxDirector {
     return hotter;
   }
 
-  /** Stamps a short line across the table, above the cards. */
-  slam(title: string, value: string): void {
+  /** Stamps a value across the table, above the cards, with a short line over it if one is needed. */
+  slam(value: string, title = ""): void {
     if (this.calm || !this.canvas) return;
     const stamp = document.createElement("div");
     stamp.className = "fx-slam";
@@ -197,7 +196,7 @@ class FxDirector {
     const [small, big] = [document.createElement("span"), document.createElement("b")];
     small.textContent = title;
     big.textContent = value;
-    stamp.append(small, big);
+    stamp.append(...(title ? [small] : []), big);
     stamp.addEventListener("animationend", (event) => event.target === stamp && stamp.remove());
     this.canvas.after(stamp);
   }
@@ -213,7 +212,7 @@ class FxDirector {
    * Two elements rush together and explode between their cards. `boom` runs at
    * the moment of detonation, for the sound.
    */
-  detonate({ reaction, name, card, partner, others, themes, power }: FxDetonation, boom: () => void): void {
+  detonate({ reaction, card, partner, others, themes, power }: FxDetonation, boom: () => void): void {
     if (this.calm || !card) {
       boom();
       return;
@@ -235,7 +234,6 @@ class FxDirector {
       this.arena?.hit(Math.min(1, 0.7 + power * 0.1), flash);
       this.screen.add(Math.min(0.9, 0.42 + power * 0.1));
       navigator.vibrate?.(Math.round(20 + power * 10));
-      this.nameBlast(name, flash, at);
       for (const element of [card, partner]) {
         element?.querySelector(".number-card")?.animate(
           [{ filter: "brightness(4) saturate(0)" }, { filter: "brightness(1.8)", offset: 0.4 }, { filter: "none" }],
@@ -255,20 +253,6 @@ class FxDirector {
         );
       }
     }, CHARGE_S * 1000));
-  }
-
-  /** The reaction's name, burnt into the middle of its explosion. */
-  private nameBlast(name: string, color: string, [x, y]: readonly [number, number]): void {
-    if (!this.canvas) return;
-    const label = document.createElement("div");
-    label.className = "fx-blast-name";
-    label.setAttribute("aria-hidden", "true");
-    label.textContent = name;
-    label.style.left = `${x}px`;
-    label.style.top = `${y}px`;
-    label.style.setProperty("--blast", color);
-    label.addEventListener("animationend", () => label.remove());
-    this.canvas.after(label);
   }
 
   /** Stops cards, numbers, and particles for a beat, then runs what they were waiting for. */

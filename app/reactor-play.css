@@ -143,6 +143,8 @@
 
 .rp-residue-svg { display: block; width: calc(var(--card-h) * 0.36); height: calc(var(--card-h) * 0.36); }
 .rp-settled-svg { width: 1em; height: 1em; }
+.rp-slot-tab .rp-residue-svg { width: 1.7em; height: 1.7em; margin-block: -.35em; }
+.rp-slot-tab > .dm-sr-only { padding: 0; }
 
 @keyframes rp-settle-flash {
   0% { filter: brightness(1.8); }

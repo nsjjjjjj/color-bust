@@ -3,7 +3,7 @@
 ## 배경 음악
 
 * [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) · Versilian Studios / Sam Gossner 및 참여 연주자 · [CC0 1.0](https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE). 콘트라베이스 피치카토, 첼로 스피카토, 바이올린 합주 피치카토·비브라토, 클라리넷, 바순, 프렌치 호른, 팀파니 단타, 모루.
-* [Versilian Community Sample Library](https://github.com/sgossner/VCSL) · Versilian Studios LLC 및 참여 연주자 · [CC0 1.0](https://github.com/sgossner/VCSL#readme). Knight 업라이트 피아노, 스트럼스틱 핑거 주법, 소프트 말렛 비브라폰, 모루.
+* [Versilian Community Sample Library](https://github.com/sgossner/VCSL) · Versilian Studios LLC 및 참여 연주자 · [CC0 1.0](https://github.com/sgossner/VCSL#readme). Knight 업라이트 피아노, 스트럼스틱 핑거 주법, 모루.
 
 두 저장소의 라이선스 표시를 확인했다. 음악 루프나 다른 작곡가의 선율은 사용하지 않았다. 공간음은 좌우 반사와 감쇠를 계산해 만들었다.
 
