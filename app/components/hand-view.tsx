@@ -504,6 +504,9 @@ export function PlayedCardsView({
                   ? "scored"
                   : "pending";
         const isSource = cardScoreState === "active";
+        // The boss's word lands when the card's turn comes; until then it looks like any other.
+        const isMuted = (breakdown.mutedCardIds?.includes(card.id) ?? false)
+          && cardScoreState !== "moving" && cardScoreState !== "pending";
         const slot = layout.cards[index];
         if (!slot) return null;
         const presentation = handLayoutManager.presentation(slot, { scoring: isSource });
@@ -528,8 +531,10 @@ export function PlayedCardsView({
               chipValue={rankChipValue(card.rank)}
               scoring={isScoringCard}
               resolving={isSource}
+              muted={isMuted}
               displayOnly
             />
+            {isMuted && <span className="played-mute-badge" aria-hidden="true">무력화</span>}
           </div>
         );
       })}

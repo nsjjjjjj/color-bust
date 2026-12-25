@@ -417,9 +417,13 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
   fx.hit({ shake, color: "#ffffff" });
 }
 
+/** A card the boss switched off: it belongs to the pattern but brings nothing. */
+const isMutedStep = (event: ScoreEvent) => event.type === "card-score" && event.value === 0;
+
 /** How long a scoring step stays before the next one, at normal speed. */
 function scoreEventHold(event: ScoreEvent | undefined, step: number): number {
   if (!event) return 200;
+  if (isMutedStep(event)) return 560;
   const chain = event.chain ?? 0;
   if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 800;
   // An explosion needs room to go off; a long chain still speeds up.
@@ -1075,6 +1079,13 @@ export function GameApp() {
       cancelTallyRef.current = showTotal(event, scoring, ratio, pace, playEffect);
       return;
     }
+    if (isMutedStep(event)) {
+      // A dull knock and a shake of the head, then on to the next card.
+      playEffect("card-mute", { maxVoices: 1 });
+      const muted = playedCardElement(event.sourceCardId ?? "");
+      if (!reducedMotion) muted?.animate([0, -9, 8, -6, 4, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 300, delay: 90 });
+      return;
+    }
     const before = scorePlayback.events[scorePlayback.events.indexOf(event) - 1]?.currentTotal ?? 0;
     punchScore(event, eventStep, pace, (event.currentTotal - before) / Math.max(1, run?.target ?? 300));
     if (event.sourceEffectId === "chain-burst") {
@@ -1112,7 +1123,7 @@ export function GameApp() {
         maxVoices: 2,
       });
     }
-  }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, run?.target, scorePlayback]);
+  }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, reducedMotion, run?.target, scorePlayback]);
 
   function updateRun(action: () => RunState): boolean {
     try {
