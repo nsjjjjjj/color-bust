@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
 import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
@@ -69,12 +69,6 @@ function ColorPicker({ value, disabled, onChange }: { readonly value: CardColor;
 
 function isForcedLandscape(): boolean {
   return typeof document !== "undefined" && document.documentElement.classList.contains("is-forced-landscape");
-}
-
-function isFineHoverPointer(): boolean {
-  return typeof window !== "undefined"
-    && window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    && !isForcedLandscape();
 }
 
 function clampPanelToViewport(panel: HTMLElement, margin = 8): void {
@@ -152,6 +146,7 @@ export function ModifierRail({
   const reactId = safeId(useId());
   const rootRef = useRef<HTMLElement>(null);
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
+  const hoveredRef = useRef<string | null>(null);
   const arrivalTimersRef = useRef<Map<string, number>>(new Map());
   const prevRunIdRef = useRef<string>(run.runId);
   const prevCoreIdsRef = useRef<readonly string[] | null>(null);
@@ -260,7 +255,7 @@ export function ModifierRail({
 
   useEffect(() => {
     if (openTooltip === null) return;
-    const handlePointerDown = (event: PointerEvent) => {
+    const handlePointerDown = (event: globalThis.PointerEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target?.closest(".modifier-rail-slot")) {
         setOpenTooltip(null);
@@ -276,13 +271,18 @@ export function ModifierRail({
     if (panel) clampPanelToViewport(panel);
   }, [openTooltip, run.jokers, run.catalysts, trophies.length]);
 
-  const showTooltip = (key: string) => setOpenTooltip(key);
   const hideTooltip = (key: string) => {
     setOpenTooltip((current) => (current === key ? null : current));
   };
-  const toggleTooltip = (key: string) => {
-    setOpenTooltip((current) => (current === key ? null : key));
+  const hoverTooltip = ({ type, pointerType }: PointerEvent, key: string) => {
+    if (pointerType !== "mouse" || isForcedLandscape()) return;
+    const resting = type === "pointerenter";
+    hoveredRef.current = resting ? key : null;
+    if (resting) setOpenTooltip(key);
+    else hideTooltip(key);
   };
+  /** A mouse opens a card by resting on it, so its click must not close it again; a tap turns it on and off. */
+  const pressTooltip = (key: string) => setOpenTooltip((current) => (current === key && hoveredRef.current !== key ? null : key));
 
   const handleSellCore = (core: JokerInstance) => {
     setOpenTooltip(null);
@@ -328,8 +328,8 @@ export function ModifierRail({
         data-rarity={rarity}
         data-catalyst={catalystId}
         data-core-id={coreId}
-        onPointerEnter={(event) => event.pointerType === "mouse" && !isForcedLandscape() && showTooltip(key)}
-        onPointerLeave={(event) => event.pointerType === "mouse" && !isForcedLandscape() && hideTooltip(key)}
+        onPointerEnter={(event) => hoverTooltip(event, key)}
+        onPointerLeave={(event) => hoverTooltip(event, key)}
       >
         <button
           type="button"
@@ -338,7 +338,7 @@ export function ModifierRail({
           aria-describedby={panelId}
           aria-expanded={isOpen}
           onKeyDown={(event) => event.key === "Escape" && hideTooltip(key)}
-          onClick={() => (isFineHoverPointer() ? showTooltip(key) : toggleTooltip(key))}
+          onClick={() => pressTooltip(key)}
         >
           <span className="modifier-rail-slot-icon" aria-hidden="true">
             <img src={info.art} alt="" className="modifier-rail-slot-sprite" />
@@ -442,8 +442,8 @@ export function ModifierRail({
           <div className="modifier-rail-slots rp-trophy-slots">
             <article
               className={`modifier-rail-slot rp-trophy-card${anyTrophyApplied ? " modifier-rail-slot-applied" : ""}${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophies" ? " modifier-rail-slot-open" : ""}`}
-              onPointerEnter={(event) => event.pointerType === "mouse" && !isForcedLandscape() && showTooltip("trophies")}
-              onPointerLeave={(event) => event.pointerType === "mouse" && !isForcedLandscape() && hideTooltip("trophies")}
+              onPointerEnter={(event) => hoverTooltip(event, "trophies")}
+              onPointerLeave={(event) => hoverTooltip(event, "trophies")}
             >
               <button
                 type="button"
@@ -452,7 +452,7 @@ export function ModifierRail({
                 aria-describedby={`${reactId}-trophies-panel`}
                 aria-expanded={openTooltip === "trophies"}
                 onKeyDown={(event) => event.key === "Escape" && hideTooltip("trophies")}
-                onClick={() => (isFineHoverPointer() ? showTooltip("trophies") : toggleTooltip("trophies"))}
+                onClick={() => pressTooltip("trophies")}
               >
                 <span className="rp-trophy-grid" data-cols={trophyCols} aria-hidden="true">
                   {trophies.map((trophy, index) => {
