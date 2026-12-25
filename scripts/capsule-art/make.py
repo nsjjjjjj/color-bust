@@ -427,6 +427,21 @@ def make_number_card(color, num):
     return c
 
 
+# What the glass sinks to behind the digit, and how far up the foot the fuel still glows.
+MURK = {"red": (150, 30, 24), "yellow": (150, 104, 6), "green": (20, 116, 58), "blue": (24, 78, 170)}
+
+
+def dim_glass(image, color):
+    """The cream digit has to stand out at a glance, so what burns behind it goes dark and only the foot glows."""
+    px = image.load()
+    for y in range(22, 101):
+        keep = 0.30 + 0.5 * min(1, max(0, (y - 84) / 14))
+        for x in range(14, 66):
+            r, g, b, a = px[x, y]
+            px[x, y] = tuple(min(255, int(v * keep + m * 0.18)) for v, m in zip((r, g, b), MURK[color])) + (a,)
+    return image
+
+
 def make_digit(num):
     c = Canvas()
     draw_big_digit(c, num)
@@ -821,7 +836,7 @@ def save(image, name):
 def main():
     for color in FILLERS:
         for num in range(10):
-            save(with_shadow(make_number_card(color, num).to_image()), f"cards/{color}-{num}.png")
+            save(dim_glass(with_shadow(make_number_card(color, num).to_image()), color), f"cards/{color}-{num}.png")
     for num in range(10):
         save(make_digit(num).to_image(), f"cards/digit-{num}.png")
     for name in ENHANCEMENTS:

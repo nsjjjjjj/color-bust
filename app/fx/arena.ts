@@ -3,6 +3,7 @@ import { ARENA_PALETTES, type ArenaScene } from "./themes";
 const FRAGMENT = `
 precision mediump float;
 uniform vec2 size; uniform float time; uniform float pulse; uniform float ring;
+uniform float strip;
 uniform vec3 deep; uniform vec3 main_; uniform vec3 accent; uniform vec3 flash;
 float dither(vec2 p){ return mod(p.x + 2.0 * mod(p.y, 2.0) , 4.0) / 4.0 - .375; }
 void main(){
@@ -23,6 +24,14 @@ void main(){
   float vig = smoothstep(.35, 1.4, length(norm)) * .32;
   col = mix(col * .78, deep * .9, vig);
   float wave = exp(-pow((len - (1.0 - ring) * 1.5) * 8.0, 2.0)) * ring;
+  if (gl_FragCoord.x < strip) {
+    float y = gl_FragCoord.y;
+    float cool = .5 + .5 * sin(y * .075 + sin(y * .03 - time * .5) * 1.7 + gl_FragCoord.x * .03 + time * .8);
+    float hot = .5 + .5 * sin(y * .058 - time * .6 + 2.0);
+    vec3 glow = mix(deep * .25, main_ / max(max(main_.r, main_.g), main_.b), floor((cool + d) * 6.0) / 6.0);
+    glow = mix(glow, accent / max(max(accent.r, accent.g), accent.b), smoothstep(.55, 1.0, floor((hot + d) * 6.0) / 6.0));
+    col = mix(col, glow, .85);
+  }
   col += flash * (wave * .75 + pulse * .22 * exp(-3.0 * len));
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -34,6 +43,20 @@ type Rgb = [number, number, number];
 function rgb(hex: string): Rgb {
   const n = Number.parseInt(hex.slice(1), 16);
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+/** How far the backdrop reaches past the edge of a phone; `--over` in juice.css. */
+const OVERHANG = 96;
+
+/**
+ * As a Home Screen app held upright, the game runs on behind the status bar, but iOS lays a heavy blur over
+ * that part and lets about a fifth of the light through. The width to paint in broad, bright waves that survive it.
+ */
+function coveredWidth(): number {
+  const root = document.documentElement;
+  if (!(navigator as Navigator & { standalone?: boolean }).standalone || !root.classList.contains("is-forced-landscape")) return 0;
+  const inset = Number.parseFloat(getComputedStyle(root).getPropertyValue("--phys-safe-top")) || 0;
+  return inset && OVERHANG + inset;
 }
 
 /**
@@ -55,6 +78,8 @@ export class ArenaRenderer {
   private last = 0;
   private frame = 0;
   private still = false;
+  /** Canvas pixels at the left that lie behind an iPhone's status bar; 0 anywhere else. */
+  private strip = 0;
   private readonly observer = new ResizeObserver(() => this.resize());
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -88,7 +113,7 @@ export class ArenaRenderer {
     const at = gl.getAttribLocation(program, "at");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    for (const name of ["size", "time", "pulse", "ring", "deep", "main_", "accent", "flash"]) {
+    for (const name of ["size", "time", "pulse", "ring", "deep", "main_", "accent", "flash", "strip"]) {
       this.uniforms.set(name, gl.getUniformLocation(program, name));
     }
   }
@@ -98,6 +123,7 @@ export class ArenaRenderer {
     const width = Math.round(height * (this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)));
     this.canvas.width = Math.max(100, Math.min(480, width));
     this.canvas.height = height;
+    this.strip = (coveredWidth() / Math.max(1, this.canvas.clientWidth)) * this.canvas.width;
     this.gl?.viewport(0, 0, this.canvas.width, height);
     if (this.still) this.draw();
   };
@@ -129,6 +155,7 @@ export class ArenaRenderer {
     gl.uniform1f(u("time"), this.time);
     gl.uniform1f(u("pulse"), this.pulse);
     gl.uniform1f(u("ring"), this.ring);
+    gl.uniform1f(u("strip"), this.strip);
     gl.uniform3fv(u("deep"), this.current[0]);
     gl.uniform3fv(u("main_"), this.current[1]);
     gl.uniform3fv(u("accent"), this.current[2]);
