@@ -1451,16 +1451,3 @@ select:focus {
   color: var(--rx-text);
   box-shadow: 4px 4px 0 var(--rx-shadow);
 }
-
-/* ── Big score banner: a stamped hazard plate ────────────────────────────── */
-.dm-bigscore-celebration .dm-bigscore-banner,
-.dm-bigscore-celebration:is(.is-mega, .is-overkill) .dm-bigscore-banner {
-  border: 0;
-  border-block: 4px solid var(--rx-molten);
-  border-radius: 0;
-  background: #120b08;
-  box-shadow: 0 6px 0 #000;
-}
-.dm-bigscore-celebration.is-overkill .dm-bigscore-banner { border-block-color: var(--rx-hazard); }
-.dm-bigscore-celebration .dm-bigscore-banner span { color: var(--rx-molten-hot); }
-.dm-bigscore-celebration .dm-bigscore-banner b { color: #fff; text-shadow: 0 2px 0 var(--rx-molten); }

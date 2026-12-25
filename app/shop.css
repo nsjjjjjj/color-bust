@@ -50,7 +50,7 @@
 .sx-cell[data-active] .sx-card { transform: translateY(-4%); }
 .sx-cell[data-active] .sx-card img { filter: drop-shadow(4px 5px 0 rgb(4 7 11 / 0.7)) brightness(1.12); }
 .sx-cell[data-sold] .sx-card img { filter: grayscale(1) brightness(0.3); }
-.sx-name { width: calc(100% + var(--sx-gap)); margin-top: 0.35em; overflow: hidden; color: #dfe4e4; font-size: var(--sx-s); line-height: 1.25; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.sx-name { width: calc(100% + var(--sx-gap)); margin-top: 0.3em; color: #dfe4e4; font-size: var(--sx-s); line-height: 1.2; text-align: center; word-break: keep-all; }
 .sx-price {
   position: absolute;
   z-index: 3;
@@ -157,7 +157,7 @@
 .sx-act__head { display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; max-width: 100%; min-width: 0; }
 .sx-act__icon { flex: 0 0 auto; width: clamp(16px, calc(var(--card-h) * 0.13), 26px); height: clamp(16px, calc(var(--card-h) * 0.13), 26px); }
 .sx-act__title { font-size: var(--sx-m); font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.sx-act__sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffd36b; font-size: var(--sx-s); line-height: 1.2; }
+.sx-act__sub { max-width: 100%; color: #ffd36b; font-size: var(--sx-s); line-height: 1.2; word-break: keep-all; }
 .sx-coin-plate {
   display: inline-block;
   padding: 0.08em 0.55em;
@@ -279,7 +279,7 @@ html.is-compact-landscape .sx-act__icon { width: 13px; height: 13px; }
 html.is-compact-landscape .sx-act__title { font-size: 11px; letter-spacing: -0.5px; }
 html.is-compact-landscape .sx-act__sub { font-size: 11px; letter-spacing: -0.3px; }
 html.is-compact-landscape .sx-coin-plate { padding: 0 5px; border-width: 1px; font-size: 11px; }
-html.is-compact-landscape .sx-name { margin-top: 1px; overflow: hidden; line-height: 1.15; letter-spacing: -0.5px; }
+html.is-compact-landscape .sx-name { margin-top: 1px; line-height: 1.15; letter-spacing: -0.4px; }
 html.is-compact-landscape .sx-box h2 { letter-spacing: 0; padding: 2px; }
 html.is-compact-landscape .sx-pack { gap: 4px; }
 html.is-compact-landscape .sx-pack__choices { min-height: 0; gap: 2px; }

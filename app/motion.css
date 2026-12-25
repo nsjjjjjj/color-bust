@@ -18,16 +18,36 @@
   padding: 0 8px;
   font: 700 24px/1 "Galmuri11", monospace;
   color: #fff;
-  background: var(--token);
-  box-shadow: 0 0 0 3px #0b0d10, 0 0 18px 2px var(--token);
+  background: #a87a12;
+  box-shadow: 0 0 0 3px #0b0d10, 0 0 18px 2px #a87a12;
   white-space: nowrap;
 }
-.fx-token.is-chips { --token: #1f86c8; }
-.fx-token.is-mult { --token: #d0521f; }
-.fx-token.is-xmult { --token: #c8281f; font-size: 28px; }
-.fx-token.is-coins { --token: #a87a12; }
-html.is-compact-landscape .fx-token { padding: 0 5px; font-size: 15px; box-shadow: 0 0 0 2px #0b0d10, 0 0 10px 1px var(--token); }
-html.is-compact-landscape .fx-token.is-xmult { font-size: 17px; }
+html.is-compact-landscape .fx-token { padding: 0 5px; font-size: 15px; box-shadow: 0 0 0 2px #0b0d10, 0 0 10px 1px #a87a12; }
+
+/* What a scoring step gave, stamped on the card that gave it. */
+.fx-stamp { position: absolute; display: flex; gap: 6px; }
+.fx-stamp b {
+  padding: 5px 11px 4px;
+  font: 700 28px/1 "Galmuri11", monospace;
+  color: #fff;
+  background: var(--stamp);
+  box-shadow: 0 0 0 3px #0b0d10, 5px 6px 0 rgb(0 0 0 / .5);
+  white-space: nowrap;
+}
+.fx-stamp .is-chips { --stamp: #1583d1; }
+.fx-stamp .is-mult { --stamp: #e0461f; }
+.fx-stamp .is-xmult { --stamp: #c4152f; font-size: 34px; }
+.fx-stamp .is-coins { --stamp: #b98410; }
+.fx-stamp .is-total { --stamp: #14100a; color: #ffe08a; }
+.fx-stamp.is-big b { padding: 10px 24px 8px; font-size: calc(72px * var(--stamp-size, 1)); box-shadow: 0 0 0 5px #0b0d10, 9px 11px 0 rgb(0 0 0 / .5); }
+html.is-compact-landscape .fx-stamp { gap: 3px; }
+html.is-compact-landscape .fx-stamp b { padding: 3px 6px 2px; font-size: 17px; box-shadow: 0 0 0 2px #0b0d10, 3px 3px 0 rgb(0 0 0 / .5); }
+html.is-compact-landscape .fx-stamp .is-xmult { font-size: 21px; }
+html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size: calc(40px * var(--stamp-size, 1)); box-shadow: 0 0 0 3px #0b0d10, 5px 6px 0 rgb(0 0 0 / .5); }
+
+/* The card that scores stands out; the blow itself comes from punch(). */
+.deck-resolve-card.deck-played-card.is-source { z-index: 16; }
+.deck-played-card.is-source .number-card { box-shadow: 0 0 0 4px #ffd36b, 0 0 26px 2px rgb(255 190 70 / .6); }
 
 .counter { position: relative; display: inline-block; }
 .counter__value { display: inline-block; }

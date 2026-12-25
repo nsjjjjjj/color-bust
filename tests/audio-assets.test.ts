@@ -13,10 +13,12 @@ import {
   SCORE_EFFECT_START_OFFSET_SECONDS,
   ScoreEffectPool,
   WebAudioEffectEngine,
-  audioSceneForBossAnte,
   scoreScaleSemitones,
   scoreTickPlaybackRate,
+  tuneForStage,
 } from "../app/use-game-audio";
+
+import { BOSS_IDS } from "../lib/game/bosses";
 
 const root = new URL("../", import.meta.url);
 
@@ -26,8 +28,12 @@ const expectedTracks = {
   run: "/audio/bgm-run.m4a",
   breakpoint: "/audio/bgm-breakpoint.m4a",
   shop: "/audio/bgm-shop.m4a",
-  boss: "/audio/bgm-boss.m4a",
-  "final-boss": "/audio/bgm-final-boss.m4a",
+  "route-2": "/audio/bgm-route-2.m4a",
+  "run-2": "/audio/bgm-run-2.m4a",
+  "run-3": "/audio/bgm-run-3.m4a",
+  "shop-2": "/audio/bgm-shop-2.m4a",
+  "shop-3": "/audio/bgm-shop-3.m4a",
+  ...Object.fromEntries(BOSS_IDS.map((id) => [`boss-${id}`, `/audio/bgm-boss-${id}.m4a`])),
   silent: null,
   defeat: null,
 } as const;
@@ -117,11 +123,9 @@ test("ships every non-empty audio files with valid container signatures", async 
   }
 });
 
-test("selects the dedicated final-boss scene only for ante five and later", () => {
-  assert.equal(audioSceneForBossAnte(1), "boss");
-  assert.equal(audioSceneForBossAnte(4), "boss");
-  assert.equal(audioSceneForBossAnte(5), "final-boss");
-  assert.equal(audioSceneForBossAnte(8), "final-boss");
+test("the tunes of a place take turns from stage to stage", () => {
+  assert.deepEqual([1, 2, 3, 4].map((stage) => tuneForStage("shop", stage)), ["shop", "shop-2", "shop-3", "shop"]);
+  assert.deepEqual([1, 2, 3].map((stage) => tuneForStage("route", stage)), ["route", "route-2", "route"]);
 });
 
 test("score ticks rise in pitch and stay inside a safe playback-rate range", () => {

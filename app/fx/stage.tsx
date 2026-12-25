@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { ReactionId } from "../../lib/game/reactions";
 import { ArenaRenderer } from "./arena";
 import { BLAST_LOOKS, CHARGE_S } from "./blast";
+import { castField } from "./field";
 import { ParticleField } from "./particles";
 import { FX_THEMES, sceneEdgeColor, type ArenaScene, type FxThemeId } from "./themes";
 
@@ -17,8 +18,6 @@ export interface FxHit {
   /** Particles start from the centre of this element. */
   readonly from?: Element | null;
   readonly power?: number;
-  /** Large artwork that flashes behind the cards. */
-  readonly art?: string;
 }
 
 /** The card width, in CSS pixels, that explosions are drawn for. */
@@ -94,18 +93,18 @@ class FxDirector {
   private arena: ArenaRenderer | null = null;
   private field: ParticleField | null = null;
   private canvas: HTMLCanvasElement | null = null;
-  private cutIn: HTMLElement | null = null;
+  private hosts: readonly [HTMLElement, HTMLElement] | null = null;
   private readonly screen = new ScreenShake();
   private calm = false;
   private hitStopTimer = 0;
   private readonly blastTimers = new Set<number>();
   private scene: ArenaScene = "menu";
 
-  attach(arena: HTMLCanvasElement, particles: HTMLCanvasElement, cutIn: HTMLElement): () => void {
+  attach(arena: HTMLCanvasElement, particles: HTMLCanvasElement, hosts: readonly [HTMLElement, HTMLElement]): () => void {
     this.arena = new ArenaRenderer(arena);
     this.field = new ParticleField(particles);
     this.canvas = particles;
-    this.cutIn = cutIn;
+    this.hosts = hosts;
     this.arena.setScene(this.scene);
     this.arena.setStill(this.calm);
     return () => {
@@ -134,16 +133,15 @@ class FxDirector {
     if (calm) this.screen.stop();
   }
 
-  hit({ shake, surge = shake, theme, color, from, power = 1, art }: FxHit): void {
+  hit({ shake, surge = shake, theme, color, from, power = 1 }: FxHit): void {
     if (this.calm) return;
     const style = theme ? FX_THEMES[theme] : null;
     this.arena?.hit(surge, color ?? style?.colors[1] ?? "#ffffff");
     if (shake > 0) this.screen.add(shake);
     if (style && from) {
       const [x, y] = this.locate(from);
-      this.field?.burst(style.motion, style.colors, x, y, power);
+      this.field?.burst(style.motion, style.colors, x, y, power, this.wallet());
     }
-    if (art && style) this.flashArt(art, style.motion, style.colors[1]);
     if (shake >= 0.4) navigator.vibrate?.(Math.round(shake * 40));
   }
 
@@ -267,7 +265,7 @@ class FxDirector {
       const x = (ax + bx) / 2;
       const y = (ay + by) / 2 - 18;
       this.field?.burst("shard", FX_THEMES.gold.colors, x, y, power);
-      this.field?.burst("coin", FX_THEMES.gold.colors, x, y, power);
+      this.field?.burst("coin", FX_THEMES.gold.colors, x, y, power, this.wallet());
       this.arena?.hit(0.5, "#ffd36b");
       this.screen.add(0.28);
     }, COLLIDE_MS);
@@ -275,6 +273,11 @@ class FxDirector {
 
   confetti(): void {
     if (!this.calm) this.field?.confetti(FX_THEMES.prism.colors);
+  }
+
+  private wallet(): readonly [number, number] | undefined {
+    const wallet = document.querySelector(".mobile-run-rail-wallet");
+    return wallet ? this.locate(wallet) : undefined;
   }
 
   /** Element centre in canvas pixels, undoing the 90° turn of a portrait phone. */
@@ -288,16 +291,14 @@ class FxDirector {
       : [x, y];
   }
 
-  private flashArt(src: string, motion: string, color: string): void {
-    const holder = this.cutIn;
-    if (!holder) return;
-    const image = document.createElement("img");
-    image.src = src;
-    image.alt = "";
-    image.className = `fx-cutin-art is-${motion}`;
-    image.style.setProperty("--fx-color", color);
-    image.addEventListener("animationend", () => image.remove());
-    holder.replaceChildren(image);
+  /** A strong effect takes over the whole screen. `strength` runs up to 1. */
+  cast(theme: FxThemeId, duration: number, strength: number): void {
+    if (this.calm || !this.hosts) return;
+    const { motion, colors } = FX_THEMES[theme];
+    castField(...this.hosts, motion, colors, duration, strength);
+    this.arena?.hit(strength, colors[1]);
+    this.screen.add(0.3 + strength * 0.35);
+    navigator.vibrate?.(Math.round(30 * strength));
   }
 }
 
@@ -307,9 +308,10 @@ export const fx = new FxDirector();
 export function FxStage({ scene, calm }: { readonly scene: ArenaScene; readonly calm: boolean }) {
   const arenaRef = useRef<HTMLCanvasElement>(null);
   const particleRef = useRef<HTMLCanvasElement>(null);
-  const cutInRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => fx.attach(arenaRef.current!, particleRef.current!, cutInRef.current!), []);
+  useEffect(() => fx.attach(arenaRef.current!, particleRef.current!, [backRef.current!, frontRef.current!]), []);
   useEffect(() => {
     fx.setScene(scene);
     const color = sceneEdgeColor(scene);
@@ -334,8 +336,9 @@ export function FxStage({ scene, calm }: { readonly scene: ArenaScene; readonly 
     <>
       <div className="fx-backdrop" aria-hidden="true">
         <canvas ref={arenaRef} className="fx-arena" />
-        <div ref={cutInRef} className="fx-cutin" />
+        <div ref={backRef} className="fx-field-host" />
       </div>
+      <div ref={frontRef} className="fx-field-host is-front" aria-hidden="true" />
       <canvas ref={particleRef} className="fx-particles" aria-hidden="true" />
     </>
   );

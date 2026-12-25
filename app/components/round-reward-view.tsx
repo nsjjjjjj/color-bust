@@ -216,7 +216,7 @@ export function RoundRewardView({
     if (button && wallet) {
       const tokenCount = Math.min(8, Math.max(1, effectiveTotal));
       for (let i = 0; i < tokenCount; i += 1) {
-        flyToken("¢", "coins", button, wallet, {
+        flyToken("¢", button, wallet, {
           delay: i * 42,
           duration: 300,
           arc: 22 + (i % 3) * 12,

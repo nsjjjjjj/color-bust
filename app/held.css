@@ -2,17 +2,181 @@
  * Held cores and catalysts above the table: the detail panel the shop uses,
  * opened under the card, and the marks for catalysts that can be used now.
  */
+.modifier-rail-section:has(.modifier-rail-slot-open) {
+  position: relative;
+  z-index: 200;
+}
+
+.modifier-rail-slot.modifier-rail-slot-open {
+  z-index: 200 !important;
+}
+
+.modifier-rail-slot-trigger {
+  touch-action: manipulation;
+}
+
+/* Keep core/catalyst art & baked value tags uncropped at every viewport size. */
+.deck-play-table .modifier-rail-slot-icon {
+  padding: 0 !important;
+  overflow: hidden;
+  background: #0a0e12;
+}
+
+.deck-play-table .modifier-rail-slot-sprite {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  image-rendering: pixelated;
+  display: block !important;
+}
+
 .modifier-rail-panel {
   position: absolute;
-  z-index: 170;
+  z-index: 220;
   top: 100%;
   left: 0;
   /* Transparent bridge: the pointer can travel from the card to the button. */
   padding-top: 8px;
+  transform: translate(var(--panel-shift-x, 0px), var(--panel-shift-y, 0px));
 }
 .modifier-rail-panel[hidden] { display: none; }
 :is(.is-catalysts, .rp-trophy-section) .modifier-rail-panel { right: 0; left: auto; }
-.modifier-rail-panel .sx-panel { position: relative; z-index: auto; text-align: left; }
+.modifier-rail-panel .sx-panel {
+  position: relative;
+  z-index: auto;
+  text-align: left;
+  max-width: min(280px, 82vw);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.modifier-rail-panel .sx-info__name,
+.modifier-rail-panel .sx-info__effect,
+.modifier-rail-panel .sx-info__note,
+.modifier-rail-panel .sx-info__kind {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* ── Tunable colour core ("hot-swap") hint badge & in-panel colour picker ── */
+
+.modifier-rail-slot.is-tunable .modifier-rail-slot-trigger {
+  border-color: #ffd36b !important;
+}
+
+.modifier-rail-tune-chip {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px;
+  border: 2px solid #0b0e14;
+  background: rgba(14, 19, 24, 0.94);
+  color: #fff4d0;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 2px 2px 0 rgba(4, 7, 11, 0.85);
+}
+
+.modifier-rail-tune-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  display: inline-block;
+  border: 1px solid #0b0e14;
+}
+
+.modifier-rail-tune-chip.is-red { border-color: #ff625c; }
+.modifier-rail-tune-chip.is-red .modifier-rail-tune-dot { background: #ff474d; }
+.modifier-rail-tune-chip.is-blue { border-color: #66c2ff; }
+.modifier-rail-tune-chip.is-blue .modifier-rail-tune-dot { background: #3ea0ff; }
+.modifier-rail-tune-chip.is-green { border-color: #64e890; }
+.modifier-rail-tune-chip.is-green .modifier-rail-tune-dot { background: #32c864; }
+.modifier-rail-tune-chip.is-yellow { border-color: #ffe05c; }
+.modifier-rail-tune-chip.is-yellow .modifier-rail-tune-dot { background: #ffd84a; }
+
+.modifier-rail-panel .color-call {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.modifier-rail-panel .color-call button {
+  min-height: 36px;
+  padding: 6px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px solid #0b0e14;
+  border-radius: 0;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 2px 2px 0 #050708;
+  transition: transform 80ms steps(2, end);
+}
+
+.modifier-rail-panel .color-call button.red {
+  background: #b8242a;
+  color: #fff6f2;
+  text-shadow: 1px 1px 0 #260508;
+}
+
+.modifier-rail-panel .color-call button.blue {
+  background: #1c66ba;
+  color: #f0faff;
+  text-shadow: 1px 1px 0 #061830;
+}
+
+.modifier-rail-panel .color-call button.green {
+  background: #1a8240;
+  color: #f0fff4;
+  text-shadow: 1px 1px 0 #052210;
+}
+
+.modifier-rail-panel .color-call button.yellow {
+  background: #e0a618;
+  color: #161002;
+  text-shadow: none;
+}
+
+.modifier-rail-panel .color-call button.active {
+  border-color: #ffffff;
+  outline: 2px solid #0b0e14;
+  outline-offset: -4px;
+  box-shadow: 0 0 0 2px #ffd36b, 3px 3px 0 #050708;
+}
+
+.modifier-rail-panel .color-call button.active::before {
+  content: "✓";
+  font-size: 11px;
+  line-height: 1;
+}
+
+.modifier-rail-panel .color-call button.red.active { background: #e8383f; }
+.modifier-rail-panel .color-call button.blue.active { background: #3290f5; }
+.modifier-rail-panel .color-call button.green.active { background: #2cc260; }
+.modifier-rail-panel .color-call button.yellow.active { background: #ffd84a; }
+
+.modifier-rail-panel .color-call button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 .modifier-rail-slot.is-usable .modifier-rail-slot-trigger { border-color: #ffd36b !important; }
 .is-catalysts.is-cue .modifier-rail-slot.is-usable .modifier-rail-slot-trigger { animation: held-cue 0.9s steps(2, jump-none) infinite; }

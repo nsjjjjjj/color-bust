@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { CATALYST_SLOTS, CATALYSTS, catalystBlock } from "../../lib/game/catalysts";
-import { JOKER_CATALOG } from "../../lib/game/constants";
+import { CARD_COLORS, JOKER_CATALOG } from "../../lib/game/constants";
 import { sellValue } from "../../lib/game/engine";
 import type { CardColor, CardRarity, CatalystId, JokerInstance, RunState, ScoreBreakdown } from "../../lib/game/types";
 import type { ScoreEvent } from "../../lib/game/score-events";
@@ -32,6 +32,8 @@ export interface ModifierRailProps {
   canUseCatalysts?: boolean;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore?: (instanceId: string) => void;
+  /** Set while a colour core may still be tuned this round. */
+  onCoreColor?: (color: CardColor) => void;
   className?: string;
 }
 
@@ -45,17 +47,61 @@ function coreNote(core: JokerInstance): string | undefined {
   return core.counter === undefined ? undefined : `연속 스택: ${core.counter}/5`;
 }
 
-function firedValue({ multiplierMode, multiplier, value, reward }: ScoreEvent): string {
-  if (multiplierMode === "multiplicative" && multiplier) return `×${Number(multiplier.toFixed(2))}`;
-  if (multiplierMode === "additive" && multiplier) return `온도 +${multiplier}`;
-  if (value) return `연료 +${value}`;
-  return reward ? `+${reward}¢` : "발동!";
+/** Tunes a colour core from inside its own description. */
+function ColorPicker({ value, disabled, onChange }: { readonly value: CardColor; readonly disabled: boolean; readonly onChange: (color: CardColor) => void }) {
+  return (
+    <div className="color-call" role="group" aria-label="호출할 색">
+      {CARD_COLORS.map((color) => (
+        <button
+          type="button"
+          key={color}
+          disabled={disabled}
+          className={`${color}${value === color ? " active" : ""}`}
+          aria-pressed={value === color}
+          onClick={() => onChange(color)}
+        >
+          {COLOR_LABELS[color]}
+        </button>
+      ))}
+    </div>
+  );
 }
 
-function isFineHoverPointer(): boolean {
-  return typeof window !== "undefined"
-    && window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    && !document.documentElement.classList.contains("is-forced-landscape");
+function isForcedLandscape(): boolean {
+  return typeof document !== "undefined" && document.documentElement.classList.contains("is-forced-landscape");
+}
+
+function clampPanelToViewport(panel: HTMLElement, margin = 8): void {
+  panel.style.setProperty("--panel-shift-x", "0px");
+  panel.style.setProperty("--panel-shift-y", "0px");
+  const rect = panel.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  let shiftX = 0;
+  let shiftY = 0;
+  if (isForcedLandscape()) {
+    // 90deg clockwise rotation:
+    // local +X -> physical +Y (top -> bottom)
+    // local +Y -> physical -X (right -> left)
+    const maxY = window.innerHeight - margin;
+    if (rect.top < margin) shiftX = margin - rect.top;
+    else if (rect.bottom > maxY) shiftX = maxY - rect.bottom;
+
+    const maxX = window.innerWidth - margin;
+    if (rect.left < margin) shiftY = -(margin - rect.left);
+    else if (rect.right > maxX) shiftY = -(maxX - rect.right);
+  } else {
+    const maxX = window.innerWidth - margin;
+    if (rect.left < margin) shiftX = margin - rect.left;
+    else if (rect.right > maxX) shiftX = maxX - rect.right;
+
+    const maxY = window.innerHeight - margin;
+    if (rect.top < margin) shiftY = margin - rect.top;
+    else if (rect.bottom > maxY) shiftY = maxY - rect.bottom;
+  }
+
+  if (Math.abs(shiftX) > 0.5) panel.style.setProperty("--panel-shift-x", `${Math.round(shiftX)}px`);
+  if (Math.abs(shiftY) > 0.5) panel.style.setProperty("--panel-shift-y", `${Math.round(shiftY)}px`);
 }
 
 function emptySlots(count: number, label: string): ReactNode {
@@ -94,11 +140,13 @@ export function ModifierRail({
   canUseCatalysts = true,
   onUseCatalyst,
   onSellCore,
+  onCoreColor,
   className,
 }: ModifierRailProps) {
   const reactId = safeId(useId());
   const rootRef = useRef<HTMLElement>(null);
   const [openTooltip, setOpenTooltip] = useState<string | null>(null);
+  const hoveredRef = useRef<string | null>(null);
   const arrivalTimersRef = useRef<Map<string, number>>(new Map());
   const prevRunIdRef = useRef<string>(run.runId);
   const prevCoreIdsRef = useRef<readonly string[] | null>(null);
@@ -207,7 +255,7 @@ export function ModifierRail({
 
   useEffect(() => {
     if (openTooltip === null) return;
-    const handlePointerDown = (event: PointerEvent) => {
+    const handlePointerDown = (event: globalThis.PointerEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target?.closest(".modifier-rail-slot")) {
         setOpenTooltip(null);
@@ -217,13 +265,24 @@ export function ModifierRail({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [openTooltip]);
 
-  const showTooltip = (key: string) => setOpenTooltip(key);
+  useLayoutEffect(() => {
+    if (openTooltip === null || !rootRef.current) return;
+    const panel = rootRef.current.querySelector<HTMLElement>(".modifier-rail-slot-open .modifier-rail-panel");
+    if (panel) clampPanelToViewport(panel);
+  }, [openTooltip, run.jokers, run.catalysts, trophies.length]);
+
   const hideTooltip = (key: string) => {
     setOpenTooltip((current) => (current === key ? null : current));
   };
-  const toggleTooltip = (key: string) => {
-    setOpenTooltip((current) => (current === key ? null : key));
+  const hoverTooltip = ({ type, pointerType }: PointerEvent, key: string) => {
+    if (pointerType !== "mouse" || isForcedLandscape()) return;
+    const resting = type === "pointerenter";
+    hoveredRef.current = resting ? key : null;
+    if (resting) setOpenTooltip(key);
+    else hideTooltip(key);
   };
+  /** A mouse opens a card by resting on it, so its click must not close it again; a tap turns it on and off. */
+  const pressTooltip = (key: string) => setOpenTooltip((current) => (current === key && hoveredRef.current !== key ? null : key));
 
   const handleSellCore = (core: JokerInstance) => {
     setOpenTooltip(null);
@@ -239,10 +298,10 @@ export function ModifierRail({
       });
       if (walletEl) {
         const coins = sellValue(core);
-        flyToken(`+${coins}¢`, "coins", slotEl, walletEl, { duration: 280, arc: 24 });
+        flyToken(`+${coins}¢`, slotEl, walletEl, { duration: 280, arc: 24 });
         const pips = Math.min(3, Math.max(1, Math.floor(coins / 2)));
         for (let i = 0; i < pips; i += 1) {
-          flyToken("¢", "coins", slotEl, walletEl, { delay: 50 + i * 45, duration: 260, arc: 18 + i * 8 });
+          flyToken("¢", slotEl, walletEl, { delay: 50 + i * 45, duration: 260, arc: 18 + i * 8 });
         }
       }
     }
@@ -269,8 +328,8 @@ export function ModifierRail({
         data-rarity={rarity}
         data-catalyst={catalystId}
         data-core-id={coreId}
-        onMouseEnter={() => isFineHoverPointer() && showTooltip(key)}
-        onMouseLeave={() => isFineHoverPointer() && hideTooltip(key)}
+        onPointerEnter={(event) => hoverTooltip(event, key)}
+        onPointerLeave={(event) => hoverTooltip(event, key)}
       >
         <button
           type="button"
@@ -279,7 +338,7 @@ export function ModifierRail({
           aria-describedby={panelId}
           aria-expanded={isOpen}
           onKeyDown={(event) => event.key === "Escape" && hideTooltip(key)}
-          onClick={() => (isFineHoverPointer() ? showTooltip(key) : toggleTooltip(key))}
+          onClick={() => pressTooltip(key)}
         >
           <span className="modifier-rail-slot-icon" aria-hidden="true">
             <img src={info.art} alt="" className="modifier-rail-slot-sprite" />
@@ -307,7 +366,10 @@ export function ModifierRail({
           {run.jokers.map((core) => {
             const isCurrent = scoreEvent?.sourceKind === "mod" && scoreEvent.sourceEffectId === core.jokerId;
             const isApplied = scoreEvent ? isCurrent : breakdown?.appliedJokers.some(({ sourceId }) => sourceId === core.jokerId);
-            const sellAction = onSellCore ? (
+            const tunable = core.jokerId === "hot-swap" && onCoreColor;
+            const action = tunable ? (
+              <ColorPicker value={core.selectedColor ?? "red"} disabled={locked} onChange={tunable} />
+            ) : onSellCore ? (
               <button
                 type="button"
                 className="sx-btn is-sell"
@@ -317,13 +379,20 @@ export function ModifierRail({
                 판매 +{sellValue(core)}¢
               </button>
             ) : null;
+            const selectedColor = core.selectedColor ?? "red";
+            const extra = tunable && (
+              <span className={`modifier-rail-tune-chip is-${selectedColor}`} aria-hidden="true">
+                <i className="modifier-rail-tune-dot" />
+                <span>{COLOR_LABELS[selectedColor]}</span>
+              </span>
+            );
             return slot(
               core.instanceId,
               { ...coreInfo(core.jokerId), note: coreNote(core) },
-              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}`,
+              `${isApplied ? " modifier-rail-slot-applied" : ""}${isCurrent ? " modifier-rail-slot-current" : ""}${tunable ? " is-tunable" : ""}`,
               JOKER_CATALOG[core.jokerId].rarity,
-              isCurrent && scoreEvent && <span className="modifier-rail-fire-pop" aria-hidden="true">{firedValue(scoreEvent)}</span>,
-              sellAction,
+              extra,
+              action,
               undefined,
               core.instanceId,
             );
@@ -373,8 +442,8 @@ export function ModifierRail({
           <div className="modifier-rail-slots rp-trophy-slots">
             <article
               className={`modifier-rail-slot rp-trophy-card${anyTrophyApplied ? " modifier-rail-slot-applied" : ""}${anyTrophyCurrent ? " modifier-rail-slot-current rp-trophy-current" : ""}${openTooltip === "trophies" ? " modifier-rail-slot-open" : ""}`}
-              onMouseEnter={() => isFineHoverPointer() && showTooltip("trophies")}
-              onMouseLeave={() => isFineHoverPointer() && hideTooltip("trophies")}
+              onPointerEnter={(event) => hoverTooltip(event, "trophies")}
+              onPointerLeave={(event) => hoverTooltip(event, "trophies")}
             >
               <button
                 type="button"
@@ -383,7 +452,7 @@ export function ModifierRail({
                 aria-describedby={`${reactId}-trophies-panel`}
                 aria-expanded={openTooltip === "trophies"}
                 onKeyDown={(event) => event.key === "Escape" && hideTooltip("trophies")}
-                onClick={() => (isFineHoverPointer() ? showTooltip("trophies") : toggleTooltip("trophies"))}
+                onClick={() => pressTooltip("trophies")}
               >
                 <span className="rp-trophy-grid" data-cols={trophyCols} aria-hidden="true">
                   {trophies.map((trophy, index) => {

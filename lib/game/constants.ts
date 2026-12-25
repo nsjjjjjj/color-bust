@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 8;
+export const RULESET_VERSION = 9;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 
@@ -136,8 +136,8 @@ export const ROUND_TARGETS: Readonly<
   1: { small: 300, surge: 420, big: 560, boss: 800 },
   2: { small: 1200, surge: 1700, big: 2300, boss: 3200 },
   3: { small: 4000, surge: 5400, big: 7000, boss: 9500 },
-  4: { small: 10500, surge: 13500, big: 17000, boss: 21000 },
-  5: { small: 28000, surge: 36000, big: 46000, boss: 60000 },
+  4: { small: 10000, surge: 12500, big: 15500, boss: 19500 },
+  5: { small: 26000, surge: 33000, big: 42000, boss: 55000 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */

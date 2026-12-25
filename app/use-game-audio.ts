@@ -1,16 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BOSS_IDS } from "../lib/game/bosses";
+import type { BossId } from "../lib/game/types";
 import { getLocalSetting, setLocalSetting } from "../lib/offline";
+
+/** Places with several tunes, which take turns from stage to stage. */
+const STAGE_TUNES = {
+  route: ["route", "route-2"],
+  run: ["run", "run-2", "run-3"],
+  shop: ["shop", "shop-2", "shop-3"],
+} as const;
 
 export type AudioScene =
   | "menu"
-  | "route"
-  | "run"
+  | (typeof STAGE_TUNES)[keyof typeof STAGE_TUNES][number]
   | "breakpoint"
-  | "shop"
-  | "boss"
-  | "final-boss"
+  | `boss-${BossId}`
   /** Fades to nothing. */
   | "silent"
   /** Winds the outgoing track down like a dying tape deck. */
@@ -108,14 +114,18 @@ export const AUDIO_TRACKS = {
   menu: { src: "/audio/bgm-menu.m4a", gain: 0.85 },
   // From here the music sits under the sounds of play.
   route: { src: "/audio/bgm-route.m4a", gain: 0.58 },
+  "route-2": { src: "/audio/bgm-route-2.m4a", gain: 0.58 },
   run: { src: "/audio/bgm-run.m4a", gain: 0.48 },
+  "run-2": { src: "/audio/bgm-run-2.m4a", gain: 0.48 },
+  "run-3": { src: "/audio/bgm-run-3.m4a", gain: 0.48 },
   breakpoint: { src: "/audio/bgm-breakpoint.m4a", gain: 0.48 },
   shop: { src: "/audio/bgm-shop.m4a", gain: 0.6 },
-  boss: { src: "/audio/bgm-boss.m4a", gain: 0.52 },
-  "final-boss": { src: "/audio/bgm-final-boss.m4a", gain: 0.56 },
+  "shop-2": { src: "/audio/bgm-shop-2.m4a", gain: 0.6 },
+  "shop-3": { src: "/audio/bgm-shop-3.m4a", gain: 0.6 },
+  ...Object.fromEntries(BOSS_IDS.map((id) => [`boss-${id}`, { src: `/audio/bgm-boss-${id}.m4a`, gain: 0.54 }])) as Record<`boss-${BossId}`, AudioAsset>,
   silent: null,
   defeat: null,
-} as const satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
+} satisfies Readonly<Record<AudioScene, AudioAsset | null>>;
 
 export const AUDIO_EFFECTS = {
   "card-select": { src: "/audio/card-select.wav", gain: 0.48 },
@@ -162,8 +172,9 @@ export const AUDIO_EFFECTS = {
   lose: { src: "/audio/lose.wav", gain: 0.74, duck: 0.3 },
 } as const satisfies Readonly<Record<SoundEffect, AudioAsset | null>>;
 
-export function audioSceneForBossAnte(ante: number): Extract<AudioScene, "boss" | "final-boss"> {
-  return ante >= 5 ? "final-boss" : "boss";
+export function tuneForStage(place: keyof typeof STAGE_TUNES, stage: number): AudioScene {
+  const tunes = STAGE_TUNES[place];
+  return tunes[(Math.max(1, stage) - 1) % tunes.length];
 }
 
 /** D minor pentatonic, the key every track is written in. */

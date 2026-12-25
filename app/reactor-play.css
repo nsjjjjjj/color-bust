@@ -62,33 +62,6 @@ html.is-compact-landscape .rp-select-order {
    3. Anticipation Rim on Hand Cards Reactive with Next Free Slot Residue
    -------------------------------------------------------------------------- */
 
-@keyframes rp-reactive-rim {
-  0%, 100% {
-    box-shadow: 0 0 0 2px var(--rp-coolant), 0 0 0 4px var(--rp-plate-deep);
-  }
-  50% {
-    box-shadow: 0 0 0 3px var(--rp-molten-hi), 0 0 0 5px var(--rp-molten);
-  }
-}
-
-.deck-hand-card.is-reactive .number-card {
-  outline: 2px solid var(--rp-coolant);
-  outline-offset: 2px;
-  animation: rp-reactive-rim 1.2s steps(2, end) infinite;
-}
-
-.app-shell.reduced-motion .deck-hand-card.is-reactive .number-card {
-  animation: none !important;
-  box-shadow: 0 0 0 2px var(--rp-coolant), 0 0 0 4px var(--rp-plate-deep);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .deck-hand-card.is-reactive .number-card {
-    animation: none !important;
-    box-shadow: 0 0 0 2px var(--rp-coolant), 0 0 0 4px var(--rp-plate-deep);
-  }
-}
-
 /* --------------------------------------------------------------------------
    2. Reaction Table (5-Slot Reactor Plate inside .deck-resolve-zone)
    -------------------------------------------------------------------------- */
@@ -107,7 +80,8 @@ html.is-compact-landscape .rp-select-order {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  gap: 0;
+  /* As far apart as the cards will lie once they are played. */
+  gap: calc(var(--card-w) * .15);
   width: 100%;
 }
 
@@ -121,43 +95,6 @@ html.is-compact-landscape .rp-select-order {
 
 .rp-slot-unit:first-child {
   flex: 0 1 120px;
-}
-
-.rp-connector {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  padding: 0 2px;
-  position: relative;
-  z-index: 4;
-}
-
-.rp-connector-seam {
-  display: block;
-  width: 10px;
-  height: 2px;
-  background: var(--rp-seam);
-}
-
-.rp-connector.is-active {
-  margin: 0 -8px;
-  z-index: 6;
-}
-
-.rp-connector-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 5px;
-  border: 2px solid var(--rp-molten-hi);
-  background: #2b1408;
-  color: var(--rp-molten-hi);
-  box-shadow: 2px 2px 0 #050709;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
 }
 
 .rp-slot {
@@ -195,11 +132,6 @@ html.is-compact-landscape .rp-select-order {
 .rp-slot.has-card.is-green { border-color: var(--rp-green); background: #14261c; }
 .rp-slot.has-card.is-blue { border-color: var(--rp-blue); background: #12242b; }
 
-.rp-slot.is-residue-hit {
-  border-color: var(--rp-molten-hi);
-  box-shadow: inset 0 0 0 2px var(--rp-molten), 3px 3px 0 #050709;
-}
-
 .rp-slot.is-settled {
   border-color: #9af5dc;
   box-shadow: inset 0 0 0 2px #4fd0e0, 0 0 0 1px #9af5dc, 3px 3px 0 #050709;
@@ -208,11 +140,6 @@ html.is-compact-landscape .rp-select-order {
     rgba(154, 245, 220, 0.12) 0 4px,
     transparent 4px 8px
   );
-}
-
-.rp-slot.is-settled.is-residue-hit {
-  border-color: var(--rp-molten-hi);
-  box-shadow: inset 0 0 0 2px var(--rp-molten), 0 0 0 1px #9af5dc, 3px 3px 0 #050709;
 }
 
 @keyframes rp-settle-flash {
@@ -239,18 +166,6 @@ html.is-compact-landscape .rp-select-order {
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(1px 1px 0 #050709);
-}
-
-.rp-slot-coating {
-  position: absolute;
-  left: 3px;
-  bottom: 2px;
-  width: 15px;
-  height: 15px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  pointer-events: none;
   filter: drop-shadow(1px 1px 0 #050709);
 }
 
@@ -339,12 +254,6 @@ html.is-compact-landscape .rp-select-order {
   text-overflow: ellipsis;
 }
 
-.rp-slot-residue-tag.is-hit {
-  border-color: var(--rp-molten-hi);
-  background: #331608;
-  color: var(--rp-molten-hi);
-}
-
 .rp-slot-residue-tag.is-settled {
   border-color: #9af5dc;
   color: #d8fff4;
@@ -365,54 +274,6 @@ html.is-compact-landscape .rp-select-order {
   font-size: 12px;
   line-height: 1.25;
   overflow: hidden;
-}
-
-.rp-summary.is-active {
-  border-color: var(--rp-brass);
-  background: #1c1913;
-}
-
-.rp-summary.is-burst {
-  border-color: var(--rp-molten-hi);
-  background: #28160c;
-}
-
-.rp-summary-chain {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  min-width: 0;
-  flex: 0 1 auto;
-  gap: 4px;
-  color: var(--rp-text);
-  overflow: hidden;
-}
-
-.rp-summary-chain b {
-  flex: 0 0 auto;
-  color: var(--rp-molten-hi);
-  white-space: nowrap;
-}
-
-.rp-summary-chain i {
-  flex: 0 0 auto;
-  color: var(--rp-brass);
-  font-style: normal;
-}
-
-.rp-summary-names {
-  min-width: 0;
-  flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rp-summary-chips {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: 4px;
 }
 
 .rp-aftermath-chip {
@@ -454,17 +315,6 @@ html.is-compact-landscape .rp-select-order {
   border-color: var(--rp-molten);
   background: #2d140a;
   color: var(--rp-molten-hi);
-}
-
-.rp-summary-burst {
-  flex: 0 0 auto;
-  padding: 2px 7px;
-  border: 2px solid var(--rp-molten-hi);
-  background: var(--rp-molten);
-  color: #140b06;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 /* Table poison marker & brief aftermath pops */
@@ -600,35 +450,12 @@ html.is-compact-landscape .rp-slot-residue-tag {
   font-size: 8px;
 }
 
-html.is-compact-landscape .rp-connector {
-  min-width: 8px;
-  padding: 0 1px;
-}
-
-html.is-compact-landscape .rp-connector-seam {
-  width: 6px;
-}
-
-html.is-compact-landscape .rp-connector.is-active {
-  margin: 0 -6px;
-}
-
-html.is-compact-landscape .rp-connector-pill {
-  padding: 1px 3px;
-  border-width: 1px;
-  font-size: 8.5px;
-}
-
 html.is-compact-landscape .rp-summary {
   min-height: 20px;
   padding: 2px 6px;
   border-width: 1px;
   gap: 4px;
   font-size: 10px;
-}
-
-html.is-compact-landscape .rp-summary-chips {
-  gap: 3px;
 }
 
 html.is-compact-landscape .rp-aftermath-chip {
@@ -643,24 +470,12 @@ html.is-compact-landscape .rp-slot-settled-mark {
   height: 10px;
 }
 
-html.is-compact-landscape .rp-slot-coating {
-  left: 2px;
-  bottom: 1px;
-  width: 12px;
-  height: 12px;
-}
-
 html.is-compact-landscape .rp-table-poison {
   top: -7px;
   left: 6px;
   padding: 1px 5px;
   border-width: 1px;
   font-size: 9.5px;
-}
-
-html.is-compact-landscape .rp-summary:has(.rp-summary-chips) .rp-summary-chain i,
-html.is-compact-landscape .rp-summary:has(.rp-summary-chips) .rp-summary-names {
-  display: none;
 }
 
 html.is-compact-landscape .rp-aftermath-pops {
@@ -675,51 +490,12 @@ html.is-compact-landscape .rp-summary-hint {
   text-overflow: ellipsis;
 }
 
-html.is-compact-landscape .rp-summary-burst {
-  padding: 1px 5px;
-  border-width: 1px;
-  font-size: 9.5px;
-}
-
 /* --------------------------------------------------------------------------
    7. Played Cards Reaction Pair Lunge (≤200ms transform)
    -------------------------------------------------------------------------- */
 
 /* The wrapper's transform holds its place on the table, so the lunge moves with
    the separate translate property. */
-@keyframes rp-lunge-left { 45% { translate: -14px -6px; scale: 1.06; } }
-@keyframes rp-lunge-right { 45% { translate: 14px -6px; scale: 1.06; } }
-@keyframes rp-lunge-up { 45% { translate: 0 -12px; scale: 1.06; } }
-
-.deck-played-card.is-reacting {
-  z-index: 6;
-}
-
-.deck-played-card.is-reacting .number-card {
-  box-shadow: 0 0 0 3px var(--rp-molten-hi), 4px 6px 0 #050709;
-}
-
-.deck-played-card.is-reacting[data-react-dir="left"] {
-  animation: rp-lunge-left 180ms steps(4, end) both;
-}
-
-.deck-played-card.is-reacting[data-react-dir="right"] {
-  animation: rp-lunge-right 180ms steps(4, end) both;
-}
-
-.deck-played-card.is-reacting[data-react-dir="up"] {
-  animation: rp-lunge-up 180ms steps(4, end) both;
-}
-
-.app-shell.reduced-motion .deck-played-card.is-reacting {
-  animation: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .deck-played-card.is-reacting {
-    animation: none !important;
-  }
-}
 
 /* --------------------------------------------------------------------------
    4. Reward Screen: Overflow Line + Boss Trophy Choice
@@ -1449,13 +1225,9 @@ html.is-compact-landscape .deck-play-table .modifier-rail-root.has-trophies {
   .rp-table { max-width: 860px; }
   .rp-slot-unit { max-width: 172px; }
   .rp-slot-rank { font-size: 32px; }
-  .rp-slot-residue-name, .rp-slot-residue-tag, .rp-connector-pill { font-size: 13px; }
-  .rp-slot-coating { width: 20px; height: 20px; }
+  .rp-slot-residue-name, .rp-slot-residue-tag { font-size: 13px; }
   .rp-slot-settled-mark { width: 15px; height: 15px; }
   .rp-residue-svg { width: 40px; height: 40px; }
   .rp-summary { font-size: 14px; }
   .rp-aftermath-chip { font-size: 12px; padding: 2px 6px; }
 }
-
-/* Phones have no room above the cards; keep the popup inside the screen. */
-html.is-compact-landscape .deck-played-card .deck-card-score-popup { translate: 0 12px; font-size: 80%; }

@@ -13,6 +13,7 @@
 }
 
 .rf-play-table {
+  --rf-stage-top: 10px;
   position: relative;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) !important;
@@ -84,14 +85,151 @@
 
 /* ── 2. Left Rail — Fixed-Height Sign Slot & Drop-In Banner Animation ────── */
 
+.is-idle-hidden {
+  visibility: hidden;
+}
+
+.deck-game-view .mobile-run-rail-wallet strong span {
+  font-size: inherit !important;
+  color: inherit !important;
+}
+
 .rf-sign-slot {
   --rf-sign-h: clamp(148px, 21vh, 210px);
+  --rf-boss-line-h: 26px;
   position: relative;
   flex: 0 0 var(--rf-sign-h);
   height: var(--rf-sign-h);
   min-height: var(--rf-sign-h);
   max-height: var(--rf-sign-h);
   overflow: hidden;
+}
+
+.rf-sign-slot.is-boss-playing {
+  flex: 0 0 calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+  height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+  min-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+  max-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+}
+
+.rf-boss-trigger {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rf-boss-trigger:hover {
+  filter: brightness(1.08);
+}
+
+/* Boss detail popover (tapping route-track boss line or boss sign) */
+.rf-boss-popover {
+  position: absolute;
+  top: max(12px, var(--safe-top, 0px));
+  left: calc(var(--pc-rail-w, 300px) + 12px);
+  z-index: 230;
+  width: min(340px, calc(100% - var(--pc-rail-w, 300px) - 24px));
+  padding: 12px 14px;
+  border: 3px solid #ff6b5e;
+  background: linear-gradient(180deg, #211215 0%, #110b0d 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 160, 150, 0.2), 5px 6px 0 rgba(4, 7, 11, 0.88);
+  color: #f4ecec;
+  font-family: "Galmuri11", ui-monospace, monospace;
+  display: grid;
+  gap: 8px;
+}
+
+.rf-boss-popover__head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+
+.rf-boss-popover__portrait {
+  width: 44px;
+  height: 44px;
+  display: block;
+  border: 2px solid #8a3137;
+  background: #140a0c;
+  padding: 2px;
+}
+
+.rf-boss-popover__titles {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rf-boss-popover__titles small {
+  color: #ff8b8f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.rf-boss-popover__titles strong {
+  color: #fff4d0;
+  font-size: 17px;
+  line-height: 1.15;
+}
+
+.rf-boss-popover__titles em {
+  color: #ffd36b;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.rf-boss-popover__close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #6b383d;
+  border-radius: 0;
+  background: #1e0e11;
+  color: #ffd4cf;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rf-boss-popover__desc {
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid #6e2d33;
+  background: rgba(10, 5, 6, 0.72);
+  color: #f6e4e2;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.rf-boss-popover__tip {
+  display: grid;
+  gap: 3px;
+  padding: 7px 9px;
+  border: 1px solid #3c545c;
+  background: rgba(10, 22, 26, 0.8);
+}
+
+.rf-boss-popover__tip span {
+  color: #5ee6f2;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rf-boss-popover__tip p {
+  margin: 0;
+  color: #d6eaee;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: keep-all;
 }
 
 .rf-sign-pane {
@@ -314,11 +452,9 @@
 .rf-sign__next-name {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: #fff4d0;
   font-size: 14px;
+  word-break: keep-all;
 }
 
 .rf-sign__next-target {
@@ -333,12 +469,8 @@
   padding-top: 3px;
   border-top: 1px solid #262f36;
   color: #c9cfd2;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.25;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   word-break: keep-all;
 }
 
@@ -458,10 +590,11 @@
 .rf-select {
   flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: center;
-  padding: 8px 6px 0;
+  padding: var(--rf-stage-top) 6px 0;
   font-family: "Galmuri11", ui-monospace, monospace;
 }
 
@@ -472,7 +605,6 @@
   gap: clamp(8px, 1vw, 14px);
   width: min(100%, 960px);
   height: 100%;
-  max-height: 520px;
 }
 
 .rf-select__card {
@@ -483,8 +615,8 @@
   gap: 8px;
   min-width: 0;
   min-height: 0;
-  padding: 10px 10px 24px;
-  margin-bottom: -14px;
+  padding: 10px 10px 26px;
+  margin-bottom: -10px;
   border: 3px solid #3c4852;
   border-bottom: 0;
   background: linear-gradient(180deg, #1b2228 0%, #10151a 100%);
@@ -516,7 +648,8 @@
 
 .rf-select__card.is-done,
 .rf-select__card.is-upcoming {
-  transform: translateY(22px);
+  transform: translateY(14px);
+  padding-bottom: 30px;
   opacity: 0.62;
   filter: saturate(0.7);
   animation: rf-card-rise-rest 260ms cubic-bezier(0.2, 0.9, 0.3, 1.05) calc(var(--rise-order, 0) * 65ms) both;
@@ -529,13 +662,13 @@
 }
 
 @keyframes rf-card-rise-rest {
-  from { opacity: 0; transform: translateY(58px); }
-  to { opacity: 0.62; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 0.62; transform: translateY(14px); }
 }
 
 @keyframes rf-card-rise-boss-upcoming {
-  from { opacity: 0; transform: translateY(58px); }
-  to { opacity: 0.78; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 0.78; transform: translateY(14px); }
 }
 
 @keyframes rf-card-rise-current {
@@ -546,7 +679,7 @@
 
 .rf-select__stamp {
   position: absolute;
-  top: 44%;
+  top: 76%;
   left: 50%;
   z-index: 6;
   padding: 4px 14px;
@@ -653,9 +786,7 @@
   font-size: clamp(14px, 1.1vw, 17px);
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: keep-all;
 }
 
 .rf-select__art {
@@ -759,107 +890,84 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 8px;
+  border: 1px solid #33404a;
+  background: rgba(9, 13, 17, 0.78);
 }
 
-.rf-select__or {
-  text-align: center;
-  color: #aeb6bb;
-  font-size: 13px;
+.rf-select__skip-label {
+  color: #ffd36b;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
 }
 
-.rf-select__skip-row {
+.rf-select__skip-reward {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 6px;
-  align-items: stretch;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 7px;
+  align-items: start;
 }
 
 .rf-select__skip-icon-box {
   display: grid;
   place-items: center;
-  width: 42px;
-  min-height: 42px;
+  width: 38px;
+  height: 38px;
   border: 2px solid #c79a4b;
   background: #101519;
-  padding: 4px;
+  padding: 3px;
 }
 
 .rf-select__skip-svg {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: block;
 }
 
+.rf-select__skip-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rf-select__skip-name {
+  color: #fff2cf;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+.rf-select__skip-desc {
+  margin: 0;
+  color: #c2cdd3;
+  font-size: 12px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
 .rf-select__skip-btn {
+  width: 100%;
+  min-height: 36px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  min-width: 0;
-  padding: 4px 6px;
+  padding: 5px 8px;
   border: 2px solid #ff7a6b;
   border-radius: 0;
   background: linear-gradient(180deg, #b8322c 0%, #7d1e1a 100%);
   box-shadow: 0 3px 0 #360b09;
   color: #fff4ec;
   font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .rf-select__skip-btn:not(:disabled):hover {
   filter: brightness(1.14);
-}
-
-.rf-select__skip-btn b {
-  font-size: 14px;
-  line-height: 1.15;
-}
-
-.rf-select__skip-btn small {
-  font-size: 13px;
-  color: #ffd9cc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.rf-select__skip-preview {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-  min-width: 0;
-  padding: 4px 6px;
-  border: 1px solid #38444d;
-  background: #0d1216;
-}
-
-.rf-select__skip-preview b {
-  color: #dfe6ea;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rf-select__skip-preview small {
-  color: #8f9ba3;
-  font-size: 13px;
-}
-
-.rf-select__skip-desc {
-  margin: 0;
-  color: #b5c0c6;
-  font-size: 13px;
-  line-height: 1.3;
-  word-break: keep-all;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .rf-select__boss-foot {
@@ -876,19 +984,21 @@
 .rf-reward {
   flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: center;
-  padding: 10px 8px 0;
+  padding: var(--rf-stage-top) 8px 0;
   font-family: "Galmuri11", ui-monospace, monospace;
 }
 
 .rf-reward__panel {
-  width: min(100%, 560px);
+  width: min(100%, 600px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px 26px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 18px 22px 26px;
   margin-bottom: -10px;
   border: 3px solid #c79a4b;
   border-bottom: 0;
@@ -898,9 +1008,9 @@
 }
 
 .rf-reward__panel.has-trophy {
-  width: min(100%, 620px);
-  gap: 10px;
-  padding: 14px 18px 22px;
+  width: min(100%, 640px);
+  gap: 12px;
+  padding: 16px 20px 22px;
 }
 
 .rf-reward__claim {
@@ -1091,15 +1201,16 @@
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: center;
-  padding: 6px 4px 0;
+  padding: var(--rf-stage-top) 4px 0;
   height: 100%;
   overflow: visible;
 }
 
 .rf-shop .sx-counter {
   width: min(100%, 960px);
+  align-content: start;
   margin-bottom: -10px;
   padding-bottom: calc(var(--sx-gap) * 1.4 + 10px);
   border-bottom: 0;
@@ -1177,43 +1288,47 @@
 
   html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign-slot {
     --rf-sign-h: clamp(146px, 21vh, 212px);
+    --rf-boss-line-h: 28px;
   }
 
   @media (max-height: 759px) {
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-play-table {
+      --rf-stage-top: 6px;
       gap: 3px !important;
       padding: 4px var(--pc-pile-reserve) 4px 8px;
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-sign-slot {
-      --rf-sign-h: 140px;
-    }
-
-    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__cards {
-      max-height: 430px;
+      --rf-sign-h: 138px;
+      --rf-boss-line-h: 28px;
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card {
       gap: 5px;
-      padding: 8px 8px 18px;
+      padding: 8px 8px 20px;
+    }
+
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card.is-done,
+    html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__card.is-upcoming {
+      padding-bottom: 26px;
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__start-btn,
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__state-plate {
-      min-height: 38px;
+      min-height: 36px;
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__art {
-      height: 54px;
+      height: 48px;
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-select__art-svg {
-      width: 50px;
-      height: 50px;
+      width: 44px;
+      height: 44px;
     }
 
     html:not(.is-compact-landscape):not(.is-forced-landscape) .rf-reward__panel {
-      gap: 8px;
+      gap: 10px;
       padding: 12px 16px 18px;
     }
 
@@ -1227,9 +1342,14 @@
 /* ── 8. Compact Phone Landscape & Forced-Landscape Portrait (375–430px H) ── */
 
 html.is-compact-landscape .rf-play-table {
-  grid-template-rows: auto auto minmax(0, 1fr) !important;
+  --rf-stage-top: 4px;
+  grid-template-rows: auto minmax(0, 1fr) !important;
   padding: calc(4px + var(--safe-top, 0px)) calc(var(--card-w) + 16px + var(--safe-right, 0px)) calc(4px + var(--safe-bottom, 0px)) 6px !important;
   gap: 3px !important;
+}
+
+html.is-compact-landscape .rf-middle {
+  grid-row: 2 !important;
 }
 
 html.is-compact-landscape .rf-play-stage {
@@ -1238,12 +1358,47 @@ html.is-compact-landscape .rf-play-stage {
 
 /* Fixed-height sign slot on phones — fits 375–390px rail with zero overflow */
 html.is-compact-landscape .rf-sign-slot {
-  --rf-sign-h: 74px;
-  flex: 0 0 74px;
-  height: 74px;
-  min-height: 74px;
-  max-height: 74px;
+  --rf-sign-h: 72px;
+  --rf-boss-line-h: 19px;
+  flex: 0 0 var(--rf-sign-h);
+  height: var(--rf-sign-h);
+  min-height: var(--rf-sign-h);
+  max-height: var(--rf-sign-h);
 }
+
+html.is-compact-landscape .rf-sign-slot.is-boss-playing {
+  flex: 0 0 calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+  height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+  min-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+  max-height: calc(var(--rf-sign-h) + var(--rf-boss-line-h));
+}
+
+html.is-compact-landscape .rf-boss-popover {
+  top: max(6px, var(--safe-top, 0px));
+  left: calc(clamp(168px, (100% - var(--safe-left, 0px) - var(--safe-right, 0px)) / 4, 212px) + var(--safe-left, 0px) + 6px);
+  width: min(300px, calc(100% - 220px));
+  padding: 8px 10px;
+  border-width: 2px;
+  gap: 5px;
+}
+
+html.is-compact-landscape .rf-boss-popover__head {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
+html.is-compact-landscape .rf-boss-popover__portrait {
+  width: 32px;
+  height: 32px;
+}
+
+html.is-compact-landscape .rf-boss-popover__titles small { font-size: 10px; }
+html.is-compact-landscape .rf-boss-popover__titles strong { font-size: 14px; }
+html.is-compact-landscape .rf-boss-popover__titles em { font-size: 11px; }
+html.is-compact-landscape .rf-boss-popover__desc,
+html.is-compact-landscape .rf-boss-popover__tip p { font-size: 11px; line-height: 1.3; }
+html.is-compact-landscape .rf-boss-popover__desc,
+html.is-compact-landscape .rf-boss-popover__tip { padding: 5px 7px; }
 
 html.is-compact-landscape .rf-sign {
   padding: 4px 6px;
@@ -1315,10 +1470,9 @@ html.is-compact-landscape .rf-sign__next-target {
 }
 
 html.is-compact-landscape .rf-sign__next-boss {
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1.15;
   padding-top: 1px;
-  -webkit-line-clamp: 1;
 }
 
 /* Held skip tags on phones */
@@ -1353,9 +1507,9 @@ html.is-compact-landscape .rf-tag-popover p {
   font-size: 11px;
 }
 
-/* SELECT on phones: start right below top row, compact cards, >=11px text */
+/* SELECT on phones: start at shared --rf-stage-top, full skip reward visible */
 html.is-compact-landscape .rf-select {
-  padding: 2px 2px 0;
+  padding: var(--rf-stage-top) 2px 0;
   align-items: stretch;
 }
 
@@ -1421,31 +1575,28 @@ html.is-compact-landscape .rf-select__nameplate h2 {
 }
 
 html.is-compact-landscape .rf-select__art {
-  height: 30px;
-}
-
-html.is-compact-landscape .rf-select__art-svg {
-  width: 28px;
   height: 28px;
 }
 
+html.is-compact-landscape .rf-select__art-svg {
+  width: 26px;
+  height: 26px;
+}
+
 html.is-compact-landscape .rf-select__boss-ability {
-  padding: 2px 4px;
-  gap: 1px;
+  padding: 3px 4px;
+  gap: 2px;
+}
+
+html.is-compact-landscape .rf-select__boss-head {
+  flex-wrap: wrap;
 }
 
 html.is-compact-landscape .rf-select__boss-head strong,
 html.is-compact-landscape .rf-select__muted,
 html.is-compact-landscape .rf-select__boss-ability p {
-  font-size: 11px;
-  line-height: 1.15;
-}
-
-html.is-compact-landscape .rf-select__boss-ability p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.2;
 }
 
 html.is-compact-landscape .rf-select__goal {
@@ -1467,106 +1618,107 @@ html.is-compact-landscape .rf-select__reward {
 }
 
 html.is-compact-landscape .rf-select__skip-area {
-  gap: 2px;
-}
-
-html.is-compact-landscape .rf-select__or {
-  font-size: 11px;
-  line-height: 1;
-}
-
-html.is-compact-landscape .rf-select__skip-row {
-  grid-template-columns: 26px minmax(0, 1fr);
   gap: 3px;
+  padding: 4px;
+}
+
+html.is-compact-landscape .rf-select__skip-label {
+  font-size: 10px;
+}
+
+html.is-compact-landscape .rf-select__skip-reward {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px;
 }
 
 html.is-compact-landscape .rf-select__skip-icon-box {
-  width: 26px;
-  min-height: 26px;
-  padding: 2px;
+  width: 22px;
+  height: 22px;
+  padding: 1px;
   border-width: 1px;
 }
 
 html.is-compact-landscape .rf-select__skip-svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+}
+
+html.is-compact-landscape .rf-select__skip-name {
+  font-size: 10px;
+  line-height: 1.15;
+}
+
+html.is-compact-landscape .rf-select__skip-desc {
+  font-size: 10px;
+  line-height: 1.2;
 }
 
 html.is-compact-landscape .rf-select__skip-btn {
-  padding: 2px 3px;
+  min-height: 24px;
+  padding: 2px 4px;
   border-width: 1px;
-}
-
-html.is-compact-landscape .rf-select__skip-btn b,
-html.is-compact-landscape .rf-select__skip-preview b {
   font-size: 11px;
-}
-
-html.is-compact-landscape .rf-select__skip-btn small,
-html.is-compact-landscape .rf-select__skip-preview small,
-html.is-compact-landscape .rf-select__skip-desc {
-  display: none;
 }
 
 html.is-compact-landscape .rf-select__boss-foot {
   padding: 2px;
-  font-size: 11px;
+  font-size: 10px;
 }
 
-/* REWARD on phones: start right below top row, zero scroll */
+/* REWARD on phones: start at shared --rf-stage-top, zero scroll */
 html.is-compact-landscape .rf-reward {
-  padding: 2px 4px 0;
-  align-items: flex-end;
+  padding: var(--rf-stage-top) 4px 0;
+  align-items: stretch;
 }
 
 html.is-compact-landscape .rf-reward__panel {
-  width: min(100%, 480px);
-  gap: 5px;
-  padding: 7px 10px calc(10px + var(--safe-bottom, 0px));
+  width: min(100%, 500px);
+  gap: 6px;
+  padding: 8px 10px calc(10px + var(--safe-bottom, 0px));
   margin-bottom: calc(-4px - var(--safe-bottom, 0px));
   border-width: 2px;
 }
 
 html.is-compact-landscape .rf-reward__panel.has-trophy {
-  width: min(100%, 520px);
-  gap: 3px;
-  padding: 5px 8px calc(6px + var(--safe-bottom, 0px));
+  width: min(100%, 540px);
+  gap: 4px;
+  padding: 6px 8px calc(6px + var(--safe-bottom, 0px));
 }
 
 html.is-compact-landscape .rf-reward__claim {
-  min-height: 30px;
-  padding: 3px 10px;
+  min-height: 34px;
+  padding: 4px 10px;
   border-width: 2px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 html.is-compact-landscape .rf-reward__panel.has-trophy .rf-reward__claim {
-  min-height: 26px;
-  padding: 2px 8px;
-  font-size: 13px;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 14px;
 }
 
 html.is-compact-landscape .rf-reward__ledger {
-  gap: 2px;
-  padding: 4px 7px;
+  gap: 3px;
+  padding: 5px 8px;
   border-width: 1px;
 }
 
 html.is-compact-landscape .rf-reward__line {
   gap: 5px;
-  min-height: 16px;
-  font-size: 11px;
+  min-height: 18px;
+  font-size: 12px;
 }
 
 html.is-compact-landscape .rf-reward__line-icon {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
   font-size: 10px;
 }
 
 html.is-compact-landscape .rf-reward__line-val {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 html.is-compact-landscape .rf-reward__panel.has-trophy .rp-trophy-choice {
@@ -1592,10 +1744,10 @@ html.is-compact-landscape .rp-trophy-evict__portrait {
   height: 14px;
 }
 
-/* SHOP on phones: compact counter starting right below top row */
+/* SHOP on phones: compact counter starting at shared --rf-stage-top */
 html.is-compact-landscape .rf-shop {
-  padding: 2px 2px 0;
-  align-items: flex-end;
+  padding: var(--rf-stage-top) 2px 0;
+  align-items: stretch;
 }
 
 html.is-compact-landscape .rf-shop .sx-counter {

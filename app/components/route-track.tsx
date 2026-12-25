@@ -11,6 +11,9 @@ import type { RunState } from "../../lib/game/types";
 
 export interface RouteTrackProps {
   readonly run: RunState;
+  readonly hideBossLine?: boolean;
+  readonly bossExpanded?: boolean;
+  readonly onBossClick?: () => void;
 }
 
 function PixelSkull({ className }: { readonly className?: string }) {
@@ -31,7 +34,12 @@ function PixelSkull({ className }: { readonly className?: string }) {
   );
 }
 
-export function RouteTrack({ run }: RouteTrackProps) {
+export function RouteTrack({
+  run,
+  hideBossLine = false,
+  bossExpanded = false,
+  onBossClick,
+}: RouteTrackProps) {
   const currentIdx = ROUND_ORDER.indexOf(run.round);
   const stageBoss = bossForStage(run, run.ante);
   const stageBossTarget = targetFor(run, run.ante, "boss");
@@ -75,16 +83,20 @@ export function RouteTrack({ run }: RouteTrackProps) {
         })}
       </ol>
 
-      {stageBoss && (
-        <div
+      {stageBoss && !hideBossLine && (
+        <button
+          type="button"
           className="route-track__boss-line"
+          aria-expanded={bossExpanded}
+          aria-label={`보스 ${stageBoss.bossName} 상세 보기`}
           title={`${stageBoss.bossName} · ${stageBoss.description} (목표 ✦${stageBossTarget.toLocaleString()})`}
+          onClick={onBossClick}
         >
           <PixelSkull className="route-track__boss-skull" />
           <strong className="route-track__boss-name">{stageBoss.bossName}</strong>
           <span className="route-track__boss-sep" aria-hidden="true">·</span>
           <span className="route-track__boss-title">{stageBoss.title}</span>
-        </div>
+        </button>
       )}
     </section>
   );

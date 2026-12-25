@@ -107,16 +107,26 @@
 }
 
 .route-track__boss-line {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
   padding: 3px 5px;
+  border: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.22);
   color: #d6b6b2;
+  font: inherit;
   font-size: 11px;
   line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-track__boss-line:hover {
+  background: rgba(255, 107, 94, 0.16);
 }
 
 .route-track__skull-svg {
@@ -147,10 +157,8 @@
 
 .route-track__boss-title {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: #e2d4d2;
+  word-break: keep-all;
 }
 
 /* --------------------------------------------------------------------------
@@ -335,6 +343,7 @@ html.is-compact-landscape .route-track__boss-line {
 
 /* Round header + goal inside compact phone rail */
 html.is-compact-landscape .mobile-run-rail-round {
+  grid-template-columns: minmax(0, 1fr);
   display: grid !important;
   gap: 2px !important;
   padding: 0 !important;
@@ -343,7 +352,7 @@ html.is-compact-landscape .mobile-run-rail-round {
 
 html.is-compact-landscape .deck-game-view .mobile-run-rail-blind {
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   gap: 4px !important;
   min-height: 0 !important;
   padding: 3px 5px !important;
@@ -351,11 +360,11 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail-blind {
 }
 
 html.is-compact-landscape .mobile-run-rail-blind-mark {
-  width: 20px !important;
-  height: 20px !important;
+  width: 18px !important;
+  height: 18px !important;
   margin: 0 !important;
   font-size: 11px !important;
-  flex: 0 0 20px !important;
+  flex: 0 0 18px !important;
 }
 
 html.is-compact-landscape .deck-game-view .mobile-run-rail-blind-copy {
@@ -373,9 +382,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail-blind-copy h2 {
   margin: 0 !important;
   font-size: 12px !important;
   line-height: 1.15 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  word-break: keep-all !important;
 }
 
 html.is-compact-landscape .mobile-run-rail-round-effect {
@@ -384,7 +391,7 @@ html.is-compact-landscape .mobile-run-rail-round-effect {
 
 html.is-compact-landscape .mobile-run-rail.is-boss .mobile-run-rail-round-effect {
   display: block !important;
-  padding: 1px 0 0 !important;
+  padding: 2px 0 0 !important;
   margin: 0 !important;
   border: 0 !important;
 }
@@ -397,11 +404,11 @@ html.is-compact-landscape .mobile-run-rail.is-boss .mobile-run-rail-round-effect
 html.is-compact-landscape .mobile-run-rail.is-boss .mobile-run-rail-round-effect p {
   margin: 0 !important;
   font-size: 10px !important;
-  line-height: 1.15 !important;
-  display: -webkit-box !important;
-  -webkit-line-clamp: 1 !important;
-  -webkit-box-orient: vertical !important;
-  overflow: hidden !important;
+  line-height: 1.2 !important;
+  color: #f3d5d1 !important;
+  word-break: keep-all !important;
+  display: block !important;
+  overflow: visible !important;
 }
 
 html.is-compact-landscape .mobile-run-rail-round-goal {
@@ -541,18 +548,18 @@ html.is-compact-landscape .rail-combo-recipe {
   display: none !important;
 }
 
-/* Lower section: compact 1-row stats + 2-row readable tools (min 10px!) */
+/* Lower section: stats (점화/배출/보유 금액) + 1-row 3 equal buttons (>=32px tall) */
 html.is-compact-landscape .mobile-run-rail-lower {
   min-height: 0 !important;
   margin-top: 0 !important;
   display: flex !important;
-  flex-direction: column-reverse !important;
+  flex-direction: column !important;
   gap: 3px !important;
 }
 
 html.is-compact-landscape .mobile-run-rail-lower-stats {
   display: grid !important;
-  grid-template-columns: 2fr 1fr !important;
+  grid-template-columns: 1.85fr 1.15fr !important;
   gap: 3px !important;
 }
 
@@ -572,7 +579,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail-resources dt {
 
 html.is-compact-landscape .deck-game-view .mobile-run-rail-resources dd {
   margin-top: 1px !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   line-height: 1.05 !important;
 }
 
@@ -584,46 +591,41 @@ html.is-compact-landscape .mobile-run-rail-wallet {
   align-items: center !important;
   justify-content: center !important;
   gap: 1px !important;
-  border-width: 1px !important;
+  border: 1px solid #c79a4b !important;
+  background: linear-gradient(180deg, rgba(46, 35, 14, 0.92), rgba(20, 15, 7, 0.95)) !important;
 }
 
-html.is-compact-landscape .mobile-run-rail-wallet span {
+html.is-compact-landscape .mobile-run-rail-wallet > span {
   font-size: 10px !important;
   line-height: 1 !important;
+  color: #e6cb8a !important;
   white-space: nowrap !important;
 }
 
 html.is-compact-landscape .mobile-run-rail-wallet strong {
-  font-size: 13px !important;
+  font-size: 16px !important;
   line-height: 1.05 !important;
+  color: #ffd36b !important;
+  text-shadow: 1px 1px 0 #1f1304 !important;
 }
 
 html.is-compact-landscape .mobile-run-rail-lower-actions {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  grid-template-rows: auto auto !important;
-  gap: 2px !important;
+  display: block !important;
 }
 
-html.is-compact-landscape .deck-game-view .mobile-run-rail-run-info {
+html.is-compact-landscape .deck-game-view .rail-tools-trio {
   display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 2px !important;
-}
-
-html.is-compact-landscape .deck-game-view .mobile-run-rail-options {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 2px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 3px !important;
 }
 
 html.is-compact-landscape .deck-game-view .mobile-run-rail-tools button {
-  min-height: 22px !important;
-  height: auto !important;
+  min-height: 32px !important;
+  height: 32px !important;
   padding: 2px 2px !important;
   gap: 2px !important;
   border-width: 1px !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   line-height: 1 !important;
   display: flex !important;
   align-items: center !important;
@@ -632,16 +634,10 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail-tools button {
 }
 
 html.is-compact-landscape .deck-game-view .mobile-run-rail-tools .rail-tool-primary,
-html.is-compact-landscape .deck-game-view .mobile-run-rail-run-info .rail-tool-primary {
-  grid-column: span 1 !important;
-  min-height: 22px !important;
-  font-size: 10px !important;
-}
-
 html.is-compact-landscape .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
   grid-column: span 1 !important;
-  min-height: 22px !important;
-  font-size: 10px !important;
+  min-height: 32px !important;
+  font-size: 11px !important;
   opacity: 1 !important;
 }
 
@@ -650,7 +646,7 @@ html.is-compact-landscape .deck-game-view .mobile-run-rail-tools button > span {
 }
 
 html.is-compact-landscape .deck-game-view .mobile-run-rail-tools button > b {
-  font-size: 10px !important;
+  font-size: 11px !important;
   line-height: 1 !important;
 }
 
@@ -1000,10 +996,10 @@ html.is-compact-landscape .deck-sort-control button {
   font-size: 10px !important;
 }
 
-/* Pile dock on compact phone landscape: exact card size (--card-w x --card-h) aligned with hand row */
+/* Pile dock on compact phone landscape: anchored to bottom-right corner, level with action buttons */
 html.is-compact-landscape .deck-pile-dock {
   right: calc(4px + var(--safe-right, 0px)) !important;
-  bottom: calc(70px + var(--safe-bottom, 0px)) !important;
+  bottom: calc(4px + var(--safe-bottom, 0px)) !important;
   top: auto !important;
   width: calc(var(--card-w) + 6px) !important;
   display: flex !important;
@@ -1066,59 +1062,40 @@ html.is-compact-landscape .deck-pile-draw .deck-pile-count {
    ========================================================================== */
 
 @media (min-width: 900px) {
-  /* --- Bug C: Readable PC Rail Tool Buttons (>= 12px) --- */
+  /* --- Bug C: Readable PC Rail Stats & 3-Button Row --- */
   html:not(.is-compact-landscape) .mobile-run-rail-lower {
-    grid-template-columns: minmax(146px, 0.96fr) minmax(0, 1fr) !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 8px !important;
-    min-height: 152px !important;
+    min-height: 0 !important;
   }
 
   html:not(.is-compact-landscape) .mobile-run-rail-lower-actions {
-    grid-template-rows: auto auto !important;
-    gap: 6px !important;
+    display: block !important;
   }
 
   html:not(.is-compact-landscape) .mobile-run-rail-lower-stats {
-    grid-template-rows: auto auto !important;
-    align-content: start !important;
-    gap: 6px !important;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
   }
 
-  html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-options {
+  html:not(.is-compact-landscape) .deck-game-view .rail-tools-trio {
+    display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 4px !important;
+    gap: 5px !important;
   }
 
   html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-tools button {
-    font-size: 12px !important;
-    line-height: 1.15 !important;
-    padding: 4px 4px !important;
-    gap: 4px !important;
-  }
-
-  html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-run-info .rail-tool-primary {
-    min-height: 52px !important;
-    font-size: 14px !important;
-  }
-
-  html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-options .rail-tool-primary {
-    grid-column: 1 / -1 !important;
-    min-height: 40px !important;
-    font-size: 13px !important;
-  }
-
-  html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-tools .rail-tool-mini {
     min-height: 44px !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    font-size: 12px !important;
-    padding: 3px 2px !important;
-  }
-
-  html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-tools .rail-tool-mini > span {
     font-size: 13px !important;
-    line-height: 1 !important;
+    line-height: 1.15 !important;
+    padding: 6px 4px !important;
+    gap: 4px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
   html:not(.is-compact-landscape) .deck-game-view .mobile-run-rail-tools button > b {
@@ -1205,7 +1182,7 @@ html.is-compact-landscape .deck-pile-draw .deck-pile-count {
 
 /* The table always fills the phone screen, idle or scoring. */
 html.is-compact-landscape .deck-game-shell > .deck-play-table {
-  grid-template-rows: auto minmax(0, 1fr) auto !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
 }
 
 /* Phones name only the round being played; the others are a number or skull (works for 3 or 4 nodes). */

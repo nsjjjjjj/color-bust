@@ -20,6 +20,8 @@ interface Particle {
   readonly kind: "block" | "shard" | "coin" | "drop";
   /** Pull towards the burst origin (used by implosions). */
   readonly home?: readonly [number, number, number];
+  /** Where it flies in the end, such as a coin to the wallet. */
+  readonly goal?: readonly [number, number];
 }
 
 interface Stroke {
@@ -60,9 +62,10 @@ export class ParticleField {
     this.ctx = canvas.getContext("2d");
   }
 
-  /** x and y are CSS pixels inside the canvas; power is roughly 0.5 to 2. */
-  burst(motion: FxMotion, colors: readonly string[], cssX: number, cssY: number, power: number): void {
+  /** x and y are CSS pixels inside the canvas, and so is the place coins fly to; power is roughly 0.5 to 2. */
+  burst(motion: FxMotion, colors: readonly string[], cssX: number, cssY: number, power: number, wallet?: readonly [number, number]): void {
     if (!this.ctx) return;
+    const goal = wallet && [wallet[0] / PIXEL, wallet[1] / PIXEL] as const;
     const x = cssX / PIXEL;
     const y = cssY / PIXEL;
     const count = (base: number) => Math.round(base * Math.min(2, power));
@@ -109,7 +112,7 @@ export class ParticleField {
         break;
       case "coin":
         for (let i = 0; i < count(14); i += 1) {
-          add({ x: x + rand(-8, 8), vx: rand(-48, 48), vy: rand(-130, -70), gravity: 300, drag: 0.3, size: rand(4, 6), spin: rand(8, 16), span: rand(0.7, 1), delay: i * 0.018, kind: "coin" });
+          add({ x: x + rand(-8, 8), vx: rand(-48, 48), vy: rand(-130, -70), gravity: 300, drag: 0.3, size: rand(4, 6), spin: rand(8, 16), span: rand(0.7, 1), delay: i * 0.018, kind: "coin", goal });
         }
         break;
       case "implode":
@@ -271,13 +274,20 @@ export class ParticleField {
         p.vx += ((hx - p.x) / distance) * pull * dt;
         p.vy += ((hy - p.y) / distance) * pull * dt;
       }
+      const t = age / p.span;
+      if (p.goal && t > 0.3) {
+        const pull = 1 - Math.exp(-dt * 26 * (t - 0.3));
+        p.x += (p.goal[0] - p.x) * pull;
+        p.y += (p.goal[1] - p.y) * pull;
+        p.vx *= 1 - pull;
+        p.vy *= 1 - pull;
+      }
       const drag = Math.exp(-p.drag * dt);
       p.vx *= drag;
       p.vy = p.vy * drag + p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.angle += p.spin * dt;
-      const t = age / p.span;
       ctx.globalAlpha = t < 0.75 ? 1 : 1 - (t - 0.75) * 4;
       ctx.fillStyle = p.colors[Math.min(p.colors.length - 1, Math.floor(t * p.colors.length))];
       const size = Math.max(1, Math.round(p.size * (p.kind === "coin" ? 1 : 1 - t * 0.6)));

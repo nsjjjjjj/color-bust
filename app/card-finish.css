@@ -1,0 +1,398 @@
+/*
+ * Treated number-card finishes:
+ *  - 4 enhancements: pixel-art special frames wrapped over the card border (z-index: 3)
+ *  - 10 coatings: translucent pixel films over the card face + stepped shine (z-index: 2)
+ *  - Upgraded .card-hover-info tooltip (viewport-safe, wrapped, colour-coded)
+ *
+ * All effects live on inner layers so external transforms/animations on .number-card stay intact.
+ */
+
+.number-card {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.number-card.is-display-only { touch-action: auto; }
+
+.number-card.is-disabled {
+  cursor: default;
+}
+
+.number-card.is-disabled:not(.is-selected):not(.is-resolving) .card-pixel-frame,
+.number-card.is-disabled:not(.is-selected):not(.is-resolving) .card-enhancement-frame,
+.number-card.is-disabled:not(.is-selected):not(.is-resolving) .card-coating-film {
+  opacity: 0.72;
+}
+
+/* ── Coating translucent film over the card face (z-index: 2) ──────────── */
+
+.number-card .card-coating-film {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* A lit rim in the coating's own colour tells a treated card from a plain one at a glance. */
+.number-card .card-coating-film::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: calc(var(--card-w, 80px) * .045) solid var(--coat-shine-b);
+  box-shadow: inset 0 0 calc(var(--card-w, 80px) * .2) calc(var(--card-w, 80px) * .03) var(--coat-rim);
+  mix-blend-mode: screen;
+}
+
+/* Slow pixel shine sweep across the inner face, tuned by coating rarity. */
+.number-card .card-coating-film::after {
+  content: "";
+  position: absolute;
+  inset: 5% 6%;
+  pointer-events: none;
+  opacity: var(--coat-shine-opacity, 0.36);
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  background-position: 140% 0;
+  background-image: linear-gradient(
+    118deg,
+    transparent 0%,
+    transparent 38%,
+    var(--coat-shine-a, rgba(255, 255, 255, 0.45)) 44%,
+    var(--coat-shine-b, rgba(255, 255, 255, 0.78)) 49%,
+    var(--coat-shine-a, rgba(255, 255, 255, 0.45)) 54%,
+    transparent 60%,
+    transparent 100%
+  );
+  animation: card-coating-shine var(--coat-shine-dur, 5.2s) steps(10, end) infinite;
+  animation-delay: var(--coat-shine-delay, 0s);
+}
+
+.deck-hand-card:nth-child(3n + 2) .card-coating-film::after { --coat-shine-delay: -1.4s; }
+.deck-hand-card:nth-child(3n) .card-coating-film::after { --coat-shine-delay: -2.8s; }
+
+/* Rarity tiers: rarer coatings shine brighter and more often. */
+.number-card .card-coating-film[data-coating-rarity="common"] {
+  --coat-shine-dur: 5.4s;
+  --coat-shine-opacity: 0.34;
+}
+
+.number-card .card-coating-film[data-coating-rarity="uncommon"] {
+  --coat-shine-dur: 4.2s;
+  --coat-shine-opacity: 0.52;
+}
+
+.number-card .card-coating-film[data-coating-rarity="rare"] {
+  --coat-shine-dur: 3.3s;
+  --coat-shine-opacity: 0.68;
+}
+
+.number-card .card-coating-film[data-coating-rarity="legendary"] {
+  --coat-shine-dur: 2.5s;
+  --coat-shine-opacity: 0.84;
+}
+
+/* Per-coating film art & shine tint */
+.number-card.coating-gilt .card-coating-film {
+  background-image: url("/art/finish/coat-gilt.png");
+  --coat-rim: #ffcf3d;
+  --coat-shine-a: rgba(255, 224, 92, 0.42);
+  --coat-shine-b: rgba(255, 252, 214, 0.88);
+}
+
+.number-card.coating-heatsink .card-coating-film {
+  background-image: url("/art/finish/coat-heatsink.png");
+  --coat-rim: #ff7a1f;
+  --coat-shine-a: rgba(255, 146, 62, 0.42);
+  --coat-shine-b: rgba(255, 232, 168, 0.82);
+}
+
+.number-card.coating-bounty .card-coating-film {
+  background-image: url("/art/finish/coat-bounty.png");
+  --coat-rim: #ffe27a;
+  --coat-shine-a: rgba(255, 222, 98, 0.36);
+  --coat-shine-b: rgba(255, 250, 206, 0.72);
+}
+
+.number-card.coating-conductive .card-coating-film {
+  background-image: url("/art/finish/coat-conductive.png");
+  --coat-rim: #35e6ff;
+  --coat-shine-a: rgba(94, 240, 255, 0.44);
+  --coat-shine-b: rgba(255, 202, 128, 0.82);
+}
+
+.number-card.coating-rekindle .card-coating-film {
+  background-image: url("/art/finish/coat-rekindle.png");
+  --coat-rim: #ff4d1f;
+  --coat-shine-a: rgba(255, 130, 56, 0.48);
+  --coat-shine-b: rgba(255, 246, 186, 0.9);
+}
+
+.number-card.coating-growth .card-coating-film {
+  background-image: url("/art/finish/coat-growth.png");
+  --coat-rim: #4dff7c;
+  --coat-shine-a: rgba(96, 244, 138, 0.42);
+  --coat-shine-b: rgba(226, 255, 208, 0.82);
+}
+
+.number-card.coating-volatile .card-coating-film {
+  background-image: url("/art/finish/coat-volatile.png");
+  --coat-rim: #ff5cf0;
+  --coat-shine-b: rgba(255, 214, 252, 0.9);
+}
+
+.number-card.coating-volatile .card-coating-film::after {
+  background-image: linear-gradient(
+    118deg,
+    transparent 0%,
+    transparent 34%,
+    rgba(114, 244, 255, 0.56) 42%,
+    rgba(255, 255, 255, 0.92) 48%,
+    rgba(255, 124, 232, 0.58) 54%,
+    rgba(255, 236, 138, 0.42) 60%,
+    transparent 66%,
+    transparent 100%
+  );
+}
+
+.number-card.coating-trigger .card-coating-film {
+  background-image: url("/art/finish/coat-trigger.png");
+  --coat-rim: #ff4766;
+  --coat-shine-a: rgba(255, 108, 120, 0.46);
+  --coat-shine-b: rgba(255, 242, 168, 0.88);
+}
+
+.number-card.coating-settling .card-coating-film {
+  background-image: url("/art/finish/coat-settling.png");
+  --coat-rim: #a8ecff;
+  --coat-shine-a: rgba(164, 234, 255, 0.4);
+  --coat-shine-b: rgba(244, 252, 255, 0.82);
+}
+
+.number-card.coating-salvage .card-coating-film {
+  background-image: url("/art/finish/coat-salvage.png");
+  --coat-rim: #cfdde6;
+  --coat-shine-a: rgba(196, 218, 232, 0.36);
+  --coat-shine-b: rgba(246, 252, 255, 0.74);
+}
+
+@keyframes card-coating-shine {
+  0%, 58% { background-position: 145% 0; }
+  92% { background-position: -55% 0; }
+  100% { background-position: -55% 0; }
+}
+
+/* ── Enhancement special frames wrapped over card border (z-index: 3) ──── */
+
+.number-card .card-enhancement-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.number-card.enhancement-charged .card-enhancement-frame {
+  background-image: url("/art/finish/enh-charged.png");
+}
+
+.number-card.enhancement-amplified .card-enhancement-frame {
+  background-image: url("/art/finish/enh-amplified.png");
+}
+
+.number-card.enhancement-minted .card-enhancement-frame {
+  background-image: url("/art/finish/enh-minted.png");
+}
+
+.number-card.enhancement-overclocked .card-enhancement-frame {
+  background-image: url("/art/finish/enh-overclocked.png");
+}
+
+/* Subtle stepped live accent on the frame border for charged & overclocked */
+.number-card.enhancement-charged .card-enhancement-frame::after,
+.number-card.enhancement-overclocked .card-enhancement-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid transparent;
+  box-sizing: border-box;
+  animation: card-enh-pulse 1.6s steps(2, end) infinite;
+}
+
+.number-card.enhancement-charged .card-enhancement-frame::after {
+  border-color: rgba(140, 246, 255, 0.55);
+}
+
+.number-card.enhancement-overclocked .card-enhancement-frame::after {
+  border-color: rgba(220, 152, 255, 0.58);
+}
+
+@keyframes card-enh-pulse {
+  0% { opacity: 0.2; }
+  50% { opacity: 0.85; }
+  100% { opacity: 0.2; }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+
+.app-shell.reduced-motion .number-card .card-coating-film::after,
+.app-shell.reduced-motion .number-card .card-enhancement-frame::after {
+  animation: none !important;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .number-card .card-coating-film::after,
+  .number-card .card-enhancement-frame::after {
+    animation: none !important;
+    opacity: 0;
+  }
+}
+
+/* ── Card info tooltip (.card-hover-info) ──────────────────────────────── */
+
+.deck-hand-card:has(.number-card.is-info-open),
+.deck-hand-card:has(.number-card:hover),
+.deck-hand-card:has(.number-card:focus-visible) {
+  z-index: 220 !important;
+}
+
+.number-card .card-hover-info {
+  position: absolute;
+  z-index: 240;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  top: auto;
+  right: auto;
+  width: max-content;
+  min-width: 170px;
+  max-width: min(260px, 76vw);
+  display: none;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 2px solid #ffd36b;
+  background: #0d1318;
+  color: #eef5f4;
+  box-shadow: 4px 5px 0 rgba(4, 7, 11, 0.85);
+  transform: translateX(calc(-50% + var(--tip-shift-x, 0px))) rotate(calc(var(--hand-card-rotation, 0deg) * -1));
+  pointer-events: none;
+  text-align: left;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-family: "Galmuri11", ui-monospace, monospace;
+}
+
+.number-card.is-info-open .card-hover-info {
+  display: grid;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not(.is-forced-landscape) .number-card:not(.is-display-only):hover .card-hover-info,
+  html:not(.is-forced-landscape) .number-card:not(.is-display-only):focus-visible .card-hover-info {
+    display: grid;
+  }
+}
+
+.number-card .card-hover-info .card-info-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff4d0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding-bottom: 4px;
+}
+
+.number-card .card-hover-info .card-info-suit {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.number-card.card-red .card-info-suit { color: #ff7e72; }
+.number-card.card-yellow .card-info-suit { color: #ffe066; }
+.number-card.card-green .card-info-suit { color: #6ef094; }
+.number-card.card-blue .card-info-suit { color: #78d8ff; }
+
+.number-card .card-hover-info .card-info-list {
+  display: grid;
+  gap: 4px;
+}
+
+.number-card .card-hover-info .card-info-line {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #d6e4e2;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.number-card .card-hover-info .card-info-tag {
+  font-weight: 700;
+}
+
+.number-card .card-hover-info .card-info-line.is-enh-charged .card-info-tag { color: #5ef0ff; }
+.number-card .card-hover-info .card-info-line.is-enh-amplified .card-info-tag { color: #ff7ad0; }
+.number-card .card-hover-info .card-info-line.is-enh-minted .card-info-tag { color: #ffe05c; }
+.number-card .card-hover-info .card-info-line.is-enh-overclocked .card-info-tag { color: #d88eff; }
+
+.number-card .card-hover-info .card-info-line.is-coat-gilt .card-info-tag { color: #ffe066; }
+.number-card .card-hover-info .card-info-line.is-coat-heatsink .card-info-tag { color: #ff9c54; }
+.number-card .card-hover-info .card-info-line.is-coat-bounty .card-info-tag { color: #f4d86b; }
+.number-card .card-hover-info .card-info-line.is-coat-conductive .card-info-tag { color: #64f0ff; }
+.number-card .card-hover-info .card-info-line.is-coat-rekindle .card-info-tag { color: #ff8e4a; }
+.number-card .card-hover-info .card-info-line.is-coat-growth .card-info-tag { color: #76f498; }
+.number-card .card-hover-info .card-info-line.is-coat-volatile .card-info-tag { color: #ff8ef0; }
+.number-card .card-hover-info .card-info-line.is-coat-trigger .card-info-tag { color: #ff7c88; }
+.number-card .card-hover-info .card-info-line.is-coat-settling .card-info-tag { color: #a6e6ff; }
+.number-card .card-hover-info .card-info-line.is-coat-salvage .card-info-tag { color: #c8dce6; }
+
+.number-card .card-hover-info .card-info-line.is-muted .card-info-tag { color: #ff7466; }
+.number-card .card-hover-info .card-info-line.is-fuel .card-info-tag { color: #6cc4ff; }
+
+.number-card .card-hover-info .card-info-uses {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 211, 107, 0.5);
+  background: rgba(255, 211, 107, 0.14);
+  color: #ffe89a;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+html.is-compact-landscape .number-card .card-hover-info {
+  min-width: 158px;
+  max-width: min(230px, 68vw);
+  padding: 6px 8px;
+  gap: 4px;
+  bottom: calc(100% + 6px);
+}
+
+html.is-compact-landscape .number-card .card-hover-info .card-info-head {
+  font-size: 11px;
+  padding-bottom: 3px;
+}
+
+html.is-compact-landscape .number-card .card-hover-info .card-info-suit,
+html.is-compact-landscape .number-card .card-hover-info .card-info-line {
+  font-size: 10px;
+  line-height: 1.35;
+}

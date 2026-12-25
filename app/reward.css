@@ -1,10 +1,6 @@
-/* Shared pixel icons & overclocked card accents (reward panel styles now live in app/frame.css). */
+/* Shared pixel icons. */
 .pixel-suit-icon,
 .pixel-clear-trophy {
   display: block;
   image-rendering: pixelated;
 }
-
-/* Critical number cards. */
-.number-card.enhancement-overclocked::after { border-color: #dc79ff; box-shadow: inset 0 0 11px rgba(213, 89, 255, 0.62); }
-.enhancement-overclocked .card-enhancement-badge { color: #fff; background: #9f43c5; }

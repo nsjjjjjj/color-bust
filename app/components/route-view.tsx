@@ -158,36 +158,33 @@ export function RouteView({
                 <span className="rf-select__reward">보상: <b>+{reward}¢</b></span>
               </div>
 
-              {/* Skip section for non-boss cards */}
-              {!isBoss && !firstLesson && skipTagId && skipDef && (
+              {/* What skipping gives; a boss has no tag and a passed round nothing left to skip */}
+              {state !== "done" && !firstLesson && skipTagId && skipDef && (
                 <div className="rf-select__skip-area">
-                  <span className="rf-select__or" aria-hidden="true">또는</span>
-                  <div className="rf-select__skip-row">
+                  <span className="rf-select__skip-label">건너뛰면 받는 보상</span>
+                  <div className="rf-select__skip-reward">
                     <span
                       className="rf-select__skip-icon-box"
-                      title={`${skipDef.name} (${skipDef.timing}) — ${skipDef.description}`}
+                      aria-hidden="true"
                     >
                       <SkipTagArt tagId={skipTagId} className="rf-select__skip-svg" />
                     </span>
-                    {state === "current" ? (
-                      <button
-                        type="button"
-                        className="rf-select__skip-btn"
-                        disabled={disabled}
-                        onClick={onSkip}
-                        title={`${skipDef.name} — ${skipDef.description} (보급소도 건너뜁니다)`}
-                      >
-                        <b>건너뛰기</b>
-                        <small>{skipDef.name}</small>
-                      </button>
-                    ) : (
-                      <div className="rf-select__skip-preview">
-                        <b>{skipDef.name}</b>
-                        <small>{skipDef.timing}</small>
-                      </div>
-                    )}
+                    <div className="rf-select__skip-copy">
+                      <strong className="rf-select__skip-name">{skipDef.name}</strong>
+                      <p className="rf-select__skip-desc">{skipDef.description}</p>
+                    </div>
                   </div>
-                  <p className="rf-select__skip-desc">{skipDef.description}</p>
+                  {state === "current" && (
+                    <button
+                      type="button"
+                      className="rf-select__skip-btn"
+                      disabled={disabled}
+                      onClick={onSkip}
+                      title={`${skipDef.name} — ${skipDef.description} (보급소도 건너뜁니다)`}
+                    >
+                      건너뛰기
+                    </button>
+                  )}
                 </div>
               )}
 
