@@ -163,8 +163,7 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 
 /* Thrown cards keep their colour while the rest of the hand steps back. */
 .is-discarding-hand.is-discarding-hand .deck-hand-stage .deck-hand-layout { opacity: 1; filter: none; }
-.is-discarding-hand .deck-hand-card[data-discarding] .number-card { opacity: 1; filter: none; }
-.is-discarding-hand .deck-hand-card:not([data-discarding]) { filter: brightness(.72) saturate(.8); }
+.is-discarding-hand .deck-hand-card { filter: brightness(.72) saturate(.8); }
 
 /* The hotter a hand runs, the less the score board holds still. */
 html[data-rage] .mobile-run-rail-equation { box-shadow: 0 0 calc(6px * var(--rage, 1)) calc(1.5px * var(--rage, 1)) rgb(255 106 31 / .7); }

@@ -2723,11 +2723,6 @@
   filter: grayscale(.72) brightness(.72);
 }
 
-.deck-hand-card[data-discarding="true"] {
-  --hand-card-active-z: 130;
-  pointer-events: none;
-}
-
 .deck-game-view[data-score-phase="moving"] .deck-hand-stage .deck-hand-layout,
 .deck-game-view[data-score-phase="scoring"] .deck-hand-stage .deck-hand-layout,
 .deck-game-view[data-score-phase="transferring"] .deck-hand-stage .deck-hand-layout,

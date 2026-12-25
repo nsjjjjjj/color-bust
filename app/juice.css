@@ -77,7 +77,7 @@ html.is-forced-landscape .app-shell > main.deck-game-view {
 .deck-hand-card .number-card {
   transition: translate 170ms cubic-bezier(.2, 1.9, .4, 1), scale 170ms cubic-bezier(.2, 1.9, .4, 1);
 }
-.app-shell:not(.reduced-motion) .deck-hand-card:not([data-discarding]) .number-card {
+.app-shell:not(.reduced-motion) .deck-hand-card .number-card {
   animation: fx-float 3.6s ease-in-out infinite;
   animation-delay: calc(var(--fx-i, 0) * -420ms);
 }

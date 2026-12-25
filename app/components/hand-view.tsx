@@ -8,8 +8,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent,
-  type PointerEvent,
   type RefObject,
 } from "react";
 
@@ -18,6 +16,7 @@ import type { ScoreEvent } from "../../lib/game/score-events";
 import type { GameCard, ScoreBreakdown } from "../../lib/game/types";
 import { boxOf, flipCard, flyIn, flyOut, offscreen, takePlace } from "../fx/flights";
 import { HandLayoutManager, handLayoutManager, type HandLayoutVariant } from "../../lib/ui/hand-layout";
+import { useCardDrag } from "./card-drag";
 import { ColorCard } from "./color-card";
 
 function useMeasuredViewport(variant: HandLayoutVariant) {
@@ -175,23 +174,21 @@ function layoutStyle(
   };
 }
 
-const NONE: readonly string[] = [];
 const DEAL_STEP_MS = 55;
 export const SUBMIT_STEP_MS = 40;
 export const SUBMIT_FLIGHT_MS = 230;
-export const DISCARD_STEP_MS = 45;
-export const DISCARD_FLIGHT_MS = 300;
 
 const cardElements = (host: HTMLElement | null) => [...(host?.querySelectorAll<HTMLElement>("[data-card-id]") ?? [])];
 
-/** New cards fly in from the deck, discarded ones leave the table, and recoloured ones turn over. */
+/** New cards fly in from the deck, taken back ones from the table, and recoloured ones turn over. */
 function useHandMotion(
   hostRef: RefObject<HTMLDivElement | null>,
   cards: readonly GameCard[],
-  discardingIds: readonly string[],
+  selectedIds: readonly string[],
   onDeal?: (step: number) => void,
 ) {
   const shownRef = useRef<ReadonlyMap<string, GameCard>>(new Map());
+  const pickedRef = useRef(selectedIds);
   const dealRef = useRef(onDeal);
   const timersRef = useRef(new Set<number>());
   useEffect(() => {
@@ -245,116 +242,43 @@ function useHandMotion(
     };
   }, [cards, hostRef]);
 
+  // A card taken back from the table slides to the place that waited for it.
   useLayoutEffect(() => {
-    cardElements(hostRef.current)
-      .filter((element) => discardingIds.includes(element.dataset.cardId!))
-      .forEach((element, step) => {
-        const from = boxOf(element);
-        flyOut(element, { ...offscreen(from), y: from.y - 90 + step * 26 }, { delay: step * DISCARD_STEP_MS, duration: DISCARD_FLIGHT_MS, spin: 150 + step * 24, arc: 70, scale: 0.8 });
-      });
-  }, [discardingIds, hostRef]);
+    const before = pickedRef.current;
+    pickedRef.current = selectedIds;
+    for (const element of cardElements(hostRef.current)) {
+      const id = element.dataset.cardId!;
+      if (!before.includes(id) || selectedIds.includes(id)) continue;
+      const origin = takePlace(id);
+      if (origin) flyIn(element, origin, { duration: 190, arc: 14 });
+    }
+  }, [selectedIds, hostRef]);
 
   useEffect(() => () => {
     for (const timer of timersRef.current) window.clearTimeout(timer);
   }, []);
 }
 
-const DRAG_START_PX = 9;
-
-/** Dragging one card onto another trades their places in the play order. */
-function useSwapDrag(disabled: boolean, onSwap: (from: string, to: string) => void) {
-  const drag = useRef<{ element: HTMLElement; pointerId: number; x: number; y: number; moving: boolean; over: HTMLElement | null } | null>(null);
-  const swallowClick = useRef(false);
-
-  function mark(over: HTMLElement | null) {
-    if (!drag.current || drag.current.over === over) return;
-    drag.current.over?.removeAttribute("data-drop-target");
-    over?.setAttribute("data-drop-target", "");
-    drag.current.over = over;
-  }
-
-  function finish(event: PointerEvent<HTMLDivElement>, commit: boolean) {
-    const held = drag.current;
-    if (!held || held.pointerId !== event.pointerId) return;
-    const target = held.over;
-    mark(null);
-    drag.current = null;
-    if (!held.moving) return;
-    const { element } = held;
-    const { translate } = element.style;
-    element.style.translate = "";
-    element.removeAttribute("data-dragging");
-    element.animate([{ translate }, { translate: "0px 0px" }], { duration: 170, easing: "cubic-bezier(.2, .8, .3, 1)" });
-    // Playing or discarding by key can end the turn while a card is still held.
-    if (commit && !disabled && element.isConnected && target?.isConnected) onSwap(element.dataset.cardId!, target.dataset.cardId!);
-    window.setTimeout(() => { swallowClick.current = false; }, 0);
-  }
-
-  return {
-    onPointerDown(event: PointerEvent<HTMLDivElement>) {
-      swallowClick.current = false;
-      const element = (event.target as Element).closest<HTMLElement>("[data-card-id]");
-      // A press that was let go outside the hand leaves its record behind; only a real drag blocks a new one.
-      if (disabled || drag.current?.moving || !element || event.button !== 0) return;
-      drag.current = { element, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moving: false, over: null };
-    },
-    onPointerMove(event: PointerEvent<HTMLDivElement>) {
-      const held = drag.current;
-      if (!held || held.pointerId !== event.pointerId) return;
-      if (!held.moving && event.buttons === 0) {
-        drag.current = null;
-        return;
-      }
-      const dx = event.clientX - held.x;
-      const dy = event.clientY - held.y;
-      if (!held.moving) {
-        if (Math.hypot(dx, dy) < DRAG_START_PX) return;
-        held.moving = true;
-        swallowClick.current = true;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        held.element.setAttribute("data-dragging", "");
-      }
-      // A phone held upright shows the game turned a quarter, so the finger's path turns with it.
-      const turned = document.documentElement.classList.contains("is-forced-landscape");
-      held.element.style.translate = turned ? `${dy}px ${-dx}px` : `${dx}px ${dy}px`;
-      const under = document.elementsFromPoint(event.clientX, event.clientY)
-        .map((node) => node.closest<HTMLElement>("[data-card-id]"))
-        .find((node) => node && node !== held.element && event.currentTarget.contains(node));
-      mark(under ?? null);
-    },
-    onPointerUp: (event: PointerEvent<HTMLDivElement>) => finish(event, true),
-    onPointerCancel: (event: PointerEvent<HTMLDivElement>) => finish(event, false),
-    onClickCapture(event: MouseEvent<HTMLDivElement>) {
-      if (!swallowClick.current) return;
-      swallowClick.current = false;
-      event.stopPropagation();
-      event.preventDefault();
-    },
-  };
-}
-
 export function HandView({
   cards,
   selectedIds,
-  discardingIds = NONE,
   resolving,
   scoreEvent = null,
   isMuted,
   cue,
   onToggleCard,
-  onSwapCards,
+  onPlaceCard,
   onDeal,
 }: {
   cards: readonly GameCard[];
   selectedIds: readonly string[];
-  discardingIds?: readonly string[];
   resolving: boolean;
   scoreEvent?: ScoreEvent | null;
   isMuted?: (card: GameCard) => boolean;
   cue?: GuideCue;
   onToggleCard: (id: string) => void;
-  /** Two cards trade places in the play order; one of them may still be unpicked. */
-  onSwapCards: (from: string, to: string) => void;
+  /** A card was dropped on one of the five places. */
+  onPlaceCard: (id: string, slot: number) => void;
   /** Called as each new card leaves the deck. */
   onDeal?: (step: number) => void;
 }) {
@@ -363,22 +287,24 @@ export function HandView({
     () => layoutStyle(cards.length, width, "hand", viewportHeight, cardHeight),
     [cards.length, width, viewportHeight, cardHeight],
   );
-  useHandMotion(elementRef, cards, discardingIds, onDeal);
-  const swapDrag = useSwapDrag(resolving || selectedIds.length === 0, onSwapCards);
+  useHandMotion(elementRef, cards, selectedIds, onDeal);
+  const drag = useCardDrag("cardId", resolving, (id, target) => {
+    if ("slot" in target) onPlaceCard(id, target.slot);
+  });
 
   return (
     <div
-      {...swapDrag}
+      {...drag}
       className="hand-zone mobile-table-hand deck-hand-layout"
       ref={elementRef}
       style={style}
       data-card-count={cards.length}
       data-selection-state={selectedIds.length > 0 ? "selecting" : "idle"}
+      data-full={selectedIds.length >= 5 || undefined}
     >
       {cards.map((card, index) => {
-        const orderIndex = selectedIds.indexOf(card.id);
-        const selected = orderIndex >= 0;
-        const discarding = discardingIds.includes(card.id);
+        // A picked card lies on the table; here only its empty place stays.
+        const selected = selectedIds.includes(card.id);
         const isHeldSource = Boolean(scoreEvent?.sourceCardId === card.id);
         const slot = layout.cards[index];
         if (!slot) return null;
@@ -388,24 +314,16 @@ export function HandView({
           <div
             className={`deck-hand-card${isHeldSource ? " is-held-source" : ""}${cue?.pick?.includes(card.id) ? " is-cue-pick" : cue?.drop?.includes(card.id) ? " is-cue-drop" : ""}`}
             data-selected={selected || undefined}
-            data-select-order={selected ? orderIndex + 1 : undefined}
-            data-discarding={discarding || undefined}
             data-held-source={isHeldSource || undefined}
             data-card-id={card.id}
             key={card.id}
             style={cardStyle}
           >
-            {selected && (
-              <span className="rp-select-order" aria-hidden="true" key={orderIndex}>
-                {orderIndex + 1}
-              </span>
-            )}
             <ColorCard
               card={{ ...card, value: card.rank }}
-              selected={selected}
               resolving={isHeldSource}
               muted={isMuted?.(card)}
-              disabled={resolving || (!selected && selectedIds.length >= 5)}
+              disabled={resolving || selected}
               onClick={() => onToggleCard(card.id)}
             />
           </div>
@@ -417,6 +335,7 @@ export function HandView({
 
 export function PlayedCardsView({
   cards,
+  slots,
   breakdown,
   scoreEvents,
   scoreEvent,
@@ -424,6 +343,8 @@ export function PlayedCardsView({
   playbackPhase,
 }: {
   cards: readonly GameCard[];
+  /** The place each card was laid on; the empty ones stay empty. */
+  slots: readonly number[];
   breakdown: ScoreBreakdown;
   scoreEvents: readonly ScoreEvent[];
   scoreEvent: ScoreEvent | null;
@@ -432,8 +353,8 @@ export function PlayedCardsView({
 }) {
   const { elementRef, width, viewportHeight, cardHeight } = useMeasuredViewport("played");
   const { layout, style } = useMemo(
-    () => layoutStyle(cards.length, width, "played", viewportHeight, cardHeight),
-    [cards.length, width, viewportHeight, cardHeight],
+    () => layoutStyle(5, width, "played", viewportHeight, cardHeight),
+    [width, viewportHeight, cardHeight],
   );
 
   // Played cards come from their places in the hand and leave past the deck.
@@ -507,7 +428,7 @@ export function PlayedCardsView({
         // The boss's word lands when the card's turn comes; until then it looks like any other.
         const isMuted = (breakdown.mutedCardIds?.includes(card.id) ?? false)
           && cardScoreState !== "moving" && cardScoreState !== "pending";
-        const slot = layout.cards[index];
+        const slot = layout.cards[slots[index]];
         if (!slot) return null;
         const presentation = handLayoutManager.presentation(slot, { scoring: isSource });
         const cardStyle = {

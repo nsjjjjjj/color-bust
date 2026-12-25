@@ -59,8 +59,10 @@ export interface TriggeredReaction {
 }
 
 export interface ReactionInput {
-  /** Every submitted card in play order; a card's index is its table slot. */
+  /** Every submitted card in play order. */
   readonly playedCards: readonly GameCard[];
+  /** The table slot of each played card; without it they lie from the first slot on. */
+  readonly slots?: readonly number[];
   readonly scoringIds: ReadonlySet<string>;
   readonly residues?: readonly Residue[];
   readonly isMuted?: MuteTest;
@@ -73,11 +75,12 @@ const conducts = (...cards: readonly GameCard[]) => (cards.some(({ coating }) =>
  * then the previous reacting card. Neighbour reactions fire once per kind, and
  * a muted card neither reacts nor bridges.
  */
-export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }: ReactionInput): readonly TriggeredReaction[] {
+export function reactionsFor({ playedCards, slots, scoringIds, residues = [], isMuted }: ReactionInput): readonly TriggeredReaction[] {
   const seen = new Set<ReactionId>();
   const triggered: TriggeredReaction[] = [];
   let previous: GameCard | null = null;
-  playedCards.forEach((card, slot) => {
+  playedCards.forEach((card, index) => {
+    const slot = slots?.[index] ?? index;
     if (!scoringIds.has(card.id)) return;
     if (isMuted?.(card)) {
       previous = null;
@@ -101,17 +104,17 @@ export function reactionsFor({ playedCards, scoringIds, residues = [], isMuted }
  * card hardens its own, and the last scoring cards leave theirs for one hand.
  */
 export function residuesAfter(
-  { playedCards, scoringIds, residues = [], isMuted }: ReactionInput,
+  { playedCards, slots, scoringIds, residues = [], isMuted }: ReactionInput,
   triggered: readonly TriggeredReaction[] = [],
 ): readonly Residue[] {
   const crystallized = new Set(triggered.filter(({ reaction }) => reaction.id === "crystallize").map(({ cardId }) => cardId));
-  const burned = playedCards
-    .map((card, slot) => ({ card, slot }))
+  const laid = playedCards.map((card, index) => ({ card, slot: slots?.[index] ?? index }));
+  const burned = laid
     .filter(({ card }) => scoringIds.has(card.id) && !isMuted?.(card));
   const table = new Map<number, Residue>();
   for (const { card, slot } of burned.slice(-RESIDUE_SLOTS)) table.set(slot, { slot, color: card.color });
   for (const residue of residues) if (residue.settled) table.set(residue.slot, residue);
-  playedCards.forEach((card, slot) => {
+  laid.forEach(({ card, slot }) => {
     const settles = card.coating === "settling" && burned.some((item) => item.slot === slot);
     if (table.get(slot)?.settled) return;
     if (settles || crystallized.has(card.id)) table.set(slot, { slot, color: card.color, settled: true });
@@ -255,7 +258,7 @@ export function overflowPairs(
 }
 
 /**
- * Longest chain any legal play from this hand could reach, kickers included:
+ * Longest chain any play without empty places could reach, kickers included:
  * they score nothing but can push a card onto a residue. The table announces a
  * rare high chain after a draw without saying which cards make it.
  */

@@ -24,47 +24,17 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. Selection Order Badge (1–5) on Hand Cards
+   1. The hand: cards are dragged up, and a picked one leaves only its gap
    -------------------------------------------------------------------------- */
-
-.rp-select-order {
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  display: inline-grid;
-  place-items: center;
-  border: 2px solid var(--rp-molten-hi);
-  background: var(--rp-plate-deep);
-  color: var(--rp-molten-hi);
-  box-shadow: 2px 2px 0 #050709;
-  font-family: "Galmuri11", ui-monospace, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-}
 
 .deck-hand-card[data-dragging] { z-index: 140 !important; scale: 1.06; cursor: grabbing; filter: drop-shadow(8px 14px 0 rgb(4 7 11 / 0.55)); }
 .deck-hand-card[data-dragging] * { pointer-events: none; }
 .deck-hand-card[data-drop-target] > .number-card { outline: 5px solid var(--rp-molten-hi) !important; outline-offset: 2px; }
 .deck-hand-card[data-drop-target]:not([data-dragging]) { z-index: 130 !important; translate: 0 -14px; }
-.rp-select-order { animation: order-pop 200ms cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes order-pop { from { scale: 1.7; } }
-.reduced-motion .rp-select-order { animation: none; }
-
-html.is-compact-landscape .rp-select-order {
-  top: -9px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 3px;
-  border-width: 2px;
-  font-size: 10px;
-}
+.deck-hand-card.deck-hand-card[data-selected="true"] { visibility: hidden; pointer-events: none; }
+/* Five are chosen: the rest wait until a place is free again. */
+.deck-hand-stage [data-full] .deck-hand-card .number-card,
+.deck-hand-stage[data-full] .deck-hand-card .number-card { filter: brightness(.62) saturate(.7); }
 
 /* --------------------------------------------------------------------------
    2. The table: a faint band that cards rise onto when a hand is played
@@ -126,58 +96,50 @@ html.is-compact-landscape .rp-select-order {
 .rp-slot.is-next { --rp-edge: var(--rp-molten-hi); }
 .rp-slot.has-card { border-style: solid; }
 .rp-slot[data-drop-target] { border: 3px solid var(--rp-molten-hi); background-color: rgb(255 170 60 / 0.2); }
-.is-placing .rp-slot { cursor: pointer; }
 .app-shell:not(.reduced-motion) .rp-slot.is-just-settled { animation: rp-settle-flash 360ms steps(4, end) both; }
 
-.rp-slot-order {
+/* The number hangs on the lower edge, clear of the card's own numbers. */
+.rp-slot-tab {
   position: absolute;
-  top: -2px;
-  left: -2px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 1.7em;
-  height: 1.7em;
-  background: #a9c0c8;
-  color: #071015;
-  font-size: max(11px, calc(var(--card-h) * 0.095));
+  bottom: 0;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  border: 2px solid #050709;
+  background: var(--rp-plate-deep);
+  color: var(--rp-text);
   line-height: 1;
+  translate: -50% 50%;
+  pointer-events: none;
 }
+.rp-slot-tab > * { display: inline-flex; align-items: center; gap: .25em; padding: .3em .5em; }
+.rp-slot-tab b { background: #a9c0c8; color: #071015; }
+.rp-slot.is-next .rp-slot-tab b { background: var(--rp-molten-hi); }
 
-.rp-slot.is-next .rp-slot-order { background: var(--rp-molten-hi); }
+/* First games: how to choose the place. */
 .rp-order-hint { color: #ffd36b; font-size: 12px; white-space: nowrap; }
 
-/* A small stand-in: the card itself stays in the hand until ignition. */
+/* The picked card itself, at the size it has in the hand. */
 .rp-pick {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(var(--card-w) * 0.62);
-  height: calc(var(--card-h) * 0.62);
-  padding: 0;
-  border: 0;
-  background: center / 100% 100% no-repeat;
-  color: #fff6dc;
-  font: 700 calc(var(--card-h) * 0.27) / 1 "Galmuri11", ui-monospace, monospace;
-  text-shadow: 2px 2px 0 #14100c;
-  image-rendering: pixelated;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2);
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
-/* A finger may land anywhere in the place. */
-.rp-pick::after { content: ""; position: absolute; inset: calc(var(--card-h) * -0.19) calc(var(--card-w) * -0.19); }
-.rp-pick.is-muted { filter: grayscale(0.8) brightness(0.65); }
-.rp-pick[data-lifted] { outline: 3px solid var(--rp-molten-hi); outline-offset: 2px; translate: 0 -6%; }
-.rp-pick[data-dragging] { z-index: 20; cursor: grabbing; filter: drop-shadow(6px 9px 0 rgb(4 7 11 / 0.6)); }
+.rp-pick > .number-card { width: 100%; height: 100%; transform: none; }
+.rp-pick[data-dragging] { z-index: 20; scale: 1.06; cursor: grabbing; filter: drop-shadow(8px 14px 0 rgb(4 7 11 / 0.55)); }
+.rp-pick[data-dragging] * { pointer-events: none; }
+.rp-slot[data-drop-target] .number-card { outline: 5px solid var(--rp-molten-hi) !important; outline-offset: 2px; }
 .rp-slot:has([data-dragging]) { z-index: 20; }
+/* A card carried down to the hand passes over it. */
+.deck-resolve-zone:has(.rp-pick[data-dragging]) { z-index: 60; }
 
-.rp-slot-residue { display: grid; justify-items: center; gap: 0.3em; pointer-events: none; }
-/* The hand covers the foot of the place, so the name goes to its head. */
-.has-card .rp-slot-residue { position: absolute; top: 4px; right: 5px; }
-.has-card .rp-residue-svg { display: none; }
-.rp-residue-svg { display: block; width: calc(var(--card-h) * 0.3); height: calc(var(--card-h) * 0.3); }
-.rp-slot-name { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 700; }
+.rp-residue-svg { display: block; width: calc(var(--card-h) * 0.36); height: calc(var(--card-h) * 0.36); }
 .rp-settled-svg { width: 1em; height: 1em; }
 
 @keyframes rp-settle-flash {

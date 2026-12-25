@@ -378,9 +378,11 @@ function coated(state: RunState, cards: readonly GameCard[], coating: CoatingId)
   return cards.filter((card) => card.coating === coating && !isMutedBy(boss, card)).length;
 }
 
+/** `slots` names the table place of each card, left to right, when some places stay empty. */
 export function playHand(
   state: RunState,
   cardIds: readonly string[],
+  slots?: readonly number[],
 ): PlayHandResult {
   ensurePhase(state, "playing");
   if (state.handsLeft <= 0) {
@@ -388,7 +390,10 @@ export function playHand(
   }
 
   const selectedCards = selectedCardsFromHand(state, cardIds);
-  const calculated = calculateHandScore(state, selectedCards);
+  if (slots && (slots.length !== cardIds.length || !slots.every((slot, index) => Number.isInteger(slot) && slot > (slots[index - 1] ?? -1) && slot < MAX_PLAY_CARDS))) {
+    throw new GameRuleError("INVALID_SLOTS", "카드를 놓은 자리가 올바르지 않습니다.");
+  }
+  const calculated = calculateHandScore(state, selectedCards, slots);
   const { aftermath } = calculated.breakdown;
   const worn = wearCards(state, calculated.breakdown);
   const kept = new Map(worn.hand.map((card) => [card.id, card]));
@@ -483,6 +488,7 @@ export function playHand(
 
   nextState = addAction(nextState, "play-hand", {
     cardIds: [...cardIds],
+    ...(slots?.some((slot, index) => slot !== index) ? { slots: [...slots] } : {}),
     score: calculated.breakdown.total,
     handType: calculated.breakdown.handType,
   });
