@@ -9,49 +9,15 @@ const COLOR_ORDER: Readonly<Record<CardColor, number>> = {
   yellow: 3,
 };
 
-/**
- * Keeps cards that are still in the hand in their current presentation order,
- * then appends newly drawn cards in deal order.
- */
-export function reconcileHandOrder(
-  currentOrder: readonly string[],
-  hand: readonly GameCard[],
-): readonly string[] {
-  const availableIds = new Set(hand.map((card) => card.id));
-  const nextOrder = currentOrder.filter((id) => availableIds.has(id));
-  const orderedIds = new Set(nextOrder);
-
-  for (const card of hand) {
-    if (orderedIds.has(card.id)) continue;
-    nextOrder.push(card.id);
-    orderedIds.add(card.id);
-  }
-
-  return nextOrder;
+export function readHandSort(stored: unknown): HandSort | null {
+  return stored === "rank" || stored === "color" ? stored : null;
 }
 
-export function orderHand(
-  hand: readonly GameCard[],
-  currentOrder: readonly string[],
-): GameCard[] {
-  const byId = new Map(hand.map((card) => [card.id, card]));
-  return reconcileHandOrder(currentOrder, hand)
-    .map((id) => byId.get(id))
-    .filter((card): card is GameCard => Boolean(card));
-}
-
-/** Sorts the cards once. It does not create a persistent sort mode. */
-export function sortHandOnce(
-  hand: readonly GameCard[],
-  currentOrder: readonly string[],
-  sort: HandSort,
-): readonly string[] {
-  return orderHand(hand, currentOrder)
-    .sort((left, right) => {
-      if (sort === "rank") {
-        return left.rank - right.rank || COLOR_ORDER[left.color] - COLOR_ORDER[right.color];
-      }
-      return COLOR_ORDER[left.color] - COLOR_ORDER[right.color] || left.rank - right.rank;
-    })
-    .map((card) => card.id);
+/** The hand as shown: in deal order, or by the chosen sort, new cards included. */
+export function sortHand(hand: readonly GameCard[], sort: HandSort | null): readonly GameCard[] {
+  if (!sort) return hand;
+  const byRank = (left: GameCard, right: GameCard) => left.rank - right.rank;
+  const byColor = (left: GameCard, right: GameCard) => COLOR_ORDER[left.color] - COLOR_ORDER[right.color];
+  const [first, second] = sort === "rank" ? [byRank, byColor] : [byColor, byRank];
+  return [...hand].sort((left, right) => first(left, right) || second(left, right));
 }
