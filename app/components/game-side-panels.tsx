@@ -342,7 +342,7 @@ export function GameLeftRail({
           <div className="rg-head rg-hand">
             <strong>{handNameLabel && <small>{handNameLabel}</small>}{handName}</strong>
             <output className={`rg-total${finalScoreRevealed && isResolving ? " is-final" : ""}`} aria-label={totalLabel}>
-              {finalScoreRevealed ? <b>{visibleHandScore.toLocaleString()}</b> : isPlaying && <span>점화 후 공개</span>}
+              {finalScoreRevealed && <b>{visibleHandScore.toLocaleString()}</b>}
             </output>
           </div>
           <MixPipes fuel={calculationStarted ? animatedChips : 0} heat={calculationStarted ? animatedMultiplier : 0} />
