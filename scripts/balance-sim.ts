@@ -74,7 +74,7 @@ interface Play {
   score: number;
 }
 
-function bestPlay(state: RunState, bot: Bot, width = 10): Play {
+export function bestPlay(state: RunState, bot: Bot, width = 10): Play {
   const total = (cards: readonly GameCard[]) => calculateHandScore(state, cards).breakdown.total;
   const ranked = subsets(state.hand.length)
     .map((pick) => pick.map((i) => state.hand[i]))
@@ -234,7 +234,8 @@ interface Log {
   hands: Partial<Record<HandType, number>>;
 }
 
-export function playRun(seed: string, bot: Bot, log: Log) {
+/** `watch` sees every table right before a hand is played. */
+export function playRun(seed: string, bot: Bot, log: Log, watch?: (run: RunState) => void) {
   const random = stream(`${seed}:${bot}`);
   let run: RunState = G.startRound(G.createPlayableRun("standard", seed, { deckId: process.env.DECK as Game.DeckId, guided: Boolean(process.env.GUIDED) }));
   while (run.phase !== "won" && run.phase !== "lost") {
@@ -272,6 +273,7 @@ export function playRun(seed: string, bot: Bot, log: Log) {
         continue;
       }
     }
+    watch?.(run);
     const stage = run.ante;
     const result = G.playHand(run, play.cards.map((card) => card.id));
     const b = result.breakdown;

@@ -123,9 +123,9 @@ export const ROUND_TARGETS: Readonly<
 > = {
   1: { small: 300, surge: 400, big: 520, boss: 700 },
   2: { small: 1050, surge: 1450, big: 1950, boss: 2600 },
-  3: { small: 3200, surge: 4200, big: 5400, boss: 6900 },
-  4: { small: 7200, surge: 9100, big: 11300, boss: 13800 },
-  5: { small: 15300, surge: 19000, big: 23500, boss: 29500 },
+  3: { small: 3300, surge: 4350, big: 5600, boss: 7200 },
+  4: { small: 8200, surge: 10400, big: 12900, boss: 15900 },
+  5: { small: 19000, surge: 23800, big: 29500, boss: 36500 },
 };
 
 /** The four signal suits. Every screen reads its display name from here. */
@@ -336,14 +336,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "pattern-archive": {
     id: "pattern-archive",
     name: "고대 마도서",
-    description: "이번 런에서 현재 패턴을 낸 누적 횟수당 온도 +2 (최대 +18)",
+    description: "이번 런에서 현재 패턴을 낸 누적 횟수당 온도 +2 (최대 +14)",
     rarity: "uncommon",
     price: 5,
   },
   "discard-furnace": {
     id: "discard-furnace",
     name: "폐기물 포식자",
-    description: "이번 런 누적 배출한 카드 2장마다 온도 +1 (최대 +15)",
+    description: "이번 런 누적 배출한 카드 3장마다 온도 +1 (최대 +12)",
     rarity: "uncommon",
     price: 6,
   },
@@ -462,14 +462,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "acid-snail": {
     id: "acid-snail",
     name: "산성 달팽이",
-    description: "산성 전류가 일어나면 온도 +6, 배출 회복에 제한이 없음",
+    description: "산성 전류가 일어나면 온도 +4, 배출 회복에 제한이 없음",
     rarity: "common",
     price: 5,
   },
   "chain-spider": {
     id: "chain-spider",
     name: "연쇄 거미",
-    description: "연쇄 1마다 온도 +2 (최대 +16)",
+    description: "연쇄 1마다 온도 +1 (최대 +10)",
     rarity: "uncommon",
     price: 6,
   },
@@ -497,14 +497,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "storm-eel": {
     id: "storm-eel",
     name: "폭풍 장어",
-    description: "연쇄 번개를 연쇄 4번으로 계산",
+    description: "연쇄 번개를 연쇄 5번으로 계산",
     rarity: "uncommon",
     price: 6,
   },
   "crystal-hedgehog": {
     id: "crystal-hedgehog",
     name: "수정 고슴도치",
-    description: "테이블에 굳은 원소마다 온도 +3",
+    description: "테이블에 굳은 원소마다 온도 +4",
     rarity: "uncommon",
     price: 6,
   },

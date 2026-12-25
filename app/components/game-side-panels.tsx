@@ -71,6 +71,7 @@ export interface GameLeftRailProps {
   scorePhase?: "idle" | "selecting" | "moving" | "scoring" | "transferring" | "discarding" | "direct-discard";
   previewHandName?: string | null;
   showingLastHand?: boolean;
+  discardPop?: number | null;
   onOpenHandGuide: () => void;
   onOpenDeckInspector: () => void;
   onOpenShortcutGuide: () => void;
@@ -92,6 +93,7 @@ export function GameLeftRail({
   scorePhase = "idle",
   previewHandName = null,
   showingLastHand = false,
+  discardPop = null,
   onOpenHandGuide,
   onOpenDeckInspector,
   onOpenShortcutGuide,
@@ -329,9 +331,10 @@ export function GameLeftRail({
               <dt>점화</dt>
               <dd>{run.handsLeft}</dd>
             </div>
-            <div>
+            <div className="rp-resource-discard">
               <dt>배출</dt>
               <dd>{run.discardsLeft}</dd>
+              {discardPop ? <span className="rp-counter-pop" aria-hidden="true">배출 +{discardPop}</span> : null}
             </div>
           </dl>
 

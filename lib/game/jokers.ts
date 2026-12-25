@@ -297,7 +297,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       case "pattern-archive": {
         const uses = (input.handTypeCounts?.[input.evaluatedHand.type] ?? 0) + 1;
-        const mult = Math.min(18, uses * 2);
+        const mult = Math.min(14, uses * 2);
         multiplierBonus += mult;
         appliedEffects.push(
           applied(joker, `패턴 누적 ${uses}회 기록`, { multiplier: mult }),
@@ -305,7 +305,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       }
       case "discard-furnace": {
-        const mult = Math.min(15, Math.floor((input.cardsDiscarded ?? 0) / 2));
+        const mult = Math.min(12, Math.floor((input.cardsDiscarded ?? 0) / 3));
         if (mult > 0) {
           multiplierBonus += mult;
           appliedEffects.push(
@@ -438,10 +438,10 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         }
         break;
       case "acid-snail":
-        if (reactions.kinds.includes("acid-current")) heat(joker, "산성 전류", 6);
+        if (reactions.kinds.includes("acid-current")) heat(joker, "산성 전류", 4);
         break;
       case "chain-spider":
-        heat(joker, `${reactions.chain}연쇄`, Math.min(16, reactions.chain * 2));
+        heat(joker, `${reactions.chain}연쇄`, Math.min(10, reactions.chain));
         break;
       case "thunder-bull":
         if (reactions.kinds.includes("overcharge")) boost(joker, "과부하 돌진", 1.5);
@@ -452,7 +452,7 @@ export function applyJokers(input: ApplyJokersInput): JokerScoreResult {
         break;
       }
       case "crystal-hedgehog":
-        heat(joker, `굳은 원소 ${reactions.settled}개`, reactions.settled * 3);
+        heat(joker, `굳은 원소 ${reactions.settled}개`, reactions.settled * 4);
         break;
       case "reaction-glutton": {
         const counter = Math.min(160, (joker.counter ?? 0) + reactions.kinds.length * 2);

@@ -45,7 +45,7 @@ test("deck traits change scores and goals the way they say", () => {
   assert.ok(Math.abs(total(open("glass"), pair) - base * 1.5) < 2);
   assert.ok(total(open("surge"), pair) > base);
   assert.ok(targetFor({ deckId: "collapse" }, 5, "boss") > targetFor({ deckId: "core" }, 5, "boss") * 5);
-  assert.equal(targetFor({}, 3, "boss"), 6900, "runs from before decks keep the plain goals");
+  assert.equal(targetFor({}, 3, "boss"), 7200, "runs from before decks keep the plain goals");
 });
 
 test("each win opens the next deck and progress survives odd stored values", () => {

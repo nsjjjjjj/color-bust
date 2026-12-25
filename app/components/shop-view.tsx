@@ -31,12 +31,13 @@ import type {
   ShopOffer,
 } from "../../lib/game/types";
 import { VOUCHER_CATALOG, rulesOf } from "../../lib/game/vouchers";
-import { InfoCopy, catalystInfo, coreInfo, type CardInfo } from "./card-info";
+import { InfoCopy, catalystInfo, coatingSummary, coreInfo, type CardInfo } from "./card-info";
 import {
   ReactorCoreIcon,
   SuitPixelIcon,
   SupplyHatchIcon,
   cardFramePath,
+  coatingArtPath,
   enhancementArtPath,
   packArtPath,
   patternArtPath,
@@ -134,9 +135,24 @@ function targetBlockedReason(offer: DeckWorkShopOffer, card: GameCard): string |
 
 function NumberFace({ card }: { readonly card: GameCard }) {
   return (
-    <span className="sx-face" data-color={card.color} data-enhancement={card.enhancement} style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}>
+    <span
+      className="sx-face"
+      data-color={card.color}
+      data-enhancement={card.enhancement}
+      data-coating={card.coating}
+      style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
+    >
       <SuitPixelIcon color={card.color} className="sx-face__suit" />
       <b>{card.rank}</b>
+      {card.coating && (
+        <img
+          src={coatingArtPath(card.coating)}
+          alt=""
+          className="sx-face__coating"
+          draggable={false}
+          aria-hidden="true"
+        />
+      )}
       {card.enhancement && <small>{CARD_ENHANCEMENT_CONFIG[card.enhancement].name}</small>}
     </span>
   );
@@ -162,14 +178,19 @@ function DeckPicker({
           <div className="sx-picker__row" key={color}>
             {suit.map((card) => {
               const reason = blocked(card);
+              const coating = coatingSummary(card);
+              const detail = [
+                card.enhancement ? `${CARD_ENHANCEMENT_CONFIG[card.enhancement].name} · ${CARD_ENHANCEMENT_CONFIG[card.enhancement].description}` : null,
+                coating,
+              ].filter(Boolean).join(" / ");
               return (
                 <button
                   type="button"
                   key={card.id}
                   disabled={Boolean(reason)}
                   aria-pressed={selectedId === card.id}
-                  title={reason ?? undefined}
-                  aria-label={`${SUIT_INFO[color].name} ${card.rank}${card.enhancement ? `, ${CARD_ENHANCEMENT_CONFIG[card.enhancement].name}` : ""}`}
+                  title={reason ?? (detail || undefined)}
+                  aria-label={`${SUIT_INFO[color].name} ${card.rank}${detail ? `, ${detail}` : ""}`}
                   onClick={() => onPick(card)}
                 >
                   <NumberFace card={card} />
@@ -275,12 +296,17 @@ function PackOpeningView({
       }
       case "card": {
         const { enhancement, color, rank } = choice.card;
+        const coating = coatingSummary(choice.card);
+        const parts = [
+          enhancement ? CARD_ENHANCEMENT_CONFIG[enhancement].description : null,
+          coating,
+        ].filter(Boolean);
         return {
           art: "",
           name: `${SUIT_INFO[color].name} ${rank}`,
           kind: "숫자 카드",
           rarity: choice.rarity,
-          effect: enhancement ? CARD_ENHANCEMENT_CONFIG[enhancement].description : "덱에 추가됩니다",
+          effect: parts.length > 0 ? parts.join(" · ") : "덱에 추가됩니다",
         };
       }
     }

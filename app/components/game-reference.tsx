@@ -3,15 +3,17 @@
 import { useState, type CSSProperties } from "react";
 
 import { HAND_RULES, SUIT_INFO } from "../../lib/game/constants";
-import { REACTIONS, reactionEffectText } from "../../lib/game/reactions";
+import { CARD_ENHANCEMENT_CONFIG } from "../../lib/game/garage-config";
+import { CHAIN_BONUS, REACTIONS, reactionEffectText } from "../../lib/game/reactions";
 import {
   HAND_TYPES,
   type CardColor,
   type GameCard,
   type RunState,
 } from "../../lib/game/types";
+import { coatingSummary } from "./card-info";
 import { Modal } from "./modal";
-import { cardFramePath, SuitPixelIcon } from "./pixel-art";
+import { cardFramePath, coatingArtPath, SuitPixelIcon } from "./pixel-art";
 
 const bodyStyle: CSSProperties = {
   display: "grid",
@@ -138,6 +140,7 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
                 <span className="rp-guide-arrow" aria-hidden="true">→</span>
                 <strong className="rp-guide-reaction-name">{reaction.name}</strong>
                 <span className="rp-guide-reaction-effect">{reactionEffectText(reaction, stage, reactionPower)}</span>
+                <span className="rp-guide-reaction-trait">{reaction.trait}</span>
               </li>
             ))}
           </ul>
@@ -149,7 +152,11 @@ export function HandGuide({ handLevels, stage = 1, reactionPower = 1, onClose }:
             </div>
             <div>
               <dt>연쇄 보너스</dt>
-              <dd>한 점화에서 원소 반응이 3회 이상 이어지면 연쇄 폭주가 발동해 추가 온도 배율(3연쇄 ×1.1, 5연쇄 ×1.2)을 얻습니다.</dd>
+              <dd>한 점화에서 원소 반응이 이어지면 연쇄 폭주가 발동해 추가 온도 배율({[...CHAIN_BONUS].reverse().map(({ length, factor }) => `${length}연쇄 ×${factor}`).join(", ")})을 얻습니다. 연쇄 번개는 한 번에 2연쇄로 계산됩니다.</dd>
+            </div>
+            <div>
+              <dt>코팅</dt>
+              <dd>코팅 촉매로 숫자 카드 1장에 영구 효과를 바릅니다. 강화와 함께 붙일 수 있으며, 이미 코팅된 카드에 다시 바르면 새 코팅으로 바뀝니다.</dd>
             </div>
             <div>
               <dt>오버플로우 결정</dt>
@@ -182,16 +189,29 @@ type CardLocation = "unused" | "hand" | "used";
 function PileCard({ card, state = "unused" }: { card: GameCard; state?: CardLocation }) {
   const suit = SUIT_INFO[card.color];
   const suffix = state === "used" ? ", 쓴 카드" : state === "hand" ? ", 손패" : "";
-  const label = `${suit.name} ${card.rank}${suffix}`;
+  const enhancement = card.enhancement
+    ? `, ${CARD_ENHANCEMENT_CONFIG[card.enhancement].name} · ${CARD_ENHANCEMENT_CONFIG[card.enhancement].description}`
+    : "";
+  const coating = coatingSummary(card);
+  const label = `${suit.name} ${card.rank}${enhancement}${coating ? `, ${coating}` : ""}${suffix}`;
   const stateClass = state === "used" ? " is-spent" : state === "hand" ? " is-hand" : "";
   return (
     <li
-      className={`pile-view__card is-${card.color}${stateClass}`}
+      className={`pile-view__card is-${card.color}${stateClass}${card.coating ? " has-coating" : ""}`}
       style={{ backgroundImage: `url("${cardFramePath(card.color)}")` }}
       title={label}
       aria-label={label}
     >
       <b>{card.rank}</b>
+      {card.coating && (
+        <img
+          src={coatingArtPath(card.coating)}
+          alt=""
+          className="pile-view__coating"
+          draggable={false}
+          aria-hidden="true"
+        />
+      )}
     </li>
   );
 }

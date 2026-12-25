@@ -21,6 +21,7 @@ import {
 } from "../lib/game/engine";
 import { deckAfter, deckOf } from "../lib/game/decks";
 import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
+import { COATING_IDS, VOLATILE_USES } from "../lib/game/coatings";
 import { evaluateHand } from "../lib/game/hands";
 import { activeBoss, bossForStage, isMutedBy } from "../lib/game/bosses";
 import {
@@ -35,6 +36,7 @@ import {
 } from "../lib/game/constants";
 import { REACTIONS, bestChainLength } from "../lib/game/reactions";
 import { buildScoreEvents, type ScoreEvent } from "../lib/game/score-events";
+import { reactionTuning } from "../lib/game/scoring";
 import { HAND_TYPES } from "../lib/game/types";
 import { upgradeRun } from "../lib/game/upgrade-run";
 import { rulesOf, VOUCHER_IDS } from "../lib/game/vouchers";
@@ -78,7 +80,7 @@ import { Lobby, type RunSummary } from "./components/lobby";
 import { Modal } from "./components/modal";
 import { ModifierRail } from "./components/modifier-rail";
 import { PileInspector } from "./components/pile-inspector";
-import { cardFramePath, catalystArtPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
+import { cardFramePath, catalystArtPath, coatingArtPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
 import { ReactionTable, reactiveCardIdsForNextSlot } from "./components/reaction-table";
 import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
@@ -119,6 +121,15 @@ type DiscardPlayback = {
   readonly cardIds: readonly string[];
   readonly discardedCount: number;
   readonly nextState: RunState;
+};
+
+type AftermathFeedback = {
+  readonly key: number;
+  readonly draws: number;
+  readonly discards: number;
+  readonly poison: number;
+  readonly settled: readonly number[];
+  readonly volatileBroken: number;
 };
 
 const BASE_HAND_LEVELS = Object.fromEntries(
@@ -233,7 +244,10 @@ function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect:
 /** Plays the visual side of one scoring step: particles, backdrop, and shake. */
 function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: number, ratio: number): void {
   const build = Math.min(1, step / CHAIN_PEAK);
-  const source = shellQuery(".deck-played-card.is-source .number-card");
+  const heldSource = event.sourceCardId
+    ? shellQuery(`.deck-hand-card[data-card-id="${CSS.escape(event.sourceCardId)}"] .number-card`)
+    : null;
+  const source = shellQuery(".deck-played-card.is-source .number-card") ?? heldSource;
   if (event.type === "final-score") {
     fx.hit({ shake: Math.min(0.95, 0.4 + ratio * 0.45), surge: Math.min(1, 0.4 + ratio * 0.5), color: "#ffe9a8" });
     return;
@@ -241,6 +255,11 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
   const multiplied = event.operation === "multiply-score";
   const weight = multiplied ? 0.5 : event.operation === "add-multiplier" ? 0.24 : 0.13;
   const shake = weight + build * 0.12;
+  if (event.sourceKind === "table") {
+    const origin = shellQuery(".rp-table-poison") ?? shellQuery(".deck-played-layout");
+    fx.hit({ shake: shake + 0.08, theme: "venom", from: origin, power: 1.4 });
+    return;
+  }
   if (event.sourceKind === "mod") {
     const jokerId = event.sourceEffectId as JokerId;
     const [theme] = MOD_FX[jokerId] ?? ["circuit"];
@@ -258,7 +277,12 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
     return;
   }
   if (card) {
-    fx.hit({ shake, theme: SUIT_FX[card.color], from: source, power: 0.75 + build * 0.7 + (event.type === "card-effect" ? 0.4 : 0) });
+    const theme = event.sourceEffectId === "coating-gilt"
+      ? "gold"
+      : event.sourceEffectId === "coating-heatsink"
+        ? "fire"
+        : SUIT_FX[card.color];
+    fx.hit({ shake, theme, from: source, power: 0.75 + build * 0.7 + (event.type === "card-effect" ? 0.4 : 0) });
     return;
   }
   fx.hit({ shake, color: "#ffffff" });
@@ -347,6 +371,7 @@ export function GameApp() {
   const [syncConflict, setSyncConflict] = useState<CloudConflict | null>(null);
   const [scorePlayback, setScorePlayback] = useState<ScorePlayback | null>(null);
   const [discardPlayback, setDiscardPlayback] = useState<DiscardPlayback | null>(null);
+  const [aftermathFeedback, setAftermathFeedback] = useState<AftermathFeedback | null>(null);
   const [displayRoundScore, setDisplayRoundScore] = useState(0);
   const [notice, setNotice] = useState("");
   const [loadingSave, setLoadingSave] = useState(true);
@@ -366,6 +391,7 @@ export function GameApp() {
     const urls = [
       ...CARD_COLORS.map((color) => cardFramePath(color)),
       ...CATALYST_IDS.map(catalystArtPath),
+      ...COATING_IDS.map(coatingArtPath),
       ...JOKER_IDS.map(modArtPath),
       ...HAND_TYPES.map(patternArtPath),
       ...VOUCHER_IDS.map(voucherArtPath),
@@ -550,6 +576,7 @@ export function GameApp() {
         (cards) => new Set(evaluateHand(cards, handOptions).scoringCardIds),
         current.residues,
         (card) => isMutedBy(boss, card),
+        reactionTuning(current),
       );
       if (chain < CRITICAL_CHAIN) return;
       playEffect("critical-sign", { semitoneOffset: chain - CRITICAL_CHAIN, maxVoices: 1 });
@@ -812,7 +839,38 @@ export function GameApp() {
     if (scorePlayback.phase === "discarding") {
       const discardTimer = window.setTimeout(
         () => {
-          if (run?.phase === "playing") playEffect("card-draw");
+          const after = scorePlayback.breakdown.aftermath;
+          const scoringSet = new Set(scorePlayback.breakdown.scoringCardIds);
+          const mutedSet = new Set(scorePlayback.breakdown.mutedCardIds ?? []);
+          const volatileBroken = scorePlayback.cards.filter(
+            (card) => card.coating === "volatile"
+              && scoringSet.has(card.id)
+              && !mutedSet.has(card.id)
+              && (card.coatingUses ?? 0) + 1 >= VOLATILE_USES,
+          ).length;
+          if (run?.phase === "playing") {
+            playEffect("card-draw");
+            if (after && (after.draws > 0 || after.discards > 0 || after.poison > 0 || after.settled.length > 0 || volatileBroken > 0)) {
+              setAftermathFeedback({
+                key: scorePlayback.key,
+                draws: after.draws,
+                discards: after.discards,
+                poison: after.poison,
+                settled: after.settled,
+                volatileBroken,
+              });
+              if (volatileBroken > 0) {
+                playEffect("fx-blade", { gain: 0.65, maxVoices: 1 });
+                fx.hit({ shake: 0.16, theme: "forge", from: shellQuery(".deck-resolve-zone"), power: 1.2 });
+              }
+              if (after.poison > 0) {
+                fx.hit({ shake: 0.08, theme: "venom", from: shellQuery(".rp-table-poison") ?? shellQuery(".deck-resolve-zone"), power: 1 });
+              }
+              if (after.settled.length > 0) {
+                fx.hit({ shake: 0.08, theme: "frost", from: shellQuery(".deck-resolve-zone"), power: 0.9 });
+              }
+            }
+          }
           setNotice(scorePlayback.breakdown.roundReward > 0
             ? `목표 달성 · ${scorePlayback.breakdown.roundReward}¢ 정산 준비`
             : `${scorePlayback.breakdown.handName} · 출력 ${scorePlayback.breakdown.total.toLocaleString()}`);
@@ -839,6 +897,12 @@ export function GameApp() {
     }, delay);
     return () => window.clearTimeout(timer);
   }, [overflowPairCount, playEffect, reducedMotion, run?.phase, scorePlayback]);
+
+  useEffect(() => {
+    if (!aftermathFeedback) return;
+    const timer = window.setTimeout(() => setAftermathFeedback(null), reducedMotion ? 120 : 380);
+    return () => window.clearTimeout(timer);
+  }, [aftermathFeedback, reducedMotion]);
 
   useEffect(() => {
     if (!discardPlayback) return;
@@ -876,6 +940,7 @@ export function GameApp() {
       "trophy-effect",
       "reaction-effect",
       "catalyst-effect",
+      "table-effect",
       "final-score",
     ]);
     if (!audibleTypes.has(currentScoreSoundEvent.type)) return;
@@ -886,7 +951,8 @@ export function GameApp() {
 
     const event = currentScoreSoundEvent;
     const ratio = Math.min(1.4, Math.max(0, event.currentTotal / Math.max(1, run?.target ?? 300)));
-    const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId);
+    const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId)
+      ?? scorePlayback.handBefore.find((candidate) => candidate.id === event.sourceCardId);
     const semitoneOffset = scoreScaleSemitones(eventStep);
     fx.setChain(event.chain ?? 0);
     if (event.sourceEffectId === "chain-burst") {
@@ -910,13 +976,20 @@ export function GameApp() {
     } else {
       playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: 0.95 + eventStep * 0.03 });
     }
-    if (event.sourceKind === "mod") {
+    if (event.sourceKind === "table") {
+      playEffect("fx-venom", { semitoneOffset: Math.min(7, eventStep), maxVoices: 2 });
+    } else if (event.sourceKind === "mod") {
       const [theme, semitones] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit", 0];
       playEffect(FX_THEMES[theme].sound, { semitoneOffset: semitones, maxVoices: 2 });
     } else if (event.sourceKind === "catalyst") {
       playEffect("fx-prism", { maxVoices: 1 });
     } else if (card) {
-      playEffect(FX_THEMES[SUIT_FX[card.color]].sound, {
+      const sound = event.sourceEffectId === "coating-gilt"
+        ? "fx-gold"
+        : event.sourceEffectId === "coating-heatsink"
+          ? "fx-fire"
+          : FX_THEMES[SUIT_FX[card.color]].sound;
+      playEffect(sound, {
         gain: event.type === "card-effect" ? 0.7 : 0.34,
         semitoneOffset: Math.min(7, eventStep),
         maxVoices: 2,
@@ -1038,13 +1111,22 @@ export function GameApp() {
 
   function handleUseCatalyst(id: CatalystId) {
     if (!run || scorePlayback || discardPlayback) return;
+    const catalyst = CATALYSTS[id];
     const source = shellQuery(`[data-catalyst="${id}"]`);
-    if (!updateRun(() => spendCatalyst(run, id, CATALYSTS[id].targets ? selectedIds : []))) return;
-    fx.hit({ shake: 0.2, theme: "prism", from: source, power: 1.4, art: catalystArtPath(id) });
-    audio.playEffect("catalyst", { maxVoices: 1 });
+    const targetCardId = catalyst.coating ? selectedIds[0] : undefined;
+    if (!updateRun(() => spendCatalyst(run, id, catalyst.targets ? selectedIds : []))) return;
+    if (catalyst.coating && targetCardId) {
+      const cardEl = shellQuery(`.deck-hand-card[data-card-id="${CSS.escape(targetCardId)}"]`);
+      fx.hit({ shake: 0.22, theme: "gold", from: cardEl ?? source, power: 1.5, art: catalystArtPath(id) });
+      audio.playEffect("catalyst", { maxVoices: 1 });
+      audio.playEffect("fx-gold", { gain: 0.65, maxVoices: 2 });
+    } else {
+      fx.hit({ shake: 0.2, theme: "prism", from: source, power: 1.4, art: catalystArtPath(id) });
+      audio.playEffect("catalyst", { maxVoices: 1 });
+    }
     // The storm sweeps the whole hand away; every other catalyst keeps the picked cards.
     if (id === "prism-surge") setSelectedIds([]);
-    setNotice(`${CATALYSTS[id].name}: ${CATALYSTS[id].description}`);
+    setNotice(`${catalyst.name}: ${catalyst.description}`);
   }
 
   function handleDiscard() {
@@ -1240,6 +1322,7 @@ export function GameApp() {
             lastBreakdown={lastBreakdown}
             scorePlayback={scorePlayback}
             discardPlayback={discardPlayback}
+            aftermathFeedback={aftermathFeedback}
             displayRoundScore={displayRoundScore}
             transferRemainingScore={transferRemainingScore}
             notice={notice}
@@ -1455,6 +1538,7 @@ function GameTable({
   lastBreakdown,
   scorePlayback,
   discardPlayback,
+  aftermathFeedback,
   displayRoundScore,
   transferRemainingScore,
   notice,
@@ -1478,6 +1562,7 @@ function GameTable({
   lastBreakdown: ScoreBreakdown | null;
   scorePlayback: ScorePlayback | null;
   discardPlayback: DiscardPlayback | null;
+  aftermathFeedback: AftermathFeedback | null;
   displayRoundScore: number;
   transferRemainingScore?: number;
   notice: string;
@@ -1598,6 +1683,7 @@ function GameTable({
           scorePhase={scorePhase}
           previewHandName={selectedHandName}
           showingLastHand={!scorePlayback && !selectedHandName && Boolean(lastBreakdown)}
+          discardPop={aftermathFeedback?.discards ?? null}
           onOpenHandGuide={onOpenGuide}
           onOpenDeckInspector={onOpenDeck}
           onOpenShortcutGuide={onOpenShortcuts}
@@ -1627,6 +1713,27 @@ function GameTable({
             data-score-tier={scoreTier}
             data-multiplier-spike={multiplierSpike || undefined}
           >
+            {(scorePlayback ? Math.max(0, (run.poison ?? 0) - (scorePlayback.breakdown.aftermath?.poison ?? 0)) : (run.poison ?? 0)) > 0 && (() => {
+              const displayedPoison = scorePlayback
+                ? Math.max(0, (run.poison ?? 0) - (scorePlayback.breakdown.aftermath?.poison ?? 0))
+                : (run.poison ?? 0);
+              return (
+                <span
+                  className={`rp-table-poison${currentScoreEvent?.sourceKind === "table" ? " is-firing" : ""}${aftermathFeedback?.poison ? " is-added" : ""}`}
+                  title={`이번 라운드의 모든 점화에 연료 +${displayedPoison}`}
+                >
+                  독 +{displayedPoison}
+                </span>
+              );
+            })()}
+            {aftermathFeedback && (aftermathFeedback.draws > 0 || aftermathFeedback.poison > 0 || aftermathFeedback.settled.length > 0 || aftermathFeedback.volatileBroken > 0) && (
+              <div className="rp-aftermath-pops" key={aftermathFeedback.key} aria-hidden="true">
+                {aftermathFeedback.draws > 0 && <span className="rp-aftermath-chip is-draw">카드 +{aftermathFeedback.draws}</span>}
+                {aftermathFeedback.poison > 0 && <span className="rp-aftermath-chip is-poison">독 +{aftermathFeedback.poison}</span>}
+                {aftermathFeedback.settled.length > 0 && <span className="rp-aftermath-chip is-settled">원소 굳음</span>}
+                {aftermathFeedback.volatileBroken > 0 && <span className="rp-aftermath-chip is-volatile">휘발 소멸</span>}
+              </div>
+            )}
             {scorePlayback ? (
               <>
                 <button
@@ -1686,6 +1793,7 @@ function GameTable({
                 selectedIds={selectedIds}
                 selectedCards={selectedCards}
                 hint={cue.line}
+                justSettledSlots={aftermathFeedback?.settled}
               />
             )}
           </section>
@@ -1707,7 +1815,7 @@ function GameTable({
                 <output>{selectedIds.length}/5</output>
               </div>
             </div>
-            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
+            <HandView cards={displayHand} selectedIds={selectedIds} reactiveIds={reactiveCardIds} discardingIds={discardPlayback?.cardIds ?? []} resolving={inputLocked} scoreEvent={scorePlayback?.phase === "scoring" ? currentScoreEvent : null} isMuted={(card) => isMutedBy(activeBoss(run), card)} cue={cue} onToggleCard={onToggleCard} />
             <div className="table-action-dock">
               <button id="play-hand-button" type="button" className={`table-action play-action${cue.button === "play" ? " is-cue" : ""}`} disabled={inputLocked || !selectedIds.length} onClick={onPlay}><kbd>↵</kbd><span>{resolvingScore ? "출력 계산" : "점화"}</span></button>
               <SortControl disabled={inputLocked} onChange={onSort} />

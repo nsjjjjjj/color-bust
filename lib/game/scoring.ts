@@ -33,7 +33,7 @@ const sumOf = (effects: readonly AppliedEffect[], key: "chips" | "multiplier" | 
 /** How this run's cores and waiting catalysts lengthen its next chain. */
 export function reactionTuning({ jokers, charged = [] }: Pick<RunState, "jokers" | "charged">): ReactionTuning {
   return {
-    ...(jokers.some(({ jokerId }) => jokerId === "storm-eel") ? { boltLinks: 4 } : {}),
+    ...(jokers.some(({ jokerId }) => jokerId === "storm-eel") ? { boltLinks: 5 } : {}),
     extraLinks: charged.reduce((links, id) => links + (CATALYSTS[id].boost?.links ?? 0), 0),
   };
 }
