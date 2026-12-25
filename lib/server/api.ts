@@ -23,6 +23,8 @@ export class ApiProblem extends Error {
   }
 }
 
+const MAX_BODY = 420_000;
+
 export function json<T>(body: T, init: ResponseInit = {}): Response {
   const headers = new Headers(init.headers);
   headers.set("Cache-Control", "no-store");
@@ -46,9 +48,11 @@ export async function readJsonObject(
     );
   }
 
+  const text = await request.text();
+  if (text.length > MAX_BODY) throw new ApiProblem(413, "INVALID_INPUT", "Request body is too large.");
   let value: unknown;
   try {
-    value = await request.json();
+    value = JSON.parse(text);
   } catch {
     throw new ApiProblem(400, "BAD_JSON", "Request body is not valid JSON.");
   }
@@ -99,26 +103,6 @@ export function requiredInteger(
   return value as number;
 }
 
-export function requiredBoolean(value: unknown, field: string): boolean {
-  if (typeof value !== "boolean") invalid(`${field} must be a boolean.`);
-  return value;
-}
-
-export function requiredStringArray(
-  value: unknown,
-  field: string,
-  min: number,
-  max: number,
-): string[] {
-  if (!Array.isArray(value) || value.length < min || value.length > max) {
-    invalid(`${field} must contain between ${min} and ${max} strings.`);
-  }
-  if (!value.every((item) => typeof item === "string" && item === item.trim())) {
-    invalid(`${field} must contain only non-padded strings.`);
-  }
-  return value as string[];
-}
-
 export function requiredRecord(
   value: unknown,
   field: string,
@@ -127,8 +111,8 @@ export function requiredRecord(
     invalid(`${field} must be a JSON object.`);
   }
   const encoded = JSON.stringify(value);
-  if (encoded.length > 200_000) {
-    invalid(`${field} must be at most 200000 encoded characters.`);
+  if (encoded.length > 400_000) {
+    invalid(`${field} must be at most 400000 encoded characters.`);
   }
   return value as Record<string, JsonValue>;
 }

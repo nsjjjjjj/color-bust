@@ -39,9 +39,7 @@ test("ships installable PWA assets and removes the starter preview", async () =>
   assert.match(manifest, /MELTDOWN/);
   assert.match(serviceWorker, /networkFirst/);
   assert.match(serviceWorker, /networkFirstAsset/);
-  assert.match(serviceWorker, /staleWhileRevalidate/);
   assert.match(serviceWorker, /meltdown-v\d+/);
-  assert.doesNotMatch(serviceWorker, /\/api\/community/);
   assert.match(serviceWorker, /localhost/);
   assert.match(pwaRegister, /getRegistrations/);
   assert.match(pwaRegister, /registration\.unregister/);

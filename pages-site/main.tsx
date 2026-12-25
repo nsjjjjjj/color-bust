@@ -18,13 +18,14 @@ import "../app/piles.css";
 import "../app/pc.css";
 import "../app/shop.css";
 import "../app/held.css";
+import "../app/account.css";
 import { GameApp } from "../app/game-app";
 
 const container = document.getElementById("root");
 if (container) {
   createRoot(container).render(
     <StrictMode>
-      <GameApp initialUser={null} />
+      <GameApp />
     </StrictMode>,
   );
 }

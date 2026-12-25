@@ -1,469 +1,171 @@
-import { getD1 } from "@/db";
-import type { ChatGPTUser } from "@/app/chatgpt-auth";
-import { RULESET_VERSION } from "@/lib/game/constants";
-import { RunReplayError, verifyFinishedRun } from "@/lib/game/replay";
+import { RULESET_VERSION } from "../game/constants";
+import { RunReplayError, verifyFinishedRun, type VerifiedResult } from "../game/replay";
 import { ApiProblem } from "./api";
 import type {
   CloudRun,
   GameMode,
   GuestbookEntry,
+  JsonRecord,
   JsonValue,
   LeaderboardEntry,
-  RunStatus,
+  ListGuestbookResponse,
+  SubmitLeaderboardResponse,
   UpsertRunRequest,
 } from "./contracts";
-import { ensureSchema } from "./schema";
+import { sql } from "./db";
 
-type RunRow = {
-  mode: GameMode;
-  revision: number;
-  operation_id: string;
-  snapshot_json: string;
-  score: number;
-  ante: number;
-  status: RunStatus;
-  ruleset_version: number;
-  created_at: string;
-  updated_at: string;
-};
-
-type OperationRow = {
-  mode: GameMode;
-  applied_revision: number;
-};
-
-type GuestbookRow = {
-  id: string;
-  author_user_id: string;
-  author_name: string;
-  message: string;
-  rating: number;
-  created_at: string;
-};
-
-type LeaderboardRow = {
-  user_id: string;
-  display_name: string;
-  mode: GameMode;
-  score: number;
-  ante: number;
-  run_revision: number;
-  ruleset_version: number;
-  updated_at: string;
-};
-
-/**
- * Marks entries the server replayed. Earlier servers stored whatever version up
- * to 1,000,000 the client sent, so verified rows live above that range.
- */
-const RANKED_RULESET = 1_000_000 + RULESET_VERSION;
-
-const RUN_COLUMNS = `mode, revision, operation_id, snapshot_json, score, ante,
-  status, ruleset_version, created_at, updated_at`;
-const LEADERBOARD_COLUMNS = `user_id, display_name, mode, score, ante,
-  run_revision, ruleset_version, updated_at`;
-
-export async function getRun(
-  userId: string,
-  mode: GameMode,
-): Promise<CloudRun | null> {
-  await ensureSchema();
-  const row = await getD1()
-    .prepare(`SELECT ${RUN_COLUMNS} FROM runs WHERE user_id = ? AND mode = ?`)
-    .bind(userId, mode)
-    .first<RunRow>();
-  return row ? mapRun(row) : null;
+export async function readProgress(playerId: string): Promise<JsonValue> {
+  const [row] = await sql()<{ progress: JsonValue }[]>`select progress from game.players where id = ${playerId}`;
+  return row?.progress ?? null;
 }
 
-export async function upsertRun(
-  userId: string,
-  mode: GameMode,
-  input: UpsertRunRequest,
-): Promise<{ run: CloudRun; duplicate: boolean }> {
-  await ensureSchema();
-  const db = getD1();
-  const priorOperation = await findOperation(userId, input.operationId);
-  if (priorOperation) {
-    if (priorOperation.mode !== mode) {
-      throw operationReuseProblem(priorOperation);
-    }
-    const run = await getRun(userId, mode);
-    if (!run) throw new Error("Applied run operation has no run row.");
-    return { run, duplicate: true };
-  }
-
-  const current = await getRun(userId, mode);
-  if ((current?.revision ?? 0) !== input.expectedRevision) {
-    throw revisionProblem(mode, current?.revision ?? 0);
-  }
-
-  const nextRevision = input.expectedRevision + 1;
-  const writeRun = db
-    .prepare(
-      `INSERT INTO runs (
-         user_id, mode, revision, operation_id, snapshot_json, score, ante,
-         status, ruleset_version
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(user_id, mode) DO UPDATE SET
-         revision = excluded.revision,
-         operation_id = excluded.operation_id,
-         snapshot_json = excluded.snapshot_json,
-         score = excluded.score,
-         ante = excluded.ante,
-         status = excluded.status,
-         ruleset_version = excluded.ruleset_version,
-         updated_at = CURRENT_TIMESTAMP
-       WHERE runs.revision = ?`,
-    )
-    .bind(
-      userId,
-      mode,
-      nextRevision,
-      input.operationId,
-      JSON.stringify(input.snapshot),
-      input.score,
-      input.ante,
-      input.status,
-      input.rulesetVersion,
-      input.expectedRevision,
-    );
-  const recordOperation = db
-    .prepare(
-      `INSERT INTO run_operations (
-         user_id, operation_id, mode, applied_revision
-       )
-       SELECT ?, ?, ?, ? WHERE changes() = 1`,
-    )
-    .bind(userId, input.operationId, mode, nextRevision);
-
-  let writeChanges = 0;
-  try {
-    const results = await db.batch([writeRun, recordOperation]);
-    writeChanges = resultChanges(results[0]);
-  } catch (error) {
-    const racedOperation = await findOperation(userId, input.operationId);
-    if (racedOperation) {
-      if (racedOperation.mode !== mode) throw operationReuseProblem(racedOperation);
-      const run = await getRun(userId, mode);
-      if (!run) throw error;
-      return { run, duplicate: true };
-    }
-    throw error;
-  }
-
-  if (writeChanges !== 1) {
-    const racedOperation = await findOperation(userId, input.operationId);
-    if (racedOperation) {
-      if (racedOperation.mode !== mode) throw operationReuseProblem(racedOperation);
-      const run = await getRun(userId, mode);
-      if (!run) throw new Error("Applied run operation has no run row.");
-      return { run, duplicate: true };
-    }
-    const latest = await getRun(userId, mode);
-    throw revisionProblem(mode, latest?.revision ?? 0);
-  }
-
-  const saved = await getRun(userId, mode);
-  if (!saved) throw new Error("Run write succeeded without a readable row.");
-  return { run: saved, duplicate: false };
+export async function writeProgress(playerId: string, progress: JsonRecord): Promise<void> {
+  await sql()`update game.players set progress = ${JSON.stringify(progress)}::text::json where id = ${playerId}`;
 }
 
-export async function listGuestbook(limit: number): Promise<GuestbookEntry[]> {
-  await ensureSchema();
-  const result = await getD1()
-    .prepare(
-      `SELECT id, author_user_id, author_name, message, rating, created_at
-       FROM guestbook_entries
-       ORDER BY created_at DESC, id DESC
-       LIMIT ?`,
-    )
-    .bind(limit)
-    .all<GuestbookRow>();
-  return result.results.map(mapGuestbook);
+type RunRow = Omit<CloudRun, "updatedAt"> & { updated_at: Date; operation_id: string };
+
+async function findRun(playerId: string, mode: GameMode): Promise<RunRow | null> {
+  const [row] = await sql()<RunRow[]>`
+    select mode, revision, snapshot, status, updated_at, operation_id
+    from game.runs where player_id = ${playerId} and mode = ${mode}`;
+  return row ?? null;
 }
 
-export async function createGuestbookEntry(
-  user: ChatGPTUser,
+export async function getRun(playerId: string, mode: GameMode): Promise<CloudRun | null> {
+  const row = await findRun(playerId, mode);
+  return row && {
+    mode: row.mode,
+    revision: row.revision,
+    snapshot: row.snapshot,
+    status: row.status,
+    updatedAt: row.updated_at.toISOString(),
+  };
+}
+
+/** Saves over exactly the revision the client last saw; anything else is a conflict. */
+export async function saveRun(playerId: string, mode: GameMode, input: UpsertRunRequest): Promise<number> {
+  const revision = input.expectedRevision + 1;
+  // Sent as text: the driver's own JSON type is jsonb, which reorders keys.
+  const snapshot = JSON.stringify(input.snapshot);
+  const written = input.expectedRevision === 0
+    ? await sql()`
+        insert into game.runs
+          (player_id, mode, revision, operation_id, snapshot, score, ante, status, ruleset_version)
+        values (${playerId}, ${mode}, ${revision}, ${input.operationId}, ${snapshot}::text::json,
+          ${input.score}, ${input.ante}, ${input.status}, ${input.rulesetVersion})
+        on conflict do nothing`
+    : await sql()`
+        update game.runs set
+          revision = ${revision}, operation_id = ${input.operationId}, snapshot = ${snapshot}::text::json,
+          score = ${input.score}, ante = ${input.ante}, status = ${input.status},
+          ruleset_version = ${input.rulesetVersion}, updated_at = now()
+        where player_id = ${playerId} and mode = ${mode} and revision = ${input.expectedRevision}`;
+  if (written.count === 1) return revision;
+
+  const current = await findRun(playerId, mode);
+  // The same save sent twice, because its first answer got lost on the way.
+  if (current?.operation_id === input.operationId) return current.revision;
+  throw new ApiProblem(409, "REVISION_CONFLICT", "다른 기기에서 진행이 바뀌었습니다.", {
+    mode,
+    currentRevision: current?.revision ?? 0,
+  });
+}
+
+export async function listReviews(limit: number): Promise<ListGuestbookResponse> {
+  const [entries, [summary]] = await Promise.all([
+    sql()<ReviewRow[]>`
+      select r.id, p.nickname, r.message, r.rating, r.created_at
+      from game.reviews r join game.players p on p.id = r.player_id
+      order by r.created_at desc, r.id limit ${limit}`,
+    sql()<{ total: number; average: number | null }[]>`
+      select count(*)::int as total, avg(rating)::float8 as average from game.reviews`,
+  ]);
+  return { entries: entries.map(toReview), total: summary.total, average: summary.average };
+}
+
+type ReviewRow = { id: string; nickname: string; message: string; rating: number; created_at: Date };
+
+function toReview(row: ReviewRow): GuestbookEntry {
+  return {
+    id: row.id,
+    authorName: row.nickname,
+    message: row.message,
+    rating: row.rating,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+export async function createReview(
+  playerId: string,
+  operationId: string,
   message: string,
   rating: number,
 ): Promise<GuestbookEntry> {
-  await ensureSchema();
-  const id = crypto.randomUUID();
-  const db = getD1();
-  await db
-    .prepare(
-      `INSERT INTO guestbook_entries (
-         id, author_user_id, author_name, message, rating
-       ) VALUES (?, ?, ?, ?, ?)`,
+  const [row] = await sql()<ReviewRow[]>`
+    with saved as (
+      insert into game.reviews (player_id, operation_id, message, rating)
+      values (${playerId}, ${operationId}, ${message}, ${rating})
+      on conflict (player_id, operation_id) do update set message = excluded.message, rating = excluded.rating
+      returning *
     )
-    .bind(id, user.userId, user.displayName, message, rating)
-    .run();
-  const row = await db
-    .prepare(
-      `SELECT id, author_user_id, author_name, message, rating, created_at
-       FROM guestbook_entries WHERE id = ?`,
-    )
-    .bind(id)
-    .first<GuestbookRow>();
-  if (!row) throw new Error("Guestbook insert returned no row.");
-  return mapGuestbook(row);
+    select s.id, p.nickname, s.message, s.rating, s.created_at
+    from saved s join game.players p on p.id = s.player_id`;
+  return toReview(row);
 }
 
-export async function listLeaderboard(
+/** Standard runs rank by score; endless runs by the stage reached, then score. */
+function rankingOrder(mode: GameMode) {
+  return mode === "standard"
+    ? sql()`score desc, updated_at, player_id`
+    : sql()`ante desc, score desc, updated_at, player_id`;
+}
+
+export async function listRankings(
   mode: GameMode,
   limit: number,
+  viewerId: string | null,
 ): Promise<LeaderboardEntry[]> {
-  await ensureSchema();
-  const db = getD1();
-  const statement =
-    mode === "standard"
-      ? `SELECT ${LEADERBOARD_COLUMNS}
-         FROM leaderboard_entries WHERE mode = ? AND ruleset_version = ?
-         ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT ?`
-      : `SELECT ${LEADERBOARD_COLUMNS}
-         FROM leaderboard_entries WHERE mode = ? AND ruleset_version = ?
-         ORDER BY ante DESC, score DESC, updated_at ASC, user_id ASC LIMIT ?`;
-  const result = await db
-    .prepare(statement)
-    .bind(mode, RANKED_RULESET, limit)
-    .all<LeaderboardRow>();
-  return result.results.map((row: LeaderboardRow, index: number) =>
-    mapLeaderboard(row, index + 1),
-  );
+  const rows = await sql()<{ rank: number; nickname: string; score: number; ante: number; player_id: string }[]>`
+    with ranked as (
+      select player_id, score, ante, (row_number() over (order by ${rankingOrder(mode)}))::int as rank
+      from game.rankings where mode = ${mode} and ruleset_version = ${RULESET_VERSION}
+    )
+    select r.rank, r.score, r.ante, r.player_id, p.nickname
+    from ranked r join game.players p on p.id = r.player_id
+    where r.rank <= ${limit} or r.player_id = ${viewerId}
+    order by r.rank`;
+  return rows.map((row) => ({
+    rank: row.rank,
+    displayName: row.nickname,
+    mode,
+    score: row.score,
+    ante: row.ante,
+    mine: row.player_id === viewerId,
+  }));
 }
 
-export async function submitLeaderboard(
-  user: ChatGPTUser,
-  input: {
-    mode: GameMode;
-    score: number;
-    ante: number;
-    runRevision: number;
-  },
-): Promise<{ entry: LeaderboardEntry; improved: boolean }> {
-  await ensureSchema();
-  const db = getD1();
-  const run = await getRun(user.userId, input.mode);
-  if (
-    !run ||
-    run.revision !== input.runRevision ||
-    run.score !== input.score ||
-    run.ante !== input.ante
-  ) {
-    throw new ApiProblem(
-      409,
-      "RUN_MISMATCH",
-      "Leaderboard submission must match the saved cloud run exactly.",
-      {
-        mode: input.mode,
-        savedRevision: run?.revision ?? 0,
-        savedScore: run?.score ?? 0,
-        savedAnte: run?.ante ?? 0,
-      },
-    );
-  }
-
-  assertRunIsGenuine(run);
-
-  // An unverified or older entry is hidden, so any new result replaces it.
-  const writeResult = await db
-    .prepare(
-      `INSERT INTO leaderboard_entries (
-         user_id, mode, display_name, score, ante, run_revision,
-         ruleset_version
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(user_id, mode) DO UPDATE SET
-         display_name = excluded.display_name,
-         score = excluded.score,
-         ante = excluded.ante,
-         run_revision = excluded.run_revision,
-         ruleset_version = excluded.ruleset_version,
-         updated_at = CURRENT_TIMESTAMP
-       WHERE
-         leaderboard_entries.ruleset_version <> excluded.ruleset_version
-         OR
-         (excluded.mode = 'standard' AND
-          excluded.score > leaderboard_entries.score)
-         OR
-         (excluded.mode = 'endless' AND (
-           excluded.ante > leaderboard_entries.ante OR
-           (excluded.ante = leaderboard_entries.ante AND
-            excluded.score > leaderboard_entries.score)
-         ))`,
-    )
-    .bind(
-      user.userId,
-      input.mode,
-      user.displayName,
-      input.score,
-      input.ante,
-      input.runRevision,
-      RANKED_RULESET,
-    )
-    .run();
-  const improved = resultChanges(writeResult) === 1;
-
-  const saved = await db
-    .prepare(
-      `SELECT ${LEADERBOARD_COLUMNS}
-       FROM leaderboard_entries WHERE user_id = ? AND mode = ?`,
-    )
-    .bind(user.userId, input.mode)
-    .first<LeaderboardRow>();
-  if (!saved) throw new Error("Leaderboard upsert returned no row.");
-  const rank = await leaderboardRank(saved);
-  return { entry: mapLeaderboard(saved, rank), improved };
+export async function submitRanking(playerId: string, snapshot: JsonRecord): Promise<SubmitLeaderboardResponse> {
+  const { mode, score, ante } = verify(snapshot);
+  // A result under older rules is hidden, so any new one replaces it.
+  const written = await sql()`
+    insert into game.rankings as r (player_id, mode, ruleset_version, score, ante)
+    values (${playerId}, ${mode}, ${RULESET_VERSION}, ${score}, ${ante})
+    on conflict (player_id, mode) do update set
+      ruleset_version = excluded.ruleset_version, score = excluded.score, ante = excluded.ante, updated_at = now()
+    where r.ruleset_version <> excluded.ruleset_version
+      or (excluded.mode = 'standard' and excluded.score > r.score)
+      or (excluded.mode = 'endless' and (excluded.ante, excluded.score) > (r.ante, r.score))`;
+  const own = (await listRankings(mode, 0, playerId))[0];
+  return { mode, rank: own.rank, improved: written.count === 1 };
 }
 
-/** The client writes the whole snapshot, so its score only counts if a replay reaches it. */
-function assertRunIsGenuine(run: CloudRun): void {
-  let reason = "The run's actions do not produce the submitted result.";
+/** The client writes the whole snapshot, so only what a replay reaches counts. */
+function verify(snapshot: JsonRecord): VerifiedResult {
   try {
-    const result = verifyFinishedRun(run.snapshot);
-    if (result.mode === run.mode && result.score === run.score && result.ante === run.ante) return;
+    return verifyFinishedRun(snapshot);
   } catch (error) {
     if (!(error instanceof RunReplayError)) throw error;
-    reason = error.message;
+    throw new ApiProblem(422, "RUN_UNVERIFIED", error.message);
   }
-  throw new ApiProblem(422, "RUN_UNVERIFIED", reason);
-}
-
-async function findOperation(
-  userId: string,
-  operationId: string,
-): Promise<OperationRow | null> {
-  return getD1()
-    .prepare(
-      `SELECT mode, applied_revision
-       FROM run_operations WHERE user_id = ? AND operation_id = ?`,
-    )
-    .bind(userId, operationId)
-    .first<OperationRow>();
-}
-
-async function leaderboardRank(row: LeaderboardRow): Promise<number> {
-  const db = getD1();
-  const query =
-    row.mode === "standard"
-      ? `SELECT COUNT(*) AS ahead FROM leaderboard_entries
-         WHERE mode = ? AND ruleset_version = ? AND (
-           score > ? OR
-           (score = ? AND updated_at < ?) OR
-           (score = ? AND updated_at = ? AND user_id < ?)
-         )`
-      : `SELECT COUNT(*) AS ahead FROM leaderboard_entries
-         WHERE mode = ? AND ruleset_version = ? AND (
-           ante > ? OR
-           (ante = ? AND score > ?) OR
-           (ante = ? AND score = ? AND updated_at < ?) OR
-           (ante = ? AND score = ? AND updated_at = ? AND user_id < ?)
-         )`;
-  const bindings =
-    row.mode === "standard"
-      ? [
-          row.mode,
-          row.ruleset_version,
-          row.score,
-          row.score,
-          row.updated_at,
-          row.score,
-          row.updated_at,
-          row.user_id,
-        ]
-      : [
-          row.mode,
-          row.ruleset_version,
-          row.ante,
-          row.ante,
-          row.score,
-          row.ante,
-          row.score,
-          row.updated_at,
-          row.ante,
-          row.score,
-          row.updated_at,
-          row.user_id,
-        ];
-  const result = await db
-    .prepare(query)
-    .bind(...bindings)
-    .first<{ ahead: number }>();
-  return (result?.ahead ?? 0) + 1;
-}
-
-function mapRun(row: RunRow): CloudRun {
-  const snapshot = JSON.parse(row.snapshot_json) as Record<string, JsonValue>;
-  return {
-    mode: row.mode,
-    revision: row.revision,
-    operationId: row.operation_id,
-    snapshot,
-    score: row.score,
-    ante: row.ante,
-    status: row.status,
-    rulesetVersion: row.ruleset_version,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-function mapGuestbook(row: GuestbookRow): GuestbookEntry {
-  return {
-    id: row.id,
-    authorUserId: row.author_user_id,
-    authorName: row.author_name,
-    message: row.message,
-    rating: row.rating,
-    createdAt: row.created_at,
-  };
-}
-
-function mapLeaderboard(row: LeaderboardRow, rank: number): LeaderboardEntry {
-  return {
-    rank,
-    userId: row.user_id,
-    displayName: row.display_name,
-    mode: row.mode,
-    score: row.score,
-    ante: row.ante,
-    runRevision: row.run_revision,
-    rulesetVersion: row.ruleset_version,
-    updatedAt: row.updated_at,
-  };
-}
-
-function resultChanges(result: unknown): number {
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "meta" in result &&
-    typeof result.meta === "object" &&
-    result.meta !== null &&
-    "changes" in result.meta &&
-    typeof result.meta.changes === "number"
-  ) {
-    return result.meta.changes;
-  }
-  return 0;
-}
-
-function revisionProblem(mode: GameMode, currentRevision: number): ApiProblem {
-  return new ApiProblem(
-    409,
-    "REVISION_CONFLICT",
-    "The cloud run changed on another request or device.",
-    { mode, currentRevision },
-  );
-}
-
-function operationReuseProblem(operation: OperationRow): ApiProblem {
-  return new ApiProblem(
-    409,
-    "OPERATION_ID_REUSED",
-    "operationId was already used for a different run mode.",
-    {
-      previousMode: operation.mode,
-      appliedRevision: operation.applied_revision,
-    },
-  );
 }

@@ -231,7 +231,9 @@ export type RunSummary = {
 
 export interface LobbyProps {
   savedRun: RunSummary | null;
-  signedIn: boolean;
+  /** Null for a guest. */
+  accountName: string | null;
+  onOpenAccount: () => void;
   onContinue: () => void;
   onStart: (mode: "standard" | "endless") => void;
   onOpenGuide: () => void;
@@ -242,7 +244,8 @@ export interface LobbyProps {
 
 export function Lobby({
   savedRun,
-  signedIn,
+  accountName,
+  onOpenAccount,
   onContinue,
   onStart,
   onOpenGuide,
@@ -252,10 +255,10 @@ export function Lobby({
 }: LobbyProps) {
   return (
     <main className="lobby-view dm-lobby">
-      <p className="dm-lobby__status" role="status">
-        <span className={signedIn ? "is-on" : "is-off"} aria-hidden="true" />
-        {signedIn ? "클라우드 저장 연결됨" : "게스트 · 기기 저장"}
-      </p>
+      <button type="button" className="dm-lobby__status" onClick={onOpenAccount}>
+        <span className={accountName ? "is-on" : "is-off"} aria-hidden="true" />
+        {accountName ?? "로그인"}
+      </button>
 
       <div className="dm-lobby__stage">
         <section className="dm-lobby__hero" aria-labelledby="dm-lobby-title">

@@ -146,14 +146,15 @@ export async function flushSyncQueue(fetcher: typeof fetch = fetch): Promise<Syn
     try {
       const response = await fetcher(operation.url, {
         method: operation.method,
-        credentials: "include",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key": operation.operationId,
         },
         body: operation.body === undefined ? undefined : JSON.stringify(operation.body),
       });
-      if (response.ok) {
+      // The server will never take a request it calls malformed, so that one goes too.
+      if (response.ok || response.status === 400) {
         await deleteValue(STORES.outbox, operation.operationId);
         synced += 1;
         continue;

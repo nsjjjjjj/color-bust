@@ -18,6 +18,7 @@ import "./piles.css";
 import "./pc.css";
 import "./shop.css";
 import "./held.css";
+import "./account.css";
 import { PwaRegister } from "./pwa-register";
 
 const description =
