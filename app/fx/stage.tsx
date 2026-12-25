@@ -46,6 +46,8 @@ const SMALL_SURGE = 0.5;
 const SMALL_POWER = 0.7;
 /** How far the view leans in on a hand per level of heat; the last blow throws it back out. */
 const LEAN = 0.011;
+/** And how far a long run of steps pulls it in, whatever the steps are worth. */
+const RUN_LEAN = 0.026;
 /** From the third reaction of a chain on, the screen feels it. */
 const BIG_CHAIN_POWER = 2.2;
 const MAX_OFFSET_PX = 15;
@@ -125,6 +127,8 @@ class FxDirector {
   private finale: Finale | null = null;
   /** How hot the hand on the table runs, 0 to 5; big blows are as much larger. */
   private rage = 0;
+  /** How far the run of scoring steps has come, 0 to 1. */
+  private run = 0;
   private readonly blastTimers = new Set<number>();
   private scene: ArenaScene = "menu";
 
@@ -142,6 +146,7 @@ class FxDirector {
       this.finale = null;
       this.screen.stop();
       this.setChain(0);
+      this.setRun(0);
       this.setRage(0);
       window.clearTimeout(this.hitStopTimer);
       this.blastTimers.forEach((timer) => window.clearTimeout(timer));
@@ -259,7 +264,7 @@ class FxDirector {
     const root = document.documentElement;
     const next = this.calm || !cards.length || !board || !themes.length ? 0 : level;
     this.rage = next;
-    this.screen.leanIn(next * LEAN);
+    this.screen.leanIn(Math.max(next * LEAN, this.calm ? 0 : this.run * RUN_LEAN));
     if (!next) {
       // Still set only when the hand was broken off in the dark.
       this.finale?.stop();
@@ -280,6 +285,12 @@ class FxDirector {
       goal: this.locate(board!),
       board: this.edges(board!),
     });
+  }
+
+  /** A long run of scoring steps draws the view in little by little; 0 lets go of it. */
+  setRun(share: number): void {
+    this.run = share;
+    this.screen.leanIn(this.calm ? 0 : Math.max(this.rage * LEAN, share * RUN_LEAN));
   }
 
   /** Tells the stylesheet how far the current chain has climbed; 0 ends it. */

@@ -274,6 +274,9 @@ export function stretch(element: Element | null | undefined, strength: number, d
 
 export type ScoreTone = "chips" | "mult" | "xmult" | "coins";
 
+/** The stamp each thing carries now. */
+const worn = new WeakMap<Element, HTMLElement>();
+
 /** What a step gave, stamped on the thing that gave it. It never travels: it hits, stays to be read, and is gone. */
 export function stamp(on: Element, values: readonly (readonly [text: string, tone: ScoreTone])[], { duration = 640, big = false, size = 1 }: { readonly duration?: number; readonly big?: boolean; readonly size?: number } = {}): void {
   const host = flightLayer(true);
@@ -288,6 +291,9 @@ export function stamp(on: Element, values: readonly (readonly [text: string, ton
     label.append(value);
   }
   label.style.setProperty("--stamp-size", String(size));
+  // Hits can follow faster than a stamp fades: the new one takes the place of the old.
+  worn.get(on)?.remove();
+  worn.set(on, label);
   host.append(label);
   // Cards in the top row have no room above them.
   const below = box.y < label.offsetHeight * 1.5;

@@ -70,8 +70,8 @@ test("scores zero as 10 chips and does not mutate previews", () => {
   assert.equal(JSON.stringify(original), before);
 });
 
-test("ships 36 cores", () => {
-  assert.equal(JOKER_IDS.length, 53);
+test("ships 70 cores", () => {
+  assert.equal(JOKER_IDS.length, 70);
 });
 
 test("finishes standard after 20 cleared rounds and continues endless to ante 6", () => {

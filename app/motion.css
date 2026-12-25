@@ -55,6 +55,8 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
   box-shadow: 0 0 0 4px #ffd36b, 0 0 34px 8px rgb(255 190 70 / .75);
 }
 .modifier-rail-root:has(.modifier-rail-slot-current) .modifier-rail-slot:not(.modifier-rail-slot-current) { filter: brightness(.5); }
+/* Steps can follow faster than the eye likes to see the row blink. */
+.modifier-rail-slot { transition: filter .22s linear; }
 
 /* The card that scores stands out; the blow itself comes from punch(). */
 .deck-resolve-card.deck-played-card.is-source { z-index: 16; }

@@ -11,6 +11,7 @@ import {
   leaveShop,
   playHand,
   rerollShop,
+  moveCore,
   sellJoker,
   sellCatalyst,
   goEndless,
@@ -101,7 +102,7 @@ import { COLLIDE_MS, FxStage, fx } from "./fx/stage";
 import { FINISH_FX, CATALYST_FX, FX_THEMES, MOD_FX, SUIT_FX, leadingTheme, type ArenaScene } from "./fx/themes";
 import {
   tuneForStage,
-  scoreScaleSemitones,
+  scoreRung,
   useGameAudio,
   type AudioScene,
   type EffectPlaybackOptions,
@@ -212,8 +213,11 @@ const OVERFLOW_STEP_MS = 230;
 const CARDS_PER_SOUND = 3;
 /** While a sum runs into the output, the numbers are wrung this often. */
 const POUR_BEAT_MS = 115;
-/** Highest chain step used for pitch and tempo; later hits hold the peak. */
+/** From this step on a hand is as wild as its steps alone can make it. */
 const CHAIN_PEAK = 12;
+/** Every step of a hand comes a little sooner than the one before, down to a share of the first. */
+const TEMPO = { step: 0.925, least: 0.27, shortest: 95 };
+const tempoAt = (step: number) => Math.max(TEMPO.least, TEMPO.step ** Math.max(0, step));
 
 function shellQuery(selector: string): Element | null {
   return document.querySelector(`.deck-game-shell ${selector}`);
@@ -261,9 +265,9 @@ function showReaction(event: ScoreEvent, card: GameCard | undefined, playEffect:
 
 const CURRENT_CORE = ".modifier-rail-slot-current:not(.rp-trophy-card)";
 
-/** The thing on the table that a scoring step comes from. A core answers for itself, even when a card set it off. */
+/** The thing on the table that a scoring step comes from. A core answers for itself, even when a card set it off; a card sent back gives its own once more. */
 function scoreSource(event: ScoreEvent): Element | null {
-  return (event.sourceKind === "mod" && shellQuery(CURRENT_CORE))
+  return (event.sourceKind === "mod" && !event.again && shellQuery(CURRENT_CORE))
     || (event.sourceCardId && (playedCardElement(event.sourceCardId) ?? handCardElement(event.sourceCardId)))
     || (event.sourceKind === "trophy" && shellQuery(".rp-trophy-card"))
     || (event.sourceKind === "table" && shellQuery(".rp-table-poison"))
@@ -292,7 +296,9 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
     if (weight > 0.25 || multiplied) jolt(heat, Math.max(weight, multiplied ? 0.5 : 0), "#ff5a2a");
   }
   // The sum beside them takes the step in at once, and is wrung the harder the more it gained.
-  if (event.value || event.multiplier) stretch(shellQuery(".rg-total b"), 0.22 + weight * 0.8);
+  if (event.value || event.multiplier) stretch(shellQuery(".rg-total b"), 0.2 + build * 0.35 + weight * 0.8);
+  // A long run shakes the panel harder and harder, however little each step is worth.
+  if (build > 0.4 && weight <= 0.45) jolt(shellQuery(".rg-mix"), (build - 0.3) * 0.6);
   if (weight > 0.45) {
     jolt(shellQuery(".rg-mix"), weight * 0.7);
     // A single step worth a third of the goal is felt by the whole screen.
@@ -301,17 +307,24 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   }
   if (event.reward) values.push([`+${event.reward}¢`, "coins"]);
   if (event.operation === "set-base" || !from) return;
-  const core = event.sourceKind === "mod";
+  const core = event.sourceKind === "mod" && !event.again;
+  if (event.again) {
+    // The core throws the card back into the fire.
+    const sender = shellQuery(CURRENT_CORE);
+    stretch(sender?.querySelector(".modifier-rail-slot-sprite"), 0.7);
+    fx.send(sender, from, MOD_FX[event.sourceEffectId as JokerId]?.[0] ?? "forge", 7);
+    stretch(from.querySelector(".number-card"), 0.7 + build * 0.3);
+  }
   if (core) {
     stretch(from.querySelector(".modifier-rail-slot-sprite") ?? from, 0.55 + weight * 0.6);
     fx.send(from, event.multiplier ? heat : event.value ? chips : null, MOD_FX[event.sourceEffectId as JokerId]?.[0] ?? "circuit", 5 + Math.round(weight * 14));
   }
   // Strong catalysts and coatings act on the whole field; a strong core still shows its number on itself.
-  const field = core ? 0 : fieldStrength(event);
+  const field = event.sourceKind === "mod" ? 0 : fieldStrength(event);
   // An explosion is loud, so what it gave is stamped larger and stays until the smoke thins.
   const reaction = event.type === "reaction-effect";
-  stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0 || event.sourceEffectId === "chain-burst", size: reaction || core ? 1.35 : 1 });
-  if (!core) punch(from.querySelector(".number-card") ?? from, multiplied ? 1.1 : 0.6 + build * 0.3);
+  stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0 || event.sourceEffectId === "chain-burst", size: (reaction || core ? 1.35 : event.again ? 1.15 : 1) * (1 + build * 0.2) });
+  if (!core && !event.again) punch(from.querySelector(".number-card") ?? from, multiplied ? 1.1 : 0.6 + build * 0.3);
   if (field === 1) document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card, index) => window.setTimeout(() => punch(card, 0.5), 90 + index * 45));
   const wallet = shellQuery(".rg-wallet");
   if (event.reward && wallet) flyToken(`+${event.reward}¢`, from, wallet, { duration: 420, arc: 60 });
@@ -399,7 +412,7 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
     return;
   }
   const field = fieldStrength(event);
-  if (event.sourceKind === "mod") {
+  if (event.sourceKind === "mod" && !event.again) {
     const [theme] = MOD_FX[event.sourceEffectId as JokerId] ?? ["circuit"];
     fx.hit({ shake: shake + 0.06, theme, from: scoreSource(event), power: multiplied || field ? 2 : 1.4 });
     return;
@@ -426,20 +439,25 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
 const isMutedStep = (event: ScoreEvent) => event.type === "card-score" && event.value === 0;
 
 /** How long a scoring step stays before the next one, at normal speed. */
-function scoreEventHold(event: ScoreEvent | undefined, step: number, target: number): number {
+function scoreEventHold(events: readonly ScoreEvent[], index: number, target: number): number {
+  const event = events[index];
   if (!event) return 200;
   if (isMutedStep(event)) return 560;
   const chain = event.chain ?? 0;
+  // The pattern and its base are not part of the run.
+  const step = Math.max(0, index - 2);
+  const tempo = tempoAt(step);
+  // After a long run one breath of silence, then the sum lands.
+  const breath = events[index + 1]?.type === "final-score" ? 120 + Math.min(1, step / CHAIN_PEAK) * 200 : 0;
   if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 800;
   // An explosion needs room to go off; a long chain still speeds up.
-  if (chain > 0) return Math.max(480, 760 - chain * 45);
+  if (chain > 0) return Math.max(330, (760 - chain * 45) * tempo) + breath;
   if (event.type === "final-score") return verdictTime(blowTier(event.value ?? 0, target));
   const field = fieldStrength(event);
-  if (field) return FIELD_MS * (0.55 + field * 0.3);
-  const hold = event.type === "hand-detected" || event.type === "base-score"
-    ? 420
-    : event.operation === "multiply-score" ? 600 : isMultiplierSpikeEvent(event) ? 480 : 400;
-  return hold * (1 - 0.032 * Math.min(CHAIN_PEAK, step));
+  if (field && event.sourceKind !== "mod") return FIELD_MS * (0.55 + field * 0.3) * Math.max(0.5, tempo) + breath;
+  if (event.type === "hand-detected" || event.type === "base-score") return 400;
+  const hold = event.operation === "multiply-score" ? 520 : isMultiplierSpikeEvent(event) ? 440 : 380;
+  return Math.max(TEMPO.shortest, hold * tempo) + breath;
 }
 
 /** `share` is what the round's output comes to against the goal. */
@@ -1007,8 +1025,7 @@ export function GameApp() {
       return () => window.clearTimeout(discardTimer);
     }
 
-    const event = scorePlayback.events[scorePlayback.eventIndex];
-    const delay = reducedMotion ? 60 * pace : scoreEventHold(event, scorePlayback.eventIndex, roundTarget) * pace;
+    const delay = reducedMotion ? 60 * pace : scoreEventHold(scorePlayback.events, scorePlayback.eventIndex, roundTarget) * pace;
     const timer = window.setTimeout(() => {
       setScorePlayback((current) => {
         if (!current || current.key !== scorePlayback.key) return current;
@@ -1050,7 +1067,10 @@ export function GameApp() {
       lastScoreSoundEventRef.current = null;
       fx.setChain(0);
       // A hot hand stays hot until its sum has run out.
-      if (scorePlayback?.phase !== "transferring") fx.setRage(0);
+      if (scorePlayback?.phase !== "transferring") {
+        fx.setRun(0);
+        fx.setRage(0);
+      }
       return;
     }
     const soundEventKey = `${scorePlayback.key}:${currentScoreSoundEvent.id}`;
@@ -1077,9 +1097,10 @@ export function GameApp() {
     const event = currentScoreSoundEvent;
     const card = scorePlayback.cards.find((candidate) => candidate.id === event.sourceCardId)
       ?? scorePlayback.handBefore.find((candidate) => candidate.id === event.sourceCardId);
-    const semitoneOffset = scoreScaleSemitones(eventStep);
-    // Every step of a hand sounds higher and a little louder than the one before.
-    const swell = 0.8 + Math.min(1, eventStep / CHAIN_PEAK) * 0.7;
+    // Every step of a hand sounds a note higher and a little louder than the one before.
+    const climb = Math.min(1, eventStep / CHAIN_PEAK);
+    const swell = 0.8 + climb * 0.38;
+    fx.setRun(Math.max(0, climb - 0.25) / 0.75);
     fx.setChain(event.chain ?? 0);
     const scoring = scorePlayback.cards.filter(({ id }) => scorePlayback.breakdown.scoringCardIds.includes(id));
     const rage = rageOf(event.currentTotal, roundTarget);
@@ -1109,14 +1130,14 @@ export function GameApp() {
       return;
     }
     showScoreImpact(event, card, eventStep, pace);
-    // One step, one sound, and it says what the step gave: a chip for fuel, steam for heat, a lock for a multiple, a coin for money.
-    // What a card's own finish adds has a sound of its own.
+    // The same note for every step, always the next one up, is what makes a hand climb. Under it, more quietly, what the step gave:
+    // steam for heat, a lock for a multiple, a coin for money. What a card's own finish adds has a sound of its own.
+    playScoreEvent(soundEventKey, 0, { semitoneOffset: 0, gain: swell, rung: scoreRung(eventStep, audibleEvents.length - 1), maxVoices: 4 });
     const finish = event.sourceKind === "card" ? FINISH_FX[event.sourceEffectId ?? ""] : undefined;
-    if (finish) playEffect(finish[1], { semitoneOffset: semitoneOffset / 2, gain: swell * 1.15, maxVoices: 2 });
-    else if (event.operation === "multiply-score") playEffect("score-xmult", { semitoneOffset: semitoneOffset / 2, gain: swell, maxVoices: 2 });
-    else if (event.operation === "add-multiplier") playEffect("score-mult", { semitoneOffset, gain: swell, maxVoices: 3 });
+    if (finish) playEffect(finish[1], { gain: 0.9, maxVoices: 2 });
+    else if (event.operation === "multiply-score") playEffect("score-xmult", { semitoneOffset: climb * 6, gain: 0.55 + climb * 0.35, maxVoices: 2 });
+    else if (event.operation === "add-multiplier") playEffect("score-mult", { semitoneOffset: climb * 6, gain: 0.5, maxVoices: 2 });
     else if (event.reward && !event.value) playEffect("fx-gold", { maxVoices: 2 });
-    else playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: swell });
   }, [currentScoreSoundEvent, pace, playEffect, playScoreEvent, reducedMotion, roundTarget, scorePlayback]);
 
   function updateRun(action: () => RunState): boolean {
@@ -1534,6 +1555,9 @@ export function GameApp() {
           onSellCore={(instanceId) => {
             if (updateRun(() => sellJoker(run, instanceId))) audio.playEffect("buy");
           }}
+          onMoveCore={(instanceId, step) => {
+            if (updateRun(() => moveCore(run, instanceId, step))) audio.playEffect("card-select");
+          }}
           onSellCatalyst={(id) => {
             if (updateRun(() => sellCatalyst(run, id))) audio.playEffect("buy");
           }}
@@ -1605,7 +1629,7 @@ export function GameApp() {
           }}
           onPackOpen={() => audio.playEffect("pack-open", { maxVoices: 1 })}
           onPackReveal={(index) => audio.playEffect("pack-reveal", { progressionStep: index, semitonesPerStep: 0.6, maxVoices: 2 })}
-          onReceiptTick={(step) => audio.playEffect("score", { semitoneOffset: Math.min(step * 0.5, 12), gain: 0.5, maxVoices: 4 })}
+          onReceiptTick={(step) => audio.playEffect("score", { progressionStep: 0, rung: Math.min(step, 10), gain: 0.5, maxVoices: 4 })}
           onRareLanding={(rarity) => {
             audio.playEffect(rarity === "legendary" ? "fx-gold" : "fx-prism", { gain: 0.8, maxVoices: 2 });
           }}
@@ -1752,6 +1776,7 @@ function GameTable({
   onDealCard,
   onUseCatalyst,
   onSellCore,
+  onMoveCore,
   onSellCatalyst,
   onSort,
   onClear,
@@ -1796,6 +1821,7 @@ function GameTable({
   onDealCard: (step: number) => void;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
+  onMoveCore: (instanceId: string, step: -1 | 1) => void;
   onSellCatalyst: (id: CatalystId) => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;
@@ -1915,6 +1941,7 @@ function GameTable({
       onCoreColor={run.phase === "playing" ? onHotSwap : undefined}
       onUseCatalyst={onUseCatalyst}
       onSellCore={onSellCore}
+      onMoveCore={onMoveCore}
       onSellCatalyst={onSellCatalyst}
       onOpenGuide={onOpenGuide}
       onOpenDeck={onOpenDeck}

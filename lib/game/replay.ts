@@ -15,6 +15,7 @@ import {
   sellCatalyst,
   goEndless,
   isEndless,
+  moveCore,
   setHotSwapColor,
   skipRound,
   startRound,
@@ -83,6 +84,8 @@ function applyAction(run: RunState, type: string, payload: Payload): RunState {
       return takePackChoices(run, texts(payload, "choiceIds"), optionalText(payload, "targetCardId"));
     case "sell-joker":
       return sellJoker(run, text(payload, "instanceId"));
+    case "move-core":
+      return moveCore(run, text(payload, "instanceId"), payload.step === -1 ? -1 : 1);
     case "reroll-shop":
       return rerollShop(run);
     case "claim-reward":

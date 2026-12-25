@@ -205,3 +205,39 @@
 @media (prefers-reduced-motion: reduce) {
   .is-catalysts.is-cue .modifier-rail-slot-trigger { animation: none !important; box-shadow: 0 0 0 4px #ffd36b; }
 }
+
+/* ── Cores that work together ── */
+
+.sx-info__links {
+  margin: 6px 0 0;
+  color: #9ff0c0;
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.sx-info__links b {
+  padding: 1px 5px;
+  background: #1f8a4d;
+  color: #f0fff4;
+  font-weight: 700;
+}
+/* Cores that work with the one being read. */
+.modifier-rail-slot.is-linked::after {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  border: 3px solid #4fe08a;
+  box-shadow: 0 0 14px 2px rgb(79 224 138 / .6), inset 0 0 12px rgb(79 224 138 / .45);
+  content: "";
+  pointer-events: none;
+}
+
+.core-move {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.core-move .sx-btn { flex: 1; min-height: 34px; }

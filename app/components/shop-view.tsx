@@ -156,7 +156,7 @@ function patternInfo(handType: HandType, level: number): CardInfo {
 function offerInfo(offer: ShopOffer, run: RunState): CardInfo {
   switch (offer.kind) {
     case "joker":
-      return coreInfo(offer.jokerId);
+      return coreInfo(offer.jokerId, run.jokers);
     case "catalyst":
       return catalystInfo(offer.catalystId);
     case "hand-upgrade":
@@ -407,7 +407,7 @@ function PackOpeningView({
 
   function describe(choice: PackChoice): CardInfo {
     switch (choice.kind) {
-      case "modifier": return coreInfo(choice.jokerId);
+      case "modifier": return coreInfo(choice.jokerId, run.jokers);
       case "catalyst": return catalystInfo(choice.catalystId);
       case "pattern": return patternInfo(choice.handType, run.handLevels[choice.handType]);
       case "upgrade": {

@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { coresLink, createPlayableRun, linkedCores, moveCore, playHand, sellJoker, startRound, JOKER_IDS, type CardColor, type GameCard, type JokerId, type RunState } from "../lib/game";
+import { calculateHandScore } from "../lib/game/scoring";
+import { buildScoreEvents } from "../lib/game/score-events";
+
+const card = (color: CardColor, rank: number, more: Partial<GameCard> = {}): GameCard => ({ id: `${color}-${rank}-${JSON.stringify(more)}`, color, rank: rank as GameCard["rank"], ...more });
+const base = startRound(createPlayableRun("standard", "links", { deckId: "core" }));
+const holding = (ids: readonly JokerId[], cards: readonly GameCard[], more: Partial<RunState> = {}): RunState => ({
+  ...base,
+  hand: [...cards, card("green", 9)],
+  jokers: ids.map((jokerId, index) => ({ instanceId: `c${index}`, jokerId, acquiredRound: 1 })),
+  ...more,
+});
+const score = (ids: readonly JokerId[], cards: readonly GameCard[], more?: Partial<RunState>) => calculateHandScore(holding(ids, cards, more), cards).breakdown;
+const from = (ids: readonly JokerId[], cards: readonly GameCard[], id: JokerId, more?: Partial<RunState>) => score(ids, cards, more).appliedJokers.filter(({ sourceId }) => sourceId === id);
+
+const reds = [card("red", 2), card("red", 2, { enhancement: undefined, coating: "gilt" })];
+
+test("a card sent back burns again with everything it sets off", () => {
+  assert.equal(from(["redline"], reds, "redline").length, 2);
+  const pair = ["redline", "imp-stoker"] as const;
+  assert.equal(from(pair, reds, "imp-stoker").length, 2);
+  assert.equal(from(pair, reds, "redline").length, 4, "the heart answers to every burn");
+  assert.deepEqual(from(["echo-bell"], reds, "echo-bell").map(({ sourceCardId }) => sourceCardId), [reds[0].id, reds[0].id]);
+  assert.equal(from(["last-train"], reds, "last-train", { handsLeft: 3 }).length, 0);
+  assert.equal(from(["last-train"], reds, "last-train", { handsLeft: 1 }).length, 2);
+  assert.equal(from(["gilt-parrot"], reds, "gilt-parrot").length, 1);
+});
+
+test("reactions send cards to the cores as well", () => {
+  const mixed = [card("red", 4), card("yellow", 4)];
+  // An overcharge burns its second card again, and the piston does so once more.
+  assert.equal(from(["storm-cat"], mixed, "storm-cat").length, 2);
+  assert.equal(from(["storm-cat", "twin-piston"], mixed, "storm-cat").length, 3);
+});
+
+test("the steps shown add up to the score, card by card", () => {
+  const cards = [card("red", 1), card("yellow", 1, { enhancement: "charged" }), card("blue", 1)];
+  const ids = ["mirror-cog", "ember-fox", "imp-stoker", "maestro", "ringleader"] as const;
+  const breakdown = score(ids, cards);
+  const events = buildScoreEvents(breakdown, cards);
+  assert.equal(events.filter(({ type }) => type === "aggregate-adjustment").length, 0);
+  assert.equal(events.at(-1)!.total, breakdown.total);
+  const again = events.findIndex((event) => event.again && event.sourceCardId === cards[1].id);
+  const reaction = events.findIndex(({ type, sourceCardId }) => type === "reaction-effect" && sourceCardId === cards[1].id);
+  assert.ok(reaction > 0 && again > reaction, "a card burns again after its reaction");
+});
+
+test("the mirror cog repeats the core to its right, wherever that moves", () => {
+  assert.equal(from(["mirror-cog", "redline"], reds, "mirror-cog").length, 2);
+  assert.equal(from(["redline", "mirror-cog"], reds, "mirror-cog").length, 0);
+  assert.equal(from(["mirror-cog", "splash-mode"], reds, "mirror-cog").length, 0);
+  const run = holding(["redline", "mirror-cog"], reds);
+  const moved = moveCore(run, "c1", -1);
+  assert.deepEqual(moved.jokers.map(({ jokerId }) => jokerId), ["mirror-cog", "redline"]);
+  assert.throws(() => moveCore(moved, "c1", -1));
+  // What it copies keeps its own count.
+  const engine = holding(["mirror-cog", "scrap-shark"], reds, { jokers: [{ instanceId: "a", jokerId: "mirror-cog", acquiredRound: 1 }, { instanceId: "b", jokerId: "scrap-shark", acquiredRound: 1, counter: 2 }] });
+  const played = playHand(engine, reds.map(({ id }) => id));
+  assert.deepEqual(played.breakdown.appliedJokers.map(({ multiplier }) => multiplier), [6, 6]);
+  assert.deepEqual(played.state.jokers.map(({ counter }) => counter), [undefined, 2]);
+});
+
+test("cores that watch other cores", () => {
+  assert.deepEqual(from(["redline", "maestro"], reds, "maestro").map(({ multiplier }) => multiplier), [2]);
+  assert.equal(from(["ringleader", "redline", "moss-giant"], reds, "ringleader").length, 2);
+  const sold = sellJoker(holding(["scrap-shark", "redline"], reds), "c1");
+  assert.equal(sold.jokers[0].counter, 1);
+});
+
+test("held cards count twice under the owl", () => {
+  assert.equal(from(["pocket-baron"], reds, "pocket-baron").length, 1);
+  assert.equal(from(["pocket-baron", "night-owl"], reds, "pocket-baron").length, 2);
+});
+
+test("a growing card that burns again grows for it", () => {
+  const cards = [card("red", 2, { coating: "growth" })];
+  const run = holding(["imp-stoker"], cards, { target: 1e9 });
+  const { state } = playHand({ ...run, deck: [...run.hand] }, [cards[0].id]);
+  assert.equal(state.deck!.find(({ id }) => id === cards[0].id)!.coatingUses, 2);
+});
+
+test("links run both ways and name real partners", () => {
+  for (const a of JOKER_IDS) for (const b of JOKER_IDS) assert.equal(coresLink(a, b), coresLink(b, a), `${a} ${b}`);
+  assert.deepEqual(linkedCores("imp-stoker", ["redline", "gold-bullion", "zero-day"]), ["redline", "zero-day"]);
+});

@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 /** Bump whenever scoring, targets, shops, or drops change: old runs then stop ranking. */
-export const RULESET_VERSION = 14;
+export const RULESET_VERSION = 15;
 
 export const RARITIES: readonly CardRarity[] = ["common", "uncommon", "rare", "legendary"];
 
@@ -208,14 +208,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "zero-day": {
     id: "zero-day",
     name: "영점의 불씨",
-    description: "0이 연소하면 온도 +5",
+    description: "0이 연소할 때마다 온도 +5",
     rarity: "common",
     price: 4,
   },
   redline: {
     id: "redline",
     name: "화염 심장",
-    description: "연소한 빨강 카드마다 연료 +12 (최대 +60)",
+    description: "빨강 카드가 연소할 때마다 연료 +12",
     rarity: "common",
     price: 4,
   },
@@ -243,14 +243,14 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "odd-signal": {
     id: "odd-signal",
     name: "외눈 파수꾼",
-    description: "연소한 홀수 카드마다 연료 +12 (최대 +60)",
+    description: "홀수 카드가 연소할 때마다 연료 +12",
     rarity: "common",
     price: 4,
   },
   "even-signal": {
     id: "even-signal",
     name: "쌍눈 파수꾼",
-    description: "연소한 짝수 카드마다 연료 +12 (최대 +60, 0 포함)",
+    description: "짝수 카드가 연소할 때마다 연료 +12 (0 포함)",
     rarity: "common",
     price: 4,
   },
@@ -334,7 +334,7 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "hot-swap": {
     id: "hot-swap",
     name: "원소 카멜레온",
-    description: "선택한 색 카드가 연소하면 숫자 연료를 두 번 더 계산하고 2장 이상이면 온도 +4",
+    description: "선택한 색 카드가 연소할 때마다 숫자 연료를 두 번 더 계산하고 2장 이상이면 온도 +4",
     rarity: "rare",
     price: 9,
   },
@@ -572,9 +572,128 @@ export const JOKER_CATALOG: Readonly<Record<JokerId, JokerDefinition>> = {
   "wax-fairy": {
     id: "wax-fairy",
     name: "밀랍 요정",
-    description: "코팅한 카드가 연소할 때마다 온도 ×1.25 (최대 3장)",
+    description: "코팅한 카드가 연소할 때마다 온도 ×1.25 (최대 3번)",
     rarity: "rare",
     price: 9,
+  },
+  "echo-bell": {
+    id: "echo-bell",
+    name: "메아리 종",
+    description: "가장 먼저 연소한 카드를 두 번 더 연소",
+    rarity: "uncommon",
+    price: 7,
+  },
+  "imp-stoker": {
+    id: "imp-stoker",
+    name: "꼬마 화부",
+    description: "0·1·2·3 카드가 연소하면 한 번 더 연소",
+    rarity: "uncommon",
+    price: 7,
+  },
+  "twin-piston": {
+    id: "twin-piston",
+    name: "쌍발 피스톤",
+    description: "원소 반응을 일으킨 카드를 한 번 더 연소",
+    rarity: "rare",
+    price: 9,
+  },
+  "last-train": {
+    id: "last-train",
+    name: "막차 기관사",
+    description: "라운드의 마지막 점화에 모든 카드를 한 번 더 연소",
+    rarity: "rare",
+    price: 9,
+  },
+  "gilt-parrot": {
+    id: "gilt-parrot",
+    name: "도금 앵무",
+    description: "강화하거나 코팅한 카드를 한 번 더 연소",
+    rarity: "uncommon",
+    price: 7,
+  },
+  "ember-fox": {
+    id: "ember-fox",
+    name: "불씨 여우",
+    description: "빨강 카드가 연소할 때마다 온도 ×1.15",
+    rarity: "rare",
+    price: 9,
+  },
+  "tide-drummer": {
+    id: "tide-drummer",
+    name: "물결 북꾼",
+    description: "파랑 카드가 연소할 때마다 온도 +1, 다음은 +2, 그다음부터 +3",
+    rarity: "common",
+    price: 4,
+  },
+  "moss-giant": {
+    id: "moss-giant",
+    name: "이끼 거인",
+    description: "초록 카드가 연소할 때마다 온도 +2",
+    rarity: "common",
+    price: 4,
+  },
+  "storm-cat": {
+    id: "storm-cat",
+    name: "번개 고양이",
+    description: "노랑 카드가 연소할 때마다 이번 점화에서 그때까지 연소한 횟수당 연료 +4",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "lucky-seven": {
+    id: "lucky-seven",
+    name: "행운의 세븐",
+    description: "7 카드가 연소할 때마다 온도 +7",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "mirror-cog": {
+    id: "mirror-cog",
+    name: "거울 톱니",
+    description: "바로 오른쪽 코어의 효과를 한 번 더 발동",
+    rarity: "legendary",
+    price: 15,
+  },
+  maestro: {
+    id: "maestro",
+    name: "증기 지휘자",
+    description: "다른 코어가 발동할 때마다 온도 +1 (최대 +20)",
+    rarity: "rare",
+    price: 9,
+  },
+  ringleader: {
+    id: "ringleader",
+    name: "골목대장",
+    description: "보유한 일반 등급 코어마다 온도 ×1.25",
+    rarity: "rare",
+    price: 9,
+  },
+  "scrap-shark": {
+    id: "scrap-shark",
+    name: "고철 상어",
+    description: "다른 코어를 팔 때마다 이 코어의 온도가 3씩 계속 커짐 (최대 +30)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "perpetual-engine": {
+    id: "perpetual-engine",
+    name: "영구 기관",
+    description: "4연쇄 이상으로 점화할 때마다 이 코어의 온도 배율이 0.1씩 계속 커짐 (최대 ×3)",
+    rarity: "rare",
+    price: 9,
+  },
+  "venom-brewer": {
+    id: "venom-brewer",
+    name: "독 양조가",
+    description: "이번 라운드에 쌓인 독 10마다 온도 +2 (최대 +16)",
+    rarity: "uncommon",
+    price: 6,
+  },
+  "night-owl": {
+    id: "night-owl",
+    name: "야경꾼 부엉이",
+    description: "손에 들고 있을 때의 효과를 한 번 더 계산 (코어·코팅)",
+    rarity: "uncommon",
+    price: 6,
   },
 };
 
@@ -589,7 +708,7 @@ export interface StarterModMeta {
 }
 
 const STARTER_ARCHETYPE_POOLS: readonly (readonly JokerId[])[] = [
-  ["redline", "blue-buffer", "yellow-ticket"],
+  ["redline", "tide-drummer", "moss-giant", "yellow-ticket"],
   ["green-loop", "zero-day", "odd-signal", "even-signal"],
   ["version-control", "cache-hit", "spark-hound", "spare-battery"],
 ];
@@ -598,12 +717,17 @@ export const STARTER_MOD_META: Readonly<Partial<Record<JokerId, StarterModMeta>>
   redline: {
     archetype: "색상 집중",
     headline: "빨강 카드 화력 집중",
-    goal: "빨강 카드 비중을 늘려 점화마다 연료를 폭발시키세요.",
+    goal: "빨강 카드를 늘리고, 카드를 한 번 더 태우는 코어를 찾아보세요.",
   },
-  "blue-buffer": {
+  "tide-drummer": {
     archetype: "색상 집중",
-    headline: "파랑 2장 이상 안정 화력",
-    goal: "파랑 카드를 2장 이상 섞어 안정적으로 연료 +45를 챙기세요.",
+    headline: "파랑이 이어질수록 커지는 온도",
+    goal: "파랑 카드를 여러 장 내고, 카드를 한 번 더 태우는 코어를 찾아보세요.",
+  },
+  "moss-giant": {
+    archetype: "색상 집중",
+    headline: "초록 카드마다 온도 상승",
+    goal: "초록 카드를 모으고, 카드를 한 번 더 태우는 코어를 찾아보세요.",
   },
   "yellow-ticket": {
     archetype: "색상 집중",
