@@ -498,11 +498,12 @@
   }
 }
 
-/* ── Compact Phone Landscape (real landscape 844x390, 667x375 & rotated portrait 390x844) ── */
+/* ── Compact Phone Landscape (real landscape & rotated portrait) ── */
 
 html.is-compact-landscape .dm-lobby {
   height: 100%;
   width: 100%;
+  container-type: size;
   padding: max(8px, var(--safe-top, 0px))
     max(14px, var(--safe-right, 0px))
     max(8px, var(--safe-bottom, 0px))
@@ -515,84 +516,82 @@ html.is-compact-landscape .dm-lobby__topbar {
   gap: 6px;
 }
 
-html.is-compact-landscape .dm-lobby__fullscreen {
-  padding: 4px 8px;
-  border-width: 2px;
-  font-size: 10px;
-}
-
+html.is-compact-landscape .dm-lobby__fullscreen,
 html.is-compact-landscape .dm-lobby__status {
-  padding: 4px 8px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-width: 2px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 html.is-compact-landscape .dm-lobby__stage {
   width: 100%;
   height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: clamp(6px, 1.8cqh, 10px);
 }
 
 html.is-compact-landscape .dm-lobby__hero {
-  gap: 8px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(5px, 1.5cqh, 8px);
 }
 
 html.is-compact-landscape .dm-lobby__lockup {
-  width: 100%;
-  padding-top: 52px;
+  width: min(360px, 100%);
+  padding-top: clamp(24px, 7.8cqh, 38px);
 }
 
 html.is-compact-landscape .dm-lobby__fan {
-  height: 112px;
+  height: clamp(78px, 23cqh, 108px);
 }
 
 html.is-compact-landscape .dm-lobby__fan-card {
-  top: 2px;
-  width: 60px;
+  top: 5px;
+  width: clamp(44px, 13cqh, 60px);
 }
 
 html.is-compact-landscape .dm-lobby__fan-card.is-slot-1 {
-  --fan-x: -140%;
-  --fan-y: 16px;
+  --fan-x: -136%;
+  --fan-y: 14px;
 }
 
 html.is-compact-landscape .dm-lobby__fan-card.is-slot-2 {
-  --fan-x: -72%;
-  --fan-y: 5px;
+  --fan-x: -70%;
+  --fan-y: 4px;
 }
 
 html.is-compact-landscape .dm-lobby__fan-card.is-slot-4 {
-  --fan-x: 72%;
-  --fan-y: 5px;
+  --fan-x: 70%;
+  --fan-y: 4px;
 }
 
 html.is-compact-landscape .dm-lobby__fan-card.is-slot-5 {
-  --fan-x: 140%;
-  --fan-y: 16px;
+  --fan-x: 136%;
+  --fan-y: 14px;
 }
 
-html.is-compact-landscape .dm-lobby__title-deck {
-  font-size: 36px;
-  -webkit-text-stroke: 1.5px #091218;
-  text-shadow:
-    2px 0 0 #091218,
-    -2px 0 0 #091218,
-    0 2px 0 #091218,
-    0 -2px 0 #091218,
-    0 4px 0 #16303d,
-    4px 6px 0 #050a0e;
+/* Wordmark viewBox is 40x24 (5:3): width 168px -> ~101px tall, 240px -> 144px tall. */
+html.is-compact-landscape .dm-lobby__wordmark {
+  width: clamp(168px, 52cqh, 244px);
+  max-width: 100%;
+  height: auto;
 }
 
 html.is-compact-landscape .dm-lobby__tagline {
-  padding: 4px 10px;
+  padding: 3px 10px;
   font-size: 11px;
+  line-height: 1.2;
 }
 
 html.is-compact-landscape .dm-lobby__bosses {
-  width: 100%;
+  width: min(320px, 100%);
   gap: 3px;
 }
 
@@ -603,44 +602,43 @@ html.is-compact-landscape .dm-lobby__boss {
 html.is-compact-landscape .dm-lobby__boss-frame {
   width: 100%;
   height: auto;
+  border-width: 1px;
 }
 
 html.is-compact-landscape .dm-lobby__menu {
-  width: 100%;
-  gap: 8px;
-  padding-top: 18px;
+  width: min(360px, 100%);
+  gap: 6px;
+  padding-top: 0;
 }
 
 html.is-compact-landscape .dm-lobby__primary,
-html.is-compact-landscape .dm-lobby__secondary {
-  gap: 8px;
-}
-
+html.is-compact-landscape .dm-lobby__secondary,
 html.is-compact-landscape .dm-lobby__utility {
   gap: 6px;
 }
 
 html.is-compact-landscape .dm-lobby__btn {
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 4px 10px;
+  gap: 2px;
 }
 
-html.is-compact-landscape .dm-lobby__btn--primary {
-  min-height: 52px;
+html.is-compact-landscape .dm-lobby__btn--primary,
+html.is-compact-landscape .dm-lobby__btn--new-inline {
+  min-height: clamp(44px, 12.2cqh, 52px);
+  padding: 5px 12px;
 }
 
 html.is-compact-landscape .dm-lobby__btn--primary .dm-lobby__btn-label {
-  font-size: 16px;
+  font-size: clamp(15px, 4.2cqh, 18px);
 }
 
 html.is-compact-landscape .dm-lobby__btn--primary .dm-lobby__btn-meta {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 html.is-compact-landscape .dm-lobby__btn--new-inline {
-  min-height: 52px;
-  min-width: 78px;
-  padding: 6px 10px;
+  min-width: 84px;
 }
 
 html.is-compact-landscape .dm-lobby__btn--new-inline .dm-lobby__btn-label {
@@ -648,13 +646,57 @@ html.is-compact-landscape .dm-lobby__btn--new-inline .dm-lobby__btn-label {
 }
 
 html.is-compact-landscape .dm-lobby__btn--secondary {
-  min-height: 42px;
+  min-height: clamp(36px, 9.6cqh, 40px);
   font-size: 13px;
 }
 
 html.is-compact-landscape .dm-lobby__btn--small {
-  min-height: 40px;
+  min-height: clamp(36px, 9.2cqh, 38px);
   font-size: 12px;
+}
+
+/* Shorter phone containers (~330px viewport / browser bar open):
+   collapse secondary + utility into one row of five so the wordmark stays hero-sized. */
+@container (max-height: 335px) {
+  html.is-compact-landscape .dm-lobby__menu {
+    width: min(380px, 100%);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  html.is-compact-landscape .dm-lobby__primary {
+    grid-column: 1 / -1;
+  }
+
+  html.is-compact-landscape .dm-lobby__secondary,
+  html.is-compact-landscape .dm-lobby__utility {
+    display: contents;
+  }
+
+  html.is-compact-landscape .dm-lobby__btn--secondary,
+  html.is-compact-landscape .dm-lobby__btn--small {
+    min-height: 36px;
+    padding: 4px 4px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  html.is-compact-landscape .dm-lobby__wordmark {
+    width: clamp(168px, 60cqh, 210px);
+  }
+}
+
+/* Even shorter: drop the boss teaser row first */
+@container (max-height: 295px) {
+  html.is-compact-landscape .dm-lobby__bosses {
+    display: none;
+  }
+}
+
+/* Extremely short: drop the tagline next */
+@container (max-height: 260px) {
+  html.is-compact-landscape .dm-lobby__tagline {
+    display: none;
+  }
 }
 
 /* Large screens: the whole title lockup grows with the room it has. */

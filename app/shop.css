@@ -307,7 +307,9 @@ html.is-forced-landscape .app-shell.is-immersive > .sx-shop { height: 100%; }
 /* ── Phones: three card rows in under 400px of height ────────────────────── */
 html.is-compact-landscape .sx-shop { grid-template-columns: calc(clamp(148px, 23vw, 196px) + var(--safe-left, 0px)) minmax(0, 1fr); }
 html.is-forced-landscape .sx-shop { grid-template-columns: calc(clamp(148px, 23vh, 196px) + var(--safe-left, 0px)) minmax(0, 1fr); }
-html.is-compact-landscape .sx-rail { gap: 5px; background: var(--rail-tint); padding: calc(6px + var(--safe-top, 0px)) 6px calc(6px + var(--safe-bottom, 0px)) calc(6px + var(--safe-left, 0px)); border-right-width: 2px; }
+html.is-compact-landscape .sx-rail { gap: 5px; background: var(--rail-tint); padding: calc(6px + var(--safe-top, 0px)) 6px calc(6px + var(--safe-bottom, 0px)) calc(6px + var(--safe-left, 0px)); border-right: 1px solid rgba(255, 255, 255, 0.14); }
+html.is-compact-landscape .sx-notice { padding: 3px 6px; border: 1px solid var(--rx-seam); background: rgba(11, 14, 17, 0.9); }
+html.is-compact-landscape .sx-notice:empty { display: none; }
 html.is-compact-landscape .sx-sign { padding: 6px; outline-offset: -6px; }
 html.is-compact-landscape .sx-sign small { display: none; }
 html.is-compact-landscape .sx-next { padding: 6px 8px; gap: 1px; }
