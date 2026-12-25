@@ -208,6 +208,8 @@ const HIT_STOP_MS = 80;
 const FIELD_MS = 1050;
 /** Gap between two crystal collisions when a cleared round overflows. */
 const OVERFLOW_STEP_MS = 230;
+/** Cards move about 50ms apart; one sound for every third runs on as a single sweep instead of a stutter. */
+const CARDS_PER_SOUND = 3;
 /** A draw that can reach this chain gets announced. */
 const CRITICAL_CHAIN = 6;
 
@@ -318,7 +320,6 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
   const tier = ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.2 ? 1 : 0;
   const theme = leadingTheme(scoring);
   const goal = shellQuery(".rg-readout strong");
-  const digits = String(total).length;
   const cancel = tally(total, table, {
     tier,
     pace,
@@ -326,7 +327,8 @@ function showTotal(event: ScoreEvent, scoring: readonly GameCard[], ratio: numbe
     onDigit: (index, last) => {
       if (!last) {
         fx.hit({ shake: 0.12 + tier * 0.05 + index * 0.03, surge: 0.2, color: "#ffe9a8" });
-        playEffect("score-mult", { semitoneOffset: scoreScaleSemitones(index + 2), gain: 0.7 + (index / digits) * 0.4 + tier * 0.12, maxVoices: 4 });
+        // One breath of steam leads into the blow; one per digit would stutter.
+        if (index === 0) playEffect("score-mult", { gain: 0.9 + tier * 0.12, maxVoices: 1 });
         return;
       }
       const blow = () => {
@@ -1257,7 +1259,7 @@ export function GameApp() {
   }
 
   const dealSound = useCallback((step: number) => {
-    playEffect("card-draw", { semitoneOffset: Math.min(step, 9), gain: 0.8, maxVoices: 5 });
+    if (step % CARDS_PER_SOUND === 0) playEffect("card-draw", { semitoneOffset: Math.min(step, 9), gain: 0.9, maxVoices: 3 });
   }, [playEffect]);
 
   /** One pour of coins for the whole spin, however many there are. */
@@ -1295,10 +1297,11 @@ export function GameApp() {
         phase: "moving",
       });
       setPicks(NO_PICKS);
-      playedCards.forEach((_, step) => window.setTimeout(
-        () => audio.playEffect("card-play", { semitoneOffset: step, gain: 0.7 + step * 0.05, maxVoices: 5 }),
-        reducedMotion ? 0 : SUBMIT_FLIGHT_MS - 40 + step * SUBMIT_STEP_MS,
-      ));
+      // They land almost together: one strike, weightier the more cards there are.
+      window.setTimeout(
+        () => audio.playEffect("card-play", { gain: 0.75 + playedCards.length * 0.06, maxVoices: 1 }),
+        reducedMotion ? 0 : SUBMIT_FLIGHT_MS - 40,
+      );
       setNotice("점화했습니다. 출력을 계산합니다.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "점화할 수 없습니다.");
@@ -1370,7 +1373,7 @@ export function GameApp() {
       setNotice(cause instanceof Error ? cause.message : "카드를 버릴 수 없습니다.");
       return;
     }
-    selectedIds.forEach((_, step) => window.setTimeout(
+    selectedIds.forEach((_, step) => step % CARDS_PER_SOUND === 0 && window.setTimeout(
       () => audio.playEffect("fx-paper", { semitoneOffset: step * 1.5, gain: 0.8, maxVoices: 5 }),
       reducedMotion ? 0 : step * DISCARD_STEP_MS,
     ));
