@@ -71,7 +71,7 @@ import {
   sortHand,
   type HandSort,
 } from "../lib/ui/hand-order";
-import { DIAL_BURST, dialHeat, overrunTime } from "../lib/ui/dial";
+import { DIAL_BURST, blowTier, dialHeat, overrunTime } from "../lib/ui/dial";
 import { guideCue } from "../lib/ui/guide-cue";
 import { NEW_PROGRESS, mergeProgress, progressAfter, readProgress, type Progress } from "../lib/ui/progress";
 import { useFullscreen } from "../lib/ui/use-fullscreen";
@@ -96,9 +96,9 @@ import { DEFAULT_SPEED, isScoreSpeed, SCORE_SPEEDS, SettingsModal, type ScoreSpe
 import { StarterDraftModal } from "./components/starter-draft-modal";
 import { BossIntro } from "./components/boss-intro";
 import { BossPortrait } from "./components/route-art";
-import { boxOf, burnAway, flyCopy, flyPicture, flyToken, jolt, leaveFrom, offscreen, punch, stamp, tally, tallyTime, type ScoreTone } from "./fx/flights";
+import { boxOf, burnAway, flyCopy, flyPicture, flyToken, jolt, leaveFrom, offscreen, punch, stamp, stretch, type ScoreTone } from "./fx/flights";
 import { COLLIDE_MS, FxStage, fx } from "./fx/stage";
-import { CATALYST_FX, FX_THEMES, MOD_FX, SUIT_FX, leadingTheme, type ArenaScene } from "./fx/themes";
+import { FINISH_FX, CATALYST_FX, FX_THEMES, MOD_FX, SUIT_FX, leadingTheme, type ArenaScene } from "./fx/themes";
 import {
   tuneForStage,
   scoreScaleSemitones,
@@ -210,6 +210,8 @@ const FIELD_MS = 1050;
 const OVERFLOW_STEP_MS = 230;
 /** Cards move about 50ms apart; one sound for every third runs on as a single sweep instead of a stutter. */
 const CARDS_PER_SOUND = 3;
+/** While a sum runs into the output, the numbers are wrung this often. */
+const POUR_BEAT_MS = 115;
 /** Highest chain step used for pitch and tempo; later hits hold the peak. */
 const CHAIN_PEAK = 12;
 
@@ -228,11 +230,10 @@ function playedCardElement(cardId: string): Element | null {
   return shellQuery(`.deck-played-card[data-card-id="${CSS.escape(cardId)}"]`);
 }
 
-/** The chain bonus: everything freezes, then the multiplier slams down. */
+/** The chain bonus: everything freezes, then the whole table takes the blow. */
 function showChainBurst(event: ScoreEvent, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): void {
   const chain = event.chain ?? 3;
   fx.hitStop(HIT_STOP_MS, () => {
-    fx.slam(`×${event.multiplier ?? 1}`);
     playEffect("chain-burst", { playbackRate: Math.max(0.82, 1.06 - chain * 0.03), maxVoices: 1 });
     const table = shellQuery(".deck-played-layout");
     fx.hit({ shake: Math.min(1, 0.6 + chain * 0.08), surge: 1, theme: "forge", from: table, power: 2 });
@@ -286,9 +287,12 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   }
   if (event.multiplier) {
     values.push(multiplied ? [`×${Number(event.multiplier.toFixed(2))}`, "xmult"] : [`+${event.multiplier}`, "mult"]);
-    punch(heat, (multiplied ? 1.1 : 0.5 + build * 0.35) + weight * 0.4, multiplied ? 420 : 320);
+    if (multiplied) stretch(heat, 0.55 + weight * 0.5);
+    else punch(heat, 0.5 + build * 0.35 + weight * 0.4);
     if (weight > 0.25 || multiplied) jolt(heat, Math.max(weight, multiplied ? 0.5 : 0), "#ff5a2a");
   }
+  // The sum beside them takes the step in at once, and is wrung the harder the more it gained.
+  if (event.value || event.multiplier) stretch(shellQuery(".rg-total b"), 0.22 + weight * 0.8);
   if (weight > 0.45) {
     jolt(shellQuery(".rg-mix"), weight * 0.7);
     // A single step worth a third of the goal is felt by the whole screen.
@@ -298,74 +302,60 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0): 
   if (event.reward) values.push([`+${event.reward}¢`, "coins"]);
   if (event.operation === "set-base" || !from) return;
   const core = event.sourceKind === "mod";
+  if (core) {
+    stretch(from.querySelector(".modifier-rail-slot-sprite") ?? from, 0.55 + weight * 0.6);
+    fx.send(from, event.multiplier ? heat : event.value ? chips : null, MOD_FX[event.sourceEffectId as JokerId]?.[0] ?? "circuit", 5 + Math.round(weight * 14));
+  }
   // Strong catalysts and coatings act on the whole field; a strong core still shows its number on itself.
   const field = core ? 0 : fieldStrength(event);
   // An explosion is loud, so what it gave is stamped larger and stays until the smoke thins.
   const reaction = event.type === "reaction-effect";
-  stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0, size: reaction || core ? 1.35 : 1 });
-  punch(from.querySelector(".number-card, .modifier-rail-slot-sprite") ?? from, core ? 1.2 : multiplied ? 1.1 : 0.6 + build * 0.3);
+  stamp(field ? shellQuery(".deck-played-layout") ?? from : from, values, { duration: Math.max(320, (field || reaction || core ? 980 : 680) * pace), big: field > 0 || event.sourceEffectId === "chain-burst", size: reaction || core ? 1.35 : 1 });
+  if (!core) punch(from.querySelector(".number-card") ?? from, multiplied ? 1.1 : 0.6 + build * 0.3);
   if (field === 1) document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card, index) => window.setTimeout(() => punch(card, 0.5), 90 + index * 45));
   const wallet = shellQuery(".rg-wallet");
   if (event.reward && wallet) flyToken(`+${event.reward}¢`, from, wallet, { duration: 420, arc: 60 });
 }
 
-/** What a hand is worth against the goal: 0 a small one, 3 the whole goal at once, 5 many times over. */
-const BLOW_STEPS = [0.25, 0.6, 1, 2.5, 6];
-const blowTier = (total: number, target: number) => BLOW_STEPS.filter((step) => total >= step * Math.max(1, target)).length;
+/** The dark before a great sum breaks out, and how long any sum then stands before it runs into the output. */
+const DARK_MS = [0, 0, 0, 280, 400, 540];
+const STAND_MS = [260, 320, 420, 480, 620, 800];
+const verdictTime = (tier: number) => DARK_MS[tier] + (tier >= 2 ? HIT_STOP_MS * (tier - 1) : 0) + STAND_MS[tier];
 
-/** The hand's total comes down digit by digit; how hard depends on how much of the goal it covers. */
-function showTotal(event: ScoreEvent, scoring: readonly GameCard[], tier: number, pace: number, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): () => void {
-  const table = shellQuery(".deck-played-layout");
-  const total = event.value ?? 0;
-  if (!table || total <= 0) return () => undefined;
-  let live = true;
-  const great = tier >= 3;
-  const digits = String(total).length;
+/** The sum is complete: how hard that hits depends on how much of the goal it covers. */
+function showVerdict(scoring: readonly GameCard[], tier: number, pace: number, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): () => void {
+  const sum = shellQuery(".rg-total b");
+  const board = shellQuery(".rg-mix");
   const theme = leadingTheme(scoring);
   const themes = [...new Set([theme, ...scoring.map(({ color }) => SUIT_FX[color])])];
-  const goal = shellQuery(".rg-readout strong");
-  const cancel = tally(total, table, {
-    tier,
-    pace,
-    to: goal,
-    onDigit: (index, last) => {
-      if (!last) {
-        fx.hit({ shake: 0.12 + tier * 0.05 + index * 0.03, surge: 0.2, color: "#ffe9a8" });
-        // The lights go out while the last digit is still on its way.
-        if (great && index === digits - 2) fx.inhale(table, theme, tier);
-        return;
-      }
-      const blow = () => {
-        if (!live) return;
-        // The stamp grows with the number; one that covers the whole goal gets the big one.
-        if (!great) {
-          if (tier > 0) fx.hit({ shake: tier === 2 ? 0.62 : 0.3, surge: 0.3 + tier * 0.25, color: "#ffe9a8", theme, from: table, power: tier === 2 ? 2 : 1.3 });
-          playEffect("score-slam", { gain: 0.6 + tier * 0.2, playbackRate: 1.1 - tier * 0.08, maxVoices: 1 });
-        } else {
-          fx.blowUp(table, themes, tier, (index) => live && playEffect("score-slam", { gain: 0.75, playbackRate: 0.96 - index * 0.04, maxVoices: 3 }));
-          playEffect("chain-burst", { gain: 0.95, playbackRate: 1.06 - (tier - 3) * 0.08, maxVoices: 1 });
-          playEffect("score-slam", { gain: 0.9, playbackRate: 0.86, maxVoices: 2 });
-          if (tier >= 4) fx.cast(theme, 1500 * pace, 0.8);
-        }
-        document.querySelectorAll(".deck-game-shell .deck-played-card .number-card").forEach((card) => punch(card, 0.3 + Math.min(3, tier) * 0.25));
-      };
-      if (tier >= 2) fx.hitStop(HIT_STOP_MS * (tier - 1), blow);
-      else blow();
-      punch(shellQuery(".rg-total b"), 1.6, 480);
-    },
-    onArrive: (index, last) => {
-      punch(goal, last ? 0.9 + tier * 0.3 : 0.35 + index * 0.08, last ? 420 : 200);
-      const board = shellQuery(".rg-output");
-      jolt(board, last ? 0.35 + tier * 0.35 : 0.12 + tier * 0.08);
-      if (last) {
-        fx.hit({ shake: 0.1 + tier * 0.12, surge: 0.2 + tier * 0.15, color: "#ffb03a" });
-        fx.flare(board, "fire", 0.4 + tier * 0.5);
-      }
-    },
-  });
+  let live = true;
+  const blow = () => {
+    if (!live) return;
+    stretch(sum, 0.4 + tier * 0.2);
+    if (tier < 3) {
+      if (tier > 0) fx.flare(board, theme, 0.5 + tier * 0.4);
+      if (tier === 2) fx.hit({ shake: 0.6, surge: 0.8, color: "#ffe9a8", theme, from: board, power: 1.6 });
+      return;
+    }
+    fx.blowUp(board, themes, tier, (index) => live && playEffect("score-slam", { gain: 0.75, playbackRate: 0.96 - index * 0.04, maxVoices: 3 }));
+    playEffect("chain-burst", { gain: 0.95, playbackRate: 1.06 - (tier - 3) * 0.08, maxVoices: 1 });
+    jolt(board, 1 + (tier - 3) * 0.2, "#ff6a1f");
+    // Every core on the rack answers, one after the other.
+    document.querySelectorAll(".deck-game-shell .modifier-rail-slot-sprite").forEach((core, index) => window.setTimeout(() => stretch(core, 0.5 + (tier - 3) * 0.2), 120 + index * 70));
+    if (tier >= 4) fx.cast(theme, 1500 * pace, 0.8);
+  };
+  const strike = () => (tier >= 2 ? fx.hitStop(HIT_STOP_MS * (tier - 1), blow) : blow());
+  if (tier < 3) {
+    strike();
+    return () => { live = false; };
+  }
+  // The lights go out and everything runs towards the sum before it breaks out.
+  fx.inhale(board, [board, shellQuery(".rg-output")], theme, tier);
+  sum?.animate([{ scale: "1" }, { scale: ".82 1.06", offset: 0.4 }, { scale: ".7 .7" }], { duration: DARK_MS[tier] * pace, easing: "ease-in" });
+  const timer = window.setTimeout(strike, DARK_MS[tier] * pace);
   return () => {
     live = false;
-    cancel();
+    window.clearTimeout(timer);
   };
 }
 
@@ -425,11 +415,7 @@ function showScoreImpact(event: ScoreEvent, card: GameCard | undefined, step: nu
     return;
   }
   if (card) {
-    const theme = event.sourceEffectId === "coating-gilt"
-      ? "gold"
-      : event.sourceEffectId === "coating-heatsink"
-        ? "fire"
-        : SUIT_FX[card.color];
+    const theme = FINISH_FX[event.sourceEffectId ?? ""]?.[0] ?? SUIT_FX[card.color];
     fx.hit({ shake, theme, from: source, power: 0.75 + build * 0.7 + (event.type === "card-effect" ? 0.4 : 0) });
     return;
   }
@@ -447,7 +433,7 @@ function scoreEventHold(event: ScoreEvent | undefined, step: number, target: num
   if (event.sourceEffectId === "chain-burst") return HIT_STOP_MS + 800;
   // An explosion needs room to go off; a long chain still speeds up.
   if (chain > 0) return Math.max(480, 760 - chain * 45);
-  if (event.type === "final-score") return tallyTime(event.value ?? 0, blowTier(event.value ?? 0, target));
+  if (event.type === "final-score") return verdictTime(blowTier(event.value ?? 0, target));
   const field = fieldStrength(event);
   if (field) return FIELD_MS * (0.55 + field * 0.3);
   const hold = event.type === "hand-detected" || event.type === "base-score"
@@ -459,7 +445,7 @@ function scoreEventHold(event: ScoreEvent | undefined, step: number, target: num
 /** `share` is what the round's output comes to against the goal. */
 function scoreTransferDuration(total: number, share: number): number {
   const magnitude = Math.abs(total);
-  const base = magnitude <= 250 ? 440 : magnitude <= 1_500 ? 560 : magnitude <= 8_000 ? 680 : 780;
+  const base = magnitude <= 250 ? 520 : magnitude <= 1_500 ? 680 : magnitude <= 8_000 ? 820 : 940;
   return base + overrunTime(share);
 }
 
@@ -623,10 +609,21 @@ export function GameApp() {
     }
 
     const duration = scoreTransferDuration(scorePlayback?.breakdown.total ?? 0, shareAfter) * pace;
+    const gained = scoreAnimationTarget - startScore;
+    const tier = blowTier(gained, roundTarget);
+    const [sum, output, board] = [".rg-total b", ".rg-readout strong", ".rg-output"].map(shellQuery);
     let startedAt: number | null = null;
+    let beatAt = 0;
     const animate = (now: number) => {
       startedAt ??= now;
       const progress = Math.min(1, (now - startedAt) / duration);
+      // While the sum pours over, both numbers are wrung in turn, and more so for a great one.
+      if (progress < 0.82 && now - beatAt >= POUR_BEAT_MS) {
+        beatAt = now;
+        stretch(output, 0.16 + tier * 0.15, 230);
+        stretch(sum, 0.1 + tier * 0.08, 200);
+        fx.send(sum, output, tier >= 2 ? "fire" : "forge", 1 + tier * 2);
+      }
       const easedProgress = 1 - (1 - progress) ** 3;
       const nextScore = progress === 1
         ? scoreAnimationTarget
@@ -639,6 +636,12 @@ export function GameApp() {
         scoreCountUpFrameRef.current = window.requestAnimationFrame(animate);
       } else {
         scoreCountUpFrameRef.current = null;
+        // All of it is in: the output takes the last blow.
+        stretch(output, 0.4 + tier * 0.2);
+        playEffect("score-slam", { gain: 0.5 + Math.min(3, tier) * 0.16, playbackRate: 1.12 - tier * 0.06, maxVoices: 2 });
+        if (tier > 0) jolt(board, 0.45 + tier * 0.2);
+        fx.hit({ shake: tier >= 2 ? 0.45 + tier * 0.08 : 0.1, surge: 0.2 + tier * 0.15, color: "#ffb03a" });
+        if (tier >= 2) fx.flare(board, "fire", 0.5 + tier * 0.4);
       }
     };
     scoreCountUpFrameRef.current = window.requestAnimationFrame(animate);
@@ -649,7 +652,7 @@ export function GameApp() {
         scoreCountUpFrameRef.current = null;
       }
     };
-  }, [pace, reducedMotion, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total, shareAfter]);
+  }, [pace, playEffect, reducedMotion, roundTarget, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total, shareAfter]);
 
   // Past the goal the dial overheats step by step, and in the end it bursts.
   const heat = scoreAnimationActive && roundTarget > 0 ? dialHeat(displayRoundScore / roundTarget) : 0;
@@ -898,7 +901,7 @@ export function GameApp() {
     });
   }, [loadingSave, account, cloudReady, cloudRetry, enterAccount, saveToCloud]);
 
-  // The falling total belongs to its playback: it goes when that ends, is skipped, or the table closes.
+  // The verdict belongs to its playback: it goes when that ends, is skipped, or the table closes.
   const cancelTally = useCallback(() => {
     cancelTallyRef.current?.();
     cancelTallyRef.current = null;
@@ -1046,7 +1049,8 @@ export function GameApp() {
     if (!scorePlayback || !currentScoreSoundEvent) {
       lastScoreSoundEventRef.current = null;
       fx.setChain(0);
-      fx.setRage(0);
+      // A hot hand stays hot until its sum has run out.
+      if (scorePlayback?.phase !== "transferring") fx.setRage(0);
       return;
     }
     const soundEventKey = `${scorePlayback.key}:${currentScoreSoundEvent.id}`;
@@ -1082,7 +1086,7 @@ export function GameApp() {
     const themes = [...new Set((scoring.length ? scoring : scorePlayback.cards).map(({ color }) => SUIT_FX[color]))];
     fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix"));
     if (event.type === "final-score") {
-      cancelTallyRef.current = showTotal(event, scoring, blowTier(event.value ?? 0, roundTarget), pace, playEffect);
+      cancelTallyRef.current = showVerdict(scoring, blowTier(event.value ?? 0, roundTarget), pace, playEffect);
       return;
     }
     if (isMutedStep(event)) {
@@ -1106,7 +1110,10 @@ export function GameApp() {
     }
     showScoreImpact(event, card, eventStep, pace);
     // One step, one sound, and it says what the step gave: a chip for fuel, steam for heat, a lock for a multiple, a coin for money.
-    if (event.operation === "multiply-score") playEffect("score-xmult", { semitoneOffset: semitoneOffset / 2, gain: swell, maxVoices: 2 });
+    // What a card's own finish adds has a sound of its own.
+    const finish = event.sourceKind === "card" ? FINISH_FX[event.sourceEffectId ?? ""] : undefined;
+    if (finish) playEffect(finish[1], { semitoneOffset: semitoneOffset / 2, gain: swell * 1.15, maxVoices: 2 });
+    else if (event.operation === "multiply-score") playEffect("score-xmult", { semitoneOffset: semitoneOffset / 2, gain: swell, maxVoices: 2 });
     else if (event.operation === "add-multiplier") playEffect("score-mult", { semitoneOffset, gain: swell, maxVoices: 3 });
     else if (event.reward && !event.value) playEffect("fx-gold", { maxVoices: 2 });
     else playScoreEvent(soundEventKey, 0, { semitoneOffset, gain: swell });
@@ -1155,7 +1162,7 @@ export function GameApp() {
     if (!run) return;
     const table = picks.map((id) => run.hand.find((card) => card.id === id) ?? null);
     const best = bestTable(run, table);
-    if (best === table) return setNotice("이미 가장 좋은 배치입니다.");
+    if (best === table) return setNotice("패턴과 원소 반응은 이미 가장 좋은 순서입니다.");
     movePicks(best.map((card) => card?.id ?? null));
     audio.playEffect("card-select");
   }
@@ -2028,7 +2035,7 @@ function GameTable({
                 <div className="table-hand-tools selection-tools">
                   <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onClear}><span>해제</span></button>
                   <output>{selectedIds.length}/5</output>
-                  <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onArrange}><span>자동 배치</span></button>
+                  <button type="button" disabled={inputLocked || selectedIds.length === 0} onClick={onArrange} title="패턴과 원소 반응만 보고 순서를 맞춥니다"><span>자동 배치</span></button>
                   {!inputLocked && <ReactionSum plan={reactionPlan} />}
                   {orderHint && !reactionPlan.reactions.length && !cue.line && <small className="rp-order-hint">카드를 끌어 원하는 칸에 놓을 수 있습니다</small>}
                 </div>

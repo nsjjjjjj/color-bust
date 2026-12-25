@@ -1,6 +1,6 @@
 import { MAX_PLAY_CARDS } from "./constants";
 import { calculateHandScore } from "./scoring";
-import type { AppliedEffect, GameCard, RunState, ScoreBreakdown } from "./types";
+import type { AppliedEffect, GameCard, JokerId, RunState, ScoreBreakdown } from "./types";
 
 /** One entry per place on the table; null while it is empty. */
 export type Table = readonly (GameCard | null)[];
@@ -58,11 +58,23 @@ export function reactionHints(state: RunState, table: Table): ReadonlyMap<string
   return hints;
 }
 
-/** The same cards, laid where they score the most; between equals the one with more left over, then the present one. */
+/** Cores that decide which cards make a pattern at all. */
+const PATTERN_CORES: readonly JokerId[] = ["shortcut-bridge", "chromatic-lens"];
+
+/** The run as the automatic order sees it: patterns, elements, and what the last hand left. Cores, catalysts, trophies, and coatings are for the player to use. */
+const plainOf = (state: RunState): RunState => ({
+  ...state,
+  jokers: state.jokers.filter(({ jokerId }) => PATTERN_CORES.includes(jokerId)),
+  charged: [],
+  trophies: [],
+});
+
+/** The same cards, laid where pattern and reactions alone score the most; between equals the one with more left over, then the present one. */
 export function bestTable(state: RunState, table: Table): Table {
   const { cards } = layOf(table);
+  const plain = plainOf(state);
   const worthOf = (candidate: Table): readonly [number, number] => {
-    const outcome = outcomeOf(state, candidate);
+    const outcome = outcomeOf(plain, candidate.map((card) => card && { ...card, coating: undefined, enhancement: undefined }));
     if (!outcome) return [0, 0];
     const { draws, discards, poison, settled } = outcome.aftermath!;
     return [outcome.total, draws + discards + Number(poison > 0) + settled.length];

@@ -1,20 +1,20 @@
 /**
  * The end of a hand that covers the whole goal by itself. The screen sinks into
- * the dark while everything is drawn to the number; when the last digit lands,
- * it all comes back out at once. Painted in large pixels under the number.
+ * the dark while everything is drawn to the sum on the panel; then it all comes
+ * back out at once. Painted in large pixels around the panel.
  */
 const STEP_MS = 1000 / 30;
 const TAU = Math.PI * 2;
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
 export interface Finale {
-  /** The last digit has landed: light, shock waves, and rays. */
+  /** The sum breaks out: light, shock waves, and rays. */
   readonly blow: () => void;
   readonly stop: () => void;
 }
 
-/** `at` is in CSS pixels of the host; `level` runs from 3 to 5. */
-export function playFinale(host: HTMLElement, at: readonly [number, number], colors: readonly string[], level: number): Finale {
+/** `at` and the boxes in `kept`, which stay in plain sight, are in CSS pixels of the host; `level` runs from 3 to 5. */
+export function playFinale(host: HTMLElement, at: readonly [number, number], kept: readonly { x: number; y: number; width: number; height: number }[], colors: readonly string[], level: number): Finale {
   const pixel = Math.max(3, Math.round(host.clientWidth / 300));
   const canvas = document.createElement("canvas");
   canvas.className = "fx-field";
@@ -131,6 +131,7 @@ export function playFinale(host: HTMLElement, at: readonly [number, number], col
     ctx.clearRect(0, 0, w, h);
     if (blownAt) burst(Math.max(0, now - blownAt));
     else inhale(Math.max(0, now - started));
+    for (const box of kept) ctx.clearRect(Math.floor(box.x / pixel), Math.floor(box.y / pixel), Math.ceil(box.width / pixel) + 1, Math.ceil(box.height / pixel) + 1);
   };
   frame = requestAnimationFrame(tick);
   return { blow: () => { blownAt = performance.now(); }, stop };

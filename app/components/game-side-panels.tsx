@@ -18,6 +18,7 @@ import { RESERVE_BONUS_STEP } from "../../lib/game/garage-config";
 import type { ScoreEvent } from "../../lib/game/score-events";
 import type { RunState, ScoreBreakdown } from "../../lib/game/types";
 import { rulesOf } from "../../lib/game/vouchers";
+import { blowTier } from "../../lib/ui/dial";
 import { Counter, MoneyCounter } from "./counter";
 import { BossPortrait } from "./route-art";
 import { Lamps, MixPipes, OutputDial, shortNumber } from "./reactor-gauges";
@@ -215,17 +216,14 @@ export function GameLeftRail({
     : resolvedMultiplier;
   const animatedChips = Math.round(useRollingNumber(chips, isPlaying && isResolving && calculationStarted, 165));
   const animatedMultiplier = useRollingNumber(multiplier, isPlaying && isResolving && calculationStarted, 165);
-  const finalScoreRevealed = isPlaying && !isSelecting && (
-    showingLastHand
-    || scoreEvent?.type === "final-score"
-    || scorePhase === "transferring"
-    || scorePhase === "discarding"
-  );
+  // The sum climbs with every step, then runs out into the round's output down to nothing.
+  const climbing = isPlaying && isResolving && calculationStarted;
+  const climbedTotal = Math.round(useRollingNumber(climbing ? scoreEvent?.currentTotal ?? 0 : 0, climbing, 165));
   const visibleHandScore = isTransferring
     ? transferRemainingScore ?? visibleBreakdown?.total ?? 0
     : scorePhase === "discarding"
       ? 0
-      : visibleBreakdown?.total ?? 0;
+      : climbedTotal;
   const handNameLabel = !isPlaying
     ? null
     : isSelecting
@@ -341,8 +339,10 @@ export function GameLeftRail({
         <section className={`rg-plate rg-mix is-tier-${scoreTier}${flaming ? " is-flaming" : ""}`} aria-label="선택 또는 제출한 점화 결과">
           <div className="rg-head rg-hand">
             <strong>{handNameLabel && <small>{handNameLabel}</small>}{handName}</strong>
-            <output className={`rg-total${finalScoreRevealed && isResolving ? " is-final" : ""}`} aria-label={totalLabel}>
-              {finalScoreRevealed && <b>{visibleHandScore.toLocaleString()}</b>}
+            <output className={`rg-total${scoreEvent?.type === "final-score" ? " is-final" : ""}`} aria-label={totalLabel}>
+              {(climbing || isTransferring || scorePhase === "discarding") && (
+                <b data-long={visibleHandScore >= 1e7 ? 2 : visibleHandScore >= 1e5 ? 1 : undefined} data-heat={blowTier(visibleHandScore, run.target) || undefined}>{visibleHandScore.toLocaleString()}</b>
+              )}
             </output>
           </div>
           <MixPipes fuel={calculationStarted ? animatedChips : 0} heat={calculationStarted ? animatedMultiplier : 0} />

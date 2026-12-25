@@ -77,7 +77,12 @@ export class ParticleField {
   /** Seconds until each kind of storm shot fires again. */
   private readonly due = { ember: 0, vent: 0, shot: 0, pop: 0, bolt: 0, rain: 0 };
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  /** Boxes nothing is drawn over, on the canvas' own grid, and seconds until they are measured again. */
+  private kept: readonly (readonly [number, number, number, number])[] = [];
+  private keptDue = 0;
+
+  /** `measure` gives the panels whose numbers must stay readable: left, top, width, and height in CSS pixels. */
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly measure: () => (readonly [number, number, number, number])[]) {
     this.ctx = canvas.getContext("2d");
   }
 
@@ -209,8 +214,8 @@ export class ParticleField {
     this.wake();
   }
 
-  /** Sparks, splinters, and glowing scrap thrown over the whole screen from one point. */
-  erupt(cssX: number, cssY: number, palettes: readonly (readonly string[])[], level: number): void {
+  /** Sparks, splinters, and glowing scrap thrown over the whole screen from one point; `sideways` only to the right of it. */
+  erupt(cssX: number, cssY: number, palettes: readonly (readonly string[])[], level: number, sideways = false): void {
     if (!this.ctx) return;
     this.wake();
     const [x, y] = [cssX / PIXEL, cssY / PIXEL];
@@ -218,13 +223,25 @@ export class ParticleField {
     const reach = Math.max(0.55, Math.min(1.7, this.canvas.width / 480));
     for (let i = 0; i < 50 + level * 45; i += 1) {
       const angle = rand(0, Math.PI * 2);
-      const v = rand(60, 210 + level * 45) * reach;
+      const v = rand(60, 210 + level * 45) * reach * (sideways ? 1.5 : 1);
+      const across = Math.cos(angle) * v;
       const kind = i % 4 === 0 ? "shard" : i % 9 === 0 ? "coin" : "block";
       this.spawn({
-        x, y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v * 0.8 - 70 * reach, gravity: 260 * reach, drag: 0.7, angle, spin: rand(-10, 10),
+        x, y, vx: sideways ? Math.abs(across) + 25 : across, vy: Math.sin(angle) * v * 0.8 - 70 * reach, gravity: 260 * reach, drag: 0.7, angle, spin: rand(-10, 10),
         size: rand(2, kind === "coin" ? 6 : 5), stretch: rand(2, 4), span: rand(0.7, 1.2 + level * 0.12), delay: rand(0, 0.05), kind, colors: pick(palettes),
       });
     }
+  }
+
+  /** Sparks that swarm out and then run to their goal. Both places are in CSS pixels. */
+  send([fromX, fromY]: readonly [number, number], [toX, toY]: readonly [number, number], colors: readonly string[], count: number): void {
+    if (!this.ctx) return;
+    for (let i = 0; i < count; i += 1) {
+      const angle = rand(0, Math.PI * 2);
+      const v = rand(30, 110);
+      this.spawn({ x: fromX / PIXEL, y: fromY / PIXEL, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, goal: [toX / PIXEL, toY / PIXEL], drag: 2, size: rand(2, 4), span: rand(0.38, 0.55), delay: i * 0.012, colors });
+    }
+    this.wake();
   }
 
   /** Holds every particle in place until the given performance.now() time. */
@@ -399,6 +416,7 @@ export class ParticleField {
     this.canvas.width = Math.ceil(this.canvas.clientWidth / PIXEL);
     this.canvas.height = Math.ceil(this.canvas.clientHeight / PIXEL);
     this.last = performance.now();
+    this.keptDue = 0;
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -494,6 +512,12 @@ export class ParticleField {
     // Explosions keep real time on slow devices, so they stay on their sound and name.
     this.blasts = this.blasts.filter((blast) => blast.draw(ctx, Math.min(0.25, elapsed)));
     ctx.globalAlpha = 1;
+    // Whatever flies past a score panel flies behind it.
+    if ((this.keptDue -= dt) <= 0) {
+      this.keptDue = 0.4;
+      this.kept = this.measure().map(([x, y, w, h]) => [Math.ceil(x / PIXEL), Math.ceil(y / PIXEL), Math.floor(w / PIXEL), Math.floor(h / PIXEL)] as const);
+    }
+    for (const box of this.kept) ctx.clearRect(...box);
 
     const alive = this.storm !== null || this.particles.length + this.strokes.length + this.rings.length + this.blasts.length > 0;
     this.frame = alive ? requestAnimationFrame(this.tick) : 0;

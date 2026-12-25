@@ -56,59 +56,6 @@ html.is-compact-landscape .fx-stamp.is-big b { padding: 5px 13px 4px; font-size:
 }
 .modifier-rail-root:has(.modifier-rail-slot-current) .modifier-rail-slot:not(.modifier-rail-slot-current) { filter: brightness(.5); }
 
-/* A hand's total: bare digits, larger and hotter the more of the goal they cover. */
-.fx-tally {
-  --size: calc(var(--card-h) * .5);
-  --face: #fff3cc;
-  --side: #c9781c;
-  position: absolute;
-  display: flex;
-  font: 700 var(--size)/1 "Galmuri11", monospace;
-  color: var(--face);
-  white-space: nowrap;
-}
-.fx-tally.is-tier-1 { --size: calc(var(--card-h) * .64); --face: #ffe08a; --side: #d8641a; }
-.fx-tally.is-tier-2 { --size: calc(var(--card-h) * .8); --face: #ffd04a; --side: #d13a16; }
-.fx-tally.is-tier-3 { --size: calc(var(--card-h) * .98); --face: #fff6d8; --side: #ff3d1f; }
-.fx-tally.is-tier-4 { --size: calc(var(--card-h) * 1.12); --face: #ffffff; --side: #ff2d55; }
-.fx-tally.is-tier-5 { --size: calc(var(--card-h) * 1.28); --face: #ffffff; --side: #ff2d55; }
-.fx-tally b {
-  position: relative;
-  display: block;
-  font-weight: 700;
-  text-shadow:
-    .05em 0 #0b0d10, -.05em 0 #0b0d10, 0 -.05em #0b0d10, .05em .05em #0b0d10, -.05em .05em #0b0d10,
-    0 .05em var(--side), 0 .1em var(--side), .05em .12em #0b0d10, -.05em .12em #0b0d10, 0 .16em #0b0d10;
-}
-.fx-tally i {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 2.2em;
-  height: 1em;
-  margin: -.5em 0 0 -1.1em;
-  border: .09em solid var(--side);
-  animation: tally-ring 460ms cubic-bezier(.1, .7, .3, 1) both;
-}
-.fx-tally.is-leaving i { display: none; }
-@keyframes tally-ring {
-  from { opacity: 1; scale: .5; }
-  to { opacity: 0; scale: 3.2; border-width: .01em; }
-}
-.fx-tally:is(.is-tier-3, .is-tier-4, .is-tier-5).is-down:not(.is-leaving) b { animation: tally-tremble 90ms steps(2) infinite; }
-/* Several goals at once: the digits glow through every heat of molten metal. */
-.fx-tally:is(.is-tier-4, .is-tier-5).is-down:not(.is-leaving) b { animation: tally-tremble 70ms steps(2) infinite, tally-molten 420ms steps(4) infinite alternate; }
-.fx-tally:is(.is-tier-3, .is-tier-4, .is-tier-5) b:nth-of-type(even) { animation-direction: reverse; }
-@keyframes tally-molten {
-  from { color: #fff; }
-  50% { color: #ffe45c; }
-  to { color: #ff9a3d; }
-}
-@keyframes tally-tremble {
-  from { transform: translate(-.02em, .015em); }
-  to { transform: translate(.02em, -.015em); }
-}
-
 /* The card that scores stands out; the blow itself comes from punch(). */
 .deck-resolve-card.deck-played-card.is-source { z-index: 16; }
 .deck-played-card.is-source .number-card .card-pixel-frame { filter: drop-shadow(3px 0 #ffd36b) drop-shadow(-3px 0 #ffd36b) drop-shadow(0 3px #ffd36b) drop-shadow(0 -3px #ffd36b); }

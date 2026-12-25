@@ -343,7 +343,7 @@ export function castField(back: HTMLElement, front: HTMLElement, motion: FxMotio
   if (!ctx || !overCtx || !w || !h) return end();
   const paint = PAINTERS[motion]({ ctx, w, h, colors });
   // The running score stays in plain sight while the burst covers everything else.
-  const kept = [...document.querySelectorAll(".mobile-run-rail-score, .mobile-run-rail-preview")].map((element) => {
+  const kept = [...document.querySelectorAll(".rg-output, .rg-mix")].map((element) => {
     const { x, y, width, height } = boxOf(element);
     return [Math.floor(x / pixel), Math.floor(y / pixel), Math.ceil(width / pixel) + 1, Math.ceil(height / pixel) + 1] as const;
   });

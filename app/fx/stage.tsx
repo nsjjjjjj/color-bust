@@ -130,7 +130,7 @@ class FxDirector {
 
   attach(arena: HTMLCanvasElement, particles: HTMLCanvasElement, hosts: readonly [HTMLElement, HTMLElement]): () => void {
     this.arena = new ArenaRenderer(arena);
-    this.field = new ParticleField(particles);
+    this.field = new ParticleField(particles, () => [...document.querySelectorAll(".rg-output, .rg-mix")].map((panel) => this.edges(panel)));
     this.canvas = particles;
     this.hosts = hosts;
     this.arena.setScene(this.scene);
@@ -186,30 +186,30 @@ class FxDirector {
     return [x - w / 2, y - h / 2, w, h];
   }
 
-  /** The dark before the last digit of a great hand; `level` as in `blowUp`. */
-  inhale(from: Element | null, theme: FxThemeId, level: number): void {
+  /** The dark before a great sum breaks out of `from`; `kept` panels stay lit. `level` as in `blowUp`. */
+  inhale(from: Element | null, kept: readonly (Element | null)[], theme: FxThemeId, level: number): void {
     if (this.calm || !this.hosts || !from) return;
     this.finale?.stop();
     const { x, y, width, height } = boxOf(from);
-    this.finale = playFinale(this.hosts[1], [x + width / 2, y + height / 2], FX_THEMES[theme].colors, level);
+    this.finale = playFinale(this.hosts[1], [x + width / 2, y + height / 2], kept.flatMap((panel) => (panel ? [boxOf(panel)] : [])), FX_THEMES[theme].colors, level);
   }
 
   /**
-   * The last digit of a hand that covers the whole goal alone (3), several goals
-   * (4), or many (5). Everything on the table jumps away from it, and `aftershock`
-   * runs with every blast that follows.
+   * The sum of a hand that covers the whole goal alone (3), several goals (4), or
+   * many (5) breaks out of its panel. Everything on the table jumps away from it,
+   * and `aftershock` runs with every blast that follows.
    */
   blowUp(from: Element | null, themes: readonly FxThemeId[], level: number, aftershock: (index: number) => void): void {
     if (this.calm || !from) return;
-    const [x, y] = this.locate(from);
+    const [left, top, width, height] = this.edges(from);
+    const [x, y] = [left + width, top + height / 2];
     const palettes = [...themes, "forge" as const].map((theme) => FX_THEMES[theme].colors);
     this.screen.leanIn(0);
     this.screen.add(1);
     this.arena?.hit(1.2, palettes[0][1]);
-    if (!this.finale) this.inhale(from, themes[0], level);
     this.finale?.blow();
     this.finale = null;
-    this.field?.erupt(x, y, palettes, level);
+    this.field?.erupt(x, y, palettes, level, true);
     navigator.vibrate?.(level >= 4 ? [70, 50, 90] : 60);
 
     for (const piece of document.querySelectorAll<HTMLElement>(".deck-game-shell :is(.deck-played-card .number-card, .deck-hand-card, .modifier-rail-slot, .deck-pile-draw)")) {
@@ -230,13 +230,19 @@ class FxDirector {
     const { clientWidth: w, clientHeight: h } = this.canvas!;
     for (let index = 0; index < (level - 3) * 3; index += 1) {
       this.blastTimers.add(window.setTimeout(() => {
-        const side = index % 2 ? 0.68 + Math.random() * 0.25 : 0.12 + Math.random() * 0.25;
+        const side = index % 2 ? 0.7 + Math.random() * 0.25 : 0.36 + Math.random() * 0.25;
         this.field?.erupt(w * side, h * (0.2 + Math.random() * 0.6), [palettes[index % palettes.length]], 1);
         this.arena?.hit(0.6, palettes[index % palettes.length][1]);
         this.screen.add(0.55);
         aftershock(index);
       }, 260 + index * 170));
     }
+  }
+
+  /** A few sparks run from what gave something to the box that counts it. */
+  send(from: Element | null, to: Element | null, theme: FxThemeId, count: number): void {
+    if (this.calm || !from || !to) return;
+    this.field?.send(this.locate(from), this.locate(to), FX_THEMES[theme].colors, count);
   }
 
   /** A panel spits sparks from its edges. */
@@ -255,7 +261,7 @@ class FxDirector {
     this.rage = next;
     this.screen.leanIn(next * LEAN);
     if (!next) {
-      // Still set only when the hand was broken off before its last digit fell.
+      // Still set only when the hand was broken off in the dark.
       this.finale?.stop();
       this.finale = null;
       delete root.dataset.rage;
@@ -274,20 +280,6 @@ class FxDirector {
       goal: this.locate(board!),
       board: this.edges(board!),
     });
-  }
-
-  /** Stamps a value across the table, above the cards, with a short line over it if one is needed. */
-  slam(value: string, title = ""): void {
-    if (this.calm || !this.canvas) return;
-    const stamp = document.createElement("div");
-    stamp.className = "fx-slam";
-    stamp.setAttribute("aria-hidden", "true");
-    const [small, big] = [document.createElement("span"), document.createElement("b")];
-    small.textContent = title;
-    big.textContent = value;
-    stamp.append(...(title ? [small] : []), big);
-    stamp.addEventListener("animationend", (event) => event.target === stamp && stamp.remove());
-    this.canvas.after(stamp);
   }
 
   /** Tells the stylesheet how far the current chain has climbed; 0 ends it. */

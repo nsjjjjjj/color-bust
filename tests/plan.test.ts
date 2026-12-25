@@ -30,7 +30,7 @@ test("hand cards tell only what they add from the next empty place", () => {
   assert.equal(reactionHints(run(), table(r5, y5, b5, g3, y2)).size, 0);
 });
 
-test("the best table keeps the cards and never scores less", () => {
+test("the best table keeps the cards and never scores less on pattern and reactions", () => {
   const state = run({ residues: [{ slot: 4, color: "blue" }] });
   const laid = table(r5, y5);
   const best = bestTable(state, laid);
@@ -38,4 +38,17 @@ test("the best table keeps the cards and never scores less", () => {
   assert.ok(scoreOf(state, best).total > scoreOf(state, laid).total);
   assert.ok(best[4], "a card moves onto the residue");
   assert.equal(bestTable(state, best), best, "nothing moves twice");
+});
+
+test("the best table leaves cores, catalysts, trophies, and coatings to the player", () => {
+  const plain = run({ residues: [{ slot: 4, color: "blue" }] });
+  const laid = table(r5, y5, b5, g3);
+  const expected = bestTable(plain, laid).map((item) => item?.id ?? null);
+  const jokers = (["combo-compiler", "last-commit", "reaction-glutton", "redline"] as const).map((jokerId, index) => ({ instanceId: `j-${index}`, jokerId, acquiredRound: 1 }));
+  const rich: RunState = { ...plain, jokers, charged: ["chain-fuse"] };
+  assert.deepEqual(bestTable(rich, laid).map((item) => item?.id ?? null), expected);
+  const coated = table({ ...r5, coating: "trigger" }, { ...y5, coating: "conductive" }, b5, g3);
+  const best = bestTable(plain, coated);
+  assert.deepEqual(best.map((item) => item?.id ?? null), expected);
+  assert.equal(best.find((item) => item?.id === "r5")?.coating, "trigger", "the cards themselves stay as they are");
 });
