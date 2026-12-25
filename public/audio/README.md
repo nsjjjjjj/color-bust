@@ -33,9 +33,9 @@
 
 ## 효과음
 
-실제로 녹음한 카드·칩·동전·불꽃·전기·물방울·유리와 타악기 소리를 잘라 겹쳐 만든 모노 44.1 kHz 16-bit WAV 파일입니다. 모두 CC0 음원이며 출처는 [SOURCES.md](SOURCES.md)에 있습니다. 음정이 있는 효과음은 배경 음악과 같은 D 단조 펜타토닉(D·F·G·A·C) 음계에 맞췄습니다.
+스팀펑크 원자로에 맞춰 카드·칩·동전과 스위치·걸쇠·밸브·증기·철문·모루·불꽃·방전·얼음 녹음을 잘라 겹쳐 만든 모노 44.1 kHz 16-bit WAV 파일입니다. 모두 CC0 음원이며 출처는 [SOURCES.md](SOURCES.md)에 있습니다. 실로폰·종처럼 음정이 울리는 소리는 쓰지 않습니다.
 
-- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — 연료가 오를 때, 온도가 더해질 때, 온도가 곱해질 때. 연쇄가 길수록 음이 올라갑니다.
+- `score-chip.wav`, `score-mult.wav`, `score-xmult.wav` — 연료가 오를 때, 온도가 더해질 때, 온도가 곱해질 때. 연쇄가 길수록 기계가 빨라지듯 짧고 높아집니다.
 - `score-slam.wav`, `score-roll.wav` — 최종 점수 확정과 라운드 점수로 합산될 때
 - `fx-*.wav` — 카드 속성과 코어별 고유 발동음(불, 전기, 독, 서리, 금, 공허, 프리즘, 회로, 칼날, 물보라, 단조, 종이)
 - `reaction-toxic-blast.wav`, `reaction-acid-current.wav`, `reaction-overcharge.wav`, `reaction-steam-burst.wav`, `reaction-chain-bolt.wav`, `reaction-crystallize.wav` — 6종 원소 반응 폭발음(독성 폭발, 산성 전류, 과충전, 증기 폭발, 연쇄 낙뢰, 결정화)
