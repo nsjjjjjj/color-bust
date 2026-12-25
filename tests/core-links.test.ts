@@ -56,6 +56,11 @@ test("the mirror cog repeats the core to its right, wherever that moves", () => 
   const moved = moveCore(run, "c1", -1);
   assert.deepEqual(moved.jokers.map(({ jokerId }) => jokerId), ["mirror-cog", "redline"]);
   assert.throws(() => moveCore(moved, "c1", -1));
+  // Dragged past several, it goes in between and the rest keep their order.
+  const three = holding(["redline", "splash-mode", "mirror-cog"], reds);
+  assert.deepEqual(moveCore(three, "c2", -2).jokers.map(({ instanceId }) => instanceId), ["c2", "c0", "c1"]);
+  assert.deepEqual(moveCore(three, "c0", 2).jokers.map(({ instanceId }) => instanceId), ["c1", "c2", "c0"]);
+  assert.throws(() => moveCore(three, "c0", 0));
   // What it copies keeps its own count.
   const engine = holding(["mirror-cog", "scrap-shark"], reds, { jokers: [{ instanceId: "a", jokerId: "mirror-cog", acquiredRound: 1 }, { instanceId: "b", jokerId: "scrap-shark", acquiredRound: 1, counter: 2 }] });
   const played = playHand(engine, reds.map(({ id }) => id));

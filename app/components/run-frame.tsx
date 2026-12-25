@@ -47,7 +47,7 @@ export interface RunFrameProps {
   readonly onCoreColor?: (color: CardColor) => void;
   readonly onUseCatalyst: (id: CatalystId) => void;
   readonly onSellCore: (instanceId: string) => void;
-  readonly onMoveCore: (instanceId: string, step: -1 | 1) => void;
+  readonly onMoveCore: (instanceId: string, step: number) => void;
   readonly onSellCatalyst: (id: CatalystId) => void;
   readonly onOpenGuide: () => void;
   readonly onOpenDeck: () => void;

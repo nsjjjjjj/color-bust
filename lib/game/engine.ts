@@ -1247,16 +1247,16 @@ export function sellJoker(state: RunState, instanceId: string): RunState {
   );
 }
 
-/** Trades places with the core beside it, to the left (-1) or right (1); the mirror cog cares who stands where. */
-export function moveCore(state: RunState, instanceId: string, step: -1 | 1): RunState {
+/** Moves a core that many places to the left (below zero) or right, past the ones between; the mirror cog cares who stands where. */
+export function moveCore(state: RunState, instanceId: string, step: number): RunState {
   assertRunGoesOn(state);
   const from = state.jokers.findIndex((core) => core.instanceId === instanceId);
   const to = from + step;
-  if (from < 0 || !state.jokers[to]) {
+  if (from < 0 || to === from || !state.jokers[to]) {
     throw new GameRuleError("JOKER_NOT_FOUND", "코어를 그쪽으로 옮길 수 없습니다.");
   }
   const jokers = [...state.jokers];
-  [jokers[from], jokers[to]] = [jokers[to], jokers[from]];
+  jokers.splice(to, 0, ...jokers.splice(from, 1));
   return addAction({ ...state, jokers }, "move-core", { instanceId, step });
 }
 

@@ -1906,7 +1906,7 @@ function GameTable({
   onDealCard: (step: number) => void;
   onUseCatalyst: (id: CatalystId) => void;
   onSellCore: (instanceId: string) => void;
-  onMoveCore: (instanceId: string, step: -1 | 1) => void;
+  onMoveCore: (instanceId: string, step: number) => void;
   onSellCatalyst: (id: CatalystId) => void;
   onSort: (sort: HandSort) => void;
   onClear: () => void;

@@ -232,15 +232,18 @@
   pointer-events: none;
 }
 
-.core-move {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 12px;
+/* ── A core is picked up and carried along its row; the others step aside ── */
+.modifier-rail-slots.is-cores .modifier-rail-slot-trigger {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.core-move .sx-btn { flex: 1; min-height: 34px; }
+.modifier-rail-slots.is-cores .modifier-rail-slot-sprite { pointer-events: none; }
+.modifier-rail-slots[data-sortable] .modifier-rail-slot-trigger { touch-action: none; cursor: grab; }
+.modifier-rail-section:has([data-dragging]) { position: relative; z-index: 200; }
+.modifier-rail-slots[data-sorting] > .modifier-rail-slot { transition: translate .15s cubic-bezier(.2, .8, .3, 1); }
+.modifier-rail-slots > .modifier-rail-slot[data-dragging] { z-index: 210 !important; scale: 1.08; transition: none; filter: drop-shadow(6px 12px 0 rgb(4 7 11 / .5)); }
+.modifier-rail-slots > .modifier-rail-slot[data-dragging] .modifier-rail-slot-trigger { cursor: grabbing; }
 
 /* ── Metal poured over a core: a rim of its colour and a slow gleam ──────── */
 .modifier-rail-slot[data-plating] { --metal: #ffc94a; --gleam: rgba(255, 226, 140, 0.55); }
