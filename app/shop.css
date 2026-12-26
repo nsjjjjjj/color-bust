@@ -205,23 +205,123 @@
 }
 .sx-panel .sx-btn { margin-top: 0.35em; }
 
-/* ── Number faces and the deck picker ────────────────────────────────────── */
+/* ── Number faces, shared card grid, and card picker ─────────────────────── */
 .sx-face { --face: var(--card-h); position: relative; display: grid; place-items: center; width: calc(var(--face) * 2 / 3); height: var(--face); background-size: 100% 100%; image-rendering: auto; }
 .sx-face__coating { position: absolute; left: 9%; bottom: 17%; z-index: 3; width: 22%; aspect-ratio: 1; object-fit: contain; image-rendering: auto; pointer-events: none; filter: drop-shadow(1px 1px 0 #0b0e14); }
-.sx-picker { display: grid; gap: 6px; max-height: calc(var(--card-h) * 2.6); overflow: auto; overscroll-behavior: contain; padding: 8px; }
-.sx-picker__row { display: flex; flex-wrap: wrap; gap: 6px; }
-.sx-picker button { padding: 0; border: 0; background: none; box-shadow: none !important; }
-.sx-picker .sx-face { --face: max(58px, calc(var(--card-h) * 0.5)); }
-.sx-picker .sx-face__coating { bottom: 11%; }
-.sx-picker button:disabled { opacity: 0.28; }
-.sx-picker button:not(:disabled):hover { transform: translateY(-3px); }
-/* The pick stands up in full colour with a tick; everything else steps back. */
-.sx-picker[data-picked] button:not([aria-pressed="true"]) { filter: brightness(0.45) saturate(0.6); }
-.sx-picker[data-picked] button:not(:disabled):not([aria-pressed="true"]):hover { filter: brightness(0.85); }
-.sx-picker button[aria-pressed="true"] { position: relative; z-index: 2; outline: 4px solid #ffd36b; outline-offset: 1px; transform: translateY(-4px) scale(1.1); }
-.sx-tick { position: absolute; z-index: 5; top: -0.55em; right: -0.55em; display: grid; place-items: center; width: 1.7em; height: 1.7em; border: 2px solid #0b0e14; background: #ffd36b; color: #0b0e14; font-size: calc(var(--sx-s) * 0.9); font-weight: 700; line-height: 1; }
-.sx-picked { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5em; min-height: 1.9em; margin: 0; color: #c9cfd2; font-size: var(--sx-m); }
-.sx-picked b { padding: 0.15em 0.6em; background: #ffd36b; color: #17120a; font-weight: 700; }
+.sx-tick { position: absolute; z-index: 5; top: -0.5em; right: -0.5em; display: grid; place-items: center; width: 1.7em; height: 1.7em; border: 2px solid #0b0e14; background: #ffd36b; color: #0b0e14; font-size: calc(var(--sx-s) * 0.9); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.sx-cp {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(var(--sx-gap) * 1.1);
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+.sx-cp__head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--sx-gap) * 1.1);
+  max-width: 100%;
+  text-align: left;
+}
+.sx-cp__art {
+  flex: 0 0 auto;
+  height: calc(var(--sx-l) * 2.15);
+  width: auto;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(2px 3px 0 rgb(4 7 11 / 0.75));
+}
+.sx-cp__title { display: grid; gap: 2px; min-width: 0; }
+.sx-cp__effect { color: #d6dde0; font-size: var(--sx-m); line-height: 1.3; word-break: keep-all; }
+.sx-cp__count {
+  flex: 0 0 auto;
+  padding: 0.2em 0.65em;
+  border: 2px solid #4d5861;
+  background: #12171b;
+  color: #c9cfd2;
+  font-size: var(--sx-m);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.sx-cp__count[data-ready] { border-color: #ffd36b; background: #292010; color: #ffd36b; }
+.sx-cp__foot { display: flex; justify-content: center; gap: var(--sx-gap); }
+
+.sx-grid { min-width: 0; max-width: 100%; }
+.sx-grid.is-hand {
+  --face: calc(var(--card-h) * 1.15);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.sx-grid.is-hand[data-wrapped] {
+  max-width: calc(var(--hand-cols, 7) * (var(--face) * 2 / 3 + 12px) + 24px);
+}
+.sx-grid.is-deck {
+  --face: clamp(72px, calc(var(--card-h) * 0.68), 136px);
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.sx-grid__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sx-grid__card {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  /* The game cuts the corners of its buttons; here that would cut off the frame and the number of a pick. */
+  clip-path: none !important;
+  background: none;
+  box-shadow: none !important;
+}
+.sx-grid .sx-face { --face: inherit; }
+.sx-grid.is-deck .sx-face__coating { bottom: 11%; }
+.sx-grid__face { display: block; }
+.sx-grid__face.is-changed { animation: sx-cp-flip 200ms ease-out; }
+@keyframes sx-cp-flip {
+  0% { transform: scaleX(0.12); filter: brightness(1.9); }
+  100% { transform: scaleX(1); filter: brightness(1); }
+}
+.sx-grid__card:disabled { opacity: 0.3; filter: grayscale(0.45); }
+.sx-grid__card:focus-visible:not([aria-pressed="true"]) { outline: 3px solid #7ce8f5; outline-offset: 2px; z-index: 3; }
+.sx-grid[data-full] .sx-grid__card:not([aria-pressed="true"]) { filter: brightness(0.76) saturate(0.85); }
+@media (hover: hover) {
+  .sx-grid .sx-grid__card:not(:disabled):not([aria-pressed="true"]):hover { filter: brightness(1.1); outline: 2px solid rgb(255 211 107 / 0.65); outline-offset: 2px; }
+}
+.sx-grid__card > .sx-tick { top: -6px; right: -6px; width: auto; min-width: 1.6em; height: 1.6em; padding: 0 0.2em; font-size: calc(var(--face) * 0.13); }
+.sx-grid__card[aria-pressed="true"] { z-index: 2; outline: 4px solid #ffd36b; outline-offset: 2px; }
+.sx-grid__card[data-destroyed] .sx-grid__face { filter: brightness(0.42) sepia(0.85) hue-rotate(-38deg) saturate(2.3); }
+.sx-grid__destroyed {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  color: #ff5b4d;
+  font-size: calc(var(--face) * 0.42);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 8px #0b0e14, 2px 2px 0 #1c0503;
+  pointer-events: none;
+}
+.sx-grid__added {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+  pointer-events: none;
+  outline: 2px dashed #ffd36b;
+  outline-offset: 2px;
+  animation: sx-cp-flip 200ms ease-out;
+}
 
 /* ── Pack opening ────────────────────────────────────────────────────────── */
 .sx-overlay { position: absolute; z-index: 40; inset: 0; display: grid; place-items: center; padding: var(--sx-gap); background: rgb(6 8 10 / 0.92); color: var(--rx-text); font-size: var(--sx-s); line-height: 1.4; }
@@ -260,17 +360,16 @@
 .sx-pack__target { display: grid; justify-items: center; gap: 0.5em; max-width: 100%; }
 .sx-pack[data-target] .sx-pack__choices { min-height: 0; }
 .sx-pack[data-target] .sx-choice .sx-info { display: none; }
-.sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 1.7); }
+.sx-pack__target .sx-grid.is-deck { max-height: calc(var(--card-h) * 1.75); --face: max(66px, calc(var(--card-h) * 0.48)); }
 
 @media (min-width: 1001px) and (min-height: 600px) {
-  .sx-pack__target .sx-picker { max-height: calc(var(--card-h) * 2.15); }
-  .sx-pack__target .sx-face { --face: calc(var(--card-h) * 0.46); }
+  .sx-pack__target .sx-grid.is-deck { max-height: calc(var(--card-h) * 2.2); --face: calc(var(--card-h) * 0.5); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-pack__sealed img, .sx-choice[data-shown] .sx-choice__card > *, .sx-cell.is-dealing { animation: none; }
+  .sx-pack__sealed img, .sx-choice[data-shown] .sx-choice__card > *, .sx-cell.is-dealing, .sx-grid__face.is-changed, .sx-grid__added { animation: none; }
 }
-.reduced-motion :is(.sx-pack__sealed img, .sx-choice__card > *, .sx-cell.is-dealing) { animation: none !important; }
+.reduced-motion :is(.sx-pack__sealed img, .sx-choice__card > *, .sx-cell.is-dealing, .sx-grid__face.is-changed, .sx-grid__added) { animation: none !important; }
 
 /* ── Phones: compact shop counter ────────────────────────────────────────── */
 html.is-compact-landscape .sx-counter { grid-template-columns: calc(var(--card-w) * 1.35) minmax(0, 0.9fr) minmax(0, 1.1fr); }
@@ -291,3 +390,30 @@ html.is-compact-landscape .sx-box h2 { letter-spacing: 0; padding: 2px; }
 html.is-compact-landscape .sx-pack { gap: 4px; }
 html.is-compact-landscape .sx-pack__choices { min-height: 0; gap: 2px; }
 html.is-compact-landscape .sx-choice { padding: 4px; gap: 3px; }
+html.is-compact-landscape .sx-cp { gap: 4px; height: 100%; }
+html.is-compact-landscape .sx-cp.is-hand { height: auto; }
+html.is-compact-landscape .sx-cp__head { gap: 6px; }
+html.is-compact-landscape .sx-cp__art { height: 34px; }
+html.is-compact-landscape .sx-cp__effect { font-size: 11px; }
+html.is-compact-landscape .sx-cp__count { padding: 2px 6px; font-size: 12px; }
+html.is-compact-landscape .sx-grid.is-hand {
+  --face: min(calc(var(--card-h) * 1.3), 130px);
+  gap: 7px;
+  padding: 6px 8px;
+}
+html.is-compact-landscape .sx-grid.is-hand[data-wrapped] {
+  --face: min(calc(var(--card-h) * 1.1), 108px);
+  max-width: calc(var(--hand-cols, 7) * (var(--face) * 2 / 3 + 7px) + 16px);
+}
+html.is-compact-landscape .sx-grid.is-deck {
+  --face: max(68px, calc(var(--card-h) * 0.72));
+  gap: 6px;
+  padding: 6px 8px;
+}
+html.is-compact-landscape .sx-grid__row { gap: 6px; }
+/* While a card for the upgrade is picked, the chosen upgrade steps aside for the deck. */
+html.is-compact-landscape .sx-pack[data-target] .sx-choice { flex-basis: auto; padding: 2px 4px; }
+html.is-compact-landscape .sx-pack[data-target] .sx-choice__card { width: calc(var(--card-w) * 0.5); height: calc(var(--card-h) * 0.5); }
+html.is-compact-landscape .sx-pack[data-target] .sx-choice__card > .sx-tick { width: 1.4em; height: 1.4em; font-size: 11px; }
+html.is-compact-landscape .sx-pack__target .sx-grid.is-deck { --face: 50px; gap: 5px; max-height: calc(var(--card-h) * 2.5); padding: 5px 8px; }
+html.is-compact-landscape .sx-pack__target .sx-grid__card { display: grid; justify-items: center; }

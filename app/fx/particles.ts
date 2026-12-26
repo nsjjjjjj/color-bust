@@ -1,4 +1,4 @@
-import { Blast, type BlastSpec } from "./blast";
+import { Blast, drawCloud, pick, rand, type BlastSpec, type Shade } from "./blast";
 import type { FxMotion } from "./themes";
 
 interface Particle {
@@ -17,7 +17,7 @@ interface Particle {
   readonly span: number;
   readonly delay: number;
   readonly colors: readonly string[];
-  readonly kind: "block" | "shard" | "coin" | "drop";
+  readonly kind: "block" | "shard" | "coin" | "drop" | "puff";
   /** Pull towards the burst origin (used by implosions). */
   readonly home?: readonly [number, number, number];
   /** Where it flies in the end, such as a coin to the wallet. */
@@ -42,11 +42,11 @@ interface Ring {
   readonly span: number;
 }
 
-/** What a hand gone hot keeps throwing around the table until it ends. Places are CSS pixels. */
+/** What the overheated furnace gives off while a hot hand adds up. Places are CSS pixels. */
 export interface Storm {
-  /** 1 to 5: how hot the hand runs. Every level adds a kind of motion on top of the ones before. */
+  /** 1 to 5: how hot the hand runs. */
   readonly level: number;
-  /** One palette per element in play. */
+  /** Fire and sparks of the furnace. */
   readonly palettes: readonly (readonly string[])[];
   /** Middle of the played cards and half their width and height. */
   readonly centre: readonly [number, number];
@@ -62,8 +62,8 @@ const MAX_PARTICLES = 420;
 /** Fewer, larger pieces: a hundred single pixels read as noise, thirty solid ones as an explosion. */
 const FEWER = 0.62;
 const LARGER = 1.45;
-const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
-const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
+/** Steam in two ages; it never fades, it only thins out. */
+export const STEAM: readonly Shade[] = [["#b4c6cc", "#edf4f4", "#ffffff"], ["#8ea6b0", "#cfdde0", "#f4f9f9"]];
 
 /** A solid round pixel cluster. */
 function dot(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
@@ -77,7 +77,7 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, size: number):
 }
 
 /** A closed ring of whole pixels, never a string of dots. */
-function hoop(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, width: number): void {
+export function hoop(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, width: number): void {
   const inner = Math.max(0, radius - width);
   for (let dy = -Math.ceil(radius); dy <= radius; dy += 1) {
     const out = Math.round(Math.sqrt(Math.max(0, radius * radius - dy * dy)));
@@ -101,7 +101,7 @@ export class ParticleField {
   private storm: Storm | null = null;
   private stormTime = 0;
   /** Seconds until each kind of storm shot fires again. */
-  private readonly due = { ember: 0, vent: 0, shot: 0, pop: 0, bolt: 0, rain: 0 };
+  private readonly due = { ember: 0, vent: 0, steam: 0, shot: 0 };
 
   /** Boxes nothing is drawn over, on the canvas' own grid, and seconds until they are measured again. */
   private kept: readonly (readonly [number, number, number, number])[] = [];
@@ -275,20 +275,29 @@ export class ParticleField {
     this.held = time;
   }
 
-  /** Starts, feeds, or (with null) ends the storm. What orbits the cards flies apart when it ends. */
+  /** Starts, feeds, or (with null) ends the storm. */
   setStorm(storm: Storm | null): void {
-    const ended = this.storm;
-    if (!this.ctx || storm === ended) return;
+    if (!this.ctx) return;
+    if (storm && !this.storm) this.stormTime = 0;
     this.storm = storm;
-    if (storm) {
-      if (!ended) this.stormTime = 0;
-      this.wake();
-    } else if (ended) {
-      this.orbiters(ended).forEach(([x, y, colors], index) => {
-        const angle = Math.atan2(y - ended.centre[1] / PIXEL, x - ended.centre[0] / PIXEL);
-        for (let i = 0; i < 4; i += 1) this.spawn({ x, y, vx: Math.cos(angle + (i - 1.5) * 0.2) * rand(90, 190), vy: Math.sin(angle + (i - 1.5) * 0.2) * rand(90, 190), colors, size: rand(2, 4), drag: 2, span: 0.5, delay: index * 0.01 });
-      });
+    if (storm) this.wake();
+  }
+
+  /** Valves on the top and the right edge of a panel blow off steam: one breath at 1, roaring jets at 3. */
+  steam([left, top, width, height]: readonly [number, number, number, number], strength: number): void {
+    if (!this.ctx) return;
+    const [x, y, w, h] = [left / PIXEL, top / PIXEL, width / PIXEL, height / PIXEL];
+    const valves = [[x + w, y + h * 0.3, -0.35], [x + w * 0.78, y, -1.3], [x + w, y + h * 0.72, -0.1], [x + w * 0.3, y, -1.75], [x + w, y + h * 0.5, -0.6]] as const;
+    const wide = Math.max(0.6, Math.min(1.25, w / 90));
+    for (const [vx, vy, angle] of valves.slice(0, 1 + Math.ceil(strength * 1.3))) {
+      const breath = 3 + strength * 4;
+      for (let i = 0; i < breath; i += 1) {
+        const turn = angle + rand(-0.16, 0.16);
+        const v = rand(75, 105) * (0.7 + strength * 0.35) * wide;
+        this.spawn({ x: vx, y: vy, vx: Math.cos(turn) * v, vy: Math.sin(turn) * v, gravity: -34, drag: 2.4, size: rand(5, 8) * (0.7 + strength * 0.22) * wide, span: rand(0.45, 0.75), delay: i * 0.035, colors: [], kind: "puff" });
+      }
     }
+    this.wake();
   }
 
   /** Sparks spring outward from the edges of a panel, so the numbers on it stay readable. */
@@ -305,32 +314,22 @@ export class ParticleField {
     this.wake();
   }
 
+  /** A blast sweeps the steam away. */
+  clearSteam(): void {
+    this.particles = this.particles.filter(({ kind }) => kind !== "puff");
+  }
+
   private spawn(part: Partial<Particle> & Pick<Particle, "x" | "y" | "vx" | "vy" | "colors">): void {
     if (this.particles.length >= MAX_PARTICLES) return;
     this.particles.push({ gravity: 0, drag: 0.6, size: 2, stretch: 1, spin: 0, angle: 0, life: 0, span: 0.7, delay: 0, kind: "block", ...part });
   }
 
-  /** Where the blades circling the played cards are now: x, y, palette. */
-  private orbiters({ level, palettes, centre, reach }: Storm): (readonly [number, number, readonly string[]])[] {
-    const count = level < 2 ? 0 : (level - 1) * 3;
-    return Array.from({ length: count }, (_, index) => {
-      const outer = index % 2;
-      const turn = this.stormTime * (2.2 + level * 0.55) * (outer ? -0.8 : 1) + (index / count) * Math.PI * 2;
-      const wide = 1.12 + outer * 0.16 + Math.sin(this.stormTime * 5 + index) * 0.05;
-      return [
-        (centre[0] + Math.cos(turn) * reach[0] * wide) / PIXEL,
-        (centre[1] + Math.sin(turn) * reach[1] * wide * 1.15) / PIXEL,
-        palettes[index % palettes.length],
-      ] as const;
-    });
-  }
-
-  /** The hotter the hand, the more kinds of things fly about at once. */
+  /** The hotter the hand, the harder the furnace blows: embers, sparks, steam, and in the end open fire. */
   private rage(ctx: CanvasRenderingContext2D, storm: Storm, dt: number): void {
     const { width: w, height: h } = this.canvas;
     const { level } = storm;
     const [cx, cy] = [storm.centre[0] / PIXEL, storm.centre[1] / PIXEL];
-    const [rx, ry] = [storm.reach[0] / PIXEL, storm.reach[1] / PIXEL];
+    const rx = storm.reach[0] / PIXEL;
     // A phone has less room, so it gets fewer of everything.
     const room = Math.max(0.45, Math.min(1.3, (w * h) / 130000));
     const palette = () => pick(storm.palettes);
@@ -358,20 +357,7 @@ export class ParticleField {
       });
     });
     if (level >= 2) {
-      for (const [x, y, colors] of this.orbiters(storm)) {
-        // A spinning cross of light with a tail burning out behind it.
-        const arm = 3 + level;
-        const turn = this.stormTime * 14 + x;
-        ctx.globalAlpha = 1;
-        for (let blade = 0; blade < 2; blade += 1) {
-          const [dx, dy] = [Math.cos(turn + blade * Math.PI / 2), Math.sin(turn + blade * Math.PI / 2)];
-          for (let i = -arm; i <= arm; i += 1) {
-            ctx.fillStyle = Math.abs(i) < arm * 0.5 ? "#ffffff" : colors[1];
-            ctx.fillRect(Math.round(x + dx * i), Math.round(y + dy * i), 2, 2);
-          }
-        }
-        this.spawn({ x: x + rand(-1, 1), y: y + rand(-1, 1), vx: 0, vy: 0, size: 3 + level * 0.6, span: 0.2 + level * 0.035, colors });
-      }
+      every("steam", 0.95 - level * 0.12, () => this.steam(storm.board, 0.4 + level * 0.25));
     }
     if (level >= 3) {
       every("shot", 0.16 / ((level - 2) * room), () => {
@@ -392,34 +378,10 @@ export class ParticleField {
           ctx.fillRect(x, h - height, 3, height);
         }
       });
-      every("pop", 0.3 / ((level - 3) * room), () => {
-        const [x, y] = [rand(w * 0.22, w * 0.98), rand(h * 0.08, h * 0.92)];
-        const colors = palette();
-        this.ring(x, y, rand(14, 30), colors[1]);
-        for (let i = 0; i < 12; i += 1) {
-          const angle = (i / 12) * Math.PI * 2;
-          const v = rand(60, 110);
-          this.spawn({ x, y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, colors, size: rand(1.5, 3.5), drag: 3, span: 0.42 });
-        }
-      });
-      every("bolt", 0.55 / (level - 3), () => {
-        const colors = palette();
-        const from = Math.random() < 0.5 ? 0 : w;
-        const [tx, ty] = [cx + rand(-rx, rx), cy + rand(-ry, ry)];
-        const start = rand(0, h * 0.5);
-        const points = Array.from({ length: 9 }, (_, index) => [from + ((tx - from) * index) / 8 + (index % 8 ? rand(-6, 6) : 0), start + ((ty - start) * index) / 8 + (index % 8 ? rand(-9, 9) : 0)] as const);
-        this.strokes.push({ points, color: colors[0], width: 2, life: 0, span: 0.2, delay: 0 }, { points: points.map(([x, y]) => [x + 1, y + 2] as const), color: colors[1], width: 1, life: 0, span: 0.26, delay: 0.03 });
-      });
-    }
-    if (level >= 5) {
-      every("rain", 0.07 / room, () => this.spawn({
-        x: rand(0, w), y: -4, vx: rand(-70, -20), vy: rand(150, 260), gravity: 80, drag: 0.1, angle: 1.9, stretch: rand(2, 4),
-        size: rand(2, 3), span: rand(0.8, 1.3), colors: palette(), kind: "shard",
-      }));
     }
   }
 
-  /** Four-colour paper rain for cleared rounds. */
+  /** Sparks raining from above for a beaten boss. */
   confetti(colors: readonly string[], amount = 90): void {
     if (!this.ctx) return;
     const width = this.canvas.clientWidth / PIXEL;
@@ -486,6 +448,7 @@ export class ParticleField {
     }
 
     this.particles = this.particles.filter((p) => (p.life += dt) < p.span + p.delay);
+    const puffs: Parameters<typeof drawCloud>[1][number][] = [];
     for (const p of this.particles) {
       const age = p.life - p.delay;
       if (age < 0) continue;
@@ -509,6 +472,10 @@ export class ParticleField {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.angle += p.spin * dt;
+      if (p.kind === "puff") {
+        puffs.push({ x: p.x, y: p.y, r: p.size * (t < 0.3 ? 0.35 + t * 2.17 : 1 - ((t - 0.3) / 0.7) ** 2), shade: STEAM[t < 0.5 ? 0 : 1] });
+        continue;
+      }
       // Pieces shrink away instead of turning see-through, so they stay one flat colour to the end.
       ctx.globalAlpha = 1;
       ctx.fillStyle = p.colors[Math.min(p.colors.length - 1, Math.floor(t * p.colors.length))];
@@ -531,6 +498,7 @@ export class ParticleField {
         dot(ctx, px, py, size);
       }
     }
+    drawCloud(ctx, puffs);
     // Explosions keep real time on slow devices, so they stay on their sound and name.
     this.blasts = this.blasts.filter((blast) => blast.draw(ctx, Math.min(0.25, elapsed)));
     ctx.globalAlpha = 1;

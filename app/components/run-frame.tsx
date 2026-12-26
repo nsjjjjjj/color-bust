@@ -300,7 +300,6 @@ export function RunFrame({
             run={run}
             breakdown={isPlaying ? breakdown : null}
             scoreEvent={isPlaying ? scoreEvent : null}
-            selectedCount={isPlaying ? selectedCount : 0}
             locked={isPlaying ? inputLocked : stageAnim === "leaving"}
             cueCatalyst={isPlaying && cueCatalyst}
             onUseCatalyst={onUseCatalyst}

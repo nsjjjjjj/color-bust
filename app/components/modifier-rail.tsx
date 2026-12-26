@@ -28,8 +28,6 @@ export interface ModifierRailProps {
   /** The hand currently resolving, or the most recently resolved hand. */
   breakdown?: ScoreBreakdown | null;
   scoreEvent?: ScoreEvent | null;
-  /** Hand cards picked right now; some catalysts act on them. */
-  selectedCount: number;
   locked: boolean;
   cueCatalyst: boolean;
   onUseCatalyst: (id: CatalystId) => void;
@@ -157,7 +155,6 @@ export function ModifierRail({
   run,
   breakdown,
   scoreEvent,
-  selectedCount,
   locked,
   cueCatalyst,
   onUseCatalyst,
@@ -452,7 +449,7 @@ export function ModifierRail({
         <div className="modifier-rail-slots">
           {run.catalysts.map((id) => {
             const usable = run.phase === "playing" || (CATALYSTS[id].anywhere && (run.phase === "shop" || run.phase === "select"));
-            const blocked = catalystBlock(run, id, selectedCount);
+            const blocked = catalystBlock(run, id, CATALYSTS[id].targets?.min ?? 0);
             return slot(
               id,
               catalystInfo(id),
