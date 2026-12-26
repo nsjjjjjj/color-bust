@@ -5,7 +5,7 @@ export const CHARGE_S = 0.1;
 
 type Point = readonly [x: number, y: number];
 /** One cloud colour, cel-shaded: rim, body, and lit core. */
-type Shade = readonly [rim: string, body: string, core: string];
+export type Shade = readonly [rim: string, body: string, core: string];
 
 interface BlastLook {
   /** Shock wave, screen tint, and name colour. */
@@ -99,16 +99,31 @@ interface Bubble { x: number; y: number; readonly r: number; readonly at: number
 
 const TAU = Math.PI * 2;
 const SPIKE_BREAK_S = 0.3;
-const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
-const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
+export const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+export const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 
 /** Rows of whole pixels, so no edge is ever smoothed. */
-function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+export function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   const radius = Math.round(r);
   const [cx, cy] = [Math.round(x), Math.round(y)];
   for (let dy = -radius; dy <= radius; dy += 1) {
     const half = Math.round(Math.sqrt(radius * radius - dy * dy));
     if (half > 0) ctx.fillRect(cx - half, cy + dy, half * 2, 1);
+  }
+}
+
+/** One puff of a cloud as it stands right now. */
+export interface Shaded { readonly x: number; readonly y: number; readonly r: number; readonly shade: Shade }
+
+/** Three passes over all puffs melt them into one shaded cloud. */
+export function drawCloud(ctx: CanvasRenderingContext2D, puffs: readonly Shaded[]): void {
+  for (const layer of [0, 1, 2] as const) {
+    for (const { x, y, r, shade } of puffs) {
+      const size = layer === 0 ? r : layer === 1 ? r - Math.max(1.5, r * 0.18) : r * 0.45;
+      if (size < 1) continue;
+      ctx.fillStyle = shade[layer];
+      disc(ctx, x - (layer === 2 ? r * 0.22 : 0), y - (layer === 0 ? 0 : layer * r * 0.12), size);
+    }
   }
 }
 
@@ -306,7 +321,6 @@ export class Blast {
     }
   }
 
-  /** Three passes over all puffs melt them into one shaded cloud. */
   private drawPuffs(ctx: CanvasRenderingContext2D, dt: number): void {
     this.puffs = this.puffs.filter((puff) => this.t < puff.at + puff.span);
     const shown = this.puffs.filter((puff) => this.t >= puff.at).map((puff) => {
@@ -321,14 +335,7 @@ export class Blast {
     });
     // Smoke first, so the fire stays in front of it.
     shown.sort((a, b) => Number(a.puff.shades === this.look.fire) - Number(b.puff.shades === this.look.fire));
-    for (const layer of [0, 1, 2] as const) {
-      for (const { puff, r, shade } of shown) {
-        const size = layer === 0 ? r : layer === 1 ? r - Math.max(1.5, r * 0.18) : r * 0.45;
-        if (size < 1) continue;
-        ctx.fillStyle = shade[layer];
-        disc(ctx, puff.x - (layer === 2 ? r * 0.22 : 0), puff.y - (layer === 0 ? 0 : layer * r * 0.12), size);
-      }
-    }
+    drawCloud(ctx, shown.map(({ puff: { x, y }, r, shade }) => ({ x, y, r, shade })));
   }
 
   private drawBits(ctx: CanvasRenderingContext2D, dt: number): void {

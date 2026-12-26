@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   buyDeckWork,
   buyShopOffer,
@@ -24,7 +25,7 @@ import {
   type BossRewardChoice,
 } from "../lib/game/engine";
 import { HEAT_LEVELS, MAX_HEAT, deckAfter, deckOf } from "../lib/game/decks";
-import { CATALYSTS, CATALYST_IDS } from "../lib/game/catalysts";
+import { CATALYSTS, CATALYST_IDS, catalystBlock, catalystReach } from "../lib/game/catalysts";
 import { COATING_IDS, COATINGS } from "../lib/game/coatings";
 import { evaluateHand } from "../lib/game/hands";
 import { bestTable, planReactions, reactionHints } from "../lib/game/plan";
@@ -91,6 +92,7 @@ import { RunFrame } from "./components/run-frame";
 import { capsulePath, catalystArtPath, coatingArtPath, digitPath, modArtPath, packArtPath, patternArtPath, voucherArtPath } from "./components/pixel-art";
 import { DISCARD_FLIGHT_MS, DISCARD_STEP_MS, ReactionSum, ReactionTable } from "./components/reaction-table";
 import { NO_PICKS, type Picks } from "./components/card-drag";
+import { CardPicker } from "./components/card-picker";
 import { RouteView } from "./components/route-view";
 import { RoundRewardView } from "./components/round-reward-view";
 import { LeaderboardView } from "./components/social-views";
@@ -244,7 +246,7 @@ function showChainBurst(event: ScoreEvent, playEffect: (name: SoundEffect, optio
     playEffect("chain-burst", { playbackRate: Math.max(0.82, 1.06 - chain * 0.03), maxVoices: 1 });
     const table = shellQuery(".deck-played-layout");
     fx.hit({ shake: Math.min(1, 0.6 + chain * 0.08), surge: 1, theme: "forge", from: table, power: 2 });
-    fx.hit({ shake: 0, surge: 1, color: "#ffd36b", theme: "prism", from: table, power: 1.6 });
+    fx.hit({ shake: 0, surge: 1, color: "#ffd36b", theme: "fire", from: table, power: 1.6 });
   });
 }
 
@@ -344,46 +346,33 @@ function punchScore(event: ScoreEvent, step: number, pace: number, growth = 0, b
   if (event.reward && wallet) flyToken(`+${event.reward}¢`, from, wallet, { duration: 420, arc: 60 });
 }
 
-/** The dark before a great sum breaks out, and how long any sum then stands before it runs into the output. */
-const DARK_MS = [0, 0, 0, 280, 400, 540];
+/** How long a sum stands before it runs into the output. */
 const STAND_MS = [260, 320, 420, 480, 620, 800];
-const verdictTime = (tier: number) => DARK_MS[tier] + (tier >= 2 ? HIT_STOP_MS * (tier - 1) : 0) + STAND_MS[tier];
+const verdictTime = (tier: number) => (tier >= 2 ? HIT_STOP_MS * (tier - 1) : 0) + STAND_MS[tier];
 
 /** The sum is complete: how hard that hits depends on how much of the goal it covers. */
-function showVerdict(scoring: readonly GameCard[], tier: number, pace: number, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): () => void {
+function showVerdict(scoring: readonly GameCard[], tier: number, playEffect: (name: SoundEffect, options?: EffectPlaybackOptions) => void): () => void {
   const sum = shellQuery(".rg-total b");
   const board = shellQuery(".rg-mix");
   const theme = leadingTheme(scoring);
-  const themes = [...new Set([theme, ...scoring.map(({ color }) => SUIT_FX[color])])];
   let live = true;
   const blow = () => {
     if (!live) return;
     stretch(sum, 0.4 + tier * 0.2);
-    if (tier < 3) {
-      if (tier > 0) fx.flare(board, theme, 0.5 + tier * 0.4);
-      if (tier === 2) fx.hit({ shake: 0.6, surge: 0.8, color: "#ffe9a8", theme, from: board, power: 1.6 });
-      return;
-    }
-    fx.blowUp(board, themes, tier, (index) => live && playEffect("score-slam", { gain: 0.75, playbackRate: 0.96 - index * 0.04, maxVoices: 3 }));
-    playEffect("chain-burst", { gain: 0.95, playbackRate: 1.06 - (tier - 3) * 0.08, maxVoices: 1 });
+    if (tier > 0) fx.flare(board, tier < 3 ? theme : "fire", 0.5 + tier * 0.4);
+    if (tier === 2) fx.hit({ shake: 0.6, surge: 0.8, color: "#ffe9a8", theme, from: board, power: 1.6 });
+    if (tier < 3) return;
+    // The whole goal at once: the pressure has to go somewhere. How the reactor takes it shows when the sum runs in.
+    fx.hit({ shake: 0.4 + tier * 0.1, surge: 1, theme: "forge", from: board, power: 0.8 + tier * 0.4 });
+    fx.steam(board, tier - 2);
+    playEffect("chain-burst", { gain: 0.8, playbackRate: 1.06 - (tier - 3) * 0.08, maxVoices: 1 });
     jolt(board, 1 + (tier - 3) * 0.2, "#ff6a1f");
     // Every core on the rack answers, one after the other.
     document.querySelectorAll(".deck-game-shell .modifier-rail-slot-sprite").forEach((core, index) => window.setTimeout(() => stretch(core, 0.5 + (tier - 3) * 0.2), 120 + index * 70));
-    if (tier >= 4) fx.cast(theme, 1500 * pace, 0.8);
   };
-  const strike = () => (tier >= 2 ? fx.hitStop(HIT_STOP_MS * (tier - 1), blow) : blow());
-  if (tier < 3) {
-    strike();
-    return () => { live = false; };
-  }
-  // The lights go out and everything runs towards the sum before it breaks out.
-  fx.inhale(board, [board, shellQuery(".rg-output")], theme, tier);
-  sum?.animate([{ scale: "1" }, { scale: ".82 1.06", offset: 0.4 }, { scale: ".7 .7" }], { duration: DARK_MS[tier] * pace, easing: "ease-in" });
-  const timer = window.setTimeout(strike, DARK_MS[tier] * pace);
-  return () => {
-    live = false;
-    window.clearTimeout(timer);
-  };
+  if (tier >= 2) fx.hitStop(HIT_STOP_MS * (tier - 1), blow);
+  else blow();
+  return () => { live = false; };
 }
 
 /** How hot a hand runs while it still adds up, 0 to 5. An ordinary one never heats up at all. */
@@ -744,25 +733,32 @@ export function GameApp() {
     };
   }, [pace, playEffect, reducedMotion, roundTarget, scoreAnimationActive, scoreAnimationTarget, scorePlayback?.breakdown.total, shareAfter]);
 
-  // Past the goal the dial overheats step by step, and in the end it bursts.
+  // Past the goal the reactor lets off steam, more with every step, until it goes up.
   const heat = scoreAnimationActive && roundTarget > 0 ? dialHeat(displayRoundScore / roundTarget) : 0;
+  const meltedRef = useRef(false);
+  const lastHeat = dialHeat(shareAfter);
   useEffect(() => {
-    if (heat < 2) return;
+    if (heat < DIAL_BURST) meltedRef.current = false;
+    if (heat < 1) return;
     const dial = shellQuery(".rg-dial");
     const board = shellQuery(".rg-output");
     if (heat < DIAL_BURST) {
+      fx.steam(board, heat);
+      if (heat < 2) return;
       playEffect("fx-fire", { gain: 0.6, semitoneOffset: heat * 2, maxVoices: 1 });
       jolt(board, 0.2 * heat, "#ff7a2c");
       fx.flare(board, "fire", 0.4 * heat);
       return;
     }
-    const again = heat - DIAL_BURST;
-    playEffect("reaction-steam-burst", { gain: 0.9, playbackRate: 1 - again * 0.08, maxVoices: 1 });
-    jolt(board, 1 + again * 0.25, "#ff5a2a");
-    fx.hit({ shake: 0.5 + again * 0.2, surge: 0.8, theme: "fire", from: dial, power: 2 + again * 0.8 });
-    fx.hit({ shake: 0, surge: 0, theme: "forge", from: dial, power: 1.6 + again * 0.6 });
-    fx.flare(board, "fire", 1.2 + again * 0.4);
-  }, [heat, playEffect]);
+    jolt(board, 1 + (heat - DIAL_BURST) * 0.25, "#ff5a2a");
+    if (meltedRef.current) return;
+    meltedRef.current = true;
+    fx.meltdown(dial, [shellQuery(".rg-readout"), shellQuery(".rg-mix")], lastHeat - DIAL_BURST + 1, () => {
+      playEffect("reaction-steam-burst", { gain: 1, playbackRate: 0.94, maxVoices: 1 });
+      playEffect("chain-burst", { gain: 0.95, playbackRate: 0.92, maxVoices: 1 });
+      fx.flare(board, "fire", 1.6);
+    }, (index) => playEffect("score-slam", { gain: 0.7, playbackRate: 0.96 - index * 0.04, maxVoices: 3 }));
+  }, [heat, lastHeat, playEffect]);
 
   // The total runs into the gauge on one long breath of steam.
   const rolling = scoreAnimationActive && (scorePlayback?.breakdown.total ?? 0) > 0;
@@ -1028,8 +1024,8 @@ export function GameApp() {
 
   const runDeck = run?.deck;
   const overflowPairCount = run?.pendingReward?.overflow?.length ?? 0;
-  // A burst dial stays on screen long enough to be seen.
-  const burstTime = dialHeat(shareAfter) >= DIAL_BURST ? 420 : 0;
+  // The table waits for the fire to clear.
+  const burstTime = lastHeat >= DIAL_BURST ? 1000 : 0;
   useEffect(() => {
     if (!scorePlayback) return;
     if (scorePlayback.phase === "moving") {
@@ -1175,10 +1171,9 @@ export function GameApp() {
     fx.setRun(Math.max(0, climb - 0.25) / 0.75);
     const scoring = scorePlayback.cards.filter(({ id }) => scorePlayback.breakdown.scoringCardIds.includes(id));
     const rage = rageOf(event.currentTotal, roundTarget);
-    const themes = [...new Set((scoring.length ? scoring : scorePlayback.cards).map(({ color }) => SUIT_FX[color]))];
-    fx.setRage(rage, themes, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix"));
+    fx.setRage(rage, document.querySelectorAll(".deck-game-shell .deck-played-card"), shellQuery(".rg-mix"));
     if (event.type === "final-score") {
-      cancelTallyRef.current = showVerdict(scoring, blowTier(event.value ?? 0, roundTarget), pace, playEffect);
+      cancelTallyRef.current = showVerdict(scoring, blowTier(event.value ?? 0, roundTarget), playEffect);
       return;
     }
     if (isMutedStep(event)) {
@@ -1379,19 +1374,19 @@ export function GameApp() {
   }
 
   /** The card leaves its slot, burns up over the table or the card it was meant for, and only its effect stays. */
-  function handleUseCatalyst(id: CatalystId) {
+  function handleUseCatalyst(id: CatalystId, cardIds: readonly string[]) {
     if (!run || scorePlayback || discardPlayback) return;
     const catalyst = CATALYSTS[id];
     let next: RunState;
     try {
-      next = spendCatalyst(run, id, catalyst.targets ? selectedIds : []);
+      next = spendCatalyst(run, id, cardIds);
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "행동을 처리할 수 없습니다.");
       return;
     }
     const theme = CATALYST_FX[id];
     const source = document.querySelector<HTMLElement>(`.deck-game-shell [data-catalyst="${id}"]`);
-    const target = catalyst.targets ? handCardElement(selectedIds[0]) : null;
+    const target = cardIds.length > 0 ? handCardElement(cardIds[0]) : null;
     if (source) {
       const card = boxOf(source.querySelector(".modifier-rail-slot-sprite") ?? source);
       const goal = boxOf(target ?? shellQuery(".deck-resolve-zone") ?? source);
@@ -1904,7 +1899,7 @@ function GameTable({
   /** Until a card has been moved on the table once, the table says that it can be. */
   orderHint: boolean;
   onDealCard: (step: number) => void;
-  onUseCatalyst: (id: CatalystId) => void;
+  onUseCatalyst: (id: CatalystId, cardIds: readonly string[]) => void;
   onSellCore: (instanceId: string) => void;
   onMoveCore: (instanceId: string, step: number) => void;
   onSellCatalyst: (id: CatalystId) => void;
@@ -1969,6 +1964,8 @@ function GameTable({
       : run.hand,
     handSort,
   ), [handSort, run.hand, scorePlayback]);
+  /** The catalyst waiting for its cards. */
+  const [aiming, setAiming] = useState<CatalystId | null>(null);
   const cue = inputLocked ? {} : guideCue(run, selectedIds);
   const scorePhase = scorePlayback?.phase
     ?? (discardPlayback ? "direct-discard" : selectedHandName ? "selecting" : "idle");
@@ -2026,7 +2023,10 @@ function GameTable({
       drawPile={displayedDrawPile}
       deckReferenceCards={deckReferenceCards}
       onCoreColor={run.phase === "playing" ? onHotSwap : undefined}
-      onUseCatalyst={onUseCatalyst}
+      onUseCatalyst={(id) => {
+        if (CATALYSTS[id].targets) setAiming(id);
+        else onUseCatalyst(id, []);
+      }}
       onSellCore={onSellCore}
       onMoveCore={onMoveCore}
       onSellCatalyst={onSellCatalyst}
@@ -2080,6 +2080,26 @@ function GameTable({
 
         return (
           <div className="rf-play-stage">
+            {aiming && overlayHost && !inputLocked && run.catalysts.includes(aiming) && createPortal(
+              <CardPicker
+                title={CATALYSTS[aiming].name}
+                art={catalystArtPath(aiming)}
+                effect={CATALYSTS[aiming].description}
+                cards={displayHand}
+                layout="hand"
+                min={CATALYSTS[aiming].targets!.min}
+                max={catalystReach(run, aiming)}
+                ordered={aiming === "color-overdrive" || aiming === "mold-press"}
+                preview={(cardIds) => (catalystBlock(run, aiming, cardIds.length) ? null : spendCatalyst(run, aiming, cardIds).hand)}
+                confirmLabel="사용"
+                onCancel={() => setAiming(null)}
+                onConfirm={(cardIds) => {
+                  setAiming(null);
+                  onUseCatalyst(aiming, cardIds);
+                }}
+              />,
+              overlayHost,
+            )}
             <section
               className={`deck-resolve-zone${scorePlayback ? " has-played-cards" : ""}${scorePlayback?.phase === "discarding" ? " is-discarding" : ""}${scoreTier !== "normal" ? ` is-tier-${scoreTier}` : ""}`}
               aria-label="제출 카드와 출력 계산 영역"

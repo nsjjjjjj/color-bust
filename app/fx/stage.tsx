@@ -6,8 +6,8 @@ import type { ReactionId } from "../../lib/game/reactions";
 import { ArenaRenderer } from "./arena";
 import { BLAST_LOOKS, CHARGE_S } from "./blast";
 import { castField } from "./field";
-import { playFinale, type Finale } from "./finale";
 import { boxOf } from "./flights";
+import { IMPLODE_MS, playMeltdown } from "./meltdown";
 import { ParticleField } from "./particles";
 import { FX_THEMES, sceneEdgeColor, type ArenaScene, type FxThemeId } from "./themes";
 
@@ -122,7 +122,7 @@ class FxDirector {
   private readonly screen = new ScreenShake();
   private calm = false;
   private hitStopTimer = 0;
-  private finale: Finale | null = null;
+  private endMeltdown: (() => void) | null = null;
   /** How hot the hand on the table runs, 0 to 5; big blows are as much larger. */
   private rage = 0;
   /** How far the run of scoring steps has come, 0 to 1. */
@@ -140,8 +140,8 @@ class FxDirector {
     return () => {
       this.arena?.dispose();
       this.field?.dispose();
-      this.finale?.stop();
-      this.finale = null;
+      this.endMeltdown?.();
+      this.endMeltdown = null;
       this.screen.stop();
       this.setRun(0);
       this.setRage(0);
@@ -188,56 +188,53 @@ class FxDirector {
     return [x - w / 2, y - h / 2, w, h];
   }
 
-  /** The dark before a great sum breaks out of `from`; `kept` panels stay lit. `level` as in `blowUp`. */
-  inhale(from: Element | null, kept: readonly (Element | null)[], theme: FxThemeId, level: number): void {
-    if (this.calm || !this.hosts || !from) return;
-    this.finale?.stop();
-    const { x, y, width, height } = boxOf(from);
-    this.finale = playFinale(this.hosts[1], [x + width / 2, y + height / 2], kept.flatMap((panel) => (panel ? [boxOf(panel)] : [])), FX_THEMES[theme].colors, level);
+  /** Valves of a panel blow off steam: one breath at 1, roaring jets at 3. */
+  steam(panel: Element | null, strength: number): void {
+    if (!this.calm && panel) this.field?.steam(this.edges(panel), strength);
   }
 
   /**
-   * The sum of a hand that covers the whole goal alone (3), several goals (4), or
-   * many (5) breaks out of its panel. Everything on the table jumps away from it,
-   * and `aftershock` runs with every blast that follows.
+   * The round ran many times past its goal and the reactor goes up at `core`;
+   * the panels in `kept` stay readable. `level` 1 to 3. `boom` runs with the
+   * blast, `aftershock` with every one that follows. Everything on the table
+   * jumps away from it.
    */
-  blowUp(from: Element | null, themes: readonly FxThemeId[], level: number, aftershock: (index: number) => void): void {
-    if (this.calm || !from) return;
-    const [left, top, width, height] = this.edges(from);
-    const [x, y] = [left + width, top + height / 2];
-    const palettes = [...themes, "forge" as const].map((theme) => FX_THEMES[theme].colors);
-    this.screen.leanIn(0);
-    this.screen.add(1);
-    this.arena?.hit(1.2, palettes[0][1]);
-    this.finale?.blow();
-    this.finale = null;
-    this.field?.erupt(x, y, palettes, level, true);
-    navigator.vibrate?.(level >= 4 ? [70, 50, 90] : 60);
-
-    for (const piece of document.querySelectorAll<HTMLElement>(".deck-game-shell :is(.deck-played-card .number-card, .deck-hand-card, .modifier-rail-slot, .deck-pile-draw)")) {
-      const [px, py] = this.locate(piece);
-      const away = Math.hypot(px - x, py - y) || 1;
-      const push = (4 + level * 3) * Math.max(0.5, Math.min(1.4, piece.offsetHeight / 130));
-      piece.animate(
-        [
-          { transform: "none", composite: "add" },
-          { transform: `translate(${((px - x) / away) * push}px, ${((py - y) / away) * push - push}px) rotate(${(Math.random() - 0.5) * level * 5}deg)`, offset: 0.2, easing: "ease-out", composite: "add" },
-          { transform: "translate(0, 3px)", offset: 0.72, easing: "ease-in", composite: "add" },
-          { transform: "none", composite: "add" },
-        ],
-        { duration: 420 + level * 40, delay: Math.min(220, away * 0.32) },
-      );
-    }
-
-    const { clientWidth: w, clientHeight: h } = this.canvas!;
-    for (let index = 0; index < (level - 3) * 3; index += 1) {
-      this.blastTimers.add(window.setTimeout(() => {
-        const side = index % 2 ? 0.7 + Math.random() * 0.25 : 0.36 + Math.random() * 0.25;
-        this.field?.erupt(w * side, h * (0.2 + Math.random() * 0.6), [palettes[index % palettes.length]], 1);
-        this.arena?.hit(0.6, palettes[index % palettes.length][1]);
-        this.screen.add(0.55);
+  meltdown(core: Element | null, kept: readonly (Element | null)[], level: number, boom: () => void, aftershock: (index: number) => void): void {
+    if (this.calm || !this.hosts || !core) return;
+    this.endMeltdown?.();
+    const { x: left, y: top, width, height } = boxOf(core);
+    this.endMeltdown = playMeltdown(this.hosts[1], [left + width / 2, top + height * 0.6], kept.flatMap((panel) => (panel ? [boxOf(panel)] : [])), level);
+    const later = (ms: number, run: () => void) => this.blastTimers.add(window.setTimeout(run, ms));
+    later(IMPLODE_MS, () => {
+      const [x, y] = this.locate(core);
+      this.field?.clearSteam();
+      this.screen.leanIn(0);
+      this.screen.add(1);
+      this.arena?.hit(1.2, FX_THEMES.fire.colors[1]);
+      this.field?.erupt(x, y, [FX_THEMES.fire.colors, FX_THEMES.forge.colors], level + 1, true);
+      navigator.vibrate?.(level >= 2 ? [70, 50, 90] : 60);
+      boom();
+      for (const piece of document.querySelectorAll<HTMLElement>(".deck-game-shell :is(.deck-played-card .number-card, .deck-hand-card, .modifier-rail-slot, .deck-pile-draw)")) {
+        const [px, py] = this.locate(piece);
+        const away = Math.hypot(px - x, py - y) || 1;
+        const push = (12 + level * 5) * Math.max(0.5, Math.min(1.4, piece.offsetHeight / 130));
+        piece.animate(
+          [
+            { transform: "none", composite: "add" },
+            { transform: `translate(${((px - x) / away) * push}px, ${((py - y) / away) * push - push}px) rotate(${(Math.random() - 0.5) * (8 + level * 6)}deg)`, offset: 0.2, easing: "ease-out", composite: "add" },
+            { transform: "translate(0, 3px)", offset: 0.72, easing: "ease-in", composite: "add" },
+            { transform: "none", composite: "add" },
+          ],
+          { duration: 500 + level * 50, delay: Math.min(220, away * 0.32) },
+        );
+      }
+    });
+    for (let index = 0; index < (level - 1) * 3; index += 1) {
+      later(IMPLODE_MS + 200 + index * 110, () => {
+        this.arena?.hit(0.6, FX_THEMES.fire.colors[1]);
+        this.screen.add(0.5);
         aftershock(index);
-      }, 260 + index * 170));
+      });
     }
   }
 
@@ -253,19 +250,13 @@ class FxDirector {
     this.field?.flare(this.edges(panel), FX_THEMES[theme].colors, power >= 1 ? power : power * SMALL_POWER);
   }
 
-  /**
-   * How hot the hand runs, 0 to 5: every level throws more kinds of things about,
-   * more often and faster, and the view leans further in. 0 ends it.
-   */
-  setRage(level: number, themes: readonly FxThemeId[] = [], cards: ArrayLike<Element> = [], board?: Element | null): void {
+  /** How hot the hand runs, 0 to 5: the furnace blows harder with every level and the view leans further in. 0 ends it. */
+  setRage(level: number, cards: ArrayLike<Element> = [], board?: Element | null): void {
     const root = document.documentElement;
-    const next = this.calm || !cards.length || !board || !themes.length ? 0 : level;
+    const next = this.calm || !cards.length || !board ? 0 : level;
     this.rage = next;
     this.screen.leanIn(Math.max(next * LEAN, this.calm ? 0 : this.run * RUN_LEAN));
     if (!next) {
-      // Still set only when the hand was broken off in the dark.
-      this.finale?.stop();
-      this.finale = null;
       delete root.dataset.rage;
       this.field?.setStorm(null);
       return;
@@ -276,7 +267,7 @@ class FxDirector {
     const [bx, by] = this.locate(last);
     this.field?.setStorm({
       level: next,
-      palettes: themes.map((theme) => FX_THEMES[theme].colors),
+      palettes: [FX_THEMES.fire.colors, FX_THEMES.forge.colors],
       centre: [(ax + bx) / 2, (ay + by) / 2],
       reach: [Math.abs(bx - ax) / 2 + first.offsetWidth * 0.75, first.offsetHeight * 0.62],
       goal: this.locate(board!),
@@ -380,7 +371,7 @@ class FxDirector {
   }
 
   confetti(): void {
-    if (!this.calm) this.field?.confetti(FX_THEMES.prism.colors);
+    if (!this.calm) this.field?.confetti(FX_THEMES.gold.colors);
   }
 
   private wallet(): readonly [number, number] | undefined {

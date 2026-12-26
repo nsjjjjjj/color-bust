@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import { CATALYSTS, CATALYST_DRAW, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, catalystBlock } from "../lib/game/catalysts";
+import { CATALYSTS, CATALYST_DRAW, CATALYST_IDS, CATALYST_SLOTS, HAND_OVERFLOW, catalystBlock, catalystReach } from "../lib/game/catalysts";
 import { claimRoundReward, createRun, discardCards, playHand, previewHand, spendCatalyst } from "../lib/game/index";
 import { upgradeRun } from "../lib/game/upgrade-run";
 import { rulesOf } from "../lib/game/vouchers";
@@ -113,6 +113,9 @@ test("burned cards are gone, feed the ash collector, and never empty the deck", 
   assert.equal(previewHand(purged, ids(purged, 1)).jokerXMultiplier, 2.5);
   assert.equal(discardCards(purged, ids(purged, 1)).hand.length, rulesOf(run).handSize, "the hand fills up again");
   assert.match(catalystBlock({ ...run, deck: run.deck!.slice(0, 21) }, "furnace-door", 2)!, /20장/);
+  // The card picker offers only as many as the deck can spare.
+  assert.deepEqual([22, 21, 20].map((size) => catalystReach({ ...run, deck: run.deck!.slice(0, size) }, "furnace-door")), [2, 1, 0]);
+  assert.match(catalystBlock({ ...run, hand: run.hand.slice(0, 1) }, "color-overdrive", 1)!, /부족/);
 });
 
 test("some catalysts bring others, cores, money, or levels, and work in the shop", () => {

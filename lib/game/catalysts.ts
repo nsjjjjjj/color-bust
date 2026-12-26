@@ -24,7 +24,7 @@ export interface CatalystDefinition {
   readonly name: string;
   readonly description: string;
   readonly rarity: CardRarity;
-  /** Hand cards the player selects before using it. */
+  /** Hand cards the player picks for it. */
   readonly targets?: { readonly min: number; readonly max: number };
   /** Waits on the table and joins the next hand. */
   readonly boost?: { readonly chipsPerStage?: number; readonly xMultiplier?: number; readonly links?: number };
@@ -102,15 +102,23 @@ export function catalystBlock(run: RunState, id: CatalystId, selectedCount: numb
     if (!run.lastCatalyst) return "아직 쓴 촉매가 없습니다";
     if (run.catalysts.includes(run.lastCatalyst)) return "이미 가지고 있는 촉매입니다";
   }
-  if (destroys && run.hand.length < destroys) return "손패가 부족합니다";
+  if (run.hand.length < Math.max(destroys ?? 0, targets?.min ?? 0)) return "손패가 부족합니다";
   const deckSize = run.deck?.length ?? Infinity;
   if (deckSize - (destroys ?? (id === "furnace-door" ? selectedCount : 0)) < MINIMUM_RUN_DECK_SIZE) return `덱은 ${MINIMUM_RUN_DECK_SIZE}장 밑으로 줄지 않습니다`;
   if (lastHandOnly && run.handsLeft !== 1) return "점화가 1번 남았을 때 쓸 수 있습니다";
   if (run.hand.length + adds > rulesOf(run).handSize + HAND_OVERFLOW) return "손패가 가득 찼습니다";
   if (targets && (selectedCount < targets.min || selectedCount > targets.max)) {
-    return targets.min === targets.max ? `카드 ${targets.min}장을 먼저 고르세요` : `카드 ${targets.min}~${targets.max}장을 먼저 고르세요`;
+    return targets.min === targets.max ? `카드 ${targets.min}장을 고르세요` : `카드 ${targets.min}~${targets.max}장을 고르세요`;
   }
   return null;
+}
+
+/** The most cards it may be used on right now, or 0 when it cannot be used at all; a small deck spares fewer. */
+export function catalystReach(run: RunState, id: CatalystId): number {
+  const { min, max } = CATALYSTS[id].targets ?? { min: 0, max: 0 };
+  let reach = 0;
+  for (let count = min; count <= max; count += 1) if (!catalystBlock(run, id, count)) reach = count;
+  return reach;
 }
 
 /** What the used boosts add to the next hand. */
